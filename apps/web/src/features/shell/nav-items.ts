@@ -15,6 +15,7 @@ import {
   Users,
   ChartLine,
   ChartPie,
+  Download,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -37,6 +38,7 @@ export type NavLabelKey =
   | 'profile'
   | 'security'
   | 'notificationSettings'
+  | 'dataExport'
   | 'money'
   | 'plan'
   | 'accountSection';
@@ -89,6 +91,7 @@ export const SETTINGS_ITEMS: readonly NavItem[] = [
   { href: '/settings/profile', labelKey: 'settings', icon: SlidersHorizontal },
   { href: '/settings/security', labelKey: 'security', icon: ShieldCheck },
   { href: '/settings/notifications', labelKey: 'notificationSettings', icon: BellRing },
+  { href: '/settings/export', labelKey: 'dataExport', icon: Download },
 ];
 
 /** The More page's groups, in the side menu's order; together they are `MORE_LIST_ITEMS`. */

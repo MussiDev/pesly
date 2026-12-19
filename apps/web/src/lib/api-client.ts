@@ -3,6 +3,9 @@ import {
   categoryResponseSchema,
   dashboardResponseSchema,
   type DashboardResponse,
+  dataExportResponseSchema,
+  type DataExportMonths,
+  type DataExportResponse,
   errorResponseSchema,
   groupExpenseResponseSchema,
   groupExpensePageSchema,
@@ -691,6 +694,8 @@ export interface ApiClient {
   getUpcomingRecurring(): Promise<ApiResult<UpcomingResponse>>;
   /** The home dashboard read; sent with no query (spec DISC-001-09c FR-18). */
   getDashboard(): Promise<ApiResult<DashboardResponse>>;
+  /** FEAT-018: the user's data of the current month and `months` whole months before it. */
+  getDataExport(months: DataExportMonths): Promise<ApiResult<DataExportResponse>>;
   /** Net worth series; with no query the API answers its default 12 months ending today. */
   getNetWorthSeries(query?: NetWorthParams): Promise<ApiResult<NetWorthResponse>>;
   /** Spending by category over a range; needs a connection. */
@@ -1419,6 +1424,13 @@ export function createApiClient({
         method: 'GET',
         path: '/dashboard',
         response: dashboardResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    getDataExport: (months) =>
+      request({
+        method: 'GET',
+        path: `/data-export?months=${String(months)}`,
+        response: dataExportResponseSchema,
         refreshOnUnauthenticated: true,
       }),
     getNetWorthSeries: (query) =>

@@ -48,7 +48,7 @@ payments — usable offline at the moment of paying.
   routes, external adapters). Domain never imports from infrastructure.
 - **Modules follow the PRDs** (screaming architecture): `identity`, `accounts`, `categories`,
   `movements`, `exchange-rates`, `sync`, `groups`, `budgets`, `goals`, `investments`, `recurring`,
-  `credit-cards`, `reports`.
+  `credit-cards`, `reports`, `data-export`.
 - **Approved exception to the i18n catalogs:** default category names (Spanish and English) live in
   `packages/shared/src/categories` because the API enforces name uniqueness across languages; every
   other string stays in the i18n catalogs.

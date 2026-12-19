@@ -32,6 +32,7 @@
       "accounts": "Cuentas",
       "security": "Seguridad",
       "notificationSettings": "Notificaciones",
+      "dataExport": "Exportar datos",
       "profile": "Perfil",
       "categories": "Categorías",
       "movements": "Movimientos",
@@ -61,6 +62,7 @@
         "accounts": "Cuentas",
         "security": "Seguridad",
         "notificationSettings": "Notificaciones",
+        "dataExport": "Exportar datos",
         "profile": "Perfil",
         "categories": "Categorías",
         "movements": "Movimientos",
@@ -1135,6 +1137,29 @@
       "disable": "No pudimos desactivar las notificaciones. Siguen activadas. Intentá de nuevo.",
       "sync": "No pudimos actualizar este dispositivo. Las notificaciones siguen activadas. Intentá de nuevo."
     }
+  },
+  "dataExport": {
+    "title": "Exportar datos",
+    "subtitle": "Descargá tus datos de los últimos meses en un archivo para analizarlos fuera de Pesly.",
+    "card": {
+      "title": "Tus datos",
+      "description": "Un archivo JSON con tus cuentas, categorías, movimientos con etiquetas, tarjetas, resúmenes, cuotas, tu parte de los gastos de grupo, pagos recurrentes y presupuestos."
+    },
+    "period": {
+      "label": "Período",
+      "hint": "El mes en curso y los meses completos anteriores.",
+      "option": "{count, plural, one {# mes} other {# meses}}"
+    },
+    "actions": {
+      "download": "Descargar",
+      "downloading": "Preparando el archivo…"
+    },
+    "done": "Listo: se descargó {fileName}.",
+    "offline": "Necesitás conexión para exportar.",
+    "errors": {
+      "failed": "No pudimos preparar el archivo. Probá de nuevo."
+    },
+    "privacy": "El archivo tiene montos, notas y nombres: compartilo solo con quien quieras."
   },
   "security": {
     "title": "Seguridad",

@@ -475,6 +475,11 @@ All notable changes to this project are documented in this file. The format foll
   devices where they enabled notifications; tapping the push opens the group. No amount or
   description in the text. Migration 0041 adds the two notice kinds and `notices.group_id`, and keys
   notices by owner. Spanish and English, no new dependency.
+- FEAT-018 Data export: Settings → "Export data" downloads `pesly-export-YYYY-MM-DD.json` with the
+  user's accounts, categories, movements with tags, cards, statements, installment purchases, their
+  own share of group expenses, recurring payments and budgets of the current month plus the last 1,
+  3, 6 or 12 months (`GET /data-export`, read-only and scoped to the user; no email or credential in
+  the file). Spanish and English, no migration and no new dependency.
 
 ### Changed
 

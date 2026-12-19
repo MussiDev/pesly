@@ -411,6 +411,7 @@ describe('MoreMenu (FR-07)', () => {
       '/en/settings/profile',
       '/en/settings/security',
       '/en/settings/notifications',
+      '/en/settings/export',
     ]);
   });
 

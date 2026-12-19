@@ -34,6 +34,7 @@ import { createNoticesRoutes, renderBudgetAlertText, renderGroupNoticeText } fro
 import { createPushRoutes } from './push';
 import { createRecurringRoutes, eraseUserRecurring } from './recurring';
 import { createReportRoutes } from './reports';
+import { createDataExportRoutes } from './data-export';
 import { parseEnv } from './shared/config/env';
 import { createDatabase } from './shared/db/client';
 import { createLogger } from './shared/logging/logger';
@@ -97,6 +98,7 @@ const app = createApp({
       writeLimit: createInstallmentWriteLimit(db, logger),
     }),
     createDashboardRoutes({ db, logger }),
+    createDataExportRoutes({ db, logger }),
     createExchangeRateRoutes({ db }),
     createGoalRoutes({ db, logger, movements: createAccountMovements(db) }),
     createGroupRoutes({ db, logger, renderNoticeText: renderGroupNoticeText }),
