@@ -89,6 +89,7 @@ export class DeliverDuePushes {
       storedText: row.noticeText,
       dueDate: row.dueDate,
       groupId: row.noticeGroupId,
+      subjectId: row.noticeSubjectId,
     });
     const outcome = await provider.send({
       target: { pushUrl: row.pushUrl, p256dh: row.p256dh, auth: row.auth },

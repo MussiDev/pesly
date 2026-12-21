@@ -15,6 +15,8 @@ export interface DueDelivery {
   noticeOwnerId: string;
   /** Set only for the group notice kinds. */
   noticeGroupId: string | null;
+  /** The notice's `payment_id`: the expense or settlement of a group notice. */
+  noticeSubjectId: string;
   ownerLanguage: 'es' | 'en';
   subscriptionId: string;
   subscriptionOwnerId: string;

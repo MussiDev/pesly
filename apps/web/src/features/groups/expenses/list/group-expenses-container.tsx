@@ -47,6 +47,8 @@ type ScreenState =
 
 export interface GroupExpensesContainerProps {
   groupId: string;
+  /** The expense a notification links to; its row is highlighted and scrolled into view. */
+  focusExpenseId?: string;
   /** Inclusive UTC bounds of the month shown; absent, the whole history (05f behavior). */
   range?: { from: string; to: string };
   categoryIds?: readonly string[];
@@ -84,6 +86,7 @@ export function GroupExpensesContainer(props: GroupExpensesContainerProps) {
 
 function GroupExpensesScreen({
   groupId,
+  focusExpenseId,
   range,
   categoryIds,
   filteredTotals,
@@ -339,6 +342,7 @@ function GroupExpensesScreen({
       <GroupExpensesList
         groupId={groupId}
         items={items}
+        focusedId={focusExpenseId}
         hasMore={nextCursor !== null}
         loadingMore={loadingMore}
         loadMoreError={loadMoreError === undefined ? undefined : tErrors(loadMoreError)}

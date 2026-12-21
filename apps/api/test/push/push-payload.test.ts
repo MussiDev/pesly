@@ -54,23 +54,39 @@ describe('renderPushPayload', () => {
     }
   });
 
-  it('links a group notice to its group and keeps its stored text', () => {
+  it('links a group expense notice to that expense and keeps its stored text', () => {
     const groupId = '5d1c3b8e-1f0a-4c55-8f61-0c2d3e4f5a6b';
+    const expenseId = '7e2f4a9b-3c1d-4e5f-9a8b-1c2d3e4f5a6b';
     const expense = render({
       kind: 'group_expense',
       language: 'es',
       storedText: 'Bob agregó un gasto en Casa',
       groupId,
+      subjectId: expenseId,
     });
-    const settlement = render({ kind: 'group_settlement', language: 'en', groupId });
 
     expect(expense).toEqual({
       noticeId: NOTICE_ID,
       title: 'Pesly',
       body: 'Bob agregó un gasto en Casa',
-      url: `/es/groups/${groupId}`,
+      url: `/es/groups/${groupId}/expenses?expense=${expenseId}`,
     });
-    expect(settlement.url).toBe(`/en/groups/${groupId}`);
+  });
+
+  it('links a group settlement notice to the group settlements', () => {
+    const groupId = '5d1c3b8e-1f0a-4c55-8f61-0c2d3e4f5a6b';
+    const settlement = render({
+      kind: 'group_settlement',
+      language: 'en',
+      groupId,
+      subjectId: 'x',
+    });
+    expect(settlement.url).toBe(`/en/groups/${groupId}/settlements`);
+  });
+
+  it('links a group expense notice without a subject to the notices screen', () => {
+    const groupId = '5d1c3b8e-1f0a-4c55-8f61-0c2d3e4f5a6b';
+    expect(render({ kind: 'group_expense', language: 'es', groupId }).url).toBe('/es/notices');
   });
 
   it('links to the notices screen when the group id is null', () => {
