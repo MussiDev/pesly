@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateGroup, SummarizeGroupExpenses } from '../../src/groups';
 import { ResourceNotFound } from '../../src/shared/access';
 import { FakeClock, InMemoryGroupRepository } from './fakes';
-import { FakeSummaryReader, summaryRow } from './summary-fakes';
+import { FakeSummaryReader, payerRow, summaryRow } from './summary-fakes';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
 const STRANGER = '99999999-9999-4999-8999-999999999999';
@@ -48,12 +48,35 @@ describe('SummarizeGroupExpenses', () => {
         { categoryId: a, total: 1_000n, count: 2 },
         { categoryId: b, total: 250n, count: 1 },
       ],
+      payers: [],
     });
     expect(usd?.total).toBe(1_200n);
     expect(usd?.categories.map((line) => line.categoryId)).toEqual([c, a]);
     expect(reader.calls).toEqual([
       { groupId, range: { from: new Date(RANGE.from), to: new Date(RANGE.to) } },
     ]);
+  });
+
+  it('says who paid each currency, most first, equal totals by member id', async () => {
+    const [a = ''] = categoryIds;
+    const bob = '22222222-2222-4222-8222-222222222222';
+    const carol = '33333333-3333-4333-8333-333333333333';
+    reader.rows = [summaryRow('ARS', a, 1_600n, 4), summaryRow('USD', a, 90n, 1)];
+    reader.payerRows = [
+      payerRow('ARS', carol, 400n, 1),
+      payerRow('USD', bob, 90n, 1),
+      payerRow('ARS', ALICE, 800n, 2),
+      payerRow('ARS', bob, 400n, 1),
+    ];
+
+    const result = await summarize.execute(ALICE, groupId, RANGE);
+
+    expect(result.currencies[0]?.payers).toEqual([
+      { memberId: ALICE, total: 800n, count: 2 },
+      { memberId: bob, total: 400n, count: 1 },
+      { memberId: carol, total: 400n, count: 1 },
+    ]);
+    expect(result.currencies[1]?.payers).toEqual([{ memberId: bob, total: 90n, count: 1 }]);
   });
 
   it('orders by total descending and equal totals by category id ascending (AC-12)', async () => {

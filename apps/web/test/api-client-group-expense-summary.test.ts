@@ -16,6 +16,7 @@ const SUMMARY = {
       total: '15000',
       count: 2,
       categories: [{ categoryId: CATEGORY, total: '15000', count: 2 }],
+      payers: [],
     },
   ],
   categories: [

@@ -59,11 +59,21 @@ export const groupExpenseSummaryCategoryLineSchema = z.object({
 
 export type GroupExpenseSummaryCategoryLine = z.infer<typeof groupExpenseSummaryCategoryLineSchema>;
 
+export const groupExpenseSummaryPayerLineSchema = z.object({
+  memberId: z.string(),
+  total: totalStringSchema,
+  count: countSchema,
+});
+
+export type GroupExpenseSummaryPayerLine = z.infer<typeof groupExpenseSummaryPayerLineSchema>;
+
 export const groupExpenseSummaryCurrencySchema = z.object({
   currency: accountCurrencySchema,
   total: totalStringSchema,
   count: countSchema,
   categories: z.array(groupExpenseSummaryCategoryLineSchema),
+  /** Who paid the expenses of the currency, most first. */
+  payers: z.array(groupExpenseSummaryPayerLineSchema),
 });
 
 export type GroupExpenseSummaryCurrency = z.infer<typeof groupExpenseSummaryCurrencySchema>;

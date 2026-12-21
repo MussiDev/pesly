@@ -130,6 +130,7 @@ const summary = (
               ),
               count: lines.reduce((sum, line) => sum + line.count, 0),
               categories: lines,
+              payers: [],
             },
           ],
     categories: CATEGORIES,

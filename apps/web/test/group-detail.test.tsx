@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { GroupDetailContainer } from '../src/features/groups/containers/group-detail-container';
+import { emptyGroupMonthRoutes, groupMonthKeys } from './support/group-month-routes';
 import { CATALOGS, renderApp, stubApi as stubRoutes } from './support/render-app';
 
 const { en, es } = CATALOGS;
@@ -15,7 +16,15 @@ const GET_GROUP = `GET /groups/${GROUP_ID}`;
 const GET_BALANCES = `GET /groups/${GROUP_ID}/balances`;
 const GET_RECENT = `GET /groups/${GROUP_ID}/expenses?limit=5`;
 const GET_OPTIONS = `GET /groups/${GROUP_ID}/expense-options`;
-const FOUR_LOAD_CALLS = [GET_BALANCES, GET_GROUP, GET_OPTIONS, GET_RECENT].sort();
+const MONTH = groupMonthKeys(GROUP_ID);
+const LOAD_CALLS = [
+  GET_BALANCES,
+  GET_GROUP,
+  GET_OPTIONS,
+  GET_RECENT,
+  MONTH.summary,
+  MONTH.settlements,
+].sort();
 
 const EMPTY_OPTIONS = {
   selfMemberId: '11111111-1111-4111-8111-111111111111',
@@ -34,6 +43,7 @@ const stubApi: typeof stubRoutes = (routes) =>
       status: 200,
       body: { ARS: { members: [], payments: [] }, USD: { members: [], payments: [] } },
     },
+    ...emptyGroupMonthRoutes(GROUP_ID),
     ...routes,
   });
 const PATCH_GROUP = `PATCH /groups/${GROUP_ID}`;
@@ -91,8 +101,8 @@ describe('GroupDetailContainer', () => {
     expect(within(rowOf('Bruno')).getByText(en.groups.detail.roles.member)).toBeTruthy();
     expect(within(rowOf('Bruno')).queryByText(en.groups.detail.ghost)).toBeNull();
     expect(within(rowOf('Carla')).getByText(en.groups.detail.ghost)).toBeTruthy();
-    expect(calls.length).toBeLessThanOrEqual(4);
-    expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual(FOUR_LOAD_CALLS);
+    expect(calls.length).toBeLessThanOrEqual(LOAD_CALLS.length);
+    expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual(LOAD_CALLS);
   });
 
   it('lists former members apart from the current ones', async () => {
@@ -408,14 +418,16 @@ describe('GroupDetailContainer balances', () => {
     expect(screen.getByRole('link', { name: en.groups.detail.balancesLink })).toBeTruthy();
   });
 
-  it('loads with at most 4 requests', async () => {
+  it('loads with at most 6 requests', async () => {
     const { calls } = stubApi({
       [GET_GROUP]: { status: 200, body: detail() },
       [GET_BALANCES]: { status: 200, body: balances('0', '0') },
     });
     open();
     await screen.findByRole('region', { name: en.groups.detail.ownBalance.title });
-    expect(calls).toHaveLength(4);
+    await waitFor(() => {
+      expect(calls).toHaveLength(LOAD_CALLS.length);
+    });
   });
 
   it('renders Spanish strings for the link and the summary', async () => {
@@ -497,7 +509,7 @@ describe('GroupDetailContainer activity link', () => {
     open();
     const link = await screen.findByRole('link', { name: en.groups.detail.activityLink });
     expect(link.getAttribute('href')).toBe(`/en/groups/${encodeURIComponent(GROUP_ID)}/activity`);
-    expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual(FOUR_LOAD_CALLS);
+    expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual(LOAD_CALLS);
   });
 
   it('shows the link to a plain member too', async () => {

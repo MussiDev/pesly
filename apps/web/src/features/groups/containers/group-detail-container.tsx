@@ -19,7 +19,11 @@ import { GroupSuggestedPaymentsSection } from '../components/group-suggested-pay
 import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-load-state';
 import { LeaveGroupPanel } from '../components/leave-group-panel';
 import { buildRecentExpenseItems } from '../detail/recent-expense-items';
+import { currentMonth } from '../category-views/months';
+import { GroupMonthCard } from '../components/group-month-card';
+import { buildGroupMonthView } from '../detail/group-month-view';
 import { useGroupBalances } from '../detail/use-group-balances';
+import { useGroupMonth } from '../detail/use-group-month';
 import {
   RECENT_EXPENSES_LIMIT,
   useRecentExpenses,
@@ -84,6 +88,9 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
   };
   const balances = useGroupBalances(groupId, onFatal);
   const recent = useRecentExpenses(groupId, onFatal);
+  const thisMonth = currentMonth(new Date(), timeZone);
+  const [month, setMonth] = useState(thisMonth);
+  const monthData = useGroupMonth(groupId, month, timeZone, onFatal);
 
   const balanceViews = useMemo(
     () =>
@@ -102,6 +109,23 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
       : balances.state.kind === 'failed'
         ? null
         : undefined;
+  const monthView = useMemo(
+    () =>
+      state.kind === 'ready' && monthData.state.kind === 'ready'
+        ? buildGroupMonthView(
+            monthData.state.summary,
+            monthData.state.settlements,
+            monthData.state.settlementsPartial,
+            state.group,
+            {
+              language,
+              uncategorizedLabel: tExpenses('uncategorized'),
+              unnamedLabel: tExpenses('unnamedMember'),
+            },
+          )
+        : undefined,
+    [state, monthData.state, language, tExpenses],
+  );
   const recentItems = useMemo(
     () =>
       recent.state.kind === 'ready'
@@ -260,6 +284,15 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
         description={t('defaultRate', { rateType: tRate(group.defaultRateType) })}
       />
       <OwnBalanceSummary groupId={group.id} lines={ownBalance} />
+      <GroupMonthCard
+        groupId={group.id}
+        month={month}
+        currentMonth={thisMonth}
+        onMonthChange={setMonth}
+        status={monthData.state.kind}
+        view={monthView}
+        onRetry={monthData.retry}
+      />
       <GroupShortcuts groupId={group.id} />
       <GroupSuggestedPaymentsSection
         status={balances.state.kind}

@@ -2145,6 +2145,25 @@
         "intro": "There is still a balance, so this cannot be done yet. Settle up in the group first.",
         "owes": "Owes {amount}",
         "owed": "Is owed {amount}"
+      },
+      "month": {
+        "title": "The month in the group",
+        "previous": "Previous month",
+        "next": "Next month",
+        "spentTogether": "Spent together",
+        "expenseCount": "{count, plural, one {# expense} other {# expenses}}",
+        "whoPaid": "Who put the money in",
+        "you": "You",
+        "where": "Where it went",
+        "otherCategories": "{count, plural, one {and # more category} other {and # more categories}}",
+        "transfers": "Money passed between you",
+        "noTransfers": "Nobody passed money to anyone this month.",
+        "transfer": "{from} paid {to}",
+        "transferFromYou": "You paid {to}",
+        "transferToYou": "{from} paid you",
+        "transfersPartial": "There may be more payments from this month in the payment history.",
+        "empty": "No expenses or payments this month.",
+        "seeExpenses": "See the expenses"
       }
     }
   },

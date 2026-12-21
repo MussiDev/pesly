@@ -15,7 +15,17 @@ export interface ExpenseSummaryRow {
   count: number;
 }
 
+/** One aggregate row: what one member paid in one currency inside the range. */
+export interface PayerSummaryRow {
+  currency: AccountCurrency;
+  memberId: string;
+  total: bigint;
+  count: number;
+}
+
 export interface GroupExpenseSummaryReader {
   /** Every expense in the range, not a page; the order of the rows is not defined. */
   summarize(groupId: string, range: ExpenseSummaryRange): Promise<ExpenseSummaryRow[]>;
+  /** The same expenses grouped by who paid them; the order of the rows is not defined. */
+  summarizePayers(groupId: string, range: ExpenseSummaryRange): Promise<PayerSummaryRow[]>;
 }

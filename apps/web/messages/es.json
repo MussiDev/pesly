@@ -2145,6 +2145,25 @@
         "intro": "Todavía hay un saldo, así que no se puede hacer aún. Primero saldá las cuentas en el grupo.",
         "owes": "Debe {amount}",
         "owed": "Le deben {amount}"
+      },
+      "month": {
+        "title": "El mes en el grupo",
+        "previous": "Mes anterior",
+        "next": "Mes siguiente",
+        "spentTogether": "Gastaron entre todos",
+        "expenseCount": "{count, plural, one {# gasto} other {# gastos}}",
+        "whoPaid": "Quién puso la plata",
+        "you": "Vos",
+        "where": "En qué se fue",
+        "otherCategories": "{count, plural, one {y # categoría más} other {y # categorías más}}",
+        "transfers": "Plata que se pasaron",
+        "noTransfers": "Nadie le pasó plata a nadie este mes.",
+        "transfer": "{from} le pasó a {to}",
+        "transferFromYou": "Le pasaste a {to}",
+        "transferToYou": "{from} te pasó",
+        "transfersPartial": "Puede haber más pagos de este mes en el historial de pagos.",
+        "empty": "No hay gastos ni pagos en este mes.",
+        "seeExpenses": "Ver los gastos"
       }
     }
   },
