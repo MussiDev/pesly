@@ -2478,16 +2478,17 @@
   "dashboard": {
     "title": "Inicio",
     "available": {
-      "label": "Disponible"
+      "label": "Tenés disponible"
     },
     "netWorth": {
-      "label": "Patrimonio neto",
+      "label": "Tu total, con inversiones y deudas",
       "ars": "En pesos",
       "usd": "En dólares",
       "conversionUnavailable": "Conversión no disponible: falta la cotización de algunos de tus saldos.",
       "holdingsWithoutPrice": "{count, plural, one {# tenencia no tiene precio y no se cuenta.} other {# tenencias no tienen precio y no se cuentan.}}",
       "lastPointNote": "El último punto del gráfico puede diferir levemente de la cifra de arriba.",
-      "viewReport": "Ver reporte"
+      "viewReport": "Ver reporte",
+      "showChart": "Ver cómo cambió en el año"
     },
     "month": {
       "title": "Este mes",
@@ -2524,7 +2525,7 @@
       "retry": "Reintentar gráfico"
     },
     "categories": {
-      "title": "Gastos por categoría",
+      "title": "¿En qué se fue la plata?",
       "open": "Ver los gastos de {name}",
       "total": "Este mes",
       "empty": "No hay gastos este mes.",
@@ -2551,7 +2552,7 @@
       "youOwe": "Debés"
     },
     "attention": {
-      "title": "Hacé esto primero",
+      "title": "Para hacer ahora",
       "overdue": "Vencido",
       "pendingOccurrence": "Confirmar pago",
       "overdueOccurrence": "Pago vencido",
@@ -2579,6 +2580,10 @@
       "offline": "Estás sin conexión y no hay datos guardados para mostrar.",
       "outOfDate": "Estás sin conexión. Estas cifras pueden estar desactualizadas.",
       "retry": "Reintentar"
+    },
+    "hero": {
+      "spent": "Este mes gastaste",
+      "income": "Te entró"
     }
   },
   "cardPurchasesNote": {

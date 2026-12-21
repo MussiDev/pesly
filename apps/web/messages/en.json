@@ -2478,16 +2478,17 @@
   "dashboard": {
     "title": "Dashboard",
     "available": {
-      "label": "Available"
+      "label": "Available to spend"
     },
     "netWorth": {
-      "label": "Net worth",
+      "label": "Your total, investments and debts included",
       "ars": "In pesos",
       "usd": "In dollars",
       "conversionUnavailable": "Conversion unavailable: there is no exchange rate for some of your balances.",
       "holdingsWithoutPrice": "{count, plural, one {# holding has no price and is not counted.} other {# holdings have no price and are not counted.}}",
       "lastPointNote": "The last point of the chart may differ slightly from the figure above.",
-      "viewReport": "View report"
+      "viewReport": "View report",
+      "showChart": "See how it changed this year"
     },
     "month": {
       "title": "This month",
@@ -2524,7 +2525,7 @@
       "retry": "Retry chart"
     },
     "categories": {
-      "title": "Spending by category",
+      "title": "Where did the money go?",
       "open": "See the expenses of {name}",
       "total": "This month",
       "empty": "No spending this month.",
@@ -2551,7 +2552,7 @@
       "youOwe": "You owe"
     },
     "attention": {
-      "title": "Do these first",
+      "title": "To do now",
       "overdue": "Overdue",
       "pendingOccurrence": "Confirm payment",
       "overdueOccurrence": "Overdue payment",
@@ -2579,6 +2580,10 @@
       "offline": "You are offline and there is no saved data to show.",
       "outOfDate": "You are offline. These figures may be out of date.",
       "retry": "Try again"
+    },
+    "hero": {
+      "spent": "This month you spent",
+      "income": "You got"
     }
   },
   "cardPurchasesNote": {

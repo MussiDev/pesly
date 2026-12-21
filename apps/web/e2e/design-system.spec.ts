@@ -288,15 +288,15 @@ test('keyboard tabbing across the sign-in page shows a focus indicator on every 
 test.describe('the signed-in home at 360 px (AC-40, AC-41, NFR-07)', () => {
   test.use({ viewport: PHONE });
 
-  test('keyboard tabbing across the shell and the quick actions shows a focus indicator on every stop (AC-40)', async ({
+  test('keyboard tabbing across the shell and the home shows a focus indicator on every stop (AC-40)', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signedIn(page);
     await page.goto('/es');
     await expect(
-      page.getByRole('link', { name: es.home.quickActions.expense, exact: true }),
-    ).toBeVisible();
+      page.getByRole('link', { name: es.dashboard.netWorth.viewReport }).first(),
+    ).toBeAttached();
 
     const stops: string[] = [];
     const unindicated: string[] = [];
@@ -314,7 +314,6 @@ test.describe('the signed-in home at 360 px (AC-40, AC-41, NFR-07)', () => {
       if (!stop.indicated) unindicated.push(id);
     }
 
-    expect(stops.some((stop) => stop.includes(es.home.quickActions.expense))).toBe(true);
     expect(stops.some((stop) => stop.includes(es.app.nav.addMovement))).toBe(true);
     expect(stops.length).toBeGreaterThanOrEqual(8);
     expect(unindicated).toEqual([]);

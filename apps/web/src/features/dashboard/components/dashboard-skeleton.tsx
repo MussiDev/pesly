@@ -5,16 +5,15 @@ import { DashboardFrame, DashboardLayout, type SlotName } from './dashboard-scre
 const SLOT_NAMES: SlotName[] = [
   'netWorth',
   'kpis',
-  'quickActions',
-  'categories',
   'attention',
-  'budgets',
   'upcoming',
   'groups',
+  'categories',
+  'budgets',
   'insight',
 ];
 
-/** The same slots, order and heights as the loaded screen; the net worth card comes first. */
+/** The same slots, order and heights as the loaded screen; the balance comes first. */
 export function DashboardSkeleton() {
   const t = useTranslations('dashboard.states');
   const slots = Object.fromEntries(

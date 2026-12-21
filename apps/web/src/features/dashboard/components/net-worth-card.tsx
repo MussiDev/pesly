@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,14 @@ import { formatMoney } from '@/lib/format-amount';
 import { drawnPoints } from '../chart/chart-geometry';
 import { NetWorthChart } from '../chart/net-worth-chart';
 import { NetWorthPointsList } from '../chart/net-worth-points-list';
-import type { AvailableView, Currency, NetWorthView, SeriesPointView } from '../dashboard-view';
+import type {
+  AvailableView,
+  Currency,
+  MonthView,
+  NetWorthView,
+  SeriesPointView,
+} from '../dashboard-view';
+import { DeltaChip } from './delta-chip';
 import { NetWorthNotice } from './net-worth-notice';
 import { MoneyText } from '@/components/ui/money-text';
 
@@ -25,18 +33,24 @@ const PART_CLASS =
 /** The small uppercase label of a figure on the navy card. */
 const EYEBROW_CLASS = 'text-caption font-semibold tracking-wide text-hero-muted uppercase';
 
-/** The net worth figure of record, its ARS and USD parts and the chart (or its retry). */
+/**
+ * The home hero: what the user can spend now, big, with its pesos and dollars once; this month's
+ * spending and income in one sentence; the net worth as one quiet line; and its 12-month chart
+ * folded away (or its retry), since it answers a question asked rarely.
+ */
 export function NetWorthCard({
   locale,
   currency,
   netWorth,
   available,
+  month,
   series,
 }: {
   locale: Locale;
   currency: Currency;
   netWorth: NetWorthView;
   available: AvailableView;
+  month?: MonthView;
   series: SeriesState;
 }) {
   const t = useTranslations('dashboard');
@@ -57,21 +71,8 @@ export function NetWorthCard({
   );
 
   return (
-    <section aria-labelledby="net-worth-title" className="grid min-w-0 content-start gap-3">
-      <div className="flex min-w-0 flex-wrap gap-x-6 gap-y-5 rounded-card bg-hero px-5 pt-4.5 pb-5 text-hero-foreground">
-        <FigureBlock
-          locale={locale}
-          currency={currency}
-          title={
-            <h2 id="net-worth-title" className={EYEBROW_CLASS}>
-              {t('netWorth.label')}
-            </h2>
-          }
-          total={netWorth.total}
-          ars={netWorth.ars}
-          usd={netWorth.usd}
-          figureClass="text-display font-bold"
-        />
+    <section aria-labelledby="available-title" className="grid min-w-0 content-start gap-3">
+      <div className="grid min-w-0 gap-4 rounded-card bg-hero px-5 pt-4.5 pb-5 text-hero-foreground">
         <FigureBlock
           locale={locale}
           currency={currency}
@@ -84,31 +85,68 @@ export function NetWorthCard({
           total={available.total}
           ars={available.ars}
           usd={available.usd}
-          figureClass="text-title font-bold"
+          figureClass="text-display font-bold"
         />
+        {month === undefined ? null : (
+          <p
+            data-slot="hero-month"
+            className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small"
+          >
+            <span>
+              {t('hero.spent')}{' '}
+              <strong className="font-bold">
+                <MoneyText text={formatMoney(month.expenses.value, currency, locale)} />
+              </strong>
+            </span>
+            {/* Without a previous month there is nothing to compare: no chip rather than a dash. */}
+            {month.expenses.change === null ? null : (
+              <DeltaChip change={month.expenses.change} kind="expense" locale={locale} />
+            )}
+            <span className="text-hero-muted">
+              {t('hero.income')}{' '}
+              <MoneyText text={formatMoney(month.income.value, currency, locale)} />
+            </span>
+          </p>
+        )}
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-hero-foreground/15 pt-3">
+          <h2 id="net-worth-title" className="text-small text-hero-muted">
+            {t('netWorth.label')}
+          </h2>
+          {netWorth.total === null ? (
+            <p className="text-caption text-hero-muted">{t('netWorth.conversionUnavailable')}</p>
+          ) : (
+            <p className="min-w-0 break-words text-body font-semibold">
+              <MoneyText text={formatMoney(netWorth.total, currency, locale)} />
+            </p>
+          )}
+        </div>
       </div>
-      {chartShown || series.kind === 'failed' || netWorth.holdingsWithoutPrice > 0 ? (
+      <NetWorthNotice count={netWorth.holdingsWithoutPrice} />
+      {series.kind === 'failed' ? (
         <Card className="min-w-0">
           <CardContent className="flex min-w-0 flex-col gap-4">
-            <NetWorthNotice count={netWorth.holdingsWithoutPrice} />
-            {series.kind === 'ready' ? (
-              chartShown ? (
-                <>
-                  <NetWorthChart locale={locale} currency={currency} points={series.points} />
-                  {drawnCount > 0 ? (
-                    <p className="text-caption text-muted-foreground">
-                      {t('netWorth.lastPointNote')}
-                    </p>
-                  ) : null}
-                  <NetWorthPointsList locale={locale} currency={currency} points={series.points} />
-                </>
-              ) : null
-            ) : (
-              <SeriesFailure retrying={series.retrying} onRetry={series.onRetry} />
-            )}
+            <SeriesFailure retrying={series.retrying} onRetry={series.onRetry} />
             {reportLink}
           </CardContent>
         </Card>
+      ) : chartShown ? (
+        <details className="group min-w-0 rounded-card bg-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            {t('netWorth.showChart')}
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="flex min-w-0 flex-col gap-4 px-4 pb-4">
+            <NetWorthChart locale={locale} currency={currency} points={series.points} />
+            {drawnCount > 0 ? (
+              <p className="text-caption text-muted-foreground">{t('netWorth.lastPointNote')}</p>
+            ) : null}
+            <NetWorthPointsList locale={locale} currency={currency} points={series.points} />
+            {reportLink}
+          </div>
+        </details>
       ) : (
         // Nothing to chart: the report link stands alone instead of in an empty card.
         reportLink

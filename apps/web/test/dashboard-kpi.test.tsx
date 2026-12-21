@@ -4,7 +4,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { DeltaChip } from '../src/features/dashboard/components/delta-chip';
-import { KpiCards } from '../src/features/dashboard/components/kpi-cards';
+import { NetWorthCard } from '../src/features/dashboard/components/net-worth-card';
+import { formatMoney } from '../src/lib/format-amount';
 import { MonthNotice } from '../src/features/dashboard/components/month-notice';
 import type { MonthView } from '../src/features/dashboard/dashboard-view';
 import { CATALOGS, renderApp } from './support/render-app';
@@ -27,91 +28,84 @@ const flat = (value: string) => value.replace(/\s+/g, ' ');
 const text = () => flat(document.body.textContent);
 const chips = () => [...document.querySelectorAll<HTMLElement>('[data-slot="badge"]')];
 
-describe('KpiCards', () => {
-  it('shows October expenses, income and net result in ARS (AC-06)', () => {
-    renderApp(<KpiCards locale="en" currency="ARS" month={month()} />, { locale: 'en' });
-    expect(text()).toContain('240,000.00 ARS');
-    expect(text()).toContain('800,000.00 ARS');
-    expect(text()).toContain('560,000.00 ARS');
-    expect(text()).toContain(en.dashboard.month.expenses);
-    expect(text()).toContain(en.dashboard.month.income);
-    expect(text()).toContain(en.dashboard.month.net);
+describe('Home hero month line', () => {
+  const hero = (props: { month: MonthView; currency?: 'ARS' | 'USD' }, locale: 'es' | 'en') =>
+    renderApp(
+      <NetWorthCard
+        locale={locale}
+        currency={props.currency ?? 'ARS'}
+        netWorth={{ total: 1n, reason: null, ars: 1n, usd: 0n, holdingsWithoutPrice: 0 }}
+        available={{ total: 1n, reason: null, ars: 1n, usd: 0n }}
+        month={props.month}
+        series={{ kind: 'ready', currency: 'ARS', points: [] }}
+      />,
+      { locale },
+    );
+  const line = () => flat(document.querySelector('[data-slot="hero-month"]')?.textContent ?? '');
+
+  it('says what was spent and what came in this month, in ARS (AC-06)', () => {
+    hero({ month: month() }, 'en');
+
+    expect(line()).toContain(
+      `${en.dashboard.hero.spent} ${flat(formatMoney(24000000n, 'ARS', 'en'))}`,
+    );
+    expect(line()).toContain(
+      `${en.dashboard.hero.income} ${flat(formatMoney(80000000n, 'ARS', 'en'))}`,
+    );
+    expect(line()).not.toContain(en.dashboard.month.net);
   });
 
-  it('prints a negative net result with a minus sign (AC-07)', () => {
-    renderApp(
-      <KpiCards
-        locale="en"
-        currency="ARS"
-        month={month({ net: { value: -1500000n, change: null } })}
-      />,
-      { locale: 'en' },
-    );
-    expect(text()).toContain('-15,000.00 ARS');
+  it('compares the spending with the previous month, as bad news when it rises (AC-08)', () => {
+    hero({ month: month() }, 'en');
+
+    expect(chips()).toHaveLength(1);
+    expect(flat(chips()[0]?.textContent ?? '')).toContain(en.dashboard.delta.unfavorable);
   });
 
   it('prints zero with no sign and a null change without NaN (invalid input)', () => {
-    renderApp(
-      <KpiCards
-        locale="en"
-        currency="ARS"
-        month={month({ expenses: { value: 0n, change: null } })}
-      />,
-      { locale: 'en' },
+    hero(
+      {
+        month: month({
+          expenses: { value: 0n, change: null },
+          income: { value: 0n, change: null },
+        }),
+      },
+      'en',
     );
-    expect(text()).toContain('0.00 ARS');
-    expect(text()).not.toContain('-0.00');
-    expect(text()).not.toContain('NaN');
+
+    expect(line()).not.toContain('NaN');
+    expect(line()).not.toContain(MINUS);
+    // No previous month: no chip at all rather than a dash.
+    expect(chips()).toHaveLength(0);
   });
 
-  it('prints an out-of-range change as received and lets it wrap (invalid input)', () => {
-    renderApp(
-      <KpiCards
-        locale="en"
-        currency="ARS"
-        month={month({ expenses: { value: 100n, change: 100000 } })}
-      />,
-      { locale: 'en' },
-    );
-    expect(text()).toContain('+100,000%');
-    expect(chips()[0]?.className).toContain('whitespace-normal');
-  });
+  it('prints the amounts in USD when it is the display currency (AC-50)', () => {
+    hero({ month: month(), currency: 'USD' }, 'en');
 
-  it('prints the three amounts in USD when it is the display currency (AC-50)', () => {
-    renderApp(<KpiCards locale="en" currency="USD" month={month()} />, { locale: 'en' });
-    expect(text()).toContain('240,000.00 USD');
-    expect(text()).not.toContain('ARS');
-  });
-
-  it('has an accessible name per card and no interactive element (NFR-08)', () => {
-    renderApp(<KpiCards locale="en" currency="ARS" month={month()} />, { locale: 'en' });
-    for (const label of [
-      en.dashboard.month.expenses,
-      en.dashboard.month.income,
-      en.dashboard.month.net,
-    ]) {
-      expect(screen.getByRole('group', { name: label })).toBeTruthy();
-    }
-    expect(document.querySelectorAll('a,button,input,select,[tabindex]').length).toBe(0);
-    // Only the decorative icons are hidden from screen readers, never a label or a figure.
-    for (const hidden of document.querySelectorAll('[aria-hidden="true"]')) {
-      expect(hidden.textContent).toBe('');
-    }
-  });
-
-  it('keeps every card shrinkable and in one row from sm', () => {
-    renderApp(<KpiCards locale="en" currency="ARS" month={month()} />, { locale: 'en' });
-    const cards = document.querySelectorAll('[data-slot="card"]');
-    expect(cards.length).toBe(3);
-    for (const card of cards) expect(card.className).toContain('min-w-0');
-    expect(cards[0]?.parentElement?.className).toContain('sm:grid-cols-3');
+    expect(line()).toContain(flat(formatMoney(24000000n, 'USD', 'en')));
   });
 
   it('renders Spanish strings and amounts (AC-47)', () => {
-    renderApp(<KpiCards locale="es" currency="ARS" month={month()} />, { locale: 'es' });
-    expect(text()).toContain('240.000,00 ARS');
-    expect(text()).toContain(es.dashboard.month.expenses);
-    expect(text()).toContain(es.dashboard.month.comparison);
+    hero({ month: month() }, 'es');
+
+    expect(line()).toContain(
+      `${es.dashboard.hero.spent} ${flat(formatMoney(24000000n, 'ARS', 'es'))}`,
+    );
+    expect(text()).toContain(es.dashboard.hero.income);
+  });
+
+  it('shows no month line without a month', () => {
+    renderApp(
+      <NetWorthCard
+        locale="en"
+        currency="ARS"
+        netWorth={{ total: 1n, reason: null, ars: 1n, usd: 0n, holdingsWithoutPrice: 0 }}
+        available={{ total: 1n, reason: null, ars: 1n, usd: 0n }}
+        series={{ kind: 'ready', currency: 'ARS', points: [] }}
+      />,
+      { locale: 'en' },
+    );
+    expect(document.querySelector('[data-slot="hero-month"]')).toBeNull();
   });
 });
 

@@ -241,16 +241,18 @@ describe('DashboardContainer ready screen', () => {
     stubApi(OK);
     renderApp(<DashboardContainer />);
 
-    const card = await screen.findByRole('region', { name: es.dashboard.netWorth.label });
+    const card = await screen.findByRole('region', { name: es.dashboard.available.label });
     expect(within(card).getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
+    expect(within(card).getAllByText(money(67000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(es.dashboard.title);
-    expect(screen.getByText(es.dashboard.month.expenses)).toBeDefined();
+    expect(screen.getByText(es.dashboard.hero.spent, { exact: false })).toBeDefined();
     expect(screen.getByText(es.dashboard.categories.title)).toBeDefined();
     expect(screen.getByText(es.dashboard.budgets.title)).toBeDefined();
     expect(screen.getByText(es.dashboard.upcoming.title)).toBeDefined();
     expect(screen.getByText(es.dashboard.groups.title)).toBeDefined();
     expect(screen.getByText(es.dashboard.attention.title)).toBeDefined();
-    expect(screen.getByRole('list', { name: es.home.quickActions.label })).toBeDefined();
+    // Recording a movement lives in the bar's add action, not in a second set of buttons.
+    expect(screen.queryByRole('list', { name: es.home.quickActions.label })).toBeNull();
   });
 
   it('shows the pending card amount and its due date beside the month (FEAT-015 AC-02, AC-03)', async () => {
@@ -275,14 +277,14 @@ describe('DashboardContainer ready screen', () => {
     stubApi(OK);
     renderApp(<DashboardContainer />);
 
-    await screen.findByText(es.dashboard.month.expenses);
+    await screen.findByText(es.dashboard.hero.spent, { exact: false });
     expect(screen.queryByText(es.dashboard.month.pendingCard.reason)).toBeNull();
   });
 
   it('renders in English with English amounts (AC-47)', async () => {
     stubApi(OK);
     renderApp(<DashboardContainer />, { locale: 'en' });
-    const card = await screen.findByRole('region', { name: en.dashboard.netWorth.label });
+    const card = await screen.findByRole('region', { name: en.dashboard.available.label });
     expect(within(card).getAllByText(money(142000000n, 'ARS', 'en')).length).toBeGreaterThan(0);
     expect(screen.getByText(en.dashboard.budgets.title)).toBeDefined();
   });
@@ -530,14 +532,32 @@ describe('first steps layout (AC-29, AC-30)', () => {
         .getByRole('link', { name: es.dashboard.firstSteps.createAccount })
         .getAttribute('href'),
     ).toBe('/es/accounts/new');
-    expect(screen.queryByRole('region', { name: es.dashboard.netWorth.label })).toBeNull();
-    expect(screen.queryByText(es.dashboard.month.expenses)).toBeNull();
+    expect(screen.queryByRole('region', { name: es.dashboard.available.label })).toBeNull();
+    expect(screen.queryByText(es.dashboard.hero.spent, { exact: false })).toBeNull();
     expect(screen.queryByText(es.dashboard.budgets.title)).toBeNull();
     expect(screen.queryByText(es.dashboard.groups.title)).toBeNull();
     expect(await screen.findByText(es.dashboard.attention.title)).toBeDefined();
     expect(screen.getByRole('link', { name: /1 conflicto/ }).getAttribute('href')).toBe(
       '/es/groups',
     );
+  });
+});
+
+describe('groups card', () => {
+  it('is left out when nothing is owed either way', async () => {
+    stubApi({
+      ...OK,
+      [DASHBOARD]: {
+        status: 200,
+        body: dashboardBody({
+          groups: { owedToYou: { ars: '0', usd: '0' }, youOwe: { ars: '0', usd: '0' } },
+        }),
+      },
+    });
+    renderApp(<DashboardContainer />);
+
+    await screen.findByText(es.dashboard.budgets.title);
+    expect(screen.queryByText(es.dashboard.groups.title)).toBeNull();
   });
 });
 
