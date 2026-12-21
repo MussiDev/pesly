@@ -497,7 +497,8 @@
       "delete": "Eliminar",
       "confirmDelete": "¿Eliminar {name}? Esta acción no se puede deshacer.",
       "confirmDeleteYes": "Sí, eliminar",
-      "archiveInstead": "Archivar en vez de eliminar"
+      "archiveInstead": "Archivar en vez de eliminar",
+      "options": "Opciones"
     },
     "setBalance": {
       "title": "Fijar saldo de {name}",

@@ -1,5 +1,6 @@
 import { formatMoney } from '@pesly/shared';
 import { expect, test, type Page } from '@playwright/test';
+import { openAccountOptions } from './support/account-options';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
@@ -72,8 +73,14 @@ function row(page: Page, name: string) {
   return page.getByRole('listitem', { name, exact: true });
 }
 
-function rowButton(page: Page, action: string, name: string) {
-  return row(page, name).getByRole('button', { name: `${action} ${name}`, exact: true });
+async function rowButton(page: Page, action: string, name: string) {
+  const options = await openAccountOptions(row(page, name));
+  return options.getByRole('button', { name: `${action} ${name}`, exact: true });
+}
+
+/** The row with its options unfolded. */
+function options(page: Page, name: string) {
+  return openAccountOptions(row(page, name));
 }
 
 type Headline = 'available' | 'netWorth';
@@ -271,7 +278,7 @@ test('rename, archive, unarchive and delete update the list (AC-06, AC-07, AC-08
     openingBalance: '100,00',
   });
 
-  await rowButton(page, t.actions.rename, 'Billetera').click();
+  await (await rowButton(page, t.actions.rename, 'Billetera')).click();
   await page
     .getByLabel(t.actions.renameField.replace('{name}', 'Billetera'))
     .fill('Billetera nueva');
@@ -279,14 +286,14 @@ test('rename, archive, unarchive and delete update the list (AC-06, AC-07, AC-08
   await expect(row(page, 'Billetera nueva')).toBeVisible();
   await expect(row(page, 'Billetera')).toHaveCount(0);
 
-  await rowButton(page, t.actions.archive, 'Billetera nueva').click();
+  await (await rowButton(page, t.actions.archive, 'Billetera nueva')).click();
   await expect(row(page, 'Billetera nueva')).toHaveCount(0);
   await expect(page.getByText(t.list.empty)).toBeVisible();
   await expect(headline(page, 'ARS', 'netWorth')).toHaveText(money(0n, 'ARS'));
 
   await page.getByRole('button', { name: t.list.showArchived }).click();
   await expect(row(page, 'Billetera nueva')).toBeVisible();
-  await rowButton(page, t.actions.unarchive, 'Billetera nueva').click();
+  await (await rowButton(page, t.actions.unarchive, 'Billetera nueva')).click();
   await expect(row(page, 'Billetera nueva')).toHaveCount(0);
   await expect(page.getByText(t.list.emptyArchived)).toBeVisible();
 
@@ -294,7 +301,7 @@ test('rename, archive, unarchive and delete update the list (AC-06, AC-07, AC-08
   await expect(row(page, 'Billetera nueva')).toBeVisible();
   await expect(headline(page, 'ARS', 'netWorth')).toHaveText(money(10_000n, 'ARS'));
 
-  await rowButton(page, t.actions.delete, 'Billetera nueva').click();
+  await (await rowButton(page, t.actions.delete, 'Billetera nueva')).click();
   await expect(
     page.getByText(t.actions.confirmDelete.replace('{name}', 'Billetera nueva')),
   ).toBeVisible();
@@ -317,9 +324,9 @@ test('setting a balance records an adjustment, keeps the opening balance read-on
     openingBalance: '100,00',
   });
   await expect(row(page, 'Billetera').getByText(t.fields.openingBalance)).toBeVisible();
-  await expect(rowButton(page, t.actions.setBalance, 'Billetera')).toBeVisible();
+  await expect(await rowButton(page, t.actions.setBalance, 'Billetera')).toBeVisible();
 
-  await rowButton(page, t.actions.setBalance, 'Billetera').click();
+  await (await rowButton(page, t.actions.setBalance, 'Billetera')).click();
   const dialog = page.getByRole('dialog');
   const target = dialog.getByLabel(t.setBalance.target);
   await expect(target).toBeFocused();
@@ -445,20 +452,21 @@ test('the headline shows Available and Net worth, cards sit under Debt and toggl
   );
   await expect(debtSection(page).getByRole('listitem', { name: 'Efectivo' })).toHaveCount(0);
   await expect(debtSection(page).getByRole('listitem', { name: 'Ahorro' })).toHaveCount(0);
-  await expect(row(page, 'Visa').getByRole('checkbox')).toHaveCount(0);
-  await expect(row(page, 'Efectivo').getByRole('checkbox')).toBeChecked();
-  await expect(row(page, 'Ahorro').getByRole('checkbox')).not.toBeChecked();
+  await expect((await options(page, 'Visa')).getByRole('checkbox')).toHaveCount(0);
+  await expect((await options(page, 'Efectivo')).getByRole('checkbox')).toBeChecked();
+  await expect((await options(page, 'Ahorro')).getByRole('checkbox')).not.toBeChecked();
 
   // Including savings raises Available but leaves Net worth and Debt untouched.
   // The checkbox is controlled by the server answer, so click and then wait for the new state.
-  await row(page, 'Ahorro').getByRole('checkbox').click();
-  await expect(row(page, 'Ahorro').getByRole('checkbox')).toBeChecked();
+  await (await options(page, 'Ahorro')).getByRole('checkbox').click();
   await expect(headline(page, 'ARS', 'available')).toHaveText(money(150_000n, 'ARS'));
+  // The row moved to the other group and came back folded.
+  await expect((await options(page, 'Ahorro')).getByRole('checkbox')).toBeChecked();
   await expect(headline(page, 'ARS', 'netWorth')).toHaveText(money(130_000n, 'ARS'));
   await expect(debtAmount(page, 'ARS')).toHaveText(money(-20_000n, 'ARS'));
 
   await page.reload();
-  await expect(row(page, 'Ahorro').getByRole('checkbox')).toBeChecked();
+  await expect((await options(page, 'Ahorro')).getByRole('checkbox')).toBeChecked();
   await expect(headline(page, 'ARS', 'available')).toHaveText(money(150_000n, 'ARS'));
 });
 
@@ -473,25 +481,26 @@ test('the archived view shows no setting checkbox and an unarchived account can 
     openingBalance: '500,00',
   });
   // The checkbox is controlled by the server answer, so click and then wait for the new state.
-  await row(page, 'Ahorro').getByRole('checkbox').click();
-  await expect(row(page, 'Ahorro').getByRole('checkbox')).toBeChecked();
+  await (await options(page, 'Ahorro')).getByRole('checkbox').click();
   await expect(headline(page, 'ARS', 'available')).toHaveText(money(50_000n, 'ARS'));
+  await expect((await options(page, 'Ahorro')).getByRole('checkbox')).toBeChecked();
 
-  await rowButton(page, t.actions.archive, 'Ahorro').click();
+  await (await rowButton(page, t.actions.archive, 'Ahorro')).click();
   await expect(row(page, 'Ahorro')).toHaveCount(0);
   await page.getByRole('button', { name: t.list.showArchived }).click();
   await expect(row(page, 'Ahorro')).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await expect(page.getByText(t.fields.includeInAvailable)).toHaveCount(0);
 
-  await rowButton(page, t.actions.unarchive, 'Ahorro').click();
+  await (await rowButton(page, t.actions.unarchive, 'Ahorro')).click();
   await expect(row(page, 'Ahorro')).toHaveCount(0);
   await page.getByRole('button', { name: t.list.showActive }).click();
-  const setting = row(page, 'Ahorro').getByRole('checkbox');
+  const setting = (await options(page, 'Ahorro')).getByRole('checkbox');
   await expect(setting).toBeChecked();
   await setting.click();
-  await expect(setting).not.toBeChecked();
   await expect(headline(page, 'ARS', 'available')).toHaveText(money(0n, 'ARS'));
+  // The row moved to the other group and came back folded.
+  await expect((await options(page, 'Ahorro')).getByRole('checkbox')).not.toBeChecked();
   await expect(headline(page, 'ARS', 'netWorth')).toHaveText(money(50_000n, 'ARS'));
 });
 
@@ -507,7 +516,7 @@ test('the headline, Debt section and setting use the catalog labels in English a
   await expect(headline(page, 'ARS', 'netWorth')).toHaveText(money(130_000n, 'ARS'));
   await expect(debtSection(page)).toBeVisible();
   await expect(
-    row(page, 'Efectivo').getByText(t.fields.includeInAvailable, { exact: true }),
+    (await options(page, 'Efectivo')).getByText(t.fields.includeInAvailable, { exact: true }),
   ).toBeVisible();
 
   await page.goto('/en/accounts');
@@ -516,7 +525,7 @@ test('the headline, Debt section and setting use the catalog labels in English a
   await expect(debtSection(page, en)).toBeVisible();
   await expect(debtAmount(page, 'ARS', en)).toHaveText(money(-20_000n, 'ARS', 'en'));
   await expect(
-    row(page, 'Efectivo').getByText(en.fields.includeInAvailable, { exact: true }),
+    (await options(page, 'Efectivo')).getByText(en.fields.includeInAvailable, { exact: true }),
   ).toBeVisible();
   await expect(debtSection(page)).toHaveCount(0);
 });

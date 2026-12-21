@@ -497,7 +497,8 @@
       "delete": "Delete",
       "confirmDelete": "Delete {name}? This cannot be undone.",
       "confirmDeleteYes": "Yes, delete",
-      "archiveInstead": "Archive instead"
+      "archiveInstead": "Archive instead",
+      "options": "Options"
     },
     "setBalance": {
       "title": "Set the balance of {name}",

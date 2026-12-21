@@ -2,6 +2,7 @@ import { DEFAULT_CATEGORIES, defaultCategoryName, formatMoney } from '@pesly/sha
 import { expect, test, type Page } from '@playwright/test';
 import { formatRate } from '../src/features/movements/format-rate';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
+import { openAccountOptions } from './support/account-options';
 import { catalogs } from './support/catalogs';
 import {
   movementsOf,
@@ -106,8 +107,9 @@ function accountRow(page: Page) {
   return page.getByRole('listitem', { name: ACCOUNT_NAME, exact: true });
 }
 
-function accountButton(page: Page, action: string) {
-  return accountRow(page).getByRole('button', {
+async function accountButton(page: Page, action: string) {
+  const row = await openAccountOptions(accountRow(page));
+  return row.getByRole('button', {
     name: `${action} ${ACCOUNT_NAME}`,
     exact: true,
   });
@@ -211,7 +213,7 @@ test('records an expense and an income, lists them newest first, shows the balan
 
   // An account with movements cannot be deleted.
   allowedStatuses = [409];
-  await accountButton(page, accountsCatalog.actions.delete).click();
+  await (await accountButton(page, accountsCatalog.actions.delete)).click();
   await page.getByRole('button', { name: accountsCatalog.actions.confirmDeleteYes }).click();
   await expect(page.getByText(es.errors.accountHasMovements)).toBeVisible();
   await page.reload();
@@ -310,7 +312,7 @@ test('a movement on an archived account is refused with the unarchive-first mess
   guard(other);
   try {
     await other.goto('/es/accounts');
-    await accountButton(other, accountsCatalog.actions.archive).click();
+    await (await accountButton(other, accountsCatalog.actions.archive)).click();
     await expect(accountRow(other)).toHaveCount(0);
 
     allowedStatuses = [409];
@@ -320,7 +322,7 @@ test('a movement on an archived account is refused with the unarchive-first mess
     expect(await movementsOf(email)).toEqual([]);
 
     await other.getByRole('button', { name: accountsCatalog.list.showArchived }).click();
-    await accountButton(other, accountsCatalog.actions.unarchive).click();
+    await (await accountButton(other, accountsCatalog.actions.unarchive)).click();
     await expect(accountRow(other)).toHaveCount(0);
   } finally {
     await other.close();

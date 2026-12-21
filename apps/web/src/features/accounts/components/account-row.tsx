@@ -5,12 +5,14 @@ import {
   Archive,
   ArchiveRestore,
   Banknote,
+  ChevronDown,
   CircleAlert,
   Coins,
   CreditCard,
   Landmark,
   Pencil,
   PiggyBank,
+  Settings2,
   Smartphone,
   Trash2,
   type LucideIcon,
@@ -225,90 +227,104 @@ export function AccountRow(props: AccountRowProps) {
               </AlertDescription>
             </Alert>
           ) : null}
-          <div className="flex flex-wrap items-center gap-1 border-t border-border/70 pt-1">
-            {hasSetting ? (
-              <div className="flex min-h-11 w-full min-w-0 items-center gap-2">
-                <Checkbox
-                  id={settingId}
-                  checked={account.includeInAvailable}
-                  // Not `disabled`: that would drop keyboard focus while the request runs.
-                  aria-disabled={pending}
-                  // One name from two existing elements, so the visible label text stays the catalog string.
-                  aria-labelledby={`${settingId}-label ${nameId}`}
-                  onChange={(event) => {
-                    if (pending) return;
-                    props.onToggleAvailable(account.id, event.currentTarget.checked);
+          {/* Settings and actions fold away so the list reads as names and balances. */}
+          <details data-slot="account-options" className="group/options border-t border-border/70">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-small font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <Settings2 aria-hidden className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1">
+                {t('actions.options')}
+                <span className="sr-only"> {account.name}</span>
+              </span>
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 transition-transform group-open/options:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="flex flex-wrap items-center gap-1 pb-1">
+              {hasSetting ? (
+                <div className="flex min-h-11 w-full min-w-0 items-center gap-2">
+                  <Checkbox
+                    id={settingId}
+                    checked={account.includeInAvailable}
+                    // Not `disabled`: that would drop keyboard focus while the request runs.
+                    aria-disabled={pending}
+                    // One name from two existing elements, so the visible label text stays the catalog string.
+                    aria-labelledby={`${settingId}-label ${nameId}`}
+                    onChange={(event) => {
+                      if (pending) return;
+                      props.onToggleAvailable(account.id, event.currentTarget.checked);
+                    }}
+                  />
+                  <Label
+                    id={`${settingId}-label`}
+                    htmlFor={settingId}
+                    className="min-h-11 min-w-0 flex-1 cursor-pointer items-center text-caption text-muted-foreground"
+                  >
+                    {t('fields.includeInAvailable')}
+                  </Label>
+                </div>
+              ) : null}
+              <IconAction
+                showLabel
+                label={t('actions.rename')}
+                subject={account.name}
+                icon={<Pencil aria-hidden />}
+                disabled={pending}
+                onClick={() => {
+                  props.onStartRename(account.id);
+                }}
+              />
+              {canSetBalance ? (
+                <IconAction
+                  showLabel
+                  label={t('actions.setBalance')}
+                  subject={account.name}
+                  icon={<Coins aria-hidden />}
+                  disabled={pending}
+                  onClick={() => {
+                    props.onStartSetBalance(account.id);
                   }}
                 />
-                <Label
-                  id={`${settingId}-label`}
-                  htmlFor={settingId}
-                  className="min-h-11 min-w-0 flex-1 cursor-pointer items-center text-caption text-muted-foreground"
-                >
-                  {t('fields.includeInAvailable')}
-                </Label>
-              </div>
-            ) : null}
-            <IconAction
-              showLabel
-              label={t('actions.rename')}
-              subject={account.name}
-              icon={<Pencil aria-hidden />}
-              disabled={pending}
-              onClick={() => {
-                props.onStartRename(account.id);
-              }}
-            />
-            {canSetBalance ? (
-              <IconAction
-                showLabel
-                label={t('actions.setBalance')}
-                subject={account.name}
-                icon={<Coins aria-hidden />}
-                disabled={pending}
-                onClick={() => {
-                  props.onStartSetBalance(account.id);
-                }}
-              />
-            ) : null}
-            {account.archived ? (
-              <IconAction
-                showLabel
-                label={t('actions.unarchive')}
-                subject={account.name}
-                icon={<ArchiveRestore aria-hidden />}
-                disabled={pending}
-                onClick={() => {
-                  props.onUnarchive(account.id);
-                }}
-              />
-            ) : (
-              <IconAction
-                showLabel
-                label={t('actions.archive')}
-                subject={account.name}
-                icon={<Archive aria-hidden />}
-                disabled={pending}
-                onClick={() => {
-                  props.onArchive(account.id);
-                }}
-              />
-            )}
-            {/* Delete sits apart at the far end, in the destructive colour: a slip of the thumb
+              ) : null}
+              {account.archived ? (
+                <IconAction
+                  showLabel
+                  label={t('actions.unarchive')}
+                  subject={account.name}
+                  icon={<ArchiveRestore aria-hidden />}
+                  disabled={pending}
+                  onClick={() => {
+                    props.onUnarchive(account.id);
+                  }}
+                />
+              ) : (
+                <IconAction
+                  showLabel
+                  label={t('actions.archive')}
+                  subject={account.name}
+                  icon={<Archive aria-hidden />}
+                  disabled={pending}
+                  onClick={() => {
+                    props.onArchive(account.id);
+                  }}
+                />
+              )}
+              {/* Delete sits apart at the far end, in the destructive colour: a slip of the thumb
                 from archive never lands on it (Fitts's law, error prevention). */}
-            <IconAction
-              showLabel
-              tone="destructive"
-              className="ml-auto"
-              label={t('actions.delete')}
-              subject={account.name}
-              icon={<Trash2 aria-hidden />}
-              disabled={pending}
-              onClick={() => {
-                props.onAskDelete(account.id);
-              }}
-            />
-          </div>
+              <IconAction
+                showLabel
+                tone="destructive"
+                className="ml-auto"
+                label={t('actions.delete')}
+                subject={account.name}
+                icon={<Trash2 aria-hidden />}
+                disabled={pending}
+                onClick={() => {
+                  props.onAskDelete(account.id);
+                }}
+              />
+            </div>
+          </details>
         </>
       )}
       {balanceDialog}
