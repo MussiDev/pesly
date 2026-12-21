@@ -48,6 +48,8 @@ export interface MovementListProps {
   filterBar?: ReactNode;
   /** The totals of the filtered movements, between the bar and the rows. */
   summary?: ReactNode;
+  /** The month stepper; it heads the page, above the search. */
+  periodBar?: ReactNode;
   /** Whether any filter is on: an empty list then means "no matches", not "no history". */
   filtersActive?: boolean;
   /** Clears every filter; offered with the no-matches message. */
@@ -142,6 +144,7 @@ export function MovementList({
   onShowMore,
   filterBar,
   summary,
+  periodBar,
   filtersActive = false,
   onClearFilters,
   offlineNotice = false,
@@ -156,6 +159,7 @@ export function MovementList({
 
   return (
     <section className="grid gap-4">
+      {periodBar}
       {items.length === 0 || loadState !== undefined ? null : (
         <label className="flex h-12 items-center gap-2.5 rounded-pill bg-card px-4 text-muted-foreground">
           <Search aria-hidden className="size-4.5 shrink-0" />

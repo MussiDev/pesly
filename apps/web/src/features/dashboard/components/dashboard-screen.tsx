@@ -10,7 +10,6 @@ import { DoTheseFirst } from './do-these-first';
 import { FirstSteps } from './first-steps';
 import { GroupsCard } from './groups-card';
 import { InsightCard } from './insight-card';
-import { KpiCards } from './kpi-cards';
 import { CardPurchasesNote } from '@/components/card-purchases-note';
 import { MonthNotice } from './month-notice';
 import { NetWorthCard, type SeriesState } from './net-worth-card';
@@ -32,8 +31,9 @@ export type SlotName =
 /** Each slot reserves the height of its card, so the skeleton and the loaded cards do not move. */
 export const SLOT_CLASS: Record<SlotName, string> = {
   firstSteps: 'grid min-w-0 min-h-40',
-  netWorth: 'grid min-w-0 min-h-120 md:min-h-80',
-  kpis: 'grid min-w-0 min-h-32',
+  netWorth: 'grid min-w-0 min-h-88',
+  // Only the month's notes, often none: no height is reserved for them.
+  kpis: 'grid min-w-0',
   quickActions: 'grid min-w-0 min-h-24',
   categories: 'grid min-w-0 min-h-56',
   attention: 'grid min-w-0 min-h-40',
@@ -43,9 +43,17 @@ export const SLOT_CLASS: Record<SlotName, string> = {
   insight: 'grid min-w-0 min-h-20',
 };
 
-// Quick actions right below the balance: recording a movement is the most frequent task.
-const MAIN_SLOTS: SlotName[] = ['firstSteps', 'netWorth', 'quickActions', 'kpis', 'categories'];
-const SIDE_SLOTS: SlotName[] = ['attention', 'budgets', 'upcoming', 'groups', 'insight'];
+// On a phone the two columns stack: the balance, what needs doing now and what is due come first;
+// what explains the month comes after. Recording a movement lives in the bar's add action.
+const MAIN_SLOTS: SlotName[] = ['firstSteps', 'netWorth', 'quickActions', 'kpis'];
+const SIDE_SLOTS: SlotName[] = [
+  'attention',
+  'upcoming',
+  'groups',
+  'categories',
+  'budgets',
+  'insight',
+];
 
 /** The header and spacing every dashboard state shares, so no state moves the page around. */
 export function DashboardFrame({ children }: { children: ReactNode }) {
@@ -84,6 +92,11 @@ export function DashboardLayout({ slots }: { slots: Partial<Record<SlotName, Rea
   );
 }
 
+function hasGroupBalance(view: DashboardView): boolean {
+  const { owedToYou, youOwe } = view.groups;
+  return [owedToYou.ARS, owedToYou.USD, youOwe.ARS, youOwe.USD].some((amount) => amount !== 0n);
+}
+
 export interface DashboardScreenProps {
   locale: Locale;
   view: DashboardView;
@@ -106,12 +119,12 @@ export function DashboardScreen({ locale, view, series, attention }: DashboardSc
             currency={view.currency}
             netWorth={view.netWorth}
             available={view.available}
+            month={view.month}
             series={series}
           />
         ),
         kpis: (
           <div className="grid min-w-0 content-start gap-3">
-            <KpiCards locale={locale} currency={view.currency} month={view.month} />
             <MonthNotice count={view.month.leftOutCount} />
             <PendingCardNote
               locale={locale}
@@ -121,7 +134,6 @@ export function DashboardScreen({ locale, view, series, attention }: DashboardSc
             <CardPurchasesNote rule="paid" />
           </div>
         ),
-        quickActions: <QuickActions />,
         categories: (
           <CategoriesCard
             locale={locale}
@@ -133,7 +145,8 @@ export function DashboardScreen({ locale, view, series, attention }: DashboardSc
         attention: attention.length > 0 ? <DoTheseFirst locale={locale} items={attention} /> : null,
         budgets: <BudgetsCard locale={locale} budgets={view.budgets} />,
         upcoming: <UpcomingCard locale={locale} upcoming={view.upcoming} />,
-        groups: <GroupsCard locale={locale} groups={view.groups} />,
+        // Nothing owed either way says nothing: the card only shows when there is a balance.
+        groups: hasGroupBalance(view) ? <GroupsCard locale={locale} groups={view.groups} /> : null,
         insight:
           view.insight === null ? null : <InsightCard locale={locale} insight={view.insight} />,
       };

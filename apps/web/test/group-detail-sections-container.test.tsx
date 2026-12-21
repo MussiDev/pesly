@@ -1,8 +1,14 @@
 // @vitest-environment happy-dom
+import { addMonths } from '@pesly/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { GroupDetailContainer } from '../src/features/groups/containers/group-detail-container';
+import {
+  emptyGroupMonthRoutes,
+  groupMonthKeys,
+  settlementFixture,
+} from './support/group-month-routes';
 import { API_ORIGIN, CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const { en, es } = CATALOGS;
@@ -17,7 +23,15 @@ const GET_OPTIONS = `GET /groups/${GROUP_ID}/expense-options`;
 const ACCOUNTS = 'GET /accounts?archived=false&limit=100';
 const SETTLEMENTS = `POST /groups/${GROUP_ID}/settlements`;
 const RECORD_BUTTON = /Record payment from Bruno to Ana/;
-const LOAD_CALLS = [GET_BALANCES, GET_GROUP, GET_OPTIONS, GET_RECENT].sort();
+const MONTH = groupMonthKeys(GROUP_ID);
+const LOAD_CALLS = [
+  GET_BALANCES,
+  GET_GROUP,
+  GET_OPTIONS,
+  GET_RECENT,
+  MONTH.summary,
+  MONTH.settlements,
+].sort();
 
 const member = (id: string, displayName: string) => ({
   id,
@@ -137,6 +151,7 @@ const routes = (overrides: Routes = {}): Routes => ({
   [GET_RECENT]: page(2, 1),
   [GET_OPTIONS]: { status: 200, body: OPTIONS_BODY },
   [ACCOUNTS]: { status: 200, body: ACCOUNT_LIST },
+  ...emptyGroupMonthRoutes(GROUP_ID),
   ...overrides,
 });
 
@@ -164,7 +179,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     );
   });
 
-  it('issues the group, balances, list and options calls once each', async () => {
+  it('issues the group, balances, list, options and month calls once each', async () => {
     const { calls } = stubApi(routes());
     open();
     await screen.findByText('Expense 2');
@@ -294,7 +309,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     expect(screen.queryByText('Expense 2')).toBeNull();
   });
 
-  it('issues the four load calls without waiting for any answer to arrive', async () => {
+  it('issues the load calls without waiting for any answer to arrive', async () => {
     const { fetch } = stubApi(routes());
     const issued: string[] = [];
     // Nothing ever answers, so every call seen here was started without waiting for another.
@@ -394,5 +409,159 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     expect(await screen.findByText(/Bruno le paga a Ana 1\.500,00/)).toBeTruthy();
     expect(screen.getAllByText(/15\.000,50/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/5 oct/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('GroupDetailContainer month card', () => {
+  const at = (iso: string) => new Date(Date.parse(iso)).toISOString();
+  const monthSummary = {
+    from: MONTH.from,
+    to: MONTH.to,
+    currencies: [
+      {
+        currency: 'ARS',
+        total: '900000',
+        count: 3,
+        categories: [{ categoryId: FOOD, total: '900000', count: 3 }],
+        payers: [
+          { memberId: ANA, total: '600000', count: 2 },
+          { memberId: BRUNO, total: '300000', count: 1 },
+        ],
+      },
+    ],
+    categories: [
+      {
+        id: FOOD,
+        defaultKey: null,
+        name: 'Súper',
+        icon: 'home',
+        color: 'blue',
+        archivedAt: null,
+      },
+    ],
+  };
+  const inside = at(MONTH.to.slice(0, 10) + 'T00:00:00.000Z');
+  const before = new Date(Date.parse(MONTH.from) - 1000).toISOString();
+  const monthCard = () =>
+    screen.findByRole('region', { name: new RegExp(en.groups.detail.month.title) });
+
+  it('shows who paid and the cash payments of the month, stopping at the first older payment', async () => {
+    const { calls } = stubApi(
+      routes({
+        [MONTH.summary]: { status: 200, body: monthSummary },
+        [MONTH.settlements]: {
+          status: 200,
+          body: {
+            items: [
+              settlementFixture({
+                id: 's1',
+                fromMemberId: BRUNO,
+                toMemberId: ANA,
+                amount: '150000',
+                occurredAt: inside,
+              }),
+              settlementFixture({ id: 's2', amount: '0', occurredAt: inside }),
+              settlementFixture({
+                id: 's3',
+                fromMemberId: ANA,
+                toMemberId: BRUNO,
+                occurredAt: before,
+              }),
+            ],
+            nextCursor: 'next',
+            totals: [],
+          },
+        },
+      }),
+    );
+    open();
+
+    const card = await monthCard();
+    expect(await within(card).findByText('Bruno paid you')).toBeTruthy();
+    expect(within(card).getByText(en.groups.detail.month.you)).toBeTruthy();
+    expect(within(card).getByText('Súper')).toBeTruthy();
+    // The consolidated one moved no cash and the older one is outside the month.
+    expect(within(card).queryByText('You paid Bruno')).toBeNull();
+    expect(calls.filter((call) => call.path.includes('/settlements?'))).toHaveLength(1);
+  });
+
+  it('reads at most four pages of payments and says older ones may be missing', async () => {
+    const pageOf = (n: number) => ({
+      status: 200,
+      body: {
+        items: [settlementFixture({ id: `p${String(n)}`, occurredAt: inside })],
+        nextCursor: `c${String(n)}`,
+        totals: [],
+      },
+    });
+    const { calls } = stubApi(
+      routes({
+        [MONTH.summary]: { status: 200, body: monthSummary },
+        [MONTH.settlements]: pageOf(1),
+        [`GET /groups/${GROUP_ID}/settlements?limit=50&cursor=c1`]: pageOf(2),
+        [`GET /groups/${GROUP_ID}/settlements?limit=50&cursor=c2`]: pageOf(3),
+        [`GET /groups/${GROUP_ID}/settlements?limit=50&cursor=c3`]: pageOf(4),
+      }),
+    );
+    open();
+
+    const card = await monthCard();
+    expect(await within(card).findByText(en.groups.detail.month.transfersPartial)).toBeTruthy();
+    expect(within(card).getAllByText('You paid Bruno')).toHaveLength(4);
+    expect(calls.filter((call) => call.path.includes('/settlements?'))).toHaveLength(4);
+  });
+
+  it('loads the previous month when the user steps back', async () => {
+    const previous = groupMonthKeys(GROUP_ID, addMonths(MONTH.from.slice(0, 7), -1));
+    const { calls } = stubApi(
+      routes({
+        [previous.summary]: {
+          status: 200,
+          body: { from: previous.from, to: previous.to, currencies: [], categories: [] },
+        },
+      }),
+    );
+    open();
+
+    const card = await monthCard();
+    await within(card).findByText(en.groups.detail.month.empty);
+    await userEvent.click(
+      within(card).getByRole('button', { name: en.groups.detail.month.previous }),
+    );
+
+    await waitFor(() => {
+      expect(calls.map((call) => `${call.method} ${call.path}`)).toContain(previous.summary);
+    });
+    expect(
+      within(card)
+        .getByRole('button', { name: en.groups.detail.month.next })
+        .hasAttribute('disabled'),
+    ).toBe(false);
+  });
+
+  it('shows a retry when the month fails and loads it again', async () => {
+    const { calls } = stubApi(
+      routes({
+        [MONTH.summary]: [{ status: 500 }, { status: 200, body: monthSummary }],
+      }),
+    );
+    open();
+
+    const card = await monthCard();
+    await userEvent.click(await within(card).findByRole('button', { name: en.app.retry }));
+
+    expect(await within(card).findByText('Súper')).toBeTruthy();
+    expect(
+      calls.filter((call) => call.path.startsWith(`/groups/${GROUP_ID}/expenses/summary`)),
+    ).toHaveLength(2);
+  });
+
+  it('goes to sign-in when the payments answer 401', async () => {
+    stubApi(routes({ [MONTH.settlements]: { status: 401, body: { code: 'UNAUTHENTICATED' } } }));
+    const { router } = open();
+
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith('/en/sign-in');
+    });
   });
 });

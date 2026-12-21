@@ -66,7 +66,7 @@ test.describe('navigation by viewport (AC-07, AC-10, AC-11, AC-12)', () => {
     expect(bar?.x).toBe(0);
     expect(bar?.width).toBe(PHONE.width);
     expect(bar?.y).toBeGreaterThan(PHONE.height / 2);
-    await expect(nav.getByRole('link', { name: es.app.nav.addMovement })).toBeVisible();
+    await expect(nav.getByRole('button', { name: es.app.nav.addMovement })).toBeVisible();
   });
 
   test('at 360 px the last element of the page stays above the bar when scrolled to the end', async ({
@@ -288,15 +288,15 @@ test('keyboard tabbing across the sign-in page shows a focus indicator on every 
 test.describe('the signed-in home at 360 px (AC-40, AC-41, NFR-07)', () => {
   test.use({ viewport: PHONE });
 
-  test('keyboard tabbing across the shell and the quick actions shows a focus indicator on every stop (AC-40)', async ({
+  test('keyboard tabbing across the shell and the home shows a focus indicator on every stop (AC-40)', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signedIn(page);
     await page.goto('/es');
     await expect(
-      page.getByRole('link', { name: es.home.quickActions.expense, exact: true }),
-    ).toBeVisible();
+      page.getByRole('link', { name: es.dashboard.netWorth.viewReport }).first(),
+    ).toBeAttached();
 
     const stops: string[] = [];
     const unindicated: string[] = [];
@@ -314,7 +314,6 @@ test.describe('the signed-in home at 360 px (AC-40, AC-41, NFR-07)', () => {
       if (!stop.indicated) unindicated.push(id);
     }
 
-    expect(stops.some((stop) => stop.includes(es.home.quickActions.expense))).toBe(true);
     expect(stops.some((stop) => stop.includes(es.app.nav.addMovement))).toBe(true);
     expect(stops.length).toBeGreaterThanOrEqual(8);
     expect(unindicated).toEqual([]);

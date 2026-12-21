@@ -78,3 +78,20 @@ export function pushNoticesLink(language: 'es' | 'en'): string {
 export function pushGroupLink(language: 'es' | 'en', groupId: string): string {
   return `/${language}/groups/${encodeURIComponent(groupId)}`;
 }
+
+/** The query parameter that makes the group expenses page open on one expense. */
+export const FOCUS_EXPENSE_PARAM = 'expense';
+
+/** The group's expenses, opened on the expense a `group_expense` notice is about. */
+export function pushGroupExpenseLink(
+  language: 'es' | 'en',
+  groupId: string,
+  expenseId: string,
+): string {
+  return `${pushGroupLink(language, groupId)}/expenses?${FOCUS_EXPENSE_PARAM}=${encodeURIComponent(expenseId)}`;
+}
+
+/** The group's payments, where the settlement a `group_settlement` notice is about is listed. */
+export function pushGroupSettlementsLink(language: 'es' | 'en', groupId: string): string {
+  return `${pushGroupLink(language, groupId)}/settlements`;
+}

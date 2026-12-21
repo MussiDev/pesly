@@ -52,6 +52,7 @@ import {
   type MovementFilterValues,
 } from '../movement-filters-state';
 import { periodOf, periodRange } from '../movement-period';
+import { MovementPeriodPicker } from '../components/movement-period-picker';
 import { movementSummaryView } from '../movement-summary-view';
 import { canOfferSendToGroup } from '../send-to-group/eligibility';
 import { overlayQueue } from '../sync-overlay';
@@ -671,17 +672,27 @@ export function MovementsContainer() {
   // Totals need the server: the device copy and an invalid range show none.
   const showSummary = online && !viewingCopy && !rangeInvalid;
 
+  const period = periodOf(filters);
+
   return (
     <MovementList
       focusId={focusId}
+      periodBar={
+        viewingCopy || rangeInvalid ? undefined : (
+          <MovementPeriodPicker
+            locale={language}
+            period={period}
+            currentMonth={today.slice(0, 7)}
+            onPeriodChange={(next) => {
+              applyFilters({ ...filters, ...periodRange(next) });
+            }}
+          />
+        )
+      }
       summary={
         showSummary ? (
           <MovementSummary
             locale={language}
-            period={periodOf(filters, today)}
-            onPeriodChange={(period) => {
-              applyFilters({ ...filters, ...periodRange(period, today) });
-            }}
             state={summaryState}
             selectedCategory={selectedCategory}
             onSelectCategory={(categoryId) => {
@@ -736,6 +747,7 @@ export function MovementsContainer() {
           accounts={accountChoices}
           categories={categoryChoices}
           rangeInvalid={rangeInvalid}
+          rangeShownElsewhere={period.kind === 'month'}
           onChange={(next) => {
             // A category belongs to one kind: a type it cannot have lets it go.
             const kind = reference.data.categories.find(

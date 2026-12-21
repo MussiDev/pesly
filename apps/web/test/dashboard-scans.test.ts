@@ -31,7 +31,7 @@ const RUNTIME_DEPENDENCIES = {
   clsx: '^2.1.1',
   esbuild: '0.28.2',
   'lucide-react': '^1.48.0',
-  next: '^16.4.1',
+  next: '^16.5.3',
   'next-intl': '^4.14.7',
   'pdfjs-dist': '6.3.289',
   qrcode: '^1.5.4',

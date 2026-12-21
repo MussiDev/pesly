@@ -81,7 +81,9 @@ describe('GET /groups/:id/expenses/summary', () => {
       total: '7000',
       count: 1,
       categories: [{ categoryId: c, total: '7000', count: 1 }],
+      payers: [{ memberId: w.seedWorld.anaMember, total: '7000', count: 1 }],
     });
+    expect(ars?.payers).toEqual([{ memberId: w.seedWorld.anaMember, total: '3000', count: 3 }]);
     expect(body.categories.map((category) => category.id).sort()).toEqual([a, b, c].sort());
   });
 

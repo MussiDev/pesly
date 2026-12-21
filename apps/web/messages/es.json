@@ -49,7 +49,11 @@
       "plan": "Planificar",
       "money": "Tu dinero",
       "accountSection": "Cuenta y ajustes",
-      "reports": "Reportes"
+      "reports": "Reportes",
+      "myMoney": "Mi plata",
+      "share": "Compartir",
+      "organize": "Organizarme",
+      "understand": "Entender"
     },
     "topBar": {
       "upToDate": "Al día",
@@ -80,7 +84,8 @@
         "card": "Tarjeta",
         "budget": "Presupuesto",
         "goal": "Meta",
-        "settlements": "Pagos"
+        "settlements": "Pagos",
+        "myMoney": "Mi plata"
       },
       "notifications": "Notificaciones",
       "notificationsSoon": "Notificaciones · en creación"
@@ -92,7 +97,40 @@
     },
     "more": {
       "title": "Más",
-      "description": "Cuentas, categorías, perfil, seguridad y apariencia."
+      "description": "Grupos, presupuestos, metas, reportes y tu cuenta."
+    },
+    "addSheet": {
+      "title": "¿Qué pasó?",
+      "close": "Cerrar",
+      "options": {
+        "expense": {
+          "title": "Gasté plata",
+          "hint": "Efectivo, débito o transferencia"
+        },
+        "card": {
+          "title": "Compré con tarjeta",
+          "hint": "En una cuota o en varias"
+        },
+        "income": {
+          "title": "Me entró plata",
+          "hint": "Sueldo, cobro o devolución"
+        },
+        "transfer": {
+          "title": "Moví plata entre mis cuentas",
+          "hint": "No es gasto ni ingreso"
+        },
+        "exchange": {
+          "title": "Compré o vendí dólares",
+          "hint": "Pasar de pesos a dólares o al revés"
+        },
+        "shared": {
+          "title": "Gasto compartido",
+          "hint": "Con tu pareja, tu casa o amigos"
+        }
+      }
+    },
+    "myMoney": {
+      "description": "Tus cuentas y tus tarjetas, en un solo lugar."
     }
   },
   "auth": {
@@ -459,7 +497,8 @@
       "delete": "Eliminar",
       "confirmDelete": "¿Eliminar {name}? Esta acción no se puede deshacer.",
       "confirmDeleteYes": "Sí, eliminar",
-      "archiveInstead": "Archivar en vez de eliminar"
+      "archiveInstead": "Archivar en vez de eliminar",
+      "options": "Opciones"
     },
     "setBalance": {
       "title": "Fijar saldo de {name}",
@@ -824,9 +863,9 @@
       "period": "Período",
       "periods": {
         "all": "Todo",
-        "thisMonth": "Este mes",
-        "lastMonth": "Mes pasado",
-        "custom": "Personalizado"
+        "custom": "Personalizado",
+        "previous": "Mes anterior",
+        "next": "Mes siguiente"
       },
       "spent": "Gastado",
       "earned": "Ingresado",
@@ -907,7 +946,10 @@
       "submit": "Guardar movimiento",
       "save": "Guardar cambios",
       "pending": "Guardando…",
-      "back": "Volver a movimientos"
+      "back": "Volver a movimientos",
+      "moreDetails": "Más detalles",
+      "moreDetailsHint": "Cotización, nota y etiquetas",
+      "moreDetailsHintNote": "Nota"
     },
     "saved": {
       "title": "Movimiento guardado",
@@ -953,7 +995,9 @@
     }
   },
   "categories": {
-    "tabs": { "label": "Tipo de categoría" },
+    "tabs": {
+      "label": "Tipo de categoría"
+    },
     "title": "Categorías",
     "new": {
       "open": "Nueva",
@@ -1849,7 +1893,10 @@
       "sharesLink": "Mis partes",
       "label": "Tus grupos",
       "members": "{count, plural, one {# miembro} other {# miembros}}",
-      "roles": { "admin": "Admin", "member": "Miembro" },
+      "roles": {
+        "admin": "Admin",
+        "member": "Miembro"
+      },
       "create": "Crear grupo",
       "createTitle": "Nuevo grupo",
       "empty": {
@@ -1928,7 +1975,10 @@
       "readOnly": "Solo los administradores del grupo pueden cambiar la división por defecto.",
       "equalSummary": "Partes iguales entre todos los miembros actuales.",
       "modeLabel": "División",
-      "modes": { "equal": "Partes iguales", "percentage": "Porcentajes" },
+      "modes": {
+        "equal": "Partes iguales",
+        "percentage": "Porcentajes"
+      },
       "percentLabel": "Porcentaje de {name}",
       "percentValue": "{value}%",
       "missing": "Faltan {amount}% por asignar",
@@ -1950,7 +2000,9 @@
       },
       "submit": "Crear categoría",
       "pending": "Creando…",
-      "actions": { "restore": "Restaurar" }
+      "actions": {
+        "restore": "Restaurar"
+      }
     },
     "settlement": {
       "title": "Registrar un pago",
@@ -2008,7 +2060,10 @@
         "settlement_updated": "editó un pago",
         "settlement_deleted": "eliminó un pago"
       },
-      "kinds": { "expense": "Gasto", "settlement": "Pago" },
+      "kinds": {
+        "expense": "Gasto",
+        "settlement": "Pago"
+      },
       "splitModes": {
         "equal": "División igualitaria",
         "percentage": "Porcentajes",
@@ -2042,7 +2097,10 @@
       "manageTitle": "Miembros y ajustes",
       "manageHint": "{count, plural, one {# miembro} other {# miembros}} · invitar, ajustes y salir",
       "formerTitle": "Ex miembros",
-      "roles": { "admin": "Admin", "member": "Miembro" },
+      "roles": {
+        "admin": "Admin",
+        "member": "Miembro"
+      },
       "ghost": "Aún sin cuenta",
       "unnamed": "Miembro sin nombre",
       "categoriesLink": "Categorías del grupo",
@@ -2088,6 +2146,25 @@
         "intro": "Todavía hay un saldo, así que no se puede hacer aún. Primero saldá las cuentas en el grupo.",
         "owes": "Debe {amount}",
         "owed": "Le deben {amount}"
+      },
+      "month": {
+        "title": "El mes en el grupo",
+        "previous": "Mes anterior",
+        "next": "Mes siguiente",
+        "spentTogether": "Gastaron entre todos",
+        "expenseCount": "{count, plural, one {# gasto} other {# gastos}}",
+        "whoPaid": "Quién puso la plata",
+        "you": "Vos",
+        "where": "En qué se fue",
+        "otherCategories": "{count, plural, one {y # categoría más} other {y # categorías más}}",
+        "transfers": "Plata que se pasaron",
+        "noTransfers": "Nadie le pasó plata a nadie este mes.",
+        "transfer": "{from} le pasó a {to}",
+        "transferFromYou": "Le pasaste a {to}",
+        "transferToYou": "{from} te pasó",
+        "transfersPartial": "Puede haber más pagos de este mes en el historial de pagos.",
+        "empty": "No hay gastos ni pagos en este mes.",
+        "seeExpenses": "Ver los gastos"
       }
     }
   },
@@ -2323,7 +2400,9 @@
       "submitContribution": "Agregar aporte",
       "submitWithdrawal": "Retirar",
       "recorded": "Movimiento registrado.",
-      "errors": { "amountInvalid": "Ingresá un monto mayor a cero." }
+      "errors": {
+        "amountInvalid": "Ingresá un monto mayor a cero."
+      }
     },
     "delete": {
       "title": "¿Eliminar esta meta?",
@@ -2422,16 +2501,17 @@
   "dashboard": {
     "title": "Inicio",
     "available": {
-      "label": "Disponible"
+      "label": "Tenés disponible"
     },
     "netWorth": {
-      "label": "Patrimonio neto",
+      "label": "Tu total, con inversiones y deudas",
       "ars": "En pesos",
       "usd": "En dólares",
       "conversionUnavailable": "Conversión no disponible: falta la cotización de algunos de tus saldos.",
       "holdingsWithoutPrice": "{count, plural, one {# tenencia no tiene precio y no se cuenta.} other {# tenencias no tienen precio y no se cuentan.}}",
       "lastPointNote": "El último punto del gráfico puede diferir levemente de la cifra de arriba.",
-      "viewReport": "Ver reporte"
+      "viewReport": "Ver reporte",
+      "showChart": "Ver cómo cambió en el año"
     },
     "month": {
       "title": "Este mes",
@@ -2468,7 +2548,7 @@
       "retry": "Reintentar gráfico"
     },
     "categories": {
-      "title": "Gastos por categoría",
+      "title": "¿En qué se fue la plata?",
       "open": "Ver los gastos de {name}",
       "total": "Este mes",
       "empty": "No hay gastos este mes.",
@@ -2495,7 +2575,7 @@
       "youOwe": "Debés"
     },
     "attention": {
-      "title": "Hacé esto primero",
+      "title": "Para hacer ahora",
       "overdue": "Vencido",
       "pendingOccurrence": "Confirmar pago",
       "overdueOccurrence": "Pago vencido",
@@ -2523,6 +2603,10 @@
       "offline": "Estás sin conexión y no hay datos guardados para mostrar.",
       "outOfDate": "Estás sin conexión. Estas cifras pueden estar desactualizadas.",
       "retry": "Reintentar"
+    },
+    "hero": {
+      "spent": "Este mes gastaste",
+      "income": "Te entró"
     }
   },
   "cardPurchasesNote": {

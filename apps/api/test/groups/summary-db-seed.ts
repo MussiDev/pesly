@@ -8,6 +8,8 @@ export interface SeedExpense {
   categoryId: string;
   amount: bigint;
   occurredAt: Date;
+  /** Defaults to the creator. */
+  payerMemberId?: string;
 }
 
 export async function addCategory(pool: pg.Pool, groupId: string, name: string): Promise<string> {
@@ -28,10 +30,10 @@ export async function seedExpenses(
     `insert into group_expenses
        (id, group_id, payer_member_id, created_by_member_id, amount, currency, occurred_at,
         category_id, description, split_mode)
-     select id, $2::uuid, $3::uuid, $3::uuid, amount::bigint, currency, occurred_at, category,
+     select id, $2::uuid, payer, $3::uuid, amount::bigint, currency, occurred_at, category,
        'Seed', 'exact'
-     from unnest($1::uuid[], $4::text[], $5::text[], $6::timestamptz[], $7::uuid[])
-       as t(id, amount, currency, occurred_at, category)`,
+     from unnest($1::uuid[], $4::text[], $5::text[], $6::timestamptz[], $7::uuid[], $8::uuid[])
+       as t(id, amount, currency, occurred_at, category, payer)`,
     [
       expenses.map(() => randomUUID()),
       w.groupId,
@@ -40,6 +42,7 @@ export async function seedExpenses(
       expenses.map((e) => e.currency),
       expenses.map((e) => e.occurredAt.toISOString()),
       expenses.map((e) => e.categoryId),
+      expenses.map((e) => e.payerMemberId ?? w.anaMember),
     ],
   );
 }

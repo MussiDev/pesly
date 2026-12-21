@@ -5,6 +5,7 @@ import { catalogs } from './support/catalogs';
 import { movementIdsOf, movementsOf, resetAttemptLimits, tagsOf } from './support/database';
 import { chooseCategory, chooseMovementType } from './support/movement-type';
 import { chooseSegmentValue } from './support/segmented';
+import { openMoreDetails } from './support/more-details';
 
 const API_URL = 'http://localhost:4000';
 
@@ -102,6 +103,7 @@ async function fillMovement(
   await chooseCategory(page, t.fields.category, entry.category);
   await page.getByLabel(t.fields.amount, { exact: true }).fill(entry.amount);
   await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(entry.occurredAt);
+  await openMoreDetails(page);
 }
 
 async function addTag(page: Page, text: string): Promise<void> {
@@ -207,6 +209,7 @@ test('the tag field refuses an empty tag, a 31-character tag and an 11th tag (AC
   const email = await signedInUser(page, 'tags-limits');
   await createArsAccount(page);
   await page.goto('/es/movements/new');
+  await openMoreDetails(page);
 
   await tagField(page).press('Enter');
   await expect(page.getByText(t.tags.errors.empty)).toBeVisible();
@@ -274,6 +277,7 @@ test("a second user's list, filtered by the first user's tag, account and catego
     }
     // The stranger's suggestions never contain the other user's tag.
     await stranger.goto('/es/movements/new');
+    await openMoreDetails(stranger);
     const answered = stranger.waitForResponse(
       (response) => response.url().startsWith(API_URL) && response.url().includes('/tags'),
     );

@@ -86,8 +86,9 @@ async function signedIn(
   return { stub, figures };
 }
 
-function kpi(page: Page, label: string): Locator {
-  return page.getByRole('group', { name: label, exact: true });
+/** The hero's sentence with this month's spending and income. */
+function heroMonth(page: Page): Locator {
+  return page.locator('[data-slot="hero-month"]');
 }
 
 function themeGroup(page: Page): Locator {
@@ -107,10 +108,8 @@ for (const width of [360, 1280]) {
       await expect(page.locator('html')).toHaveClass(
         theme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/,
       );
-      await expectWithinWidth(page.getByRole('region', { name: t.netWorth.label }), width);
-      for (const label of [t.month.expenses, t.month.income, t.month.net]) {
-        await expectWithinWidth(kpi(page, label), width);
-      }
+      await expectWithinWidth(page.getByRole('region', { name: t.available.label }), width);
+      await expectWithinWidth(heroMonth(page), width);
       await expectWithinWidth(page.getByRole('heading', { name: t.attention.title }), width);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
@@ -260,7 +259,7 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
 
     await expect(page.getByRole('heading', { name: t.firstSteps.title })).toBeVisible();
     await expect(page.getByRole('link', { name: t.firstSteps.createAccount })).toBeVisible();
-    await expect(page.getByRole('region', { name: t.netWorth.label })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: t.available.label })).toHaveCount(0);
     await expect(page.getByRole('slider', { name: t.chart.name })).toHaveCount(0);
 
     await createAccount(page, 'Caja nueva');
@@ -285,12 +284,12 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
       await page.goto('/es');
       await expectReady(page);
 
-      const card = page.getByRole('region', { name: t.netWorth.label });
+      const card = page.getByRole('region', { name: t.available.label });
       // The screen-reader points table repeats the message per row; the first match is the card's.
       await expect(card.getByText(t.netWorth.conversionUnavailable).first()).toBeVisible();
-      // The available tile repeats the two part labels; the net worth block comes first.
-      await expect(card.getByText(t.netWorth.ars, { exact: true }).first()).toBeVisible();
-      await expect(card.getByText(t.netWorth.usd, { exact: true }).first()).toBeVisible();
+      // The pesos and dollars parts are shown once, under the available money.
+      await expect(card.getByText(t.netWorth.ars, { exact: true })).toHaveCount(1);
+      await expect(card.getByText(t.netWorth.usd, { exact: true })).toHaveCount(1);
       const available = card.getByRole('group', { name: t.available.label, exact: true });
       await expect(available.getByText(t.netWorth.conversionUnavailable)).toBeVisible();
       await expect(available.getByText(t.netWorth.ars, { exact: true })).toBeVisible();
@@ -306,16 +305,16 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await page.goto('/es');
     await expectReady(page);
 
-    const card = page.getByRole('region', { name: t.netWorth.label });
+    const card = page.getByRole('region', { name: t.available.label });
     await expect(card.getByText(t.chart.failed)).toBeVisible();
     await expect(card.getByRole('button', { name: t.chart.retry })).toBeVisible();
-    await expect(kpi(page, t.month.expenses)).toBeVisible();
+    await expect(heroMonth(page)).toBeVisible();
     await expect(page.getByRole('heading', { name: t.attention.title })).toBeVisible();
 
     figures.failSeries(false);
     await card.getByRole('button', { name: t.chart.retry }).click();
     await expect(card.getByText(t.chart.failed)).toHaveCount(0);
-    await expect(kpi(page, t.month.expenses)).toBeVisible();
+    await expect(heroMonth(page)).toBeVisible();
   });
 
   test('a failed dashboard shows the error state, and its retry works (AC-03)', async ({
@@ -326,7 +325,7 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await page.goto('/es');
 
     await expect(page.getByText(t.states.error)).toBeVisible();
-    await expect(page.getByRole('region', { name: t.netWorth.label })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: t.available.label })).toHaveCount(0);
 
     stub.show();
     await page.getByRole('button', { name: t.states.retry, exact: true }).click();
@@ -347,7 +346,7 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
 
     await expect(page.getByText(t.states.outOfDate)).toBeVisible();
     await expectReady(page);
-    await expect(kpi(page, t.month.expenses)).toBeVisible();
+    await expect(heroMonth(page)).toBeVisible();
   });
 
   test('a failed change waiting on the device is listed under "do these first" (FR-12)', async ({
@@ -364,18 +363,18 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await expect(link).toHaveAttribute('href', '/es/movements');
   });
 
-  test('the home offers the quick actions and no balance summary (AC-49)', async ({ page }) => {
+  test('the home leaves adding to the bar and shows no balance summary (AC-49)', async ({
+    page,
+  }) => {
     await signedIn(page);
     await expectReady(page);
 
-    const actions = page.getByRole('list', { name: es.home.quickActions.label });
-    await expect(actions.getByRole('link')).toHaveCount(4);
-    // The only "Available" on the home is the tile next to the net worth (FEAT-011), not the
-    // accounts balance summary.
-    await expect(page.getByText(es.accounts.headline.available, { exact: true })).toHaveCount(1);
+    await expect(page.getByRole('list', { name: es.home.quickActions.label })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: es.app.nav.addMovement }).first()).toBeVisible();
+    // The only "Available" on the home is the hero's (FEAT-011), not the accounts balance summary.
     await expect(
       page
-        .getByRole('region', { name: t.netWorth.label })
+        .getByRole('region', { name: t.available.label })
         .getByRole('group', { name: t.available.label, exact: true }),
     ).toHaveCount(1);
   });
@@ -463,7 +462,7 @@ test.describe('the available tile (FEAT-011 AC-18, AC-26)', () => {
     }) => {
       await signedIn(page);
       await page.goto(`/${locale}`);
-      await expect(page.getByRole('region', { name: copy.netWorth.label })).toBeVisible();
+      await expect(page.getByRole('region', { name: copy.available.label })).toBeVisible();
 
       const tile = page.getByRole('group', { name: copy.available.label, exact: true });
       await expect(tile).toBeVisible();
@@ -482,7 +481,7 @@ test.describe('the available tile (FEAT-011 AC-18, AC-26)', () => {
     await page.goto('/es');
     await expectReady(page);
 
-    const netWorth = page.getByRole('region', { name: t.netWorth.label });
+    const netWorth = page.getByRole('region', { name: t.available.label });
     const available = page.getByRole('group', { name: t.available.label, exact: true });
     await expect(netWorth).toContainText(formatMoney(142000000n, 'ARS', 'es'));
     await expect(available).toBeVisible();

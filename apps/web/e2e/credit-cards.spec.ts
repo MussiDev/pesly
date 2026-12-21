@@ -1,6 +1,7 @@
 import { firstOpenPeriod, statementDatesFor, todayInTimeZone } from '@pesly/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { catalogs } from './support/catalogs';
+import { openAccountOptions } from './support/account-options';
 import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
 
@@ -92,7 +93,9 @@ test('creates a card with its two accounts, moves a statement date and keeps the
 
   // Sad path: a linked account cannot be deleted on its own from the accounts page.
   await page.goto('/es/accounts');
-  const linked = page.getByRole('listitem', { name: 'Visa ARS', exact: true });
+  const linked = await openAccountOptions(
+    page.getByRole('listitem', { name: 'Visa ARS', exact: true }),
+  );
   await linked
     .getByRole('button', { name: `${es.accounts.actions.delete} Visa ARS`, exact: true })
     .click();

@@ -17,6 +17,11 @@ export function presentGroupExpenseSummary(
         total: line.total.toString(),
         count: line.count,
       })),
+      payers: entry.payers.map((payer) => ({
+        memberId: payer.memberId,
+        total: payer.total.toString(),
+        count: payer.count,
+      })),
     })),
     categories: summary.categories.map(presentGroupCategory),
   };

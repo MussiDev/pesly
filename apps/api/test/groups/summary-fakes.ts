@@ -3,6 +3,7 @@ import type {
   ExpenseSummaryRange,
   ExpenseSummaryRow,
   GroupExpenseSummaryReader,
+  PayerSummaryRow,
 } from '../../src/groups/application/ports/group-expense-summary-reader';
 
 /** Returns the rows the test sets, in the order given, and records every call. */
@@ -15,6 +16,13 @@ export class FakeSummaryReader implements GroupExpenseSummaryReader {
     this.calls.push({ groupId, range });
     return [...this.rows];
   }
+
+  payerRows: PayerSummaryRow[] = [];
+
+  async summarizePayers(): Promise<PayerSummaryRow[]> {
+    await Promise.resolve();
+    return [...this.payerRows];
+  }
 }
 
 export function summaryRow(
@@ -24,4 +32,13 @@ export function summaryRow(
   count = 1,
 ): ExpenseSummaryRow {
   return { currency, categoryId, total, count };
+}
+
+export function payerRow(
+  currency: AccountCurrency,
+  memberId: string,
+  total: bigint,
+  count = 1,
+): PayerSummaryRow {
+  return { currency, memberId, total, count };
 }

@@ -296,13 +296,14 @@ describe('group notices', () => {
       `insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)`,
       [w.ana.id, 'https://fcm.googleapis.com/fcm/send/ana', 'p'.repeat(87), 'a'.repeat(22)],
     );
-    await call(
+    const created = await call(
       w.api.app,
       'post',
       `/groups/${w.groupId}/expenses`,
       w.bob.cookies,
       expenseBody(w, w.anaMember, [w.anaMember, w.bobMember]),
     );
+    const expenseId = (created.body as { id: string }).id;
     const now = new Date();
 
     const fanOut = await new FanOutNotices(new DrizzlePushFanOut(connection.db), {
@@ -316,6 +317,7 @@ describe('group notices', () => {
       noticeKind: 'group_expense',
       noticeOwnerId: w.ana.id,
       noticeGroupId: w.groupId,
+      noticeSubjectId: expenseId,
       noticeText: 'Bob agregó un gasto en Casa',
     });
   });

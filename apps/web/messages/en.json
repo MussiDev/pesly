@@ -49,7 +49,11 @@
       "plan": "Plan",
       "money": "Your money",
       "accountSection": "Account and settings",
-      "reports": "Reports"
+      "reports": "Reports",
+      "myMoney": "My money",
+      "share": "Share",
+      "organize": "Organize",
+      "understand": "Understand"
     },
     "topBar": {
       "upToDate": "Up to date",
@@ -80,7 +84,8 @@
         "card": "Card",
         "budget": "Budget",
         "goal": "Goal",
-        "settlements": "Payments"
+        "settlements": "Payments",
+        "myMoney": "My money"
       },
       "notifications": "Notifications",
       "notificationsSoon": "Notifications · in progress"
@@ -92,7 +97,40 @@
     },
     "more": {
       "title": "More",
-      "description": "Accounts, categories, profile, security and appearance."
+      "description": "Groups, budgets, goals, reports and your account."
+    },
+    "addSheet": {
+      "title": "What happened?",
+      "close": "Close",
+      "options": {
+        "expense": {
+          "title": "I spent money",
+          "hint": "Cash, debit or transfer"
+        },
+        "card": {
+          "title": "I bought with a card",
+          "hint": "In one installment or several"
+        },
+        "income": {
+          "title": "I got money",
+          "hint": "Salary, a payment or a refund"
+        },
+        "transfer": {
+          "title": "I moved money between my accounts",
+          "hint": "Neither an expense nor income"
+        },
+        "exchange": {
+          "title": "I bought or sold dollars",
+          "hint": "From pesos to dollars or back"
+        },
+        "shared": {
+          "title": "Shared expense",
+          "hint": "With your partner, home or friends"
+        }
+      }
+    },
+    "myMoney": {
+      "description": "Your accounts and your cards, in one place."
     }
   },
   "auth": {
@@ -459,7 +497,8 @@
       "delete": "Delete",
       "confirmDelete": "Delete {name}? This cannot be undone.",
       "confirmDeleteYes": "Yes, delete",
-      "archiveInstead": "Archive instead"
+      "archiveInstead": "Archive instead",
+      "options": "Options"
     },
     "setBalance": {
       "title": "Set the balance of {name}",
@@ -824,9 +863,9 @@
       "period": "Period",
       "periods": {
         "all": "All",
-        "thisMonth": "This month",
-        "lastMonth": "Last month",
-        "custom": "Custom"
+        "custom": "Custom",
+        "previous": "Previous month",
+        "next": "Next month"
       },
       "spent": "Spent",
       "earned": "Earned",
@@ -907,7 +946,10 @@
       "submit": "Save movement",
       "save": "Save changes",
       "pending": "Saving…",
-      "back": "Back to movements"
+      "back": "Back to movements",
+      "moreDetails": "More details",
+      "moreDetailsHint": "Exchange rate, note and tags",
+      "moreDetailsHintNote": "Note"
     },
     "saved": {
       "title": "Movement saved",
@@ -953,7 +995,9 @@
     }
   },
   "categories": {
-    "tabs": { "label": "Category type" },
+    "tabs": {
+      "label": "Category type"
+    },
     "title": "Categories",
     "new": {
       "open": "New",
@@ -1669,8 +1713,14 @@
     "split": {
       "title": "Split",
       "modeLabel": "How to split",
-      "modes": { "equal": "Equal", "percentage": "Percentages", "exact": "Exact amounts" },
-      "equal": { "hint": "Choose who shares this expense. Each share is shown on the right." },
+      "modes": {
+        "equal": "Equal",
+        "percentage": "Percentages",
+        "exact": "Exact amounts"
+      },
+      "equal": {
+        "hint": "Choose who shares this expense. Each share is shown on the right."
+      },
       "percentage": {
         "hint": "Enter a percentage for each member. Leave it empty to leave someone out.",
         "field": "Percentage of {name}"
@@ -1843,7 +1893,10 @@
       "sharesLink": "My shares",
       "label": "Your groups",
       "members": "{count, plural, one {# member} other {# members}}",
-      "roles": { "admin": "Admin", "member": "Member" },
+      "roles": {
+        "admin": "Admin",
+        "member": "Member"
+      },
       "create": "Create group",
       "createTitle": "New group",
       "empty": {
@@ -1922,7 +1975,10 @@
       "readOnly": "Only group admins can change the default split.",
       "equalSummary": "Split equally among all current members.",
       "modeLabel": "Split",
-      "modes": { "equal": "Equal split", "percentage": "Percentages" },
+      "modes": {
+        "equal": "Equal split",
+        "percentage": "Percentages"
+      },
       "percentLabel": "Percentage for {name}",
       "percentValue": "{value}%",
       "missing": "{amount}% still to assign",
@@ -1944,7 +2000,9 @@
       },
       "submit": "Create category",
       "pending": "Creating…",
-      "actions": { "restore": "Restore" }
+      "actions": {
+        "restore": "Restore"
+      }
     },
     "settlement": {
       "title": "Record a payment",
@@ -2002,7 +2060,10 @@
         "settlement_updated": "edited a settlement",
         "settlement_deleted": "deleted a settlement"
       },
-      "kinds": { "expense": "Expense", "settlement": "Settlement" },
+      "kinds": {
+        "expense": "Expense",
+        "settlement": "Settlement"
+      },
       "splitModes": {
         "equal": "Equal split",
         "percentage": "Percentages",
@@ -2036,7 +2097,10 @@
       "manageTitle": "Members and settings",
       "manageHint": "{count, plural, one {# member} other {# members}} · invite, settings and leave",
       "formerTitle": "Former members",
-      "roles": { "admin": "Admin", "member": "Member" },
+      "roles": {
+        "admin": "Admin",
+        "member": "Member"
+      },
       "ghost": "No account yet",
       "unnamed": "Unnamed member",
       "categoriesLink": "Group categories",
@@ -2082,6 +2146,25 @@
         "intro": "There is still a balance, so this cannot be done yet. Settle up in the group first.",
         "owes": "Owes {amount}",
         "owed": "Is owed {amount}"
+      },
+      "month": {
+        "title": "The month in the group",
+        "previous": "Previous month",
+        "next": "Next month",
+        "spentTogether": "Spent together",
+        "expenseCount": "{count, plural, one {# expense} other {# expenses}}",
+        "whoPaid": "Who put the money in",
+        "you": "You",
+        "where": "Where it went",
+        "otherCategories": "{count, plural, one {and # more category} other {and # more categories}}",
+        "transfers": "Money passed between you",
+        "noTransfers": "Nobody passed money to anyone this month.",
+        "transfer": "{from} paid {to}",
+        "transferFromYou": "You paid {to}",
+        "transferToYou": "{from} paid you",
+        "transfersPartial": "There may be more payments from this month in the payment history.",
+        "empty": "No expenses or payments this month.",
+        "seeExpenses": "See the expenses"
       }
     }
   },
@@ -2317,7 +2400,9 @@
       "submitContribution": "Add contribution",
       "submitWithdrawal": "Withdraw",
       "recorded": "Entry recorded.",
-      "errors": { "amountInvalid": "Enter an amount greater than zero." }
+      "errors": {
+        "amountInvalid": "Enter an amount greater than zero."
+      }
     },
     "delete": {
       "title": "Delete this goal?",
@@ -2416,16 +2501,17 @@
   "dashboard": {
     "title": "Dashboard",
     "available": {
-      "label": "Available"
+      "label": "Available to spend"
     },
     "netWorth": {
-      "label": "Net worth",
+      "label": "Your total, investments and debts included",
       "ars": "In pesos",
       "usd": "In dollars",
       "conversionUnavailable": "Conversion unavailable: there is no exchange rate for some of your balances.",
       "holdingsWithoutPrice": "{count, plural, one {# holding has no price and is not counted.} other {# holdings have no price and are not counted.}}",
       "lastPointNote": "The last point of the chart may differ slightly from the figure above.",
-      "viewReport": "View report"
+      "viewReport": "View report",
+      "showChart": "See how it changed this year"
     },
     "month": {
       "title": "This month",
@@ -2462,7 +2548,7 @@
       "retry": "Retry chart"
     },
     "categories": {
-      "title": "Spending by category",
+      "title": "Where did the money go?",
       "open": "See the expenses of {name}",
       "total": "This month",
       "empty": "No spending this month.",
@@ -2489,7 +2575,7 @@
       "youOwe": "You owe"
     },
     "attention": {
-      "title": "Do these first",
+      "title": "To do now",
       "overdue": "Overdue",
       "pendingOccurrence": "Confirm payment",
       "overdueOccurrence": "Overdue payment",
@@ -2517,6 +2603,10 @@
       "offline": "You are offline and there is no saved data to show.",
       "outOfDate": "You are offline. These figures may be out of date.",
       "retry": "Try again"
+    },
+    "hero": {
+      "spent": "This month you spent",
+      "income": "You got"
     }
   },
   "cardPurchasesNote": {

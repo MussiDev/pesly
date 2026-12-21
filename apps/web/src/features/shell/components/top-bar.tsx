@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Check, ChevronLeft, WifiOff } from 'lucide-react';
+import { Bell, ChevronLeft, CloudUpload, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/ui/brand-mark';
@@ -47,7 +47,7 @@ export function TopBar({ online, pending, currentPath, notices }: TopBarProps) {
   const back = backButtonVisibility(currentPath);
   const parent = parentRoute(currentPath);
   const waiting = online && pending > 0;
-  const Icon = online ? Check : WifiOff;
+  const Icon = online ? CloudUpload : WifiOff;
 
   return (
     <div
@@ -68,15 +68,15 @@ export function TopBar({ online, pending, currentPath, notices }: TopBarProps) {
           {tApp('brand')}
         </p>
       ) : null}
-      <p
-        className={cn(
-          'inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-caption font-semibold whitespace-nowrap',
-          online && !waiting ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning',
-        )}
-      >
-        <Icon aria-hidden className="size-3.5" />
-        {!online ? t('offline') : waiting ? t('pending', { count: pending }) : t('upToDate')}
-      </p>
+      {/* Being in sync is the normal state and says nothing: only a problem earns the pill. */}
+      {online && !waiting ? (
+        <p className="sr-only">{t('upToDate')}</p>
+      ) : (
+        <p className="inline-flex h-8 items-center gap-1.5 rounded-pill bg-warning/10 px-3 text-caption font-semibold whitespace-nowrap text-warning">
+          <Icon aria-hidden className="size-3.5" />
+          {!online ? t('offline') : t('pending', { count: pending })}
+        </p>
+      )}
       {notices ?? (
         <button
           type="button"

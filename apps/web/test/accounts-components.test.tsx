@@ -826,6 +826,31 @@ describe('AccountList Debt section', () => {
   });
 });
 
+describe('AccountRow options', () => {
+  it('folds the setting and the actions under an options toggle named after the account', async () => {
+    renderIntl(<AccountList {...listProps({ accounts: [account({ id: 'a1', name: 'Caja' })] })} />);
+
+    const toggle = screen.getByText(es.accounts.actions.options).closest('summary');
+    expect(toggle?.textContent).toContain('Caja');
+    const details = toggle?.closest('details');
+    expect(details?.open).toBe(false);
+    expect(
+      details?.contains(screen.getByRole('button', { name: `${es.accounts.actions.rename} Caja` })),
+    ).toBe(true);
+    if (toggle) await userEvent.click(toggle);
+    expect(details?.open).toBe(true);
+  });
+
+  it('names the toggle in English with the English catalog', () => {
+    renderIntl(
+      <AccountList {...listProps({ accounts: [account({ id: 'a1', name: 'Caja' })] })} />,
+      'en',
+    );
+
+    expect(screen.getByText(en.accounts.actions.options)).toBeDefined();
+  });
+});
+
 describe('AccountList include in available setting', () => {
   it('shows the labelled checkbox with the account name on active non-card rows (AC-02, AC-23)', () => {
     for (const locale of ['es', 'en'] as const) {

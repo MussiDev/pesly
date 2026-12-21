@@ -88,6 +88,7 @@ describe('summary response', () => {
         total: '15000',
         count: 2,
         categories: [{ categoryId: uuid(1), total: '15000', count: 2 }],
+        payers: [{ memberId: uuid(2), total: '15000', count: 2 }],
       },
     ],
     categories: [category],
@@ -95,6 +96,25 @@ describe('summary response', () => {
 
   it('accepts the documented shape', () => {
     expect(groupExpenseSummaryResponseSchema.safeParse(body).success).toBe(true);
+  });
+
+  it('requires the payers of each currency, with string totals', () => {
+    const [first] = body.currencies;
+    const withoutPayers = {
+      currency: 'ARS',
+      total: '15000',
+      count: 2,
+      categories: first?.categories,
+    };
+    expect(
+      groupExpenseSummaryResponseSchema.safeParse({ ...body, currencies: [withoutPayers] }).success,
+    ).toBe(false);
+    expect(
+      groupExpenseSummaryResponseSchema.safeParse({
+        ...body,
+        currencies: [{ ...first, payers: [{ memberId: uuid(2), total: 15000, count: 2 }] }],
+      }).success,
+    ).toBe(false);
   });
 
   it('rejects a numeric total, a negative total and an unknown currency', () => {

@@ -1,9 +1,11 @@
-import { addMonths } from '@pesly/shared';
 import type { MovementFilterValues } from './movement-filters-state';
 
-/** The quick ranges of the summary; `custom` is any other pair of dates typed in the filters. */
-export const MOVEMENT_PERIODS = ['all', 'thisMonth', 'lastMonth'] as const;
-export type MovementPeriod = (typeof MOVEMENT_PERIODS)[number] | 'custom';
+/** A period the summary offers: the whole history or one calendar month (`YYYY-MM`). */
+export type ChosenPeriod = { kind: 'all' } | { kind: 'month'; month: string };
+/** `custom` is any other pair of dates typed in the filters. */
+export type MovementPeriod = ChosenPeriod | { kind: 'custom' };
+
+const FIRST_DAY = /^(\d{4}-\d{2})-01$/;
 
 /** The last day of a `YYYY-MM` month; UTC arithmetic on a date with no time of day has no DST. */
 function lastDayOf(month: string): string {
@@ -12,29 +14,16 @@ function lastDayOf(month: string): string {
   return new Date(Date.UTC(year, monthIndex, 0)).toISOString().slice(0, 10);
 }
 
-/** The `from` and `to` filters of a quick range; `today` is the user's local `YYYY-MM-DD`. */
-export function periodRange(
-  period: (typeof MOVEMENT_PERIODS)[number],
-  today: string,
-): Pick<MovementFilterValues, 'from' | 'to'> {
-  const month = today.slice(0, 7);
-  switch (period) {
-    case 'all':
-      return { from: undefined, to: undefined };
-    case 'thisMonth':
-      return { from: `${month}-01`, to: lastDayOf(month) };
-    case 'lastMonth': {
-      const previous = addMonths(month, -1);
-      return { from: `${previous}-01`, to: lastDayOf(previous) };
-    }
-  }
+/** The `from` and `to` filters of a period, as local days of the user's calendar. */
+export function periodRange(period: ChosenPeriod): Pick<MovementFilterValues, 'from' | 'to'> {
+  if (period.kind === 'all') return { from: undefined, to: undefined };
+  return { from: `${period.month}-01`, to: lastDayOf(period.month) };
 }
 
-/** Which quick range the dates of `filters` are, or `custom` when they are none of them. */
-export function periodOf(filters: MovementFilterValues, today: string): MovementPeriod {
-  for (const period of MOVEMENT_PERIODS) {
-    const range = periodRange(period, today);
-    if (range.from === filters.from && range.to === filters.to) return period;
-  }
-  return 'custom';
+/** Which period the dates of `filters` are: none, one whole month, or `custom`. */
+export function periodOf(filters: MovementFilterValues): MovementPeriod {
+  if (filters.from === undefined && filters.to === undefined) return { kind: 'all' };
+  const month = filters.from === undefined ? undefined : FIRST_DAY.exec(filters.from)?.[1];
+  if (month !== undefined && filters.to === lastDayOf(month)) return { kind: 'month', month };
+  return { kind: 'custom' };
 }

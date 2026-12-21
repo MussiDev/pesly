@@ -51,7 +51,13 @@ describe('summary shares (property)', () => {
           from: '2026-10-01T03:00:00.000Z',
           to: '2026-11-01T02:59:59.999Z',
           currencies: [
-            { currency: 'ARS', total: total.toString(), count: lineCount, categories: lines },
+            {
+              currency: 'ARS',
+              total: total.toString(),
+              count: lineCount,
+              categories: lines,
+              payers: [],
+            },
           ],
           categories,
         },

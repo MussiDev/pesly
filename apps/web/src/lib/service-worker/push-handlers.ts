@@ -5,6 +5,53 @@ export interface WindowClientLike {
   url: string;
   focus(): Promise<unknown>;
   navigate?(url: string): Promise<unknown>;
+  postMessage?(message: unknown, transfer: Transferable[]): void;
+}
+
+/** Sent to an open window so the page itself moves to the notification's link. */
+export const NAVIGATE_MESSAGE = 'pesly:navigate';
+export const NAVIGATE_ACK = 'pesly:navigate-ack';
+
+export interface NavigateMessage {
+  type: typeof NAVIGATE_MESSAGE;
+  url: string;
+}
+
+/** How long the worker waits for the page to confirm before it tries another way. */
+export const NAVIGATE_ACK_TIMEOUT_MS = 3000;
+
+/**
+ * Asks the window to navigate and resolves true once the page confirms. Standalone iOS apps do not
+ * let the worker navigate a window, so the page doing it is the only path that works there.
+ */
+export function requestClientNavigation(
+  client: WindowClientLike,
+  url: string,
+  timeoutMs: number = NAVIGATE_ACK_TIMEOUT_MS,
+): Promise<boolean> {
+  if (!client.postMessage) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => {
+      channel.port1.close();
+      resolve(false);
+    }, timeoutMs);
+    channel.port1.onmessage = (event: MessageEvent) => {
+      if ((event.data as { type?: unknown } | null)?.type !== NAVIGATE_ACK) return;
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(true);
+    };
+    const message: NavigateMessage = { type: NAVIGATE_MESSAGE, url };
+    try {
+      // Called on the client: a detached postMessage of a real WindowClient throws.
+      client.postMessage?.(message, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(false);
+    }
+  });
 }
 
 export interface NotificationLike {
@@ -20,6 +67,8 @@ export interface WorkerDeps {
   /** Window clients only, including the ones the worker does not control yet. */
   matchAll(): Promise<readonly WindowClientLike[]>;
   openWindow(url: string): Promise<unknown>;
+  /** Resolves true when the page confirmed it navigates itself. */
+  requestNavigation?(client: WindowClientLike, path: string): Promise<boolean>;
   origin: string;
 }
 
@@ -83,10 +132,15 @@ export async function handleNotificationClick(
   deps: WorkerDeps,
 ): Promise<void> {
   notification.close();
-  const target = new URL(resolveTarget(readLink(notification.data), deps.origin), deps.origin).href;
+  const path = resolveTarget(readLink(notification.data), deps.origin);
+  const target = new URL(path, deps.origin).href;
   const client = (await deps.matchAll()).find((candidate) => isOwnWindow(candidate, deps.origin));
   if (client) {
     await client.focus();
+    const confirmed = deps.requestNavigation
+      ? await deps.requestNavigation(client, path)
+      : await requestClientNavigation(client, path);
+    if (confirmed) return;
     if (client.navigate) {
       try {
         await client.navigate(target);
@@ -97,4 +151,13 @@ export async function handleNotificationClick(
     }
   }
   await deps.openWindow(target);
+}
+
+/** The same-origin path a navigate message from the worker asks for, or null for anything else. */
+export function readNavigateMessage(data: unknown, origin: string): string | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const message = data as { type?: unknown; url?: unknown };
+  if (message.type !== NAVIGATE_MESSAGE || typeof message.url !== 'string') return null;
+  const path = resolveTarget(message.url, origin);
+  return path === '/' && message.url !== '/' ? null : path;
 }

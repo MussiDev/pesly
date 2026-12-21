@@ -11,6 +11,7 @@ import {
 } from './support/offline-visit';
 import { queuedIds } from './support/queue';
 import { chooseCategory, chooseMovementType } from './support/movement-type';
+import { openMoreDetails } from './support/more-details';
 
 test.use({ locale: 'es-AR', timezoneId: 'America/Cordoba' });
 // Each flow registers a user, builds a copy of its data on the device and works with a real worker.
@@ -58,6 +59,7 @@ async function queueOneExpense(page: Page): Promise<string> {
   await chooseMovementType(page, t.fields.type, t.types.expense);
   await chooseCategory(page, t.fields.category, CATEGORY);
   await page.getByLabel(t.fields.amount, { exact: true }).fill('25,00');
+  await openMoreDetails(page);
   await page.getByLabel(t.fields.rate, { exact: true }).fill('1250,50');
   await page.getByRole('button', { name: t.form.submit }).click();
   await expect.poll(() => queuedIds(page)).toHaveLength(1);

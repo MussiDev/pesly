@@ -11,6 +11,7 @@ import {
   createAccountAndMovement,
   t as movementsCopy,
 } from './offline-visit';
+import { openMoreDetails } from './more-details';
 
 export const es = catalogs.es;
 
@@ -258,6 +259,7 @@ async function recordMovement(
       .fill(inputValue(entry.occurredAt));
   }
   if (entry.rate !== undefined) {
+    await openMoreDetails(page);
     await page.getByLabel(movementsCopy.fields.rate, { exact: true }).fill(entry.rate);
   }
   await page.getByRole('button', { name: movementsCopy.form.submit }).click();
@@ -353,9 +355,9 @@ export async function seedFailedMovement(page: Page, email: string): Promise<voi
 // Page checks
 // ---------------------------------------------------------------------------------------------
 
-/** The home is ready when the net worth card, the figure of record, is on screen. */
+/** The home is ready when its hero, with the available money, is on screen. */
 export async function expectReady(page: Page): Promise<void> {
-  await expect(page.getByRole('region', { name: es.dashboard.netWorth.label })).toBeVisible();
+  await expect(page.getByRole('region', { name: es.dashboard.available.label })).toBeVisible();
 }
 
 /** Stores the theme the page opens with, before any script of the app runs. */

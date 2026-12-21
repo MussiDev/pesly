@@ -2,19 +2,22 @@
 
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
-  ADD_MOVEMENT_HREF,
+  isActiveInBottomNav,
   isActivePath,
+  MONEY_ITEM,
   PLAN_ITEMS,
   PRIMARY_ITEMS,
   SETTINGS_ITEMS,
   type NavItem,
 } from '../nav-items';
+import { AddSheet } from './add-sheet';
 import { SignOutButton } from './sign-out-button';
 
 export interface TopNavProps {
@@ -31,9 +34,14 @@ export interface TopNavProps {
 export function TopNav({ currentPath, signingOut, onSignOut }: TopNavProps) {
   const t = useTranslations('app');
   const tNav = useTranslations('app.nav');
+  const [adding, setAdding] = useState(false);
 
   function destination(item: NavItem) {
-    const active = isActivePath(item.href, currentPath);
+    // "My money" gathers accounts and cards, so it is current on their pages too.
+    const active =
+      item.href === MONEY_ITEM.href
+        ? isActiveInBottomNav(item, currentPath)
+        : isActivePath(item.href, currentPath);
     const Icon = item.icon;
     return (
       <li key={item.href}>
@@ -53,39 +61,53 @@ export function TopNav({ currentPath, signingOut, onSignOut }: TopNavProps) {
   }
 
   return (
-    <nav
-      data-slot="top-nav"
-      aria-label={tNav('label')}
-      className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-r bg-card px-4 py-5 desk:flex"
-    >
-      <p className="flex items-center gap-2.5 px-2 py-1 text-heading font-bold tracking-tight">
-        <BrandMark className="size-8" />
-        {t('brand')}
-      </p>
-      <Link
-        href={ADD_MOVEMENT_HREF}
-        className={cn(buttonVariants({ variant: 'default' }), 'h-12 w-full font-bold')}
+    <>
+      <nav
+        data-slot="top-nav"
+        aria-label={tNav('label')}
+        className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col gap-5 overflow-y-auto border-r bg-card px-4 py-5 desk:flex"
       >
-        <Plus aria-hidden />
-        {tNav('addMovement')}
-      </Link>
-      <ul className="grid gap-0.5">{PRIMARY_ITEMS.map(destination)}</ul>
-      <div className="grid gap-0.5">
-        <p className="px-3 pb-1.5 text-caption font-semibold text-muted-foreground">
-          {tNav('plan')}
+        <p className="flex items-center gap-2.5 px-2 py-1 text-heading font-bold tracking-tight">
+          <BrandMark className="size-8" />
+          {t('brand')}
         </p>
-        <ul className="grid gap-0.5">{PLAN_ITEMS.map(destination)}</ul>
-      </div>
-      <div className="flex-1" />
-      <ul className="grid gap-0.5">{SETTINGS_ITEMS.map(destination)}</ul>
-      <div data-slot="top-nav-footer" className="grid gap-2 rounded-2xl bg-surface p-3">
-        <div data-slot="top-nav-theme" className="min-w-0">
-          <ThemeToggle />
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={adding}
+          onClick={() => {
+            setAdding(true);
+          }}
+          className={cn(buttonVariants({ variant: 'default' }), 'h-12 w-full font-bold')}
+        >
+          <Plus aria-hidden />
+          {tNav('addMovement')}
+        </button>
+        <ul className="grid gap-0.5">{PRIMARY_ITEMS.map(destination)}</ul>
+        <div className="grid gap-0.5">
+          <p className="px-3 pb-1.5 text-caption font-semibold text-muted-foreground">
+            {tNav('plan')}
+          </p>
+          <ul className="grid gap-0.5">{PLAN_ITEMS.map(destination)}</ul>
         </div>
-        <div data-slot="top-nav-sign-out">
-          <SignOutButton pending={signingOut} onSignOut={onSignOut} />
+        <div className="flex-1" />
+        <ul className="grid gap-0.5">{SETTINGS_ITEMS.map(destination)}</ul>
+        <div data-slot="top-nav-footer" className="grid gap-2 rounded-2xl bg-surface p-3">
+          <div data-slot="top-nav-theme" className="min-w-0">
+            <ThemeToggle />
+          </div>
+          <div data-slot="top-nav-sign-out">
+            <SignOutButton pending={signingOut} onSignOut={onSignOut} />
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+      {/* Outside the bar: its landmark lets taps through, and the sheet must catch them. */}
+      <AddSheet
+        open={adding}
+        onClose={() => {
+          setAdding(false);
+        }}
+      />
+    </>
   );
 }

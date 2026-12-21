@@ -59,6 +59,53 @@ describe('DrizzleGroupExpenseSummaryReader', () => {
     });
   });
 
+  it('sums per currency and payer, scoped by group and range', async () => {
+    const w = await newDbWorld(connection.db, connection.pool, { ghosts: 1 });
+    const other = await newDbWorld(connection.db, connection.pool, { ghosts: 0 });
+    const ghost = w.memberIds[1] ?? '';
+    await seedExpenses(connection.pool, w, [
+      { currency: 'ARS', categoryId: w.categoryId, amount: 300n, occurredAt: INSIDE },
+      { currency: 'ARS', categoryId: w.categoryId, amount: 200n, occurredAt: TO },
+      {
+        currency: 'ARS',
+        categoryId: w.categoryId,
+        amount: 50n,
+        occurredAt: INSIDE,
+        payerMemberId: ghost,
+      },
+      {
+        currency: 'USD',
+        categoryId: w.categoryId,
+        amount: 7n,
+        occurredAt: INSIDE,
+        payerMemberId: ghost,
+      },
+      {
+        currency: 'ARS',
+        categoryId: w.categoryId,
+        amount: 1n,
+        occurredAt: new Date(TO.getTime() + 1),
+        payerMemberId: ghost,
+      },
+    ]);
+    await seedExpenses(connection.pool, other, [
+      { currency: 'ARS', categoryId: other.categoryId, amount: 999n, occurredAt: INSIDE },
+    ]);
+
+    const rows = await reader.summarizePayers(w.groupId, { from: FROM, to: TO });
+
+    const byKey = new Map(rows.map((row) => [`${row.currency}/${row.memberId}`, row]));
+    expect(rows).toHaveLength(3);
+    expect(byKey.get(`ARS/${w.anaMember}`)).toEqual({
+      currency: 'ARS',
+      memberId: w.anaMember,
+      total: 500n,
+      count: 2,
+    });
+    expect(byKey.get(`ARS/${ghost}`)?.total).toBe(50n);
+    expect(byKey.get(`USD/${ghost}`)?.count).toBe(1);
+  });
+
   it('counts more than 50 expenses, not a page (AC-26)', async () => {
     const w = await newDbWorld(connection.db, connection.pool, { ghosts: 0 });
     await seedExpenses(

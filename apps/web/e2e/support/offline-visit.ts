@@ -5,6 +5,7 @@ import { catalogs } from './catalogs';
 import { seedMovements } from './database';
 import { chooseCategory, chooseMovementType } from './movement-type';
 import { chooseSegmentValue } from './segmented';
+import { openMoreDetails } from './more-details';
 
 export const WEB_URL = 'http://localhost:3000';
 export const es = catalogs.es;
@@ -53,6 +54,7 @@ export async function createAccountAndMovement(page: Page): Promise<void> {
   await chooseMovementType(page, t.fields.type, t.types.expense);
   await chooseCategory(page, t.fields.category, CATEGORY);
   await page.getByLabel(t.fields.amount, { exact: true }).fill('10,00');
+  await openMoreDetails(page);
   await page.getByLabel(t.tags.label, { exact: true }).fill(TAG);
   await page.getByLabel(t.tags.label, { exact: true }).press('Enter');
   await page.getByRole('button', { name: t.form.submit }).click();

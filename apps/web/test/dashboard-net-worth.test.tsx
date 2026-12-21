@@ -89,15 +89,15 @@ describe('NetWorthCard figures', () => {
     expect(screen.getByText(hasText('1,420,000.00 ARS'))).toBeDefined();
   });
 
-  it('shows the ARS and USD parts on two separate lines and no converted sum (AC-04)', () => {
-    renderCard({ netWorth: netWorth({ ars: 100_000_000n, usd: 100_000n, total: 5n }) });
+  it('shows the pesos and dollars once, under the available money, on separate lines (AC-04)', () => {
+    renderCard({ available: available({ ars: 100_000_000n, usd: 100_000n, total: 5n }) });
     const ars = screen.getByText(hasText('1,000,000.00 ARS'));
     const usd = screen.getByText(hasText('1,000.00 USD'));
     expect(ars).not.toBe(usd);
     expect(ars.parentElement).not.toBe(usd.parentElement);
-    // One pair of part labels for the net worth, one for the available tile.
-    expect(screen.getAllByText('In pesos')).toHaveLength(2);
-    expect(screen.getAllByText('In dollars')).toHaveLength(2);
+    // The net worth is one quiet line: its parts are not repeated.
+    expect(screen.getAllByText('In pesos')).toHaveLength(1);
+    expect(screen.getAllByText('In dollars')).toHaveLength(1);
   });
 
   it('keeps one notice per figure when neither converts, and drops the empty chart (AC-05, AC-21)', () => {
@@ -113,7 +113,7 @@ describe('NetWorthCard figures', () => {
     expect(
       screen.getByRole('link', { name: CATALOGS.en.dashboard.netWorth.viewReport }),
     ).toBeDefined();
-    expect(screen.getAllByText('In pesos')).toHaveLength(2);
+    expect(screen.getAllByText('In pesos')).toHaveLength(1);
   });
 
   it('with a null total and no_rate shows both parts, the message and no total (AC-05)', () => {
@@ -124,8 +124,8 @@ describe('NetWorthCard figures', () => {
     expect(
       screen.getAllByText(CATALOGS.en.dashboard.netWorth.conversionUnavailable).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText(hasText('1,000,000.00 ARS'))).toBeDefined();
-    expect(screen.getByText(hasText('1,000.00 USD'))).toBeDefined();
+    expect(screen.getByText(hasText('600,000.00 ARS'))).toBeDefined();
+    expect(screen.getByText(hasText('500.00 USD'))).toBeDefined();
     expect(screen.queryByText(hasText('1,420,000.00'))).toBeNull();
   });
 
@@ -169,6 +169,24 @@ describe('NetWorthCard figures', () => {
     expect(screen.queryByText(CATALOGS.en.dashboard.netWorth.lastPointNote)).toBeNull();
   });
 
+  it('folds the chart away behind a disclosure that names it', () => {
+    renderCard();
+    const details = document.querySelector('details');
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector('summary')?.textContent).toBe(
+      CATALOGS.en.dashboard.netWorth.showChart,
+    );
+    expect(details?.contains(screen.getByRole('slider'))).toBe(true);
+    const report = screen.getByRole('link', { name: CATALOGS.en.dashboard.netWorth.viewReport });
+    expect(details?.contains(report)).toBe(false);
+  });
+
+  it('shows the series retry in view, not folded away', () => {
+    renderCard({ series: { kind: 'failed', retrying: false, onRetry: vi.fn() } });
+    expect(document.querySelector('details')).toBeNull();
+    expect(screen.getByRole('button', { name: CATALOGS.en.dashboard.chart.retry })).toBeDefined();
+  });
+
   it('says the last point may differ from the figure above', () => {
     renderCard();
     expect(screen.getByText(CATALOGS.en.dashboard.netWorth.lastPointNote)).toBeDefined();
@@ -180,7 +198,7 @@ describe('NetWorthCard figures', () => {
       screen.getByRole('heading', { level: 2, name: CATALOGS.es.dashboard.netWorth.label }),
     ).toBeDefined();
     expect(screen.getByText(hasText('1.420.000,00 ARS'))).toBeDefined();
-    expect(screen.getAllByText(CATALOGS.es.dashboard.netWorth.ars)).toHaveLength(2);
+    expect(screen.getAllByText(CATALOGS.es.dashboard.netWorth.ars)).toHaveLength(1);
     expect(document.querySelector('caption')?.textContent).toBe(
       CATALOGS.es.dashboard.chart.pointsCaption,
     );

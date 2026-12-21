@@ -130,6 +130,7 @@ const summary = (
               ),
               count: lines.reduce((sum, line) => sum + line.count, 0),
               categories: lines,
+              payers: [],
             },
           ],
     categories: CATEGORIES,
@@ -364,5 +365,72 @@ describe('GroupExpensesPage', () => {
     expect(await screen.findByText('Expense 1')).toBeTruthy();
     expect(screen.getByLabelText(en.groups.categoryViews.month.label)).toBeTruthy();
     expect(screen.getByRole('region', { name: en.groups.categoryViews.page.filters })).toBeTruthy();
+  });
+
+  describe('with an expense to focus, as a push notification links', () => {
+    const SEP_EXPENSE = { ...expense(3, FOOD), occurredAt: '2026-09-10T15:00:00.000Z' };
+    const focusKey = (id: string) => `GET /groups/${GROUP_ID}/expenses/${id}`;
+    const focusedRow = () => document.querySelector('li[data-focused="true"]');
+
+    it('highlights the linked expense of the current month and scrolls it into view', async () => {
+      const scroll = vi.fn();
+      Element.prototype.scrollIntoView = scroll;
+      const target = expense(2, RENT);
+      stubApi(routes({ [focusKey(target.id)]: { status: 200, body: target } }));
+      renderApp(<GroupExpensesPage groupId={GROUP_ID} focusExpenseId={target.id} />, {
+        locale: 'en',
+      });
+      await screen.findByText('Expense 2');
+      await waitFor(() => {
+        expect(focusedRow()?.textContent).toContain('Expense 2');
+      });
+      expect(focusedRow()?.getAttribute('aria-current')).toBe('true');
+      expect(scroll).toHaveBeenCalledWith({ block: 'center' });
+      expect(screen.getByLabelText(en.groups.categoryViews.month.label)).toHaveProperty(
+        'value',
+        '2026-10',
+      );
+    });
+
+    it('moves the month picker to the month of an older linked expense', async () => {
+      stubApi(routes({ [focusKey(SEP_EXPENSE.id)]: { status: 200, body: SEP_EXPENSE } }));
+      renderApp(<GroupExpensesPage groupId={GROUP_ID} focusExpenseId={SEP_EXPENSE.id} />, {
+        locale: 'es',
+      });
+      await screen.findByText('Expense 3');
+      expect(screen.getByLabelText(es.groups.categoryViews.month.label)).toHaveProperty(
+        'value',
+        '2026-09',
+      );
+      await waitFor(() => {
+        expect(focusedRow()?.textContent).toContain('Expense 3');
+      });
+    });
+
+    it('keeps the current month and highlights nothing when the linked expense is gone', async () => {
+      const missing = '88888888-8888-4888-8888-888888889999';
+      stubApi(
+        routes({ [focusKey(missing)]: { status: 404, body: { error: { code: 'NOT_FOUND' } } } }),
+      );
+      renderApp(<GroupExpensesPage groupId={GROUP_ID} focusExpenseId={missing} />, {
+        locale: 'en',
+      });
+      await screen.findByText('Expense 1');
+      expect(screen.getByLabelText(en.groups.categoryViews.month.label)).toHaveProperty(
+        'value',
+        '2026-10',
+      );
+      expect(focusedRow()).toBeNull();
+    });
+
+    it('ignores a focus value that is not an id and sends no request for it', async () => {
+      const { calls } = stubApi(routes());
+      renderApp(<GroupExpensesPage groupId={GROUP_ID} focusExpenseId="not-an-id" />, {
+        locale: 'en',
+      });
+      await screen.findByText('Expense 1');
+      expect(calls.some((call) => call.path.includes('not-an-id'))).toBe(false);
+      expect(focusedRow()).toBeNull();
+    });
   });
 });

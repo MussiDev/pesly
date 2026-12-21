@@ -6,7 +6,9 @@ import {
   PUSH_TTL_SECONDS,
   isAllowedPushUrl,
   pushConfigResponseSchema,
+  pushGroupExpenseLink,
   pushGroupLink,
+  pushGroupSettlementsLink,
   pushNoticesLink,
   pushPayloadSchema,
   pushSubscriptionRequestSchema,
@@ -180,6 +182,25 @@ describe('pushNoticesLink and constants', () => {
         url: pushGroupLink('es', id),
       }).success,
     ).toBe(true);
+  });
+  it('builds the group expense and settlements links, which the payload schema accepts', () => {
+    const group = '0b9f4c52-6a39-4f0e-9d0a-2a3f4f8d9a11';
+    const expense = '7e2f4a9b-3c1d-4e5f-9a8b-1c2d3e4f5a6b';
+    expect(pushGroupExpenseLink('es', group, expense)).toBe(
+      `/es/groups/${group}/expenses?expense=${expense}`,
+    );
+    expect(pushGroupExpenseLink('en', group, 'a&b')).toBe(
+      `/en/groups/${group}/expenses?expense=a%26b`,
+    );
+    expect(pushGroupSettlementsLink('en', group)).toBe(`/en/groups/${group}/settlements`);
+    for (const url of [
+      pushGroupExpenseLink('es', group, expense),
+      pushGroupSettlementsLink('es', group),
+    ]) {
+      expect(
+        pushPayloadSchema.safeParse({ noticeId: group, title: 'Pesly', body: 'x', url }).success,
+      ).toBe(true);
+    }
   });
   it('exposes the contract constants', () => {
     expect(PUSH_MAX_SUBSCRIPTIONS).toBe(10);

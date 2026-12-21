@@ -2,6 +2,8 @@
 
 import { SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
@@ -22,6 +24,8 @@ export interface FilteredTotalItem {
 export interface GroupExpensesListProps {
   groupId: string;
   items: readonly ExpenseListItem[];
+  /** The row to highlight and scroll to once it is on screen. */
+  focusedId?: string;
   hasMore: boolean;
   loadingMore: boolean;
   /** A translated reason the last "load more" failed. */
@@ -42,6 +46,7 @@ export interface GroupExpensesListProps {
 export function GroupExpensesList({
   groupId,
   items,
+  focusedId,
   hasMore,
   loadingMore,
   loadMoreError,
@@ -56,6 +61,15 @@ export function GroupExpensesList({
   const tApp = useTranslations('app');
   const tList = useTranslations('groups.categoryViews.list');
   const tSummary = useTranslations('groups.categoryViews.summary');
+  const focusedRow = useRef<HTMLLIElement>(null);
+  const scrolledTo = useRef<string>(undefined);
+  const focusedShown = focusedId !== undefined && items.some((item) => item.id === focusedId);
+
+  useEffect(() => {
+    if (!focusedShown || scrolledTo.current === focusedId) return;
+    scrolledTo.current = focusedId;
+    focusedRow.current?.scrollIntoView({ block: 'center' });
+  }, [focusedShown, focusedId]);
 
   const failure =
     reloadError === undefined ? null : (
@@ -115,11 +129,20 @@ export function GroupExpensesList({
         {t('add')}
       </Link>
       <ul className="divide-y divide-border/70 rounded-card bg-card px-4" aria-label={t('label')}>
-        {items.map(({ id, ...row }) => (
-          <li key={id}>
-            <ExpenseRow {...row} />
-          </li>
-        ))}
+        {items.map(({ id, ...row }) => {
+          const focused = id === focusedId;
+          return (
+            <li
+              key={id}
+              ref={focused ? focusedRow : undefined}
+              data-focused={focused ? 'true' : undefined}
+              aria-current={focused ? 'true' : undefined}
+              className={cn(focused && '-mx-4 bg-accent px-4')}
+            >
+              <ExpenseRow {...row} />
+            </li>
+          );
+        })}
       </ul>
       {loadMoreError === undefined ? null : (
         <p role="alert" className="text-small text-destructive">

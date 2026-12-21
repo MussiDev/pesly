@@ -4,6 +4,7 @@ import { GroupAccess } from './group-access';
 import type {
   ExpenseSummaryRow,
   GroupExpenseSummaryReader,
+  PayerSummaryRow,
 } from './ports/group-expense-summary-reader';
 import type { GroupRepository } from './ports/group-repository';
 
@@ -13,11 +14,19 @@ export interface GroupExpenseSummaryLine {
   count: number;
 }
 
+export interface GroupExpenseSummaryPayer {
+  memberId: string;
+  total: bigint;
+  count: number;
+}
+
 export interface GroupExpenseSummaryCurrency {
   currency: AccountCurrency;
   total: bigint;
   count: number;
   categories: GroupExpenseSummaryLine[];
+  /** Who paid the expenses of the currency, most first. */
+  payers: GroupExpenseSummaryPayer[];
 }
 
 export interface GroupExpenseSummary {
@@ -41,18 +50,30 @@ function byTotalThenCategory(a: GroupExpenseSummaryLine, b: GroupExpenseSummaryL
   return a.categoryId < b.categoryId ? -1 : 1;
 }
 
+function byTotalThenMember(a: GroupExpenseSummaryPayer, b: GroupExpenseSummaryPayer): number {
+  if (a.total !== b.total) return a.total > b.total ? -1 : 1;
+  if (a.memberId === b.memberId) return 0;
+  return a.memberId < b.memberId ? -1 : 1;
+}
+
 function currencyBlock(
   currency: AccountCurrency,
   rows: readonly ExpenseSummaryRow[],
+  payerRows: readonly PayerSummaryRow[],
 ): GroupExpenseSummaryCurrency {
   const categories = rows
     .map((row) => ({ categoryId: row.categoryId, total: row.total, count: row.count }))
     .sort(byTotalThenCategory);
+  const payers = payerRows
+    .filter((row) => row.currency === currency)
+    .map((row) => ({ memberId: row.memberId, total: row.total, count: row.count }))
+    .sort(byTotalThenMember);
   return {
     currency,
     total: categories.reduce((sum, line) => sum + line.total, 0n),
     count: categories.reduce((sum, line) => sum + line.count, 0),
     categories,
+    payers,
   };
 }
 
@@ -63,7 +84,10 @@ export class SummarizeGroupExpenses {
     this.access = new GroupAccess(deps.groups);
   }
 
-  /** Any member; sums the whole range per currency and category, never across currencies. */
+  /**
+   * Any member; sums the whole range per currency, by category and by payer, never across
+   * currencies.
+   */
   async execute(
     userId: string,
     groupId: string,
@@ -72,10 +96,13 @@ export class SummarizeGroupExpenses {
     await this.access.member(userId, groupId);
     const from = new Date(query.from);
     const to = new Date(query.to);
-    const rows = await this.deps.summaries.summarize(groupId, { from, to });
+    const [rows, payerRows] = await Promise.all([
+      this.deps.summaries.summarize(groupId, { from, to }),
+      this.deps.summaries.summarizePayers(groupId, { from, to }),
+    ]);
     const currencies = CURRENCY_ORDER.flatMap((currency) => {
       const own = rows.filter((row) => row.currency === currency);
-      return own.length === 0 ? [] : [currencyBlock(currency, own)];
+      return own.length === 0 ? [] : [currencyBlock(currency, own, payerRows)];
     });
     const named = new Set(rows.map((row) => row.categoryId));
     const categories =
