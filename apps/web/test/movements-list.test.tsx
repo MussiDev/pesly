@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import {
+  addMonths,
   formatMoney,
   type AccountResponse,
   type CategoryResponse,
@@ -788,6 +789,54 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     await user.click(typeChip('income'));
     await waitFor(() => {
       expect(listCalls(calls).at(-1)).toBe(listPath('type=income'));
+    });
+  });
+
+  it('steps through months from the totals: each month reloads the list with its first and last day', async () => {
+    const { calls } = stubApi(
+      filteredRoutes({
+        'GET /movements/summary': { status: 200, body: { rows: [] } },
+      }),
+    );
+    renderApp(<MovementsContainer />);
+    const user = userEvent.setup();
+    const period = await screen.findByRole('group', { name: es.movements.summary.period });
+    const monthRange = () => {
+      const match = /from=(\d{4}-\d{2})-01&to=(\d{4}-\d{2})-(\d{2})/.exec(
+        listCalls(calls).at(-1) ?? '',
+      );
+      return match === null ? undefined : { from: match[1], to: match[2], last: match[3] };
+    };
+
+    // The month button names the current month; choosing it narrows the list to that month.
+    const current = within(period)
+      .getAllByRole('button')
+      .find((button) => /\d{4}/.test(button.textContent));
+    expect(current).toBeDefined();
+    if (current !== undefined) await user.click(current);
+    await waitFor(() => {
+      expect(monthRange()).toBeDefined();
+    });
+    const chosen = monthRange();
+    expect(chosen?.from).toBe(chosen?.to);
+    // The stepper already names the month: no date chip repeats it.
+    expect(screen.queryByRole('list', { name: es.movements.filters.active })).toBeNull();
+
+    await user.click(
+      within(period).getByRole('button', { name: es.movements.summary.periods.previous }),
+    );
+    await waitFor(() => {
+      expect(monthRange()?.from).not.toBe(chosen?.from);
+    });
+    const previous = monthRange();
+    expect(previous?.from).toBe(previous?.to);
+    expect(previous?.from).toBe(addMonths(chosen?.from ?? '', -1));
+
+    await user.click(
+      within(period).getByRole('button', { name: es.movements.summary.periods.all }),
+    );
+    await waitFor(() => {
+      expect(listCalls(calls).at(-1)).toBe(listPath());
     });
   });
 

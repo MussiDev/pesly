@@ -862,9 +862,9 @@
       "period": "Período",
       "periods": {
         "all": "Todo",
-        "thisMonth": "Este mes",
-        "lastMonth": "Mes pasado",
-        "custom": "Personalizado"
+        "custom": "Personalizado",
+        "previous": "Mes anterior",
+        "next": "Mes siguiente"
       },
       "spent": "Gastado",
       "earned": "Ingresado",

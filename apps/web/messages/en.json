@@ -862,9 +862,9 @@
       "period": "Period",
       "periods": {
         "all": "All",
-        "thisMonth": "This month",
-        "lastMonth": "Last month",
-        "custom": "Custom"
+        "custom": "Custom",
+        "previous": "Previous month",
+        "next": "Next month"
       },
       "spent": "Spent",
       "earned": "Earned",

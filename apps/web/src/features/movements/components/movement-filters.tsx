@@ -45,6 +45,8 @@ export interface MovementFiltersProps {
   renderTagField?: ((control: FilterTagFieldControl) => ReactNode) | undefined;
   /** Every control is off: the list is a copy kept on the device and cannot be filtered. */
   disabled?: boolean;
+  /** The dates are one whole month that the month stepper already shows: no chip repeats it. */
+  rangeShownElsewhere?: boolean;
 }
 
 const INDENT = '   ';
@@ -107,6 +109,7 @@ export function MovementFilters({
   firstControlRef,
   renderTagField,
   disabled = false,
+  rangeShownElsewhere = false,
 }: MovementFiltersProps) {
   const t = useTranslations('movements');
   const id = useId();
@@ -117,7 +120,7 @@ export function MovementFilters({
   const panelCount = [
     filters.accountId,
     filters.categoryId,
-    filters.from ?? filters.to,
+    rangeShownElsewhere ? undefined : (filters.from ?? filters.to),
     filters.tag,
     filters.hideAdjustments === 'true' ? 'true' : undefined,
   ].filter((value) => value !== undefined).length;
@@ -157,7 +160,7 @@ export function MovementFilters({
             without: withValue(filters, 'accountId', ''),
           },
         ]),
-    ...(rangeLabel === undefined
+    ...(rangeLabel === undefined || rangeShownElsewhere
       ? []
       : [
           {

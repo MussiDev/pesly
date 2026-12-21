@@ -1,17 +1,15 @@
 'use client';
 
-import { ArrowLeft, RotateCw } from 'lucide-react';
+import { ArrowLeft, ChevronDown, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { formatMoney } from '@pesly/shared';
 import { Amount } from '@/components/ui/amount';
 import { Button } from '@/components/ui/button';
 import { CategoryPie, type CategoryPieSegment } from '@/components/ui/category-pie';
-import { Chip } from '@/components/ui/chip';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/i18n/routing';
-import { MOVEMENT_PERIODS, type MovementPeriod } from '../movement-period';
 import type { MovementSummaryView, SummaryMoney } from '../movement-summary-view';
 
 /** How many categories the legend lists before "show all". */
@@ -22,8 +20,6 @@ export type MovementSummaryState =
 
 export interface MovementSummaryProps {
   locale: Locale;
-  period: MovementPeriod;
-  onPeriodChange: (period: (typeof MOVEMENT_PERIODS)[number]) => void;
   state: MovementSummaryState;
   /** The category the list is filtered by, with its name: its total heads the card. */
   selectedCategory?: { id: string; label: string } | undefined;
@@ -80,8 +76,6 @@ function Figures({
 /** What the filtered movements add up to and, on a ring, where they went; never fetches. */
 export function MovementSummary({
   locale,
-  period,
-  onPeriodChange,
   state,
   selectedCategory,
   onSelectCategory,
@@ -94,26 +88,6 @@ export function MovementSummary({
 
   return (
     <section aria-label={t('title')} className="grid gap-4 rounded-card bg-card p-4">
-      <div role="group" aria-label={t('period')} className="-mx-1 flex gap-2 overflow-x-auto px-1">
-        {MOVEMENT_PERIODS.map((option) => (
-          <Chip
-            key={option}
-            pressed={period === option}
-            className="px-3"
-            onClick={() => {
-              onPeriodChange(option);
-            }}
-          >
-            {t(`periods.${option}`)}
-          </Chip>
-        ))}
-        {period === 'custom' ? (
-          <Chip pressed disabled className="px-3">
-            {t('periods.custom')}
-          </Chip>
-        ) : null}
-      </div>
-
       {state.kind === 'loading' ? (
         <div role="status" aria-busy="true" className="grid gap-3">
           <span className="sr-only">{t('loading')}</span>
@@ -242,44 +216,53 @@ function SummaryBody({
       {view.categories.length === 0 ? (
         <p className="text-small text-muted-foreground">{t('empty')}</p>
       ) : (
-        <div className="grid gap-1">
-          <h2 className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-            {selectedCategory !== undefined
-              ? t('bySubcategory')
-              : view.breakdown === 'income'
-                ? t('byCategoryIncome')
-                : t('byCategory')}
-          </h2>
-          <CategoryPie
-            label={view.breakdown === 'income' ? t('byCategoryIncome') : t('byCategory')}
-            segments={segments}
-            formatPercent={(basisPoints) => percentText(basisPoints, locale)}
-            selectedKey={selectedCategory?.id}
-            onSelect={onSelectCategory}
-            visibleRows={expanded ? undefined : VISIBLE_CATEGORIES}
-            centre={
-              view.leadCurrency === undefined ? undefined : (
-                <>
-                  <span className="text-caption text-muted-foreground">{spentLabel}</span>
-                  <span className="text-caption font-bold tabular-nums">
-                    {formatMoney(view.breakdownTotal, view.leadCurrency, locale)}
-                  </span>
-                </>
-              )
-            }
-          />
-          {view.categories.length > VISIBLE_CATEGORIES ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-expanded={expanded}
-              onClick={onToggleExpanded}
-            >
-              {expanded ? t('showLess') : t('showAll', { count: view.categories.length })}
-            </Button>
-          ) : null}
-        </div>
+        // Folded until asked for, so the list stays near the top; a chosen category keeps it open.
+        <details open={selectedCategory !== undefined} className="group">
+          <summary className="-mx-1 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <h2 className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+              {selectedCategory !== undefined
+                ? t('bySubcategory')
+                : view.breakdown === 'income'
+                  ? t('byCategoryIncome')
+                  : t('byCategory')}
+            </h2>
+            <ChevronDown
+              aria-hidden
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="mt-1 grid gap-1">
+            <CategoryPie
+              label={view.breakdown === 'income' ? t('byCategoryIncome') : t('byCategory')}
+              segments={segments}
+              formatPercent={(basisPoints) => percentText(basisPoints, locale)}
+              selectedKey={selectedCategory?.id}
+              onSelect={onSelectCategory}
+              visibleRows={expanded ? undefined : VISIBLE_CATEGORIES}
+              centre={
+                view.leadCurrency === undefined ? undefined : (
+                  <>
+                    <span className="text-caption text-muted-foreground">{spentLabel}</span>
+                    <span className="text-caption font-bold tabular-nums">
+                      {formatMoney(view.breakdownTotal, view.leadCurrency, locale)}
+                    </span>
+                  </>
+                )
+              }
+            />
+            {view.categories.length > VISIBLE_CATEGORIES ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-expanded={expanded}
+                onClick={onToggleExpanded}
+              >
+                {expanded ? t('showLess') : t('showAll', { count: view.categories.length })}
+              </Button>
+            ) : null}
+          </div>
+        </details>
       )}
     </>
   );

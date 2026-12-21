@@ -11,6 +11,10 @@ import {
   MovementSummary,
   type MovementSummaryProps,
 } from '../src/features/movements/components/movement-summary';
+import {
+  MovementPeriodPicker,
+  type MovementPeriodPickerProps,
+} from '../src/features/movements/components/movement-period-picker';
 import { periodOf, periodRange } from '../src/features/movements/movement-period';
 import { movementSummaryView } from '../src/features/movements/movement-summary-view';
 
@@ -73,34 +77,37 @@ const ROWS = [
 ];
 
 describe('periodRange and periodOf', () => {
-  it('turns the quick ranges into local days of the user calendar', () => {
-    expect(periodRange('all', '2026-10-30')).toEqual({ from: undefined, to: undefined });
-    expect(periodRange('thisMonth', '2026-10-30')).toEqual({
+  it('turns a month or the whole history into local days of the user calendar', () => {
+    expect(periodRange({ kind: 'all' })).toEqual({ from: undefined, to: undefined });
+    expect(periodRange({ kind: 'month', month: '2026-10' })).toEqual({
       from: '2026-10-01',
       to: '2026-10-31',
     });
-    expect(periodRange('lastMonth', '2026-10-30')).toEqual({
-      from: '2026-09-01',
-      to: '2026-09-30',
-    });
-    // Across a year and through a leap February.
-    expect(periodRange('lastMonth', '2026-01-15')).toEqual({
+    expect(periodRange({ kind: 'month', month: '2025-12' })).toEqual({
       from: '2025-12-01',
       to: '2025-12-31',
     });
-    expect(periodRange('thisMonth', '2028-02-10')).toEqual({
+    // A leap February.
+    expect(periodRange({ kind: 'month', month: '2028-02' })).toEqual({
       from: '2028-02-01',
       to: '2028-02-29',
     });
   });
 
-  it('recognizes a quick range in the filters and calls anything else custom', () => {
-    const today = '2026-10-30';
-    expect(periodOf({}, today)).toBe('all');
-    expect(periodOf({ from: '2026-10-01', to: '2026-10-31' }, today)).toBe('thisMonth');
-    expect(periodOf({ from: '2026-09-01', to: '2026-09-30' }, today)).toBe('lastMonth');
-    expect(periodOf({ from: '2026-10-05' }, today)).toBe('custom');
-    expect(periodOf({ from: '2026-10-01', to: '2026-10-15' }, today)).toBe('custom');
+  it('recognizes a whole month in the filters and calls anything else custom', () => {
+    expect(periodOf({})).toEqual({ kind: 'all' });
+    expect(periodOf({ from: '2026-10-01', to: '2026-10-31' })).toEqual({
+      kind: 'month',
+      month: '2026-10',
+    });
+    expect(periodOf({ from: '2024-02-01', to: '2024-02-29' })).toEqual({
+      kind: 'month',
+      month: '2024-02',
+    });
+    expect(periodOf({ from: '2026-10-05' })).toEqual({ kind: 'custom' });
+    expect(periodOf({ to: '2026-10-31' })).toEqual({ kind: 'custom' });
+    expect(periodOf({ from: '2026-10-01', to: '2026-10-15' })).toEqual({ kind: 'custom' });
+    expect(periodOf({ from: '2026-10-01', to: '2026-11-30' })).toEqual({ kind: 'custom' });
   });
 });
 
@@ -208,8 +215,6 @@ describe('movementSummaryView', () => {
 function summary(overrides: Partial<MovementSummaryProps> = {}) {
   const props: MovementSummaryProps = {
     locale: 'es',
-    period: 'all',
-    onPeriodChange: vi.fn(),
     state: {
       kind: 'ready',
       view: movementSummaryView(ROWS, CATEGORIES, {
@@ -225,6 +230,101 @@ function summary(overrides: Partial<MovementSummaryProps> = {}) {
   renderIntl(<MovementSummary {...props} />);
   return props;
 }
+
+function picker(overrides: Partial<MovementPeriodPickerProps> = {}) {
+  const props: MovementPeriodPickerProps = {
+    locale: 'es',
+    period: { kind: 'all' },
+    currentMonth: '2026-10',
+    onPeriodChange: vi.fn(),
+    ...overrides,
+  };
+  renderIntl(<MovementPeriodPicker {...props} />);
+  return props;
+}
+
+describe('MovementPeriodPicker', () => {
+  it('marks the whole history and offers to step into the months', async () => {
+    const props = picker({ period: { kind: 'all' } });
+
+    const group = screen.getByRole('group', { name: es.movements.summary.period });
+    const all = within(group).getByRole('button', { name: es.movements.summary.periods.all });
+    expect(all.getAttribute('aria-pressed')).toBe('true');
+    const month = within(group).getByRole('button', { name: /octubre/i });
+    expect(month.getAttribute('aria-pressed')).toBe('false');
+
+    await userEvent.click(month);
+    expect(props.onPeriodChange).toHaveBeenLastCalledWith({ kind: 'month', month: '2026-10' });
+    await userEvent.click(
+      within(group).getByRole('button', { name: es.movements.summary.periods.previous }),
+    );
+    expect(props.onPeriodChange).toHaveBeenLastCalledWith({ kind: 'month', month: '2026-09' });
+    // From the whole history there is no later month than the current one.
+    expect(
+      within(group)
+        .getByRole('button', { name: es.movements.summary.periods.next })
+        .hasAttribute('disabled'),
+    ).toBe(true);
+  });
+
+  it('steps between months from the chosen one and goes back to the whole history', async () => {
+    const props = picker({ period: { kind: 'month', month: '2026-08' } });
+
+    const group = screen.getByRole('group', { name: es.movements.summary.period });
+    expect(
+      within(group)
+        .getByRole('button', { name: /agosto/i })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    await userEvent.click(
+      within(group).getByRole('button', { name: es.movements.summary.periods.next }),
+    );
+    expect(props.onPeriodChange).toHaveBeenLastCalledWith({ kind: 'month', month: '2026-09' });
+    await userEvent.click(
+      within(group).getByRole('button', { name: es.movements.summary.periods.previous }),
+    );
+    expect(props.onPeriodChange).toHaveBeenLastCalledWith({ kind: 'month', month: '2026-07' });
+    await userEvent.click(
+      within(group).getByRole('button', { name: es.movements.summary.periods.all }),
+    );
+    expect(props.onPeriodChange).toHaveBeenLastCalledWith({ kind: 'all' });
+  });
+
+  it('never steps past the current month', () => {
+    picker({ period: { kind: 'month', month: '2026-10' } });
+
+    const next = screen.getByRole('button', { name: es.movements.summary.periods.next });
+    expect(next.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('names a custom range without offering it as a choice', () => {
+    picker({ period: { kind: 'custom' } });
+
+    const custom = screen.getByRole('button', { name: es.movements.summary.periods.custom });
+    expect(custom.hasAttribute('disabled')).toBe(true);
+    // No month is chosen: the month button shows the current one, unpressed.
+    expect(screen.getByRole('button', { name: /octubre/i }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+  });
+
+  it('speaks English with the English catalog', () => {
+    renderIntl(
+      <MovementPeriodPicker
+        locale="en"
+        period={{ kind: 'all' }}
+        currentMonth="2026-10"
+        onPeriodChange={vi.fn()}
+      />,
+      'en',
+    );
+
+    expect(
+      screen.getByRole('button', { name: en.movements.summary.periods.previous }),
+    ).toBeDefined();
+    expect(screen.getByRole('button', { name: 'October 2026' })).toBeDefined();
+  });
+});
 
 describe('MovementSummary', () => {
   it('shows what was spent and earned and where it went', () => {
@@ -242,6 +342,24 @@ describe('MovementSummary', () => {
       within(region).getByRole('heading', { name: es.movements.summary.byCategory }),
     ).toBeDefined();
     expect(within(region).getByText('4 movimientos')).toBeDefined();
+  });
+
+  it('folds where the money went until asked, so the list stays near the top', async () => {
+    summary();
+
+    const heading = screen.getByRole('heading', { name: es.movements.summary.byCategory });
+    const details = heading.closest('details');
+    expect(details?.open).toBe(false);
+    const toggle = heading.closest('summary');
+    if (toggle !== null) await userEvent.click(toggle);
+    expect(details?.open).toBe(true);
+  });
+
+  it('keeps the breakdown open while a category is chosen', () => {
+    summary({ selectedCategory: { id: FOOD, label: 'Comida' } });
+
+    const heading = screen.getByRole('heading', { name: es.movements.summary.bySubcategory });
+    expect(heading.closest('details')?.open).toBe(true);
   });
 
   it('filters by a category when its row is chosen', async () => {
@@ -313,29 +431,6 @@ describe('MovementSummary', () => {
     expect(onBreakdownChange).toHaveBeenCalledWith('income');
   });
 
-  it('changes the period with the quick ranges and marks the current one', async () => {
-    const props = summary({ period: 'thisMonth' });
-
-    const group = screen.getByRole('group', { name: es.movements.summary.period });
-    expect(
-      within(group)
-        .getByRole('button', { name: es.movements.summary.periods.thisMonth })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
-    await userEvent.click(
-      within(group).getByRole('button', { name: es.movements.summary.periods.lastMonth }),
-    );
-
-    expect(props.onPeriodChange).toHaveBeenCalledWith('lastMonth');
-  });
-
-  it('names a custom range without offering it as a choice', () => {
-    summary({ period: 'custom' });
-
-    const custom = screen.getByRole('button', { name: es.movements.summary.periods.custom });
-    expect(custom.hasAttribute('disabled')).toBe(true);
-  });
-
   it('lists five categories, then all of them on request', async () => {
     const many = [1, 2, 3, 4, 5, 6, 7].map((n) => category({ id: uuid(10 + n), name: `Cat ${n}` }));
     summary({
@@ -392,8 +487,6 @@ describe('MovementSummary', () => {
     renderIntl(
       <MovementSummary
         locale="en"
-        period="all"
-        onPeriodChange={vi.fn()}
         state={{ kind: 'failed' }}
         onSelectCategory={vi.fn()}
         onRetry={vi.fn()}
@@ -402,8 +495,5 @@ describe('MovementSummary', () => {
     );
 
     expect(screen.getByText(en.movements.summary.failed)).toBeDefined();
-    expect(
-      screen.getByRole('button', { name: en.movements.summary.periods.thisMonth }),
-    ).toBeDefined();
   });
 });
