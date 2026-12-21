@@ -66,7 +66,7 @@ test.describe('navigation by viewport (AC-07, AC-10, AC-11, AC-12)', () => {
     expect(bar?.x).toBe(0);
     expect(bar?.width).toBe(PHONE.width);
     expect(bar?.y).toBeGreaterThan(PHONE.height / 2);
-    await expect(nav.getByRole('link', { name: es.app.nav.addMovement })).toBeVisible();
+    await expect(nav.getByRole('button', { name: es.app.nav.addMovement })).toBeVisible();
   });
 
   test('at 360 px the last element of the page stays above the bar when scrolled to the end', async ({
