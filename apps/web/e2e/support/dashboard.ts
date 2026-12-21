@@ -11,6 +11,7 @@ import {
   createAccountAndMovement,
   t as movementsCopy,
 } from './offline-visit';
+import { openMoreDetails } from './more-details';
 
 export const es = catalogs.es;
 
@@ -258,6 +259,7 @@ async function recordMovement(
       .fill(inputValue(entry.occurredAt));
   }
   if (entry.rate !== undefined) {
+    await openMoreDetails(page);
     await page.getByLabel(movementsCopy.fields.rate, { exact: true }).fill(entry.rate);
   }
   await page.getByRole('button', { name: movementsCopy.form.submit }).click();

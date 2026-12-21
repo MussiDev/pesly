@@ -11,6 +11,7 @@ import {
 } from './support/offline-visit';
 import { clearCachedRates, queuedIds, seedQueue } from './support/queue';
 import { chooseCategory, chooseMovementType } from './support/movement-type';
+import { openMoreDetails } from './support/more-details';
 
 test.use({ locale: 'es-AR', timezoneId: 'America/Cordoba' });
 // Each flow registers a user, builds a copy of its data on the device and works with a real worker.
@@ -35,7 +36,10 @@ async function fillExpense(page: Page, amount: string, rate = '1250,50'): Promis
   await chooseMovementType(page, t.fields.type, t.types.expense);
   await chooseCategory(page, t.fields.category, CATEGORY);
   await page.getByLabel(t.fields.amount, { exact: true }).fill(amount);
-  if (rate !== '') await page.getByLabel(t.fields.rate, { exact: true }).fill(rate);
+  if (rate !== '') {
+    await openMoreDetails(page);
+    await page.getByLabel(t.fields.rate, { exact: true }).fill(rate);
+  }
 }
 
 function trackConsoleErrors(page: Page): string[] {

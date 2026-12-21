@@ -945,7 +945,10 @@
       "submit": "Guardar movimiento",
       "save": "Guardar cambios",
       "pending": "Guardando…",
-      "back": "Volver a movimientos"
+      "back": "Volver a movimientos",
+      "moreDetails": "Más detalles",
+      "moreDetailsHint": "Cotización, nota y etiquetas",
+      "moreDetailsHintNote": "Nota"
     },
     "saved": {
       "title": "Movimiento guardado",

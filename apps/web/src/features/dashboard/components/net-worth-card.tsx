@@ -100,7 +100,7 @@ export function NetWorthCard({
             </span>
             {/* Without a previous month there is nothing to compare: no chip rather than a dash. */}
             {month.expenses.change === null ? null : (
-              <DeltaChip change={month.expenses.change} kind="expense" locale={locale} />
+              <DeltaChip change={month.expenses.change} kind="expense" locale={locale} onHero />
             )}
             <span className="text-hero-muted">
               {t('hero.income')}{' '}
@@ -144,13 +144,11 @@ export function NetWorthCard({
               <p className="text-caption text-muted-foreground">{t('netWorth.lastPointNote')}</p>
             ) : null}
             <NetWorthPointsList locale={locale} currency={currency} points={series.points} />
-            {reportLink}
           </div>
         </details>
-      ) : (
-        // Nothing to chart: the report link stands alone instead of in an empty card.
-        reportLink
-      )}
+      ) : null}
+      {/* The failure card carries its own link; otherwise it stays in view, not folded away. */}
+      {series.kind === 'failed' ? null : reportLink}
     </section>
   );
 }

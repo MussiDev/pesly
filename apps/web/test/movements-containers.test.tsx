@@ -436,7 +436,8 @@ describe('CreateMovementContainer: amount, account, category and note (AC-02, AC
     expect(await screen.findByText(es.movements.errors.accountRequired)).toBeDefined();
     expect(screen.getByText(es.movements.errors.categoryRequired)).toBeDefined();
     expect(posts(calls)).toHaveLength(0);
-    expect(document.activeElement).toBe(field(es.movements.fields.account));
+    // The category comes right after the amount, so it is the first invalid field to get the focus.
+    expect(categoryGroup().contains(document.activeElement)).toBe(true);
   });
 
   it('filters the category picker by type and hides archived categories (AC-03, AC-05)', async () => {

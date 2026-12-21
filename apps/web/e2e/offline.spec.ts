@@ -12,6 +12,7 @@ import {
   t,
   trackSameOriginFailures,
 } from './support/offline-visit';
+import { openMoreDetails } from './support/more-details';
 
 const OFFLINE_ENTRY_BUDGET_MS = 1000;
 
@@ -56,6 +57,7 @@ test('starts offline from the cached shell with the cached account and tags, fas
       .getByLabel(t.fields.account, { exact: true })
       .getByRole('option', { name: ACCOUNT_OPTION }),
   ).toHaveCount(1);
+  await openMoreDetails(page);
   await page.getByLabel(t.tags.label, { exact: true }).fill('vi');
   await expect(
     page.getByRole('list', { name: t.tags.suggestions }).getByRole('button', { name: TAG }),

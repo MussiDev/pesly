@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import type { Locale } from '@/i18n/routing';
+import { cn } from '@/lib/utils';
 import { formatSignedPercent } from '../format';
 
 export type DeltaKind = 'expense' | 'income' | 'net';
@@ -26,16 +27,25 @@ export function DeltaChip({
   change,
   kind,
   locale,
+  onHero = false,
 }: {
   change: number | null;
   kind: DeltaKind;
   locale: Locale;
+  /** On the navy hero the tinted variants lack contrast: an outline in the hero's text colour. */
+  onHero?: boolean;
 }) {
   const t = useTranslations('dashboard.delta');
   const tone = toneOf(change, kind);
   const sign = change === null ? '—' : formatSignedPercent(change, locale);
   return (
-    <Badge variant={VARIANT[tone]} className="max-w-full min-w-0 whitespace-normal break-words">
+    <Badge
+      variant={onHero ? 'outline' : VARIANT[tone]}
+      className={cn(
+        'max-w-full min-w-0 whitespace-normal break-words',
+        onHero && 'border-hero-foreground/40 bg-hero-foreground/10 text-hero-foreground',
+      )}
+    >
       <span>{sign}</span>
       <span>{t(tone)}</span>
     </Badge>

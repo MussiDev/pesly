@@ -70,6 +70,97 @@ function form(overrides: Partial<MovementFormProps> = {}) {
 
 const label = (text: string) => screen.getByLabelText<HTMLInputElement>(text);
 
+describe('MovementForm more details', () => {
+  const details = () => document.querySelector('details');
+
+  it('folds the rate, note and tags away on a new movement, naming what is inside', () => {
+    form();
+
+    expect(details()?.open).toBe(false);
+    const summary = details()?.querySelector('summary')?.textContent ?? '';
+    expect(summary).toContain(es.movements.form.moreDetails);
+    expect(summary).toContain(es.movements.form.moreDetailsHint);
+    expect(details()?.contains(label(es.movements.fields.note))).toBe(true);
+  });
+
+  it('names only the note for a transfer, which has no rate or tags', () => {
+    form({ initialType: 'transfer' });
+
+    expect(details()?.querySelector('summary')?.textContent).toContain(
+      es.movements.form.moreDetailsHintNote,
+    );
+  });
+
+  it('starts open when editing, and when a new movement already carries a note', () => {
+    const { unmount } = form({
+      mode: 'edit',
+      initialValues: {
+        type: 'expense',
+        accountId: 'a1',
+        categoryId: 'c1',
+        amount: '10',
+        occurredAt: '2026-10-01T10:00',
+        rate: '1250,5',
+        note: '',
+      },
+    });
+    expect(details()?.open).toBe(true);
+    unmount();
+
+    form({
+      initialValues: {
+        type: 'expense',
+        accountId: 'a1',
+        categoryId: 'c1',
+        amount: '10',
+        occurredAt: '2026-10-01T10:00',
+        rate: '1250,5',
+        note: 'almuerzo',
+      },
+    });
+    expect(details()?.open).toBe(true);
+  });
+
+  it('stays open while the stored rate is missing or old, so its warning is seen', () => {
+    const { unmount } = form({ defaultRate: '' });
+    expect(details()?.open).toBe(true);
+    expect(screen.getByText(es.movements.rate.missing)).toBeDefined();
+    unmount();
+
+    form({ rateAgeHours: 5 });
+    expect(details()?.open).toBe(true);
+  });
+
+  it('unfolds and focuses the field when a folded field is invalid', () => {
+    form({ errors: { fields: { note: 'movements.errors.noteInvalidCharacters' } } });
+
+    expect(details()?.open).toBe(true);
+    expect(document.activeElement).toBe(label(es.movements.fields.note));
+  });
+
+  it('keeps the category before the account', () => {
+    form();
+
+    const category = categoryGroup();
+    const account = label(es.movements.fields.account);
+    expect(
+      Boolean(category.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+  });
+
+  it('follows the toggle the person makes', async () => {
+    form();
+    const summary = details()?.querySelector('summary') as HTMLElement;
+
+    summary.click();
+    details()?.dispatchEvent(new Event('toggle'));
+
+    await vi.waitFor(() => {
+      expect(details()?.open).toBe(true);
+    });
+  });
+});
+
 describe('MovementForm', () => {
   it('renders every field with an associated label and the translated title', () => {
     form();

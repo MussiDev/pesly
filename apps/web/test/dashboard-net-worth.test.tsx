@@ -177,6 +177,8 @@ describe('NetWorthCard figures', () => {
       CATALOGS.en.dashboard.netWorth.showChart,
     );
     expect(details?.contains(screen.getByRole('slider'))).toBe(true);
+    const report = screen.getByRole('link', { name: CATALOGS.en.dashboard.netWorth.viewReport });
+    expect(details?.contains(report)).toBe(false);
   });
 
   it('shows the series retry in view, not folded away', () => {

@@ -945,7 +945,10 @@
       "submit": "Save movement",
       "save": "Save changes",
       "pending": "Saving…",
-      "back": "Back to movements"
+      "back": "Back to movements",
+      "moreDetails": "More details",
+      "moreDetailsHint": "Exchange rate, note and tags",
+      "moreDetailsHintNote": "Note"
     },
     "saved": {
       "title": "Movement saved",

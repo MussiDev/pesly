@@ -12,6 +12,7 @@ import {
 import { chooseCategory, chooseMovementType } from './support/movement-type';
 import { openRowsUntil } from './support/rows';
 import { chooseSegmentValue } from './support/segmented';
+import { openMoreDetails } from './support/more-details';
 
 const API_URL = 'http://localhost:4000';
 const WEB_URL = 'http://localhost:3000';
@@ -133,6 +134,7 @@ async function fillMovement(page: Page, entry: MovementEntry): Promise<void> {
     await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(entry.occurredAt);
   }
   if (entry.rate !== undefined) {
+    await openMoreDetails(page);
     await page.getByLabel(t.fields.rate, { exact: true }).fill(entry.rate);
   }
 }

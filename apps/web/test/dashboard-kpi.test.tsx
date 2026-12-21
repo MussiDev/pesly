@@ -60,6 +60,8 @@ describe('Home hero month line', () => {
 
     expect(chips()).toHaveLength(1);
     expect(flat(chips()[0]?.textContent ?? '')).toContain(en.dashboard.delta.unfavorable);
+    // On the navy hero the chip is an outline in the hero's text colour, for contrast.
+    expect(chips()[0]?.className).toContain('text-hero-foreground');
   });
 
   it('prints zero with no sign and a null change without NaN (invalid input)', () => {

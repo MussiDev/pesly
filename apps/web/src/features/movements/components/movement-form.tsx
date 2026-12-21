@@ -7,7 +7,7 @@ import {
   type CreatableMovementType,
   type RateType,
 } from '@pesly/shared';
-import { CircleAlert } from 'lucide-react';
+import { ChevronDown, CircleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   useEffect,
@@ -146,6 +146,7 @@ export function MovementForm({
   const locale = useLocale();
   const compact = useCompactViewport();
   const formRef = useRef<HTMLFormElement>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const destinationAmountRef = useRef<HTMLInputElement>(null);
   const occurredAtRef = useRef<HTMLInputElement>(null);
@@ -180,10 +181,21 @@ export function MovementForm({
       ? (initialValues?.amount ?? '')
       : formatMoney(lockedMinor, source.currency, locale === 'en' ? 'en' : 'es');
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
+  // A missing or old stored rate must be seen: the section stays open while it is the case.
+  const rateNeedsAttention =
+    categorized && mode === 'create' && (defaultRate === '' || rateAgeHours !== undefined);
+  const [detailsOpen, setDetailsOpen] = useState(
+    mode === 'edit' || Boolean(initialValues?.note) || (initialValues?.tags?.length ?? 0) > 0,
+  );
 
-  // After a failed submit, focus the first invalid field so its message is announced with it.
+  // After a failed submit, focus the first invalid field so its message is announced with it; a
+  // folded field is unfolded first so the focus can reach it.
   useEffect(() => {
     if (!errors.fields) return;
+    if (detailsRef.current && (errors.fields.rate ?? errors.fields.note ?? errors.fields.tags)) {
+      detailsRef.current.open = true;
+      setDetailsOpen(true);
+    }
     formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [errors]);
 
@@ -308,6 +320,24 @@ export function MovementForm({
             </>
           ) : null}
           {locked ? null : <NumericKeypad onKey={pressKey} />}
+          {categorized ? (
+            <div className="grid min-w-0 gap-2">
+              {/* Keyed by type so the picked category resets when the type changes. */}
+              <CategoryChips
+                key={type}
+                label={t('fields.category')}
+                categories={categories.filter((category) => category.kind === type)}
+                defaultValue={initialValues?.categoryId ?? ''}
+                invalid={Boolean(errors.fields?.category)}
+                describedBy={errors.fields?.category ? `${categoryId}-message` : undefined}
+              />
+              {errors.fields?.category ? (
+                <p id={`${categoryId}-message`} className="text-small text-destructive">
+                  {tAll(errors.fields.category)}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {locked ? (
             <LockedValue
               label={t('fields.account')}
@@ -378,24 +408,6 @@ export function MovementForm({
               )}
             </MovementField>
           )}
-          {categorized ? (
-            <div className="grid min-w-0 gap-2">
-              {/* Keyed by type so the picked category resets when the type changes. */}
-              <CategoryChips
-                key={type}
-                label={t('fields.category')}
-                categories={categories.filter((category) => category.kind === type)}
-                defaultValue={initialValues?.categoryId ?? ''}
-                invalid={Boolean(errors.fields?.category)}
-                describedBy={errors.fields?.category ? `${categoryId}-message` : undefined}
-              />
-              {errors.fields?.category ? (
-                <p id={`${categoryId}-message`} className="text-small text-destructive">
-                  {tAll(errors.fields.category)}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
           {locked ? (
             <LockedValue
               label={t('fields.occurredAt')}
@@ -430,32 +442,56 @@ export function MovementForm({
               )}
             </MovementField>
           )}
-          {categorized ? (
-            <RateField
-              defaultValue={initialValues?.rate ?? defaultRate}
-              kept={mode === 'edit'}
-              rateType={rateType}
-              ageHours={rateAgeHours}
-              error={errors.fields?.rate}
-              onEdited={() => {
-                setRateEdited(true);
-              }}
-            />
-          ) : null}
-          <MovementField label={t('fields.note')} error={errors.fields?.note}>
-            {(control) => (
-              <Input
-                name="note"
-                type="text"
-                autoComplete="off"
-                defaultValue={initialValues?.note}
-                {...control}
+          {/* What most entries never need: folded away, and opened when it holds a value or an error. */}
+          <details
+            ref={detailsRef}
+            open={detailsOpen || rateNeedsAttention}
+            onToggle={(event) => {
+              setDetailsOpen(event.currentTarget.open);
+            }}
+            className="group min-w-0 rounded-xl border"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span className="grid gap-0.5">
+                {t('form.moreDetails')}
+                <span className="text-caption font-normal text-muted-foreground">
+                  {t(categorized ? 'form.moreDetailsHint' : 'form.moreDetailsHintNote')}
+                </span>
+              </span>
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
               />
-            )}
-          </MovementField>
-          {categorized
-            ? renderTagField?.({ value: tags, onChange: setTags, error: errors.fields?.tags })
-            : null}
+            </summary>
+            <div className="grid min-w-0 gap-4 px-3 pb-3">
+              {categorized ? (
+                <RateField
+                  defaultValue={initialValues?.rate ?? defaultRate}
+                  kept={mode === 'edit'}
+                  rateType={rateType}
+                  ageHours={rateAgeHours}
+                  error={errors.fields?.rate}
+                  onEdited={() => {
+                    setRateEdited(true);
+                  }}
+                />
+              ) : null}
+              <MovementField label={t('fields.note')} error={errors.fields?.note}>
+                {(control) => (
+                  <Input
+                    name="note"
+                    type="text"
+                    autoComplete="off"
+                    defaultValue={initialValues?.note}
+                    {...control}
+                  />
+                )}
+              </MovementField>
+              {categorized
+                ? renderTagField?.({ value: tags, onChange: setTags, error: errors.fields?.tags })
+                : null}
+            </div>
+          </details>
           <FormActions className="grid">
             <Button type="submit" size="lg" disabled={pending} className="h-14 text-body font-bold">
               {pending ? t('form.pending') : t(mode === 'edit' ? 'form.save' : 'form.submit')}
