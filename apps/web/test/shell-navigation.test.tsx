@@ -63,19 +63,21 @@ describe('BottomNav (AC-07, AC-08)', () => {
     expect(nav.classList.contains('hidden')).toBe(false);
   });
 
-  it('has four destinations around the add action, in this order, with Groups and no Accounts', () => {
+  it('has four destinations around the add action, in this order, with My money and no Groups', () => {
     const { container } = renderApp(<BottomNav />, { locale: 'en' });
 
-    const names = within(navOf(container, 'bottom-nav'))
-      .getAllByRole('link')
-      .map((link) => link.getAttribute('aria-label') ?? link.textContent);
+    const nav = within(navOf(container, 'bottom-nav'));
+    const names = nav.getAllByRole('link').map((link) => link.textContent);
     expect(names).toEqual([
       en.app.nav.home,
       en.app.nav.movements,
-      en.app.nav.addMovement,
-      en.app.nav.groups,
+      en.app.nav.myMoney,
       en.app.nav.more,
     ]);
+    const items = [...navOf(container, 'bottom-nav').querySelectorAll('li')];
+    expect(items[2]?.querySelector('button')?.getAttribute('aria-label')).toBe(
+      en.app.nav.addMovement,
+    );
   });
 
   it('lists the primary destinations and More, in the current locale', () => {
@@ -86,26 +88,33 @@ describe('BottomNav (AC-07, AC-08)', () => {
     expect(nav.getByRole('link', { name: en.app.nav.movements }).getAttribute('href')).toBe(
       '/en/movements',
     );
-    expect(nav.getByRole('link', { name: en.app.nav.groups }).getAttribute('href')).toBe(
-      '/en/groups',
+    expect(nav.getByRole('link', { name: en.app.nav.myMoney }).getAttribute('href')).toBe(
+      '/en/money',
     );
+    expect(nav.queryByRole('link', { name: en.app.nav.groups })).toBeNull();
     expect(nav.queryByRole('link', { name: en.app.nav.investments })).toBeNull();
     expect(nav.queryByRole('link', { name: en.app.nav.accounts })).toBeNull();
     expect(nav.getByRole('link', { name: en.app.nav.more }).getAttribute('href')).toBe('/en/more');
   });
 
-  it('keeps a persistent add-movement action with its own accessible name', () => {
+  it('keeps a persistent add action that opens the plain-language choices', async () => {
     const { container } = renderApp(<BottomNav />);
 
     const nav = within(navOf(container, 'bottom-nav'));
-    const add = nav.getByRole('link', { name: es.app.nav.addMovement });
-    expect(add.getAttribute('href')).toBe('/es/movements/new');
-    const others = nav
-      .getAllByRole('link')
-      .filter((link) => link !== add)
-      .map((link) => link.textContent);
-    expect(others).not.toContain(es.app.nav.addMovement);
+    const add = nav.getByRole('button', { name: es.app.nav.addMovement });
+    expect(add.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(add.getAttribute('aria-expanded')).toBe('false');
     expect(es.app.nav.addMovement).not.toBe(es.movements.list.newMovement);
+
+    await userEvent.click(add);
+
+    expect(add.getAttribute('aria-expanded')).toBe('true');
+    const sheet = within(screen.getByRole('dialog', { name: es.app.addSheet.title }));
+    expect(
+      sheet
+        .getByRole('link', { name: new RegExp(es.app.addSheet.options.expense.title) })
+        .getAttribute('href'),
+    ).toBe('/es/movements/new?type=expense');
   });
 
   it('respects the device safe area through the pb-safe utility', () => {
@@ -129,7 +138,7 @@ describe('BottomNav (AC-07, AC-08)', () => {
   it('centres a raised circular add button', () => {
     const { container } = renderApp(<BottomNav />);
 
-    const add = within(navOf(container, 'bottom-nav')).getByRole('link', {
+    const add = within(navOf(container, 'bottom-nav')).getByRole('button', {
       name: es.app.nav.addMovement,
     });
     expect(add.className).toMatch(/size-15/);
@@ -200,9 +209,10 @@ describe('TopNav (AC-11, AC-12)', () => {
     expect(nav.getByRole('link', { name: en.app.nav.categories }).getAttribute('href')).toBe(
       '/en/categories',
     );
-    expect(nav.getByRole('link', { name: en.app.nav.cards }).getAttribute('href')).toBe(
-      '/en/cards',
+    expect(nav.getByRole('link', { name: en.app.nav.myMoney }).getAttribute('href')).toBe(
+      '/en/money',
     );
+    expect(nav.queryByRole('link', { name: en.app.nav.cards })).toBeNull();
     expect(nav.getByRole('link', { name: en.app.nav.recurring }).getAttribute('href')).toBe(
       '/en/recurring',
     );
@@ -217,20 +227,25 @@ describe('TopNav (AC-11, AC-12)', () => {
         `/en/${key}`,
       );
     }
-    for (const key of ['home', 'accounts', 'movements', 'investments'] as const) {
+    for (const key of ['home', 'myMoney', 'movements', 'investments'] as const) {
       const link = nav.getByRole('link', { name: en.app.nav[key] });
       expect(link.className, key).toMatch(/rounded-xl/);
     }
   });
 
-  it('keeps an add-movement action', () => {
+  it('keeps an add action that opens the plain-language choices', async () => {
     const { container } = renderTop({ locale: 'en' });
 
+    await userEvent.click(
+      within(navOf(container, 'top-nav')).getByRole('button', { name: en.app.nav.addMovement }),
+    );
+
+    const sheet = within(screen.getByRole('dialog', { name: en.app.addSheet.title }));
     expect(
-      within(navOf(container, 'top-nav'))
-        .getByRole('link', { name: en.app.nav.addMovement })
+      sheet
+        .getByRole('link', { name: new RegExp(en.app.addSheet.options.income.title) })
         .getAttribute('href'),
-    ).toBe('/en/movements/new');
+    ).toBe('/en/movements/new?type=income');
   });
 
   it('has the theme toggle and a sign-out button that signs out', async () => {
@@ -274,13 +289,15 @@ describe('current destination (AC-14)', () => {
   // [path, link marked in the bottom bar, link marked in the top navigation]
   it.each([
     ['/', '/es', '/es'],
-    ['/accounts', '/es/more', '/es/accounts'],
+    ['/accounts', '/es/money', '/es/money'],
+    ['/cards/abc', '/es/money', '/es/money'],
+    ['/money', '/es/money', '/es/money'],
     ['/movements', '/es/movements', '/es/movements'],
     ['/investments', '/es/more', '/es/investments'],
     ['/investments/abc', '/es/more', '/es/investments'],
-    ['/groups', '/es/groups', '/es/groups'],
-    ['/groups/55555555-5555-4555-8555-555555555555', '/es/groups', '/es/groups'],
-    ['/groups/join', '/es/groups', '/es/groups'],
+    ['/groups', '/es/more', '/es/groups'],
+    ['/groups/55555555-5555-4555-8555-555555555555', '/es/more', '/es/groups'],
+    ['/groups/join', '/es/more', '/es/groups'],
     ['/budgets', '/es/more', '/es/budgets'],
     ['/more', '/es/more', undefined],
     ['/categories', '/es/more', '/es/categories'],
@@ -332,7 +349,7 @@ describe('current destination (AC-14)', () => {
   it('marks the movements destination, never the add action, on the new-movement page', () => {
     renderShellAt('/movements/new');
 
-    for (const add of screen.getAllByRole('link', { name: es.app.nav.addMovement })) {
+    for (const add of screen.getAllByRole('button', { name: es.app.nav.addMovement })) {
       expect(add.getAttribute('aria-current')).toBeNull();
     }
     for (const link of screen.getAllByRole('link', { name: es.app.nav.movements })) {
@@ -394,19 +411,18 @@ describe('MoreMenu (FR-07)', () => {
     return { ...result, onSignOut };
   }
 
-  it('lists accounts first, then cards, the planning block, settings and security', () => {
+  it('lists groups first, then organizing, understanding, notices and settings', () => {
     renderMore();
 
     const main = within(screen.getByRole('main'));
     expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/en/accounts',
-      '/en/cards',
+      '/en/groups',
       '/en/budgets',
       '/en/goals',
       '/en/recurring',
       '/en/investments',
-      '/en/categories',
       '/en/reports',
+      '/en/categories',
       '/en/notices',
       '/en/settings/profile',
       '/en/settings/security',
@@ -415,26 +431,31 @@ describe('MoreMenu (FR-07)', () => {
     ]);
   });
 
-  it('groups the destinations under three headings, as the side menu does', () => {
+  it('groups the destinations under share, organize, understand and account headings', () => {
     renderMore();
 
-    const sections = [en.app.nav.money, en.app.nav.plan, en.app.nav.accountSection];
+    const sections = [
+      en.app.nav.share,
+      en.app.nav.organize,
+      en.app.nav.understand,
+      en.app.nav.accountSection,
+    ];
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(sections);
-    const money = within(screen.getByRole('region', { name: en.app.nav.money }));
-    expect(money.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/en/accounts',
-      '/en/cards',
+    const share = within(screen.getByRole('region', { name: en.app.nav.share }));
+    expect(share.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/en/groups',
     ]);
+    expect(screen.queryByRole('link', { name: en.app.nav.accounts })).toBeNull();
     const account = within(screen.getByRole('region', { name: en.app.nav.accountSection }));
     expect(account.getByRole('radiogroup')).toBeDefined();
   });
 
-  it('lists accounts, categories, profile, security, the theme toggle and sign out', async () => {
+  it('lists groups, categories, profile, security, the theme toggle and sign out', async () => {
     const { onSignOut } = renderMore();
 
-    expect(screen.getByRole('link', { name: en.app.nav.accounts })).toBeDefined();
+    expect(screen.getByRole('link', { name: en.app.nav.groups })).toBeDefined();
     expect(screen.getByRole('heading', { name: en.app.more.title })).toBeDefined();
     expect(screen.getByRole('link', { name: en.app.nav.categories }).getAttribute('href')).toBe(
       '/en/categories',

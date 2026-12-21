@@ -13,6 +13,7 @@ import {
   Target,
   TrendingUp,
   Users,
+  Wallet,
   ChartLine,
   ChartPie,
   Download,
@@ -41,7 +42,11 @@ export type NavLabelKey =
   | 'dataExport'
   | 'money'
   | 'plan'
-  | 'accountSection';
+  | 'accountSection'
+  | 'myMoney'
+  | 'share'
+  | 'organize'
+  | 'understand';
 
 export interface NavItem {
   /** A route without the locale; the next-intl `Link` adds it. Never built from user input. */
@@ -66,25 +71,33 @@ export const CARDS_ITEM: NavItem = { href: '/cards', labelKey: 'cards', icon: Cr
 export const GROUPS_ITEM: NavItem = { href: '/groups', labelKey: 'groups', icon: Users };
 export const NOTICES_ITEM: NavItem = { href: '/notices', labelKey: 'notices', icon: Bell };
 export const MORE_ITEM: NavItem = { href: '/more', labelKey: 'more', icon: Ellipsis };
+/** Accounts and cards in one place: where the money is and what is owed on the cards. */
+export const MONEY_ITEM: NavItem = { href: '/money', labelKey: 'myMoney', icon: Wallet };
 
 /** The first block of the side menu, in the order of the design. */
 export const PRIMARY_ITEMS: readonly NavItem[] = [
   HOME_ITEM,
   MOVEMENTS_ITEM,
-  ACCOUNTS_ITEM,
-  CARDS_ITEM,
+  MONEY_ITEM,
   GROUPS_ITEM,
 ];
 
-/** The "plan ahead" block of the side menu. */
-export const PLAN_ITEMS: readonly NavItem[] = [
+/** "Organize": what helps plan the money ahead. */
+export const ORGANIZE_ITEMS: readonly NavItem[] = [
   { href: '/budgets', labelKey: 'budgets', icon: ChartPie },
   { href: '/goals', labelKey: 'goals', icon: Target },
   { href: '/recurring', labelKey: 'recurring', icon: Repeat },
   INVESTMENTS_ITEM,
-  { href: '/categories', labelKey: 'categories', icon: Tags },
-  { href: '/reports', labelKey: 'reports', icon: ChartLine },
 ];
+
+/** "Understand": where the money went. */
+export const UNDERSTAND_ITEMS: readonly NavItem[] = [
+  { href: '/reports', labelKey: 'reports', icon: ChartLine },
+  { href: '/categories', labelKey: 'categories', icon: Tags },
+];
+
+/** The "plan ahead" block of the side menu. */
+export const PLAN_ITEMS: readonly NavItem[] = [...ORGANIZE_ITEMS, ...UNDERSTAND_ITEMS];
 
 /** The settings block: the profile page stands for "Settings", security is its sibling. */
 export const SETTINGS_ITEMS: readonly NavItem[] = [
@@ -96,19 +109,19 @@ export const SETTINGS_ITEMS: readonly NavItem[] = [
 
 /** The More page's groups, in the side menu's order; together they are `MORE_LIST_ITEMS`. */
 export const MORE_SECTIONS: readonly { labelKey: NavLabelKey; items: readonly NavItem[] }[] = [
-  { labelKey: 'money', items: [ACCOUNTS_ITEM, CARDS_ITEM] },
-  { labelKey: 'plan', items: PLAN_ITEMS },
+  { labelKey: 'share', items: [GROUPS_ITEM] },
+  { labelKey: 'organize', items: ORGANIZE_ITEMS },
+  { labelKey: 'understand', items: UNDERSTAND_ITEMS },
   { labelKey: 'accountSection', items: [NOTICES_ITEM, ...SETTINGS_ITEMS] },
 ];
 
 /** What the bottom bar has no room for, so the More page lists it. */
-export const MORE_LIST_ITEMS: readonly NavItem[] = [
-  ACCOUNTS_ITEM,
-  CARDS_ITEM,
-  ...PLAN_ITEMS,
-  NOTICES_ITEM,
-  ...SETTINGS_ITEMS,
-];
+export const MORE_LIST_ITEMS: readonly NavItem[] = MORE_SECTIONS.flatMap(
+  (section) => section.items,
+);
+
+/** The pages "My money" gathers: it is current on them in the bottom bar. */
+export const MONEY_LIST_ITEMS: readonly NavItem[] = [ACCOUNTS_ITEM, CARDS_ITEM];
 
 export const ADD_MOVEMENT_HREF = '/movements/new';
 
@@ -126,7 +139,7 @@ export function isTaskPath(currentPath: string | undefined): boolean {
 }
 
 /** The pages the bottom bar reaches directly: on a phone nothing sits "above" them to go back to. */
-const BOTTOM_ROOTS: readonly string[] = ['/', '/movements', '/groups', '/more'];
+const BOTTOM_ROOTS: readonly string[] = ['/', '/movements', '/money', '/more'];
 
 /** Every page the side menu reaches directly. */
 const MENU_ROOTS: readonly string[] = [
@@ -156,8 +169,13 @@ export function backButtonVisibility(currentPath: string | undefined): {
  * stands for them: it is current on its own page and on every page it lists.
  */
 export function isActiveInBottomNav(item: NavItem, currentPath: string | undefined): boolean {
-  if (item.href !== MORE_ITEM.href) return isActivePath(item.href, currentPath);
-  return [MORE_ITEM, ...MORE_LIST_ITEMS].some((entry) => isActivePath(entry.href, currentPath));
+  const covered =
+    item.href === MORE_ITEM.href
+      ? MORE_LIST_ITEMS
+      : item.href === MONEY_ITEM.href
+        ? MONEY_LIST_ITEMS
+        : [];
+  return [item, ...covered].some((entry) => isActivePath(entry.href, currentPath));
 }
 
 /** A destination is current on its own path and on the pages below it, never on a mere prefix. */
@@ -176,10 +194,12 @@ export interface ParentRoute {
   labelKey: ParentLabelKey;
 }
 
+/** "My money" lists these, so it is where they go back to. */
+const MONEY_CHILDREN = new Set(['accounts', 'cards']);
+
 /** The More page lists these, so it is where they go back to. */
 const MORE_CHILDREN = new Set([
-  'accounts',
-  'cards',
+  'groups',
   'budgets',
   'goals',
   'recurring',
@@ -208,10 +228,11 @@ export function parentRoute(currentPath: string | undefined): ParentRoute | unde
   const [section, second, third] = parts;
   if (section === undefined) return undefined;
   const sectionLabel: ParentLabelKey =
-    [GROUPS_ITEM, ...MORE_LIST_ITEMS].find((item) => item.href === `/${section}`)?.labelKey ??
-    'more';
+    [...MONEY_LIST_ITEMS, ...MORE_LIST_ITEMS].find((item) => item.href === `/${section}`)
+      ?.labelKey ?? 'more';
 
   if (parts.length === 1) {
+    if (MONEY_CHILDREN.has(section)) return { href: '/money', labelKey: 'myMoney' };
     return MORE_CHILDREN.has(section)
       ? { href: '/more', labelKey: 'more' }
       : { href: '/', labelKey: 'home' };

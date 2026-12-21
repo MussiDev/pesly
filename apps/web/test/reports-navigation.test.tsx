@@ -68,14 +68,16 @@ describe('Reports navigation entry (AC-04, AC-05)', () => {
 
     const links = within(slot(container, 'bottom-nav'))
       .getAllByRole('link')
-      .map((link) => link.getAttribute('aria-label') ?? link.textContent);
+      .map((link) => link.textContent);
     expect(links).toEqual([
       en.app.nav.home,
       en.app.nav.movements,
-      en.app.nav.addMovement,
-      en.app.nav.groups,
+      en.app.nav.myMoney,
       en.app.nav.more,
     ]);
+    expect(
+      within(slot(container, 'bottom-nav')).getByRole('button', { name: en.app.nav.addMovement }),
+    ).toBeDefined();
   });
 
   it.each(['/reports', ...REPORT_ROUTES])('has no back button in the desk layout on %s', (path) => {

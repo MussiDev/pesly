@@ -12,14 +12,17 @@ describe('backButtonVisibility', () => {
   });
 
   it('keeps the phone free of a back button on the four pages of the bottom bar', () => {
-    for (const path of ['/', '/movements', '/groups', '/more']) {
+    for (const path of ['/', '/movements', '/money', '/more']) {
       expect(backButtonVisibility(path).compact, path).toBe(false);
     }
   });
 
   it('asks for one on a phone everywhere else, and on a desk only off the side menu', () => {
-    expect(backButtonVisibility('/accounts')).toEqual({ compact: true, desk: false });
-    expect(backButtonVisibility('/cards')).toEqual({ compact: true, desk: false });
+    expect(backButtonVisibility('/groups')).toEqual({ compact: true, desk: false });
+    expect(backButtonVisibility('/budgets')).toEqual({ compact: true, desk: false });
+    // Accounts and cards sit below "My money", which the side menu lists instead.
+    expect(backButtonVisibility('/accounts')).toEqual({ compact: true, desk: true });
+    expect(backButtonVisibility('/cards')).toEqual({ compact: true, desk: true });
     expect(backButtonVisibility('/movements/new')).toEqual({ compact: true, desk: true });
     expect(backButtonVisibility('/cards/abc')).toEqual({ compact: true, desk: true });
   });
@@ -27,19 +30,25 @@ describe('backButtonVisibility', () => {
 
 describe('parentRoute', () => {
   it('names no parent on the bottom bar pages', () => {
-    for (const path of ['/', '/movements', '/groups', '/more']) {
+    for (const path of ['/', '/movements', '/money', '/more']) {
       expect(parentRoute(path), path).toBeUndefined();
     }
     expect(parentRoute(undefined)).toBeUndefined();
   });
 
   it('sends the pages More lists back to More, and their children to them', () => {
-    expect(parentRoute('/accounts')).toEqual({ href: '/more', labelKey: 'more' });
+    expect(parentRoute('/groups')).toEqual({ href: '/more', labelKey: 'more' });
+    expect(parentRoute('/budgets')).toEqual({ href: '/more', labelKey: 'more' });
     expect(parentRoute('/reports/categories')).toEqual({ href: '/more', labelKey: 'more' });
     expect(parentRoute('/settings/security')).toEqual({ href: '/more', labelKey: 'more' });
     expect(parentRoute('/accounts/new')).toEqual({ href: '/accounts', labelKey: 'accounts' });
     expect(parentRoute('/recurring/r1')).toEqual({ href: '/recurring', labelKey: 'recurring' });
     expect(parentRoute('/movements/new')).toEqual({ href: '/movements', labelKey: 'movements' });
+  });
+
+  it('sends accounts and cards back to My money', () => {
+    expect(parentRoute('/accounts')).toEqual({ href: '/money', labelKey: 'myMoney' });
+    expect(parentRoute('/cards')).toEqual({ href: '/money', labelKey: 'myMoney' });
   });
 
   it('goes up one detail page at a time', () => {
@@ -86,5 +95,24 @@ describe('TopBar back link', () => {
     const link = screen.getByRole('link', { name: 'Atrás: Grupo' });
     expect(link.getAttribute('href')).toBe('/es/groups/g1');
     expect(link.textContent).toBe(es.app.topBar.parents.group);
+  });
+});
+
+describe('TopBar sync pill', () => {
+  it('shows no pill when the device is in sync, and still says so to screen readers', () => {
+    const { container } = renderApp(<TopBar online pending={0} currentPath="/" />);
+
+    const status = screen.getByText(es.app.topBar.upToDate);
+    expect(status.classList.contains('sr-only')).toBe(true);
+    expect(container.querySelector('.rounded-pill.bg-warning\\/10')).toBeNull();
+  });
+
+  it('shows the pill when offline or with changes waiting', () => {
+    const { unmount } = renderApp(<TopBar online={false} pending={0} currentPath="/" />);
+    expect(screen.getByText(es.app.topBar.offline).classList.contains('sr-only')).toBe(false);
+    unmount();
+
+    renderApp(<TopBar online pending={2} currentPath="/" />);
+    expect(screen.getByText('2 pendientes').classList.contains('sr-only')).toBe(false);
   });
 });

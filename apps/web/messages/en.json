@@ -49,7 +49,11 @@
       "plan": "Plan",
       "money": "Your money",
       "accountSection": "Account and settings",
-      "reports": "Reports"
+      "reports": "Reports",
+      "myMoney": "My money",
+      "share": "Share",
+      "organize": "Organize",
+      "understand": "Understand"
     },
     "topBar": {
       "upToDate": "Up to date",
@@ -80,7 +84,8 @@
         "card": "Card",
         "budget": "Budget",
         "goal": "Goal",
-        "settlements": "Payments"
+        "settlements": "Payments",
+        "myMoney": "My money"
       },
       "notifications": "Notifications",
       "notificationsSoon": "Notifications · in progress"
@@ -92,7 +97,40 @@
     },
     "more": {
       "title": "More",
-      "description": "Accounts, categories, profile, security and appearance."
+      "description": "Groups, budgets, goals, reports and your account."
+    },
+    "addSheet": {
+      "title": "What happened?",
+      "close": "Close",
+      "options": {
+        "expense": {
+          "title": "I spent money",
+          "hint": "Cash, debit or transfer"
+        },
+        "card": {
+          "title": "I bought with a card",
+          "hint": "In one installment or several"
+        },
+        "income": {
+          "title": "I got money",
+          "hint": "Salary, a payment or a refund"
+        },
+        "transfer": {
+          "title": "I moved money between my accounts",
+          "hint": "Neither an expense nor income"
+        },
+        "exchange": {
+          "title": "I bought or sold dollars",
+          "hint": "From pesos to dollars or back"
+        },
+        "shared": {
+          "title": "Shared expense",
+          "hint": "With your partner, home or friends"
+        }
+      }
+    },
+    "myMoney": {
+      "description": "Your accounts and your cards, in one place."
     }
   },
   "auth": {
@@ -953,7 +991,9 @@
     }
   },
   "categories": {
-    "tabs": { "label": "Category type" },
+    "tabs": {
+      "label": "Category type"
+    },
     "title": "Categories",
     "new": {
       "open": "New",
@@ -1669,8 +1709,14 @@
     "split": {
       "title": "Split",
       "modeLabel": "How to split",
-      "modes": { "equal": "Equal", "percentage": "Percentages", "exact": "Exact amounts" },
-      "equal": { "hint": "Choose who shares this expense. Each share is shown on the right." },
+      "modes": {
+        "equal": "Equal",
+        "percentage": "Percentages",
+        "exact": "Exact amounts"
+      },
+      "equal": {
+        "hint": "Choose who shares this expense. Each share is shown on the right."
+      },
       "percentage": {
         "hint": "Enter a percentage for each member. Leave it empty to leave someone out.",
         "field": "Percentage of {name}"
@@ -1843,7 +1889,10 @@
       "sharesLink": "My shares",
       "label": "Your groups",
       "members": "{count, plural, one {# member} other {# members}}",
-      "roles": { "admin": "Admin", "member": "Member" },
+      "roles": {
+        "admin": "Admin",
+        "member": "Member"
+      },
       "create": "Create group",
       "createTitle": "New group",
       "empty": {
@@ -1922,7 +1971,10 @@
       "readOnly": "Only group admins can change the default split.",
       "equalSummary": "Split equally among all current members.",
       "modeLabel": "Split",
-      "modes": { "equal": "Equal split", "percentage": "Percentages" },
+      "modes": {
+        "equal": "Equal split",
+        "percentage": "Percentages"
+      },
       "percentLabel": "Percentage for {name}",
       "percentValue": "{value}%",
       "missing": "{amount}% still to assign",
@@ -1944,7 +1996,9 @@
       },
       "submit": "Create category",
       "pending": "Creating…",
-      "actions": { "restore": "Restore" }
+      "actions": {
+        "restore": "Restore"
+      }
     },
     "settlement": {
       "title": "Record a payment",
@@ -2002,7 +2056,10 @@
         "settlement_updated": "edited a settlement",
         "settlement_deleted": "deleted a settlement"
       },
-      "kinds": { "expense": "Expense", "settlement": "Settlement" },
+      "kinds": {
+        "expense": "Expense",
+        "settlement": "Settlement"
+      },
       "splitModes": {
         "equal": "Equal split",
         "percentage": "Percentages",
@@ -2036,7 +2093,10 @@
       "manageTitle": "Members and settings",
       "manageHint": "{count, plural, one {# member} other {# members}} · invite, settings and leave",
       "formerTitle": "Former members",
-      "roles": { "admin": "Admin", "member": "Member" },
+      "roles": {
+        "admin": "Admin",
+        "member": "Member"
+      },
       "ghost": "No account yet",
       "unnamed": "Unnamed member",
       "categoriesLink": "Group categories",
@@ -2317,7 +2377,9 @@
       "submitContribution": "Add contribution",
       "submitWithdrawal": "Withdraw",
       "recorded": "Entry recorded.",
-      "errors": { "amountInvalid": "Enter an amount greater than zero." }
+      "errors": {
+        "amountInvalid": "Enter an amount greater than zero."
+      }
     },
     "delete": {
       "title": "Delete this goal?",
