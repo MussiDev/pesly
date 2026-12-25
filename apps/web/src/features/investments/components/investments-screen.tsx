@@ -9,7 +9,7 @@ import type {
   UpdateHoldingRequest,
   ValuationCurrency,
 } from '@pesly/shared';
-import { Briefcase, CircleAlert } from 'lucide-react';
+import { Briefcase, CircleAlert, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -328,12 +328,13 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
           ) : (
             <Button
               type="button"
-              variant="outline"
-              className="self-start"
+              size="sm"
+              className="self-end"
               onClick={() => {
                 openPanel({ kind: 'create' });
               }}
             >
+              <Plus aria-hidden />
               {t('forms.createPortfolio.title')}
             </Button>
           )}

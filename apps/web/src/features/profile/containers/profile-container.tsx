@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import type { ApiErrorKey, ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { notifyTimeZoneChanged } from '@/lib/time-zone-events';
 import { PreferencesForm, type PreferencesValues } from '../components/preferences-form';
 import { ProfileForm } from '../components/profile-form';
 import { ProfileLoadStateView } from '../components/profile-load-state';
@@ -174,6 +175,7 @@ export function ProfileContainer() {
           ? { kind: 'ready', profile: { ...prev.profile, preferences: saved.preferences } }
           : prev,
       );
+      notifyTimeZoneChanged(saved.preferences.timeZone);
       // Every screen shows in the saved language, so the route follows it (AC-09).
       if (saved.preferences.language !== locale) {
         router.replace(pathname ?? PROFILE_PATH, { locale: saved.preferences.language });

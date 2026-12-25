@@ -8,7 +8,6 @@ import {
   recallDashboard,
   rememberDashboard,
 } from '../src/features/dashboard/containers/dashboard-session-cache';
-import type { DashboardView } from '../src/features/dashboard/dashboard-view';
 import { SignOutConfirmation } from '../src/features/shell/components/sign-out-confirmation';
 import { AuthenticatedShellContainer } from '../src/features/shell/containers/authenticated-shell-container';
 import { useSignOut } from '../src/features/shell/use-sign-out';
@@ -273,7 +272,7 @@ describe('sign out with changes pending sync (AC-03, AC-04)', () => {
     const store = await openLocalStore(USER);
     store.close();
     // Only the identity of the entry matters here, not the shape of the view.
-    rememberDashboard(USER, { view: {} as DashboardView, points: null });
+    rememberDashboard(USER, { dashboard: {} as never, series: null });
     stubApi({ 'POST /auth/sign-out': { status: 204 } });
     const { router } = renderApp(<SignOutProbe />);
 
@@ -282,18 +281,18 @@ describe('sign out with changes pending sync (AC-03, AC-04)', () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/es/sign-in');
     });
-    expect(recallDashboard(USER)).toBeUndefined();
+    expect(await recallDashboard(USER)).toBeUndefined();
   });
 
   it('keeps the dashboard answers when the API sign out fails', async () => {
-    rememberDashboard(USER, { view: {} as DashboardView, points: null });
+    rememberDashboard(USER, { dashboard: {} as never, series: null });
     stubApi({ 'POST /auth/sign-out': 'network-error' });
     renderApp(<SignOutProbe />);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'sign out' }));
 
-    await waitFor(() => {
-      expect(recallDashboard(USER)).toBeDefined();
+    await waitFor(async () => {
+      expect(await recallDashboard(USER)).toBeDefined();
     });
   });
 

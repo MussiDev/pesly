@@ -6,7 +6,7 @@ import {
   type CategoryResponse,
   type ExpenseOptionsResponse,
 } from '@pesly/shared';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
 import {
@@ -18,10 +18,10 @@ import { loadAll } from '@/features/movements/use-movement-form-data';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure, ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
-import { readDeviceContext } from '@/lib/device-context';
 import { groupCategoryLabel } from '../../components/group-categories-list';
 import { GroupNotFoundView } from '../../components/group-not-found';
 import { GroupsLoadStateView, type GroupsLoadState } from '../../components/groups-load-state';
+import { matchPersonalCategories } from './match-personal-categories';
 import { isGroupId } from '../../group-id';
 import { createSplitState } from '../../split/split-state';
 import { ExpenseForm } from './expense-form';
@@ -47,7 +47,7 @@ type ScreenState = GroupsLoadState | { kind: 'ready'; data: FormData };
 
 interface ExpenseFormContainerProps {
   groupId: string;
-  /** The user's IANA time zone; the device's when absent. */
+  /** The user's IANA time zone; the one of the profile when absent. */
   timeZone?: string;
   /** The current instant, injectable for tests. */
   now?: Date;
@@ -65,7 +65,8 @@ function ExpenseFormScreen({ groupId, timeZone: timeZoneProp, now }: ExpenseForm
   const locale = useLocale();
   const language = locale === 'en' ? 'en' : 'es';
   const tForm = useTranslations('groups.expenses.form');
-  const timeZone = timeZoneProp ?? readDeviceContext().timeZone ?? FALLBACK_TIME_ZONE;
+  const userZone = useTimeZone();
+  const timeZone = timeZoneProp ?? userZone ?? FALLBACK_TIME_ZONE;
   const [state, setState] = useState<ScreenState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
@@ -207,6 +208,11 @@ function ExpenseFormScreen({ groupId, timeZone: timeZoneProp, now }: ExpenseForm
           icon: category.icon,
           color: category.color,
         }))}
+        personalCategoryOf={matchPersonalCategories(
+          options.categories,
+          personalCategories,
+          language,
+        )}
         currentMemberId={options.selfMemberId}
         initialValues={initialValues}
         fieldErrors={fieldErrors}

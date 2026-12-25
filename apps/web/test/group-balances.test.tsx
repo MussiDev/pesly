@@ -169,7 +169,8 @@ describe('GroupBalancesContainer', () => {
     const amount = money(150000n, 'ARS');
     expect(
       within(section('ARS')).getByText(
-        t.payment.replace('{payer}', 'Bruno').replace('{payee}', 'Ana').replace('{amount}', amount),
+        // Ana is the person looking: the sentence speaks to her.
+        t.paymentToYou.replace('{payer}', 'Bruno').replace('{amount}', amount),
       ),
     ).toBeTruthy();
     expect(within(section('USD')).getAllByRole('button', { name: t.record })).toHaveLength(1);

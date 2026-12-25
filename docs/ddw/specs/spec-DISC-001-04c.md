@@ -466,7 +466,7 @@ while a change waits to make it fail; edit one movement from two browser context
 **Required tests**
 - [ ] offline, a user edits a cached movement and deletes another; the list shows the edit as pending
   and hides the deleted one — validates AC-01
-- [ ] the rows show pending while offline and synced once the queue drains — validates AC-02
+- [ ] the rows show pending while offline and lose the mark once the queue drains (UX review, 2026-12-25: a synced row carries no mark) — validates AC-02
 - [ ] the shell shows "2 changes waiting to sync" offline and nothing after the sync — validates AC-03
 - [ ] two contexts edit the same movement; the database keeps the one sent last and both lists show it
   after reloading — validates AC-04

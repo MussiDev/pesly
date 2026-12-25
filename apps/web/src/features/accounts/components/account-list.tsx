@@ -1,15 +1,14 @@
 'use client';
 
 import { ACCOUNT_CURRENCIES, type AccountResponse } from '@pesly/shared';
-import { Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CreateLink } from '@/components/ui/create-link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
-import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { AccountFieldMessage } from '../account-form-errors';
 import type { CurrencyTotals } from '../totals';
@@ -24,6 +23,8 @@ export interface AccountListProps {
   debtTotals: CurrencyTotals;
   /** Active credit cards across all pages: the Debt section shows when it is above 0. */
   creditCardCount: number;
+  /** The page lists the credit cards on its own: neither their rows nor the debt show here. */
+  cardsElsewhere?: boolean;
   showArchived: boolean;
   /** An action is in flight: the row buttons wait. */
   pending: boolean;
@@ -169,8 +170,8 @@ export function AccountList(props: AccountListProps) {
 
   const cards = showArchived ? [] : accounts.filter((account) => account.type === 'credit_card');
   const others = showArchived ? accounts : accounts.filter((a) => a.type !== 'credit_card');
-  const showDebt = !showArchived && creditCardCount > 0;
-  const isEmpty = accounts.length === 0 && !showDebt;
+  const showDebt = !showArchived && creditCardCount > 0 && props.cardsElsewhere !== true;
+  const isEmpty = showArchived ? accounts.length === 0 : others.length === 0 && !showDebt;
 
   return (
     <section className="grid gap-4">
@@ -179,10 +180,7 @@ export function AccountList(props: AccountListProps) {
           {showArchived ? t('list.archivedTitle') : t('list.activeTitle')}
         </h2>
         {isEmpty && !showArchived ? null : (
-          <Link href="/accounts/new" className={buttonVariants({ size: 'sm' })}>
-            <Plus aria-hidden />
-            {t('list.newAccount')}
-          </Link>
+          <CreateLink href="/accounts/new">{t('list.newAccount')}</CreateLink>
         )}
       </div>
       <FormAlert error={actionError} />
@@ -197,12 +195,7 @@ export function AccountList(props: AccountListProps) {
             headingAs="h3"
             title={t('list.emptyTitle')}
             description={t('list.empty')}
-            action={
-              <Link href="/accounts/new" className={buttonVariants()}>
-                <Plus aria-hidden />
-                {t('list.newAccount')}
-              </Link>
-            }
+            action={<CreateLink href="/accounts/new">{t('list.newAccount')}</CreateLink>}
           />
         )
       ) : null}

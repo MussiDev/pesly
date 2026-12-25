@@ -2,9 +2,8 @@
 
 import { Target } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { buttonVariants } from '@/components/ui/button';
+import { CreateLink } from '@/components/ui/create-link';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Link } from '@/i18n/navigation';
 
 /** Shown when the user has no goals; it offers to create the first one. */
 export function GoalsEmptyState() {
@@ -14,11 +13,7 @@ export function GoalsEmptyState() {
       icon={<Target aria-hidden="true" />}
       title={t('title')}
       description={t('description')}
-      action={
-        <Link href="/goals/new" className={buttonVariants({ size: 'sm' })}>
-          {t('action')}
-        </Link>
-      }
+      action={<CreateLink href="/goals/new">{t('action')}</CreateLink>}
     />
   );
 }

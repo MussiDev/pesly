@@ -18,6 +18,7 @@ import {
   type AutomaticDebitRow,
 } from './support/database';
 import { chooseSegmentValue } from './support/segmented';
+import { openCardSettings } from './support/rows';
 
 const es = catalogs.es;
 const t = es.creditCards;
@@ -116,6 +117,7 @@ async function payFromBank(page: Page, cardId: string, amount: string): Promise<
 /** Links "Banco" as the ARS debit account from the card page and waits until it is saved. */
 async function linkBankAsArsDebit(page: Page, cardId: string): Promise<void> {
   await page.goto(`/es/cards/${cardId}`);
+  await openCardSettings(page);
   await page.getByLabel(t.detail.debitArs, { exact: true }).selectOption({ label: 'Banco' });
   await page.getByRole('button', { name: t.detail.debitSave }).click();
   await expect(async () => {
@@ -249,6 +251,7 @@ test('the ARS picker never lists a USD account or a card account, so a mismatch 
   await page.goto(`/es/cards/${cardId}`);
   const arsPicker = page.getByLabel(t.detail.debitArs, { exact: true });
   const usdPicker = page.getByLabel(t.detail.debitUsd, { exact: true });
+  await openCardSettings(page);
   await expect(arsPicker).toBeVisible();
   expect(await arsPicker.locator('option').allTextContents()).toEqual([
     t.detail.debitNone,

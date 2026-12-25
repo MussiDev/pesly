@@ -45,3 +45,8 @@ export async function openRowsUntil(
     await check();
   }).toPass();
 }
+
+/** Opens the "Card settings" section of the open card page, where its days, debit and delete are. */
+export async function openCardSettings(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: catalogs.es.creditCards.detail.settings }).click();
+}

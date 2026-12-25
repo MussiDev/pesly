@@ -131,6 +131,19 @@
     },
     "myMoney": {
       "description": "Tus cuentas y tus tarjetas, en un solo lugar."
+    },
+    "savedCopy": "Estás sin conexión. Última actualización: {date}",
+    "notFound": {
+      "title": "No encontramos esta página",
+      "description": "Puede que el enlace esté mal escrito o que la página ya no exista.",
+      "home": "Ir al inicio",
+      "movements": "Ver mis movimientos"
+    },
+    "offlinePage": {
+      "title": "Estás sin conexión",
+      "description": "Esta pantalla necesita internet. Igual podés registrar un movimiento: se guarda en este dispositivo y se envía cuando vuelvas a tener conexión.",
+      "record": "Registrar un movimiento",
+      "home": "Ir al inicio"
     }
   },
   "auth": {
@@ -443,7 +456,7 @@
     },
     "headline": {
       "available": "Disponible",
-      "netWorth": "Patrimonio neto"
+      "netWorth": "Cuentas menos tarjetas"
     },
     "debt": {
       "title": "Deudas"
@@ -694,7 +707,11 @@
         "paid": "Pagado",
         "partially_paid": "Pago parcial",
         "unpaid": "Sin pagar"
-      }
+      },
+      "settings": "Ajustes de la tarjeta",
+      "settingsHint": "Días, aviso, débito automático y eliminar",
+      "purchases": "Ver compras en {currency}",
+      "manageAccounts": "Renombrar o archivar sus cuentas"
     },
     "installments": {
       "title": "Agregar compra",
@@ -807,7 +824,6 @@
       "unknownCategory": "Categoría desconocida",
       "tags": "Etiquetas",
       "pending": "Pendiente",
-      "synced": "Sincronizado",
       "failed": "No sincronizado",
       "offlineNotice": "Estás sin conexión: se muestran tus 100 movimientos más recientes. Los filtros vuelven al reconectar.",
       "inGroup": "En el grupo {name}",
@@ -865,7 +881,8 @@
         "all": "Todo",
         "custom": "Personalizado",
         "previous": "Mes anterior",
-        "next": "Mes siguiente"
+        "next": "Mes siguiente",
+        "byMonth": "Ver por mes"
       },
       "spent": "Gastado",
       "earned": "Ingresado",
@@ -957,7 +974,10 @@
       "back": "Volver a movimientos",
       "impliedRate": "Cotización implícita: {rate} ARS por USD",
       "titleOffline": "Guardado en este dispositivo",
-      "pendingBody": "Se enviará cuando vuelvas a tener conexión."
+      "pendingBody": "Se enviará cuando vuelvas a tener conexión.",
+      "undo": "Deshacer",
+      "edit": "Editar",
+      "undone": "Listo, el movimiento no quedó guardado."
     },
     "errors": {
       "accountRequired": "Elegí una cuenta.",
@@ -1533,7 +1553,9 @@
         "title": "Grupo no encontrado",
         "description": "Este grupo no existe o no sos miembro.",
         "back": "Volver a grupos"
-      }
+      },
+      "paymentByYou": "Le pagás a {payee} {amount}",
+      "paymentToYou": "{payer} te paga {amount}"
     },
     "edit": {
       "common": {
@@ -1680,7 +1702,9 @@
         "title": "Total pagado",
         "to": "le pagó a",
         "count": "{count, plural, one {# pago} other {# pagos}}"
-      }
+      },
+      "partiesByYou": "Le pagaste a {payee}",
+      "partiesToYou": "{payer} te pagó"
     },
     "shares": {
       "title": "Mis partes",
@@ -1774,7 +1798,7 @@
           "account": "Elegí una cuenta",
           "personalCategory": "Elegí una categoría personal"
         },
-        "payerAccountHint": "Pagaste vos: elegí la cuenta de la que salió el dinero y la categoría de tu propio gasto.",
+        "payerAccountHint": "Pagaste vos: elegí la cuenta de la que salió el dinero.",
         "unnamedMember": "Miembro sin nombre",
         "submit": "Guardar gasto",
         "pending": "Guardando…",
@@ -1788,7 +1812,10 @@
           "accountRequired": "Elegí una de tus cuentas.",
           "personalCategoryRequired": "Elegí una categoría personal.",
           "noAccountInCurrency": "No tenés ninguna cuenta en esta moneda. Creá una primero o elegí otra moneda."
-        }
+        },
+        "ownCategory": "En tus gastos va a:",
+        "ownCategoryChange": "Cambiar",
+        "ownCategoryChangeLabel": "Cambiar tu categoría"
       },
       "title": "Gastos",
       "back": "Volver al grupo",
@@ -2037,7 +2064,9 @@
         "dateSkipped": "Esa hora no existe en tu zona horaria. Elegí otra.",
         "dateInFuture": "La fecha no puede ser futura.",
         "accountInvalid": "Elegí una de tus cuentas en esta moneda, o ninguna."
-      }
+      },
+      "summaryByYou": "Le pagás a {payee} {amount}",
+      "summaryToYou": "{payer} te paga {amount}"
     },
     "activity": {
       "title": "Actividad",
@@ -2529,10 +2558,10 @@
       }
     },
     "delta": {
-      "favorable": "Favorable",
-      "unfavorable": "Desfavorable",
-      "noChange": "Sin cambio",
-      "noComparison": "Sin comparación"
+      "noChange": "Igual que a esta altura del mes pasado",
+      "noComparison": "Sin comparación",
+      "more": "{percent} más que a esta altura del mes pasado",
+      "less": "{percent} menos que a esta altura del mes pasado"
     },
     "chart": {
       "name": "Patrimonio neto de los últimos 12 meses",
@@ -2601,7 +2630,7 @@
       "loading": "Cargando tu inicio",
       "error": "No se pudo cargar el inicio.",
       "offline": "Estás sin conexión y no hay datos guardados para mostrar.",
-      "outOfDate": "Estás sin conexión. Estas cifras pueden estar desactualizadas.",
+      "outOfDate": "Estás sin conexión. Última actualización: {date}",
       "retry": "Reintentar"
     },
     "hero": {

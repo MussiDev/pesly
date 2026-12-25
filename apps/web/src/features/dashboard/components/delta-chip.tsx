@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import type { Locale } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
-import { formatSignedPercent } from '../format';
+import { formatWholePercent } from '../format';
 
 export type DeltaKind = 'expense' | 'income' | 'net';
 
@@ -37,7 +37,11 @@ export function DeltaChip({
 }) {
   const t = useTranslations('dashboard.delta');
   const tone = toneOf(change, kind);
-  const sign = change === null ? '—' : formatSignedPercent(change, locale);
+  // Said in words: "37% more" needs no sign to decode and no verdict next to it.
+  const text =
+    change === null || change === 0
+      ? t(tone === 'noChange' ? 'noChange' : 'noComparison')
+      : t(change > 0 ? 'more' : 'less', { percent: formatWholePercent(Math.abs(change), locale) });
   return (
     <Badge
       variant={onHero ? 'outline' : VARIANT[tone]}
@@ -46,8 +50,7 @@ export function DeltaChip({
         onHero && 'border-hero-foreground/40 bg-hero-foreground/10 text-hero-foreground',
       )}
     >
-      <span>{sign}</span>
-      <span>{t(tone)}</span>
+      {text}
     </Badge>
   );
 }

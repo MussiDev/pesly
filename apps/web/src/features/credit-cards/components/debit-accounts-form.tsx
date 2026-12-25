@@ -74,7 +74,7 @@ export function DebitAccountsForm({
   );
 
   return (
-    <form noValidate onSubmit={submit} className="grid gap-4 rounded-card bg-card p-4">
+    <form noValidate onSubmit={submit} className="grid gap-4 px-4">
       <h2 className="text-heading">{t('debitTitle')}</h2>
       {error ? (
         <Alert variant="destructive">

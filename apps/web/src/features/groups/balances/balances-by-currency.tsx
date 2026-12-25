@@ -24,7 +24,12 @@ export function BalancesByCurrency({ view, onRecord }: BalancesByCurrencyProps) 
       {view.settled ? (
         <p className="text-small text-muted-foreground">{t('settled')}</p>
       ) : (
-        <SuggestedPayments currency={view.currency} payments={view.payments} onRecord={onRecord} />
+        <SuggestedPayments
+          currency={view.currency}
+          payments={view.payments}
+          selfMemberId={view.rows.find((row) => row.isSelf)?.memberId}
+          onRecord={onRecord}
+        />
       )}
     </section>
   );

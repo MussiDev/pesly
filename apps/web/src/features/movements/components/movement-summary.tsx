@@ -89,10 +89,9 @@ export function MovementSummary({
   return (
     <section aria-label={t('title')} className="grid gap-4 rounded-card bg-card p-4">
       {state.kind === 'loading' ? (
-        <div role="status" aria-busy="true" className="grid gap-3">
+        <div role="status" aria-busy="true">
           <span className="sr-only">{t('loading')}</span>
-          <Skeleton className="h-10 w-2/3" />
-          <Skeleton className="mx-auto size-48 rounded-pill" />
+          <MovementSummarySkeleton />
         </div>
       ) : state.kind === 'failed' ? (
         <div className="flex items-center justify-between gap-2">
@@ -117,6 +116,20 @@ export function MovementSummary({
         />
       )}
     </section>
+  );
+}
+
+/** The blocks of the loaded summary (figures, tabs, folded breakdown), so the list keeps its place. */
+export function MovementSummarySkeleton() {
+  return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 gap-3">
+        <Skeleton className="h-12" />
+        <Skeleton className="h-12" />
+      </div>
+      <Skeleton className="h-11 w-1/2 justify-self-center rounded-pill" />
+      <Skeleton className="h-11" />
+    </div>
   );
 }
 

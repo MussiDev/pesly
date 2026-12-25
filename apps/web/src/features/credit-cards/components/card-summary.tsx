@@ -1,8 +1,8 @@
 'use client';
 
 import type { StatementResponse } from '@pesly/shared';
-import { useLocale, useTranslations } from 'next-intl';
-import { browserTimeZone } from '@/features/home/time-zone';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
+import { userTimeZone } from '@/features/home/time-zone';
 import type { Locale } from '@/i18n/routing';
 import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
@@ -15,10 +15,10 @@ interface CardSummaryProps {
   pendingDebt: { ARS: string; USD: string };
 }
 
-/** Today as `YYYY-MM-DD` in the browser's zone (the en-CA layout is sortable and locale-free). */
-function todayInZone(): string {
+/** Today as `YYYY-MM-DD` in the person's zone (the en-CA layout is sortable and locale-free). */
+function todayInZone(timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: browserTimeZone(),
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -29,12 +29,13 @@ function todayInZone(): string {
 export function CardSummary({ cardName, statements, pendingDebt }: CardSummaryProps) {
   const t = useTranslations('creditCards.detail');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
+  const timeZone = userTimeZone(useTimeZone());
   const openIndex = statements.findIndex((statement) => statement.status === 'open');
   const open = statements[openIndex];
   if (open === undefined) return null;
 
   const previous = statements[openIndex + 1];
-  const progress = cycleProgress(open.closingDate, previous?.closingDate, todayInZone());
+  const progress = cycleProgress(open.closingDate, previous?.closingDate, todayInZone(timeZone));
   const usd =
     BigInt(open.totals.USD) === 0n ? null : formatMoney(BigInt(open.totals.USD), 'USD', locale);
   const status = previous?.payments?.ARS.status;

@@ -70,7 +70,7 @@ export function BudgetsCard({ locale, budgets }: BudgetsCardProps) {
                     >
                       <span
                         data-slot="share-bar"
-                        className="block h-full rounded-pill bg-primary"
+                        className={`block h-full rounded-pill ${budget.status === 'over' ? 'bg-destructive' : 'bg-primary'}`}
                         style={{ width: `${Math.min(100, Math.max(0, budget.percent))}%` }}
                       />
                     </span>

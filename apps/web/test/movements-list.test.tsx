@@ -178,7 +178,7 @@ describe('MovementsContainer', () => {
       rate: '9000000',
     });
     const { calls } = stubApi(routes({ [FIRST_PAGE]: movementPage([newest, older]) }));
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Almuerzo');
     const [first, second] = rows();
@@ -222,7 +222,7 @@ describe('MovementsContainer', () => {
   it('formats in the active locale', async () => {
     const usd = movement({ id: uuid(503), accountId: DOLARES_ID, categoryId: VIEJA_ID });
     stubApi(routes({ [FIRST_PAGE]: movementPage([movement(), usd]) }));
-    renderApp(<MovementsContainer />, { locale: 'en' });
+    renderApp(<MovementsContainer />, { locale: 'en', search: 'period=all' });
 
     await screen.findAllByRole('listitem');
     const [ars] = rows();
@@ -239,7 +239,7 @@ describe('MovementsContainer', () => {
 
   it('shows the empty state with a link to the entry screen', async () => {
     stubApi(routes());
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText(es.movements.list.empty)).toBeDefined();
     const link = screen.getByRole('link', { name: es.movements.list.newMovement });
@@ -257,7 +257,7 @@ describe('MovementsContainer', () => {
         [SECOND_PAGE]: movementPage(page(100, 50), 150, 100),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     expect(await screen.findByText('Nota 0')).toBeDefined();
@@ -274,7 +274,7 @@ describe('MovementsContainer', () => {
 
   it('sends the user to sign-in when the session is gone (error path)', async () => {
     stubApi(routes({ [FIRST_PAGE]: { status: 401, body: { code: 'UNAUTHENTICATED' } } }));
-    const { router } = renderApp(<MovementsContainer />);
+    const { router } = renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/es/sign-in');
@@ -287,7 +287,7 @@ describe('MovementsContainer', () => {
         [FIRST_PAGE]: [{ status: 500 }, movementPage([movement({ note: 'Almuerzo' })])],
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
     await userEvent.setup().click(screen.getByRole('button', { name: es.app.retry }));
@@ -308,7 +308,7 @@ describe('MovementsContainer', () => {
         [SECOND_PAGE]: [{ status: 500 }, movementPage(page(100, 1), 101, 100)],
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Nota 0');
@@ -331,7 +331,7 @@ describe('MovementsContainer', () => {
         ]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Huérfano');
     const [row] = rows();
@@ -352,7 +352,7 @@ describe('MovementsContainer', () => {
         [SECOND_PAGE]: movementPage(all.slice(99), 101, 100),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Nota 0');
     await userEvent.setup().click(screen.getByRole('button', { name: es.movements.list.showMore }));
@@ -372,7 +372,7 @@ describe('MovementsContainer', () => {
         [SECOND_PAGE]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
       }),
     );
-    const { router } = renderApp(<MovementsContainer />);
+    const { router } = renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Nota 0');
     await userEvent.setup().click(screen.getByRole('button', { name: es.movements.list.showMore }));
@@ -393,7 +393,7 @@ describe('MovementsContainer', () => {
         ),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Nota 4');
     // Five reference lists, the page and the totals of the same filters.
@@ -442,7 +442,7 @@ describe('MovementsContainer', () => {
         },
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Lejano');
     const [row] = rows();
@@ -469,7 +469,7 @@ describe('MovementsContainer', () => {
       },
       [FIRST_PAGE]: movementPage([movement({ note: 'Almuerzo' })]),
     });
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Almuerzo');
     const [row] = rows();
@@ -483,7 +483,7 @@ describe('MovementsContainer', () => {
       movement({ id: uuid(8000 + index), note: `Nota ${index}` }),
     );
     stubApi(routes({ [FIRST_PAGE]: movementPage(page, 101) }));
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Nota 0');
     expect(screen.getByRole('list').tagName).toBe('UL');
@@ -536,7 +536,7 @@ describe('MovementsContainer', () => {
     it('lists a transfer and an exchange newest first among expenses and income with both account names and currencies (AC-08)', async () => {
       const expense = movement({ id: uuid(603), occurredAt: '2026-10-01T15:30:00.000Z' });
       stubApi(withAccounts([exchange(), transfer(), expense]));
-      renderApp(<MovementsContainer />);
+      renderApp(<MovementsContainer />, { search: 'period=all' });
 
       await screen.findByText(es.movements.list.exchangeTitle, { selector: 'div' });
       const [first, second, third] = rows();
@@ -561,7 +561,7 @@ describe('MovementsContainer', () => {
 
     it('an exchange row shows the implied rate with 4 decimals while an ARS expense row hides the rate (AC-05, AC-08)', async () => {
       stubApi(withAccounts([exchange(), movement({ id: uuid(604) })]));
-      renderApp(<MovementsContainer />);
+      renderApp(<MovementsContainer />, { search: 'period=all' });
 
       await screen.findByText(es.movements.list.exchangeTitle, { selector: 'div' });
       const [first, second] = rows();
@@ -581,7 +581,7 @@ describe('MovementsContainer', () => {
           [FIRST_PAGE]: movementPage([transfer({ destinationAccountId: DOLARES_ID })]),
         }),
       );
-      renderApp(<MovementsContainer />);
+      renderApp(<MovementsContainer />, { search: 'period=all' });
 
       await screen.findByText(es.movements.list.transferTitle, { selector: 'div' });
       const [row] = rows();
@@ -593,7 +593,7 @@ describe('MovementsContainer', () => {
       stubApi(
         routes({ [FIRST_PAGE]: movementPage([transfer({ destinationAccountId: uuid(99) })]) }),
       );
-      renderApp(<MovementsContainer />);
+      renderApp(<MovementsContainer />, { search: 'period=all' });
 
       await screen.findByText(es.movements.list.transferTitle, { selector: 'div' });
       const [row] = rows();
@@ -613,7 +613,7 @@ describe('MovementsContainer', () => {
           { status: 401, body: { code: 'UNAUTHENTICATED' } },
         ]),
       );
-      const { router } = renderApp(<MovementsContainer />);
+      const { router } = renderApp(<MovementsContainer />, { search: 'period=all' });
       const user = userEvent.setup();
 
       await screen.findByText('Nota 0');
@@ -650,6 +650,10 @@ function listPath(query = '') {
 const listCalls = (calls: { method: string; path: string }[]) =>
   calls.filter((call) => call.path.startsWith('/movements?')).map((call) => call.path);
 
+/** Without the unfiltered page asked for the copy on the device. */
+const filteredCalls = (calls: { method: string; path: string }[]) =>
+  listCalls(calls).filter((path) => path !== '/movements?limit=100');
+
 const filterField = (name: string) => screen.getByLabelText<HTMLSelectElement>(name);
 const typeChip = (type: 'expense' | 'income' | 'transfer' | 'exchange') =>
   within(screen.getByRole('group', { name: es.movements.filters.type })).getByRole('button', {
@@ -665,7 +669,7 @@ describe('day totals', () => {
       ]),
     });
     stubApi(stubs);
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Cena');
     expect(screen.getByText(plain(formatMoney(-100000n, 'ARS', 'es')))).toBeDefined();
@@ -677,7 +681,7 @@ describe('day totals', () => {
         [FIRST_PAGE]: movementPage([movement({ id: uuid(613), note: 'Solo', amount: '150050' })]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     const row = await screen.findByText('Solo');
     const day = row.closest('section');
@@ -696,7 +700,7 @@ describe('MovementsContainer search', () => {
         ]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Almuerzo');
@@ -743,7 +747,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [full]: movementPage([movement({ id: uuid(602), note: 'Con filtro' })]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Sin filtro');
@@ -773,7 +777,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         },
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Ver solo Comida' }));
@@ -798,22 +802,20 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         'GET /movements/summary': { status: 200, body: { rows: [] } },
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
     const period = await screen.findByRole('group', { name: es.movements.summary.period });
     const monthRange = () => {
       const match = /from=(\d{4}-\d{2})-01&to=(\d{4}-\d{2})-(\d{2})/.exec(
-        listCalls(calls).at(-1) ?? '',
+        filteredCalls(calls).at(-1) ?? '',
       );
       return match === null ? undefined : { from: match[1], to: match[2], last: match[3] };
     };
 
-    // The month button names the current month; choosing it narrows the list to that month.
-    const current = within(period)
-      .getAllByRole('button')
-      .find((button) => /\d{4}/.test(button.textContent));
-    expect(current).toBeDefined();
-    if (current !== undefined) await user.click(current);
+    // From the whole history, the month button narrows the list to the current month.
+    await user.click(
+      within(period).getByRole('button', { name: es.movements.summary.periods.byMonth }),
+    );
     await waitFor(() => {
       expect(monthRange()).toBeDefined();
     });
@@ -847,7 +849,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [byParent]: movementPage([movement({ categoryId: TREE_CHILD_ID, note: 'Julio' })]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText(es.movements.list.empty);
     const options = within(filterField(es.movements.filters.category)).getAllByRole('option');
@@ -879,7 +881,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [moreFiltered]: movementPage(page(100, 50), 150, 100),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Compras varias');
@@ -887,7 +889,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     await screen.findByText('Fila 0');
     await user.click(screen.getByRole('button', { name: es.movements.list.showMore }));
     await screen.findByText('Fila 149');
-    expect(listCalls(calls).slice(-2)).toEqual([filtered, moreFiltered]);
+    expect(filteredCalls(calls)).toEqual([filtered, moreFiltered]);
 
     await user.click(screen.getByRole('button', { name: es.movements.filters.clear }));
 
@@ -903,7 +905,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [listPath('type=income')]: movementPage([]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Compras varias');
@@ -918,16 +920,16 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
 
   it('refuses a from after the to and sends no request (invalid input, AC-01)', async () => {
     const { calls } = stubApi(filteredRoutes());
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText(es.movements.list.empty);
-    const before = listCalls(calls).length;
+    const before = filteredCalls(calls).length;
 
     fireEvent.change(filterField(es.movements.filters.from), { target: { value: '2026-10-10' } });
     fireEvent.change(filterField(es.movements.filters.to), { target: { value: '2026-10-01' } });
 
     expect(await screen.findByText(es.movements.filters.invalidRange)).toBeDefined();
     // The first change (from alone) is a valid range and loads; the invalid pair adds nothing.
-    expect(listCalls(calls).slice(before)).toEqual([listPath('from=2026-10-10')]);
+    expect(filteredCalls(calls).slice(before)).toEqual([listPath('from=2026-10-10')]);
     expect(listCalls(calls).some((path) => path.includes('to='))).toBe(false);
 
     fireEvent.change(filterField(es.movements.filters.to), { target: { value: '2026-10-20' } });
@@ -944,7 +946,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [filtered]: [{ status: 500 }, movementPage([movement({ note: 'Recuperada' })])],
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText(es.movements.list.empty);
@@ -977,7 +979,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
       url.endsWith(slow) ? gate.then(() => real(url, init)) : real(url, init),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText(es.movements.list.empty);
@@ -997,7 +999,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [listPath('type=income')]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
       }),
     );
-    const { router } = renderApp(<MovementsContainer />);
+    const { router } = renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText(es.movements.list.empty);
     await userEvent.setup().click(typeChip('income'));
@@ -1020,7 +1022,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     });
 
     expect(await screen.findByText('Filtrada')).toBeDefined();
-    expect(listCalls(calls)).toEqual([listPath(`accountId=${CAJA_ID}&from=2026-10-01`)]);
+    expect(filteredCalls(calls)).toEqual([listPath(`accountId=${CAJA_ID}&from=2026-10-01`)]);
     expect(filterField(es.movements.filters.account).value).toBe(CAJA_ID);
     expect(filterField(es.movements.filters.category).value).toBe('');
     expect(typeChip('income').getAttribute('aria-pressed')).toBe('false');
@@ -1028,7 +1030,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
 
   it('writes the filters to the URL so a reload or the back button keeps them', async () => {
     stubApi(filteredRoutes());
-    const { router } = renderApp(<MovementsContainer />);
+    const { router } = renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText(es.movements.list.empty);
     await userEvent.setup().selectOptions(filterField(es.movements.filters.account), CAJA_ID);
@@ -1047,7 +1049,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [listPath('type=income')]: movementPage([movement({ note: 'Nota de ingreso' })]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText(es.movements.list.empty);
@@ -1063,9 +1065,9 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     expect(calls.filter((call) => call.path === '/profile')).toHaveLength(1);
   });
 
-  it('moves focus to the first type chip after "Clear filters" unmounts the button', async () => {
+  it('moves focus to the filters after "Clear filters" unmounts the button', async () => {
     stubApi(filteredRoutes());
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText(es.movements.list.empty);
@@ -1075,19 +1077,17 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: es.movements.filters.clear })).toBeNull();
     });
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: es.movements.filters.all }),
-    );
+    expect(document.activeElement?.tagName).toBe('SUMMARY');
   });
 
-  it('moves focus to the first type chip after "Show all movements" unmounts the action', async () => {
+  it('moves focus to the filters after "Show all movements" unmounts the action', async () => {
     stubApi(
       filteredRoutes({
         [FIRST_PAGE]: movementPage([movement({ note: 'Compras varias' })]),
         [listPath('type=income')]: movementPage([]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Compras varias');
@@ -1096,9 +1096,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
 
     expect(await screen.findByText('Compras varias')).toBeDefined();
     expect(screen.queryByRole('button', { name: es.movements.filters.showAll })).toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: es.movements.filters.all }),
-    );
+    expect(document.activeElement?.tagName).toBe('SUMMARY');
   });
 
   it('does not take focus on first load or on an ordinary filter change (guard)', async () => {
@@ -1107,7 +1105,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         [listPath('type=income')]: movementPage([movement({ note: 'Nota recibida' })]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText(es.movements.list.empty);
     expect(document.activeElement).toBe(document.body);
@@ -1126,7 +1124,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
         ]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Con tags');
     const [first, second] = rows();
@@ -1145,7 +1143,7 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
 
   async function open(answers: Record<string, Parameters<typeof stubApi>[0][string]>) {
     const stub = stubApi(routes(answers));
-    const view = renderApp(<MovementsContainer />);
+    const view = renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Almuerzo');
     return { ...stub, ...view };
   }
@@ -1153,17 +1151,17 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
   it('shows an edit link to the edit route and a delete button on every row (AC-01)', async () => {
     await open({ [FIRST_PAGE]: movementPage([stored]) });
 
-    const link = within(openRows()).getByRole('link', { name: `${actions.edit} Comida` });
+    const link = within(openRows()).getByRole('link', { name: `${actions.edit} Almuerzo` });
     expect(link.getAttribute('href')).toBe(`/es/movements/edit?id=${uuid(500)}`);
     expect(
-      within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }),
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
     ).toBeDefined();
   });
 
   it('keeps the amount out of the accessible names of the actions (AC-02)', async () => {
     await open({ [FIRST_PAGE]: movementPage([stored]) });
 
-    for (const name of [`${actions.edit} Comida`, `${actions.delete} Comida`]) {
+    for (const name of [`${actions.edit} Almuerzo`, `${actions.delete} Almuerzo`]) {
       expect(name).not.toMatch(/\d/);
     }
     expect(screen.queryByRole('button', { name: /1\.500/ })).toBeNull();
@@ -1176,7 +1174,9 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     expect(screen.getByText(actions.confirmDelete)).toBeDefined();
     expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
@@ -1192,7 +1192,9 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
     const { calls } = await open({ [FIRST_PAGE]: movementPage([stored]) });
     const user = userEvent.setup();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     await user.click(screen.getByRole('button', { name: actions.cancel }));
 
     expect(screen.queryByText(actions.confirmDelete)).toBeNull();
@@ -1207,7 +1209,9 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
 
     expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
@@ -1222,7 +1226,9 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
 
     await waitFor(() => {
@@ -1240,7 +1246,9 @@ describe('MovementsContainer: edit and delete (DISC-001-03e)', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
 
     await waitFor(() => {
@@ -1313,7 +1321,7 @@ describe('MovementsContainer: without connectivity (DISC-001-04a)', () => {
     setOnline(false);
     const { fetch } = stubApi({});
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText('Cena')).toBeDefined();
     expect(screen.getByText('Almuerzo')).toBeDefined();
@@ -1328,7 +1336,7 @@ describe('MovementsContainer: without connectivity (DISC-001-04a)', () => {
   it('saves the movements of an online load that has no filter (FR-02)', async () => {
     stubApi(routes({ [FIRST_PAGE]: movementPage([recent(1, 'Almuerzo'), recent(2, 'Cena')]) }));
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Cena');
 
     await waitFor(async () => {
@@ -1336,27 +1344,36 @@ describe('MovementsContainer: without connectivity (DISC-001-04a)', () => {
     });
   });
 
-  it('does not overwrite the saved movements with a filtered load (FR-02)', async () => {
-    await seedCopy([recent(1, 'Almuerzo'), recent(2, 'Cena'), recent(3, 'Merienda')]);
+  it('never saves a filtered load: the copy is the newest page of the whole history (FR-02)', async () => {
+    await seedCopy([recent(1, 'Almuerzo')]);
     stubApi(
-      routes({ 'GET /movements?limit=100&tag=Viaje': movementPage([recent(4, 'Viaje a Salta')]) }),
+      routes({
+        [FIRST_PAGE]: movementPage([
+          recent(1, 'Almuerzo'),
+          recent(2, 'Cena'),
+          recent(3, 'Merienda'),
+        ]),
+        'GET /movements?limit=100&tag=Viaje': movementPage([recent(4, 'Viaje a Salta')]),
+      }),
     );
 
     renderApp(<MovementsContainer />, { search: 'tag=Viaje' });
     await screen.findByText('Viaje a Salta');
 
-    expect((await savedMovements()).map((item) => item.note)).toEqual([
-      'Merienda',
-      'Cena',
-      'Almuerzo',
-    ]);
+    await waitFor(async () => {
+      expect((await savedMovements()).map((item) => item.note)).toEqual([
+        'Merienda',
+        'Cena',
+        'Almuerzo',
+      ]);
+    });
   });
 
   it('falls back to the saved movements when the first list request fails with a network error (FR-03)', async () => {
     await seedCopy([recent(1, 'Almuerzo')]);
     stubApi(routes({ [FIRST_PAGE]: 'network-error' }));
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText('Almuerzo')).toBeDefined();
     expect(screen.getByText(es.movements.list.offlineNotice)).toBeDefined();
@@ -1367,7 +1384,7 @@ describe('MovementsContainer: without connectivity (DISC-001-04a)', () => {
     setOnline(false);
     stubApi({});
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText(es.movements.list.emptyTitle)).toBeDefined();
     expect(screen.getByText(es.movements.list.offlineNotice)).toBeDefined();
@@ -1377,7 +1394,7 @@ describe('MovementsContainer: without connectivity (DISC-001-04a)', () => {
     setOnline(false);
     stubApi({});
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText(es.errors.offlineNoCopy)).toBeDefined();
   });
@@ -1457,7 +1474,7 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
     setOnline(false);
     stubApi({});
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText('Taxi')).toBeDefined();
     const [first, second] = rows();
@@ -1473,19 +1490,17 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
     setOnline(false);
     stubApi({});
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Taxi');
 
     const { edit, delete: remove } = es.movements.list.actions;
     const [pending, cached] = rows() as [HTMLElement, HTMLElement];
+    expect(within(openRows(pending)).getByRole('button', { name: `${remove} Taxi` })).toBeDefined();
+    expect(within(openRows(pending)).getByRole('link', { name: `${edit} Taxi` })).toBeDefined();
     expect(
-      within(openRows(pending)).getByRole('button', { name: `${remove} Comida` }),
+      within(openRows(cached)).getByRole('button', { name: `${remove} Almuerzo` }),
     ).toBeDefined();
-    expect(within(openRows(pending)).getByRole('link', { name: `${edit} Comida` })).toBeDefined();
-    expect(
-      within(openRows(cached)).getByRole('button', { name: `${remove} Comida` }),
-    ).toBeDefined();
-    expect(within(openRows(cached)).getByRole('link', { name: `${edit} Comida` })).toBeDefined();
+    expect(within(openRows(cached)).getByRole('link', { name: `${edit} Almuerzo` })).toBeDefined();
   });
 
   it('shows the movement as pending again after the screen is mounted again (AC-04)', async () => {
@@ -1494,10 +1509,10 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
     setOnline(false);
     stubApi({});
 
-    const first = renderApp(<MovementsContainer />);
+    const first = renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Taxi');
     first.unmount();
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText('Taxi')).toBeDefined();
     expect(screen.getByText(es.movements.list.pending)).toBeDefined();
@@ -1513,7 +1528,7 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
       }),
     );
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Taxi');
 
     expect(screen.getAllByText('Taxi')).toHaveLength(1);
@@ -1525,7 +1540,7 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
     await queue(taxi());
     stubApi(routes({ [FIRST_PAGE]: movementPage([recent(1, 'Almuerzo')]) }));
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText('Almuerzo')).toBeDefined();
     expect(await screen.findByText('Taxi')).toBeDefined();
@@ -1538,7 +1553,7 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
     setOnline(false);
     stubApi({});
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Almuerzo');
 
     // The queue is read from IndexedDB a moment after the copy shows, so the row is awaited.
@@ -1568,7 +1583,7 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
     store.close();
     stubApi(routes({ [FIRST_PAGE]: movementPage([recent(1, 'Almuerzo')]) }));
 
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     expect(await screen.findByText('Almuerzo')).toBeDefined();
     expect(screen.queryByText(es.movements.list.pending)).toBeNull();
@@ -1577,7 +1592,7 @@ describe('MovementsContainer: pending movements (DISC-001-04b)', () => {
 
   it('loads the list again when a pass has sent movements (FR-04)', async () => {
     const { fetch } = stubApi(routes({ [FIRST_PAGE]: movementPage([recent(1, 'Almuerzo')]) }));
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Almuerzo');
     const before = fetch.mock.calls.length;
 
@@ -1655,7 +1670,7 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     await seedCopy(movements);
     setOnline(false);
     const stub = stubApi({});
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText(shown);
     return { ...stub, user: userEvent.setup() };
   }
@@ -1676,7 +1691,9 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     const { calls, user } = await openOffline([lunch, saved(2, 'Cena')]);
 
     await user.click(
-      within(openRows(rowOf('Almuerzo'))).getByRole('button', { name: `${actions.delete} Comida` }),
+      within(openRows(rowOf('Almuerzo'))).getByRole('button', {
+        name: `${actions.delete} Almuerzo`,
+      }),
     );
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
 
@@ -1698,11 +1715,13 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
         [`DELETE /movements/${lunch.id}`]: 'network-error',
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Almuerzo');
     const user = userEvent.setup();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
 
     await waitFor(async () => {
@@ -1715,7 +1734,7 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     });
   });
 
-  it('shows the state of every row: synced, pending and failed (AC-02)', async () => {
+  it('marks the rows that wait or failed, and leaves a synced one plain (AC-02)', async () => {
     const [a, b, c] = [saved(3, 'Uno'), saved(2, 'Dos'), saved(1, 'Tres')];
     await withStore(async (store) => {
       await queueEdit(store, b, editOf(b, 'Dos editado'));
@@ -1725,15 +1744,13 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     await openOffline([a, b, c], 'Tres editado');
     await screen.findByText(es.movements.list.failed);
 
-    expect(within(rowOf('Uno')).getByRole('img', { name: es.movements.list.synced })).toBeDefined();
+    expect(within(rowOf('Uno')).queryByText(es.movements.list.pending)).toBeNull();
+    expect(within(rowOf('Uno')).queryByText(es.movements.list.failed)).toBeNull();
     expect(within(rowOf('Dos editado')).getByText(es.movements.list.pending)).toBeDefined();
     expect(within(rowOf('Tres editado')).getByText(es.movements.list.failed)).toBeDefined();
-    expect(
-      within(rowOf('Dos editado')).queryByRole('img', { name: es.movements.list.synced }),
-    ).toBeNull();
   });
 
-  it('turns a pending row synced when the queue says its change settled (AC-02)', async () => {
+  it('takes the mark off a pending row when the queue says its change settled (AC-02)', async () => {
     const lunch = saved(1, 'Almuerzo');
     await withStore((store) => queueEdit(store, lunch, editOf(lunch, 'Almuerzo')));
     await openOffline([lunch]);
@@ -1743,9 +1760,7 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     window.dispatchEvent(new Event(QUEUE_CHANGED_EVENT));
 
     await waitFor(() => {
-      expect(
-        within(rowOf('Almuerzo')).getByRole('img', { name: es.movements.list.synced }),
-      ).toBeDefined();
+      expect(within(rowOf('Almuerzo')).queryByText(es.movements.list.pending)).toBeNull();
     });
   });
 
@@ -1763,10 +1778,10 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     const first = rowOf('Uno');
     expect(within(first).getByText(es.errors.accountArchived)).toBeDefined();
     expect(
-      within(openRows(first)).getByRole('link', { name: `${actions.edit} Comida` }),
+      within(openRows(first)).getByRole('link', { name: `${actions.edit} Uno` }),
     ).toBeDefined();
-    expect(within(first).getByRole('button', { name: `${actions.retry} Comida` })).toBeDefined();
-    expect(within(first).getByRole('button', { name: `${actions.discard} Comida` })).toBeDefined();
+    expect(within(first).getByRole('button', { name: `${actions.retry} Uno` })).toBeDefined();
+    expect(within(first).getByRole('button', { name: `${actions.discard} Uno` })).toBeDefined();
     expect(within(rowOf('Dos')).getByText(es.movements.sync.deletedElsewhere)).toBeDefined();
   });
 
@@ -1784,7 +1799,7 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     await screen.findByText('Dos editado');
 
     await user.click(
-      within(rowOf('Uno editado')).getByRole('button', { name: `${actions.retry} Comida` }),
+      within(rowOf('Uno editado')).getByRole('button', { name: `${actions.retry} Uno editado` }),
     );
     await waitFor(() => {
       expect(within(rowOf('Uno editado')).getByText(es.movements.list.pending)).toBeDefined();
@@ -1792,7 +1807,7 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     expect(heard).toHaveBeenCalledTimes(1);
 
     await user.click(
-      within(rowOf('Dos editado')).getByRole('button', { name: `${actions.discard} Comida` }),
+      within(rowOf('Dos editado')).getByRole('button', { name: `${actions.discard} Dos editado` }),
     );
     await waitFor(() => {
       expect(screen.getByText('Dos')).toBeDefined();
@@ -1812,10 +1827,10 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
 
     const row = rowOf('Almuerzo');
     expect(within(row).getByText(es.movements.list.failed)).toBeDefined();
-    expect(within(row).getByRole('button', { name: `${actions.retry} Comida` })).toBeDefined();
-    expect(within(row).getByRole('button', { name: `${actions.discard} Comida` })).toBeDefined();
+    expect(within(row).getByRole('button', { name: `${actions.retry} Almuerzo` })).toBeDefined();
+    expect(within(row).getByRole('button', { name: `${actions.discard} Almuerzo` })).toBeDefined();
     expect(
-      within(openRows(row)).queryByRole('link', { name: `${actions.edit} Comida` }),
+      within(openRows(row)).queryByRole('link', { name: `${actions.edit} Almuerzo` }),
     ).toBeNull();
   });
 
@@ -1835,7 +1850,9 @@ describe('MovementsContainer: sync states and failed changes (DISC-001-04c)', ()
     const { user } = await openOffline([saved(1, 'Almuerzo')]);
     localStorage.clear();
 
-    await user.click(within(openRows()).getByRole('button', { name: `${actions.delete} Comida` }));
+    await user.click(
+      within(openRows()).getByRole('button', { name: `${actions.delete} Almuerzo` }),
+    );
     await user.click(screen.getByRole('button', { name: actions.confirmDeleteYes }));
 
     expect(await screen.findByText(es.errors.offlineSaveFailed)).toBeDefined();
@@ -1865,7 +1882,7 @@ describe('MovementsContainer: balance adjustments (FEAT-012)', () => {
         [`GET /movements?limit=100&hideAdjustments=true`]: movementPage([regular]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     expect(await screen.findByText('Recount')).toBeDefined();
@@ -1890,7 +1907,7 @@ describe('MovementsContainer: balance adjustments (FEAT-012)', () => {
         [`DELETE /movements/${uuid(500)}`]: { status: 500, body: { code: 'INTERNAL' } },
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     const user = userEvent.setup();
 
     await screen.findByText('Recount');
@@ -1904,5 +1921,102 @@ describe('MovementsContainer: balance adjustments (FEAT-012)', () => {
 
     expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
     expect(screen.getByText('Recount')).toBeDefined();
+  });
+});
+
+describe('MovementsContainer: opens on the current month', () => {
+  const ANA = '11111111-1111-4111-8111-111111111111';
+  const OCTOBER = 'GET /movements?limit=100&from=2026-10-01&to=2026-10-31';
+
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
+    writeSessionPointer({ userId: ANA, emailVerified: true });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-15T15:00:00.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows this month when the address asks for nothing, and the whole history on request', async () => {
+    stubApi(
+      routes({
+        [OCTOBER]: movementPage([movement({ note: 'De octubre' })]),
+        [FIRST_PAGE]: movementPage([
+          movement({ note: 'De octubre' }),
+          movement({ id: uuid(501), note: 'De agosto', occurredAt: '2026-08-02T15:30:00.000Z' }),
+        ]),
+      }),
+    );
+    const { router } = renderApp(<MovementsContainer />);
+
+    expect(await screen.findByText('De octubre')).toBeDefined();
+    expect(screen.queryByText('De agosto')).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: es.movements.summary.periods.all }));
+
+    expect(await screen.findByText('De agosto')).toBeDefined();
+    expect(router.replace).toHaveBeenCalledWith('/es/movements?period=all', expect.anything());
+  });
+
+  it('keeps the month in view when the other filters are cleared', async () => {
+    const { calls } = stubApi(
+      routes({
+        [OCTOBER]: movementPage([movement({ note: 'De octubre' })]),
+        [FIRST_PAGE]: movementPage([movement({ note: 'De octubre' })]),
+      }),
+    );
+    renderApp(<MovementsContainer />, {
+      search: 'from=2026-10-01&to=2026-10-31&type=income',
+    });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: es.movements.filters.clear }));
+
+    expect(await screen.findByText('De octubre')).toBeDefined();
+    expect(filteredCalls(calls).at(-1)).toBe(OCTOBER.slice('GET '.length));
+  });
+
+  it('tells a quiet month from an account with no movements at all', async () => {
+    stubApi(routes({ [OCTOBER]: movementPage([]), [FIRST_PAGE]: movementPage([movement()]) }));
+    const quiet = renderApp(<MovementsContainer />);
+    expect(await screen.findByText(es.movements.filters.noMatch)).toBeDefined();
+    quiet.unmount();
+
+    stubApi(routes({ [OCTOBER]: movementPage([]), [FIRST_PAGE]: movementPage([]) }));
+    renderApp(<MovementsContainer />);
+    expect(await screen.findByText(es.movements.list.empty)).toBeDefined();
+  });
+
+  it('shows a movement waiting on the device only in the month it belongs to', async () => {
+    const store = await openLocalStore(ANA);
+    for (const [index, note, day] of [
+      [1, 'Taxi de octubre', '2026-10-14'],
+      [2, 'Taxi de agosto', '2026-08-14'],
+    ] as const) {
+      await enqueueMovement(
+        store,
+        {
+          id: uuid(900 + index),
+          type: 'expense',
+          accountId: CAJA_ID,
+          categoryId: COMIDA_ID,
+          amount: '250000',
+          occurredAt: `${day}T12:00:00.000Z`,
+          note,
+          rate: { source: 'automatic' },
+        },
+        new Date(`${day}T12:01:00.000Z`),
+      );
+    }
+    store.close();
+    stubApi(routes({ [OCTOBER]: movementPage([movement({ note: 'Servidor' })]) }));
+    renderApp(<MovementsContainer />);
+
+    expect(await screen.findByText('Taxi de octubre')).toBeDefined();
+    expect(screen.queryByText('Taxi de agosto')).toBeNull();
   });
 });

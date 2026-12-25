@@ -483,6 +483,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- UX review: the movements list opens on the current month, with its totals first and every other filter in
+  one folded panel. Rows are titled by their note, and "send to a group" is a labelled action of the row.
+- UX review: saving a movement says what was saved and offers to edit or undo it; after editing, the list
+  opens on the month of the movement.
+- UX review: the home, "My money" and the cards open without a connection on the last figures read, with
+  their time. A screen never opened on the device shows a page that offers to record a movement.
+- UX review: the card page shows its statements and installments first and folds its settings; "My money"
+  lists each card once, with its balance. "Net worth" there is now "Accounts minus cards", since it leaves
+  investments and groups out, unlike the net worth of the reports.
+- UX review: a group expense asks for one category; the personal one follows it and can be changed.
+  Payments between members say "you" for the person looking.
+- UX review: every list offers its "new" action the same way, at the end of its heading.
 - FEAT-004 Every screen uses the design system: the auth, profile, security, delete-account,
   accounts, movements, categories and investments screens, with a skeleton while loading, an empty
   state with a call to action and the shared error state with a retry. Movements are grouped by day
@@ -526,6 +538,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- UX review: dates on goals and groups follow the time zone of the profile everywhere; a goal entry saved
+  late in the evening no longer shows the next day.
+- UX review: the home and the reports give the same share for a category, budgets over their limit say by
+  how much without a minus sign, and zero amounts no longer fill the groups card.
+- UX review: a field error goes away as soon as that field is corrected, in the movement and group expense
+  forms.
+- UX review: an unknown address shows Pesly's own page, in Spanish or English, with a way back.
 - Security: `next` is raised to 16.3.8 (GHSA-cjq9-62q9-8jv4, a server-side request forgery in the
   image optimizer), which clears the high advisory of `pnpm audit --prod --audit-level high`.
 - Security: `source-map-js` is overridden to 1.2.2 or later (GHSA-68fv-2mgg-jv7q, an event-loop

@@ -31,7 +31,7 @@ export function CategoriesCard({ locale, currency, categories, total }: Categori
       label,
       amounts: [formatMoney(category.amount, currency, locale)],
       // The share is a whole percent; the ring wants basis points.
-      basisPoints: Math.max(0, Math.round(category.share)) * 100,
+      basisPoints: category.underOne === true ? 1 : Math.max(0, Math.round(category.share)) * 100,
       color: category.color,
       href: category.href,
       actionLabel: category.href === undefined ? undefined : t('open', { name: label }),
@@ -51,7 +51,11 @@ export function CategoriesCard({ locale, currency, categories, total }: Categori
           <CategoryPie
             label={t('title')}
             segments={segments}
-            formatPercent={(basisPoints) => formatWholePercent(basisPoints / 100, locale)}
+            formatPercent={(basisPoints) =>
+              basisPoints === 1
+                ? `<${formatWholePercent(1, locale)}`
+                : formatWholePercent(basisPoints / 100, locale)
+            }
             onSelect={(key) => {
               const href = segments.find((segment) => segment.key === key)?.href;
               if (href !== undefined) router.push(href);

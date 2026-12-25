@@ -121,7 +121,7 @@ test('a split the server refuses shows its message in the browser', async ({ pag
   const form = t.expenses.form;
   await page.getByLabel(form.fields.amount, { exact: true }).fill('50,00');
   await page.getByLabel(form.fields.account, { exact: true }).selectOption({ index: 1 });
-  await chooseFirstCategory(page, form.fields.personalCategory);
+  // The personal category follows the group one.
   await chooseFirstCategory(page, form.fields.category);
   await page.getByLabel(form.fields.description, { exact: true }).fill('Rechazado');
   await page.getByRole('button', { name: form.submit }).click();

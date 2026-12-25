@@ -181,6 +181,12 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
       id: record.id,
       payer: nameOf(shown.fromMemberId),
       payee: nameOf(shown.toMemberId),
+      self:
+        shown.fromMemberId === group.selfMemberId
+          ? 'payer'
+          : shown.toMemberId === group.selfMemberId
+            ? 'payee'
+            : undefined,
       amount: formatMoney(BigInt(shown.amount), shown.currency, language),
       date: formatDateTime(shown.occurredAt, timeZone, language),
       consolidated: isConsolidatedSettlement(record),

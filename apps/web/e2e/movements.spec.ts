@@ -145,10 +145,6 @@ function submit(page: Page) {
   return page.getByRole('button', { name: t.form.submit });
 }
 
-function savedRate(rate: string): string {
-  return t.saved.rate.replace('{rate}', rate);
-}
-
 test('records an expense and an income, lists them newest first, shows the balance and keeps the account (AC-01, AC-04, AC-12, AC-13, AC-14, AC-18)', async ({
   page,
 }) => {
@@ -178,9 +174,6 @@ test('records an expense and an income, lists them newest first, shows the balan
   });
   await submit(page).click();
   await expect(page.getByRole('status').filter({ hasText: t.saved.title })).toBeVisible();
-  await expect(
-    page.getByRole('status').filter({ hasText: savedRate(formatRate(15_005_000n, 'es')) }),
-  ).toBeVisible();
 
   const stored = await movementsOf(email);
   expect(stored.map((movement) => [movement.type, movement.amount, movement.rateSource])).toEqual([
@@ -189,7 +182,7 @@ test('records an expense and an income, lists them newest first, shows the balan
   ]);
   expect(stored[1]?.rate).toBe('15005000');
 
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   const rows = page.getByRole('listitem').filter({ hasText: ACCOUNT_NAME });
   await expect(rows).toHaveCount(2);
   // Direction is a data-kind contract of Amount (glyph and sr-only label, not colour alone); the
@@ -265,9 +258,6 @@ test('with no stored rate the screen requires a manual one and saves it as manua
     await page.getByLabel(t.fields.rate, { exact: true }).fill('1250,50');
     await submit(page).click();
     await expect(page.getByRole('status').filter({ hasText: t.saved.title })).toBeVisible();
-    await expect(
-      page.getByRole('status').filter({ hasText: savedRate(formatRate(12_505_000n, 'es')) }),
-    ).toBeVisible();
   });
 
   const stored = await movementsOf(email);
@@ -470,7 +460,7 @@ test('records a transfer and a currency exchange, lists them newest first with t
   ]);
 
   // Newest first: the exchange (2 Sep) before the transfer (1 Sep).
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   const rows = page.getByRole('listitem').filter({ hasText: BANK });
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText(t.list.exchangeTitle);
@@ -641,7 +631,7 @@ test('edits an expense from the list, the balance follows, and deletes it after 
   await expect(page.getByRole('status').filter({ hasText: t.saved.title })).toBeVisible();
 
   // Edit: the screen opens filled in and the type cannot be changed.
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   const edit = page.getByRole('link', {
     name: `${t.list.actions.edit} ${EXPENSE_CATEGORY}`,
     exact: true,
@@ -661,7 +651,8 @@ test('edits an expense from the list, the balance follows, and deletes it after 
   await page.getByLabel(t.fields.amount, { exact: true }).fill('40,00');
   await page.getByRole('button', { name: t.form.save }).click();
 
-  await expect(page).toHaveURL(/\/es\/movements$/);
+  // Back on the list, on the month of the movement and not on the current one.
+  await expect(page).toHaveURL(/\/es\/movements\?from=2026-09-01&to=2026-09-30$/);
   const row = page.getByRole('listitem').filter({ hasText: ACCOUNT_NAME });
   await expect(row.locator('[data-slot="amount"]')).toContainText(money(4_000n));
   expect((await movementsOf(email)).map((movement) => movement.amount)).toEqual(['4000']);
@@ -670,7 +661,7 @@ test('edits an expense from the list, the balance follows, and deletes it after 
   await expect(accountRow(page)).toContainText(money(96_000n));
 
   // Delete: nothing happens until the confirmation, then the row and its effect are gone.
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   const remove = page.getByRole('button', {
     name: `${t.list.actions.delete} ${EXPENSE_CATEGORY}`,
     exact: true,

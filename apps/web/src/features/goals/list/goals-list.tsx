@@ -1,9 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { buttonVariants } from '@/components/ui/button';
+import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
-import { Link } from '@/i18n/navigation';
 import type { GoalView } from '../helpers/goal-view';
 import { GoalCard } from './goal-card';
 import { GoalsEmptyState } from './goals-empty-state';
@@ -15,11 +14,7 @@ export function GoalsHeader() {
     <PageHeader
       title={t('title')}
       description={t('description')}
-      actions={
-        <Link href="/goals/new" className={buttonVariants({ size: 'sm' })}>
-          {t('create')}
-        </Link>
-      }
+      actions={<CreateLink href="/goals/new">{t('create')}</CreateLink>}
     />
   );
 }

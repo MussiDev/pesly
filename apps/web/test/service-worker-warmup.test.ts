@@ -24,7 +24,14 @@ describe('requestShellWarmup', () => {
     expect(postMessage).toHaveBeenCalledTimes(1);
     expect(postMessage).toHaveBeenCalledWith({
       type: 'PESLY_CACHE_URLS',
-      urls: ['/es/movements', '/es/movements/new', '/es/movements/edit'],
+      urls: [
+        '/es',
+        '/es/money',
+        '/es/offline',
+        '/es/movements',
+        '/es/movements/new',
+        '/es/movements/edit',
+      ],
     });
   });
 

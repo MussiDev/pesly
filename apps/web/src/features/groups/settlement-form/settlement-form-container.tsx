@@ -127,8 +127,14 @@ export function SettlementFormContainer({
     const amount = parseAmountInput(values.amount, locale);
     const currency = values.currency === 'USD' ? 'USD' : 'ARS';
     if (payer === null || payee === null || amount === null || amount <= 0n) return null;
-    return { payer, payee, amount: formatMoney(amount, currency, language) };
-  }, [nameOf, values, locale, language]);
+    const self =
+      values.fromMemberId === selfMemberId
+        ? ('payer' as const)
+        : values.toMemberId === selfMemberId
+          ? ('payee' as const)
+          : undefined;
+    return { payer, payee, amount: formatMoney(amount, currency, language), self };
+  }, [nameOf, values, locale, language, selfMemberId]);
 
   function change(name: keyof SettlementFormValues, value: string) {
     const next = { ...values, [name]: value };

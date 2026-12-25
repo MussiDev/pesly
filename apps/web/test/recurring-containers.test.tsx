@@ -248,7 +248,6 @@ describe('UpcomingContainer', () => {
     await openUpcoming(upcomingRoutes(), 'es');
     expect(screen.getByText(es.recurring.status.overdue)).toBeDefined();
     expect(confirmButton('es')).toBeDefined();
-    expect(screen.getByRole('link', { name: es.recurring.list.newPayment })).toBeDefined();
   });
 });
 

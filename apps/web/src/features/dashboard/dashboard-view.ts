@@ -49,7 +49,10 @@ export interface CategoryView {
   /** Already resolved in the active language; never empty. */
   label: string;
   amount: bigint;
+  /** Whole percent, rounded the way the category report does. */
   share: number;
+  /** A positive amount below 1%: it reads "<1%", never "0%". */
+  underOne?: boolean;
   /** The colour key of a default category; custom ones take a neutral palette. */
   color?: string | undefined;
   /** The month's expenses of this category in the movements list; absent for unmatched shares. */

@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { FoldSection } from '@/components/ui/fold-section';
 import { EmptyState } from '@/components/ui/empty-state';
 import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -317,28 +318,21 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
         statements={state.statements}
         pendingDebt={state.pendingDebt}
       />
-      <CardDaysForm
-        key={`${String(state.card.closingDay)}-${String(state.card.dueDay)}-${String(state.card.reminderDays)}`}
-        card={state.card}
-        pending={pending}
-        errors={daysErrors}
-        onSave={(values) => {
-          void saveDays(values);
-        }}
-      />
-      <DebitAccountsForm
-        key={`${state.card.debitArsAccountId ?? ''}-${state.card.debitUsdAccountId ?? ''}`}
-        saved={state.card}
-        arsOptions={debitOptions(state.accounts, 'ARS', state.card)}
-        usdOptions={debitOptions(state.accounts, 'USD', state.card)}
-        pending={pending}
-        error={debitError}
-        onSave={(values) => {
-          void saveDebitAccounts(values);
-        }}
-      />
       <section className="grid gap-3">
-        <h2 className="text-heading">{t('creditCards.detail.statements')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-heading">{t('creditCards.detail.statements')}</h2>
+          <span className="flex flex-wrap items-center gap-x-3">
+            {cardAccounts(state.card, state.statements).map(({ currency, accountId }) => (
+              <Link
+                key={currency}
+                href={`/movements?accountId=${accountId}`}
+                className={buttonVariants({ variant: 'link', size: 'sm' })}
+              >
+                {t('creditCards.detail.purchases', { currency })}
+              </Link>
+            ))}
+          </span>
+        </div>
         <StatementList
           statements={state.statements}
           editingId={editingId}
@@ -371,49 +365,93 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
           }}
         />
       </section>
-      <section className="grid gap-3">
-        {confirmingDelete ? (
-          <div className="grid gap-3 rounded-card border border-destructive/40 p-4">
-            <p>{t('creditCards.detail.confirmDelete', { name: state.card.name })}</p>
-            <div className="flex gap-2">
+      <FoldSection
+        title={t('creditCards.detail.settings')}
+        hint={t('creditCards.detail.settingsHint')}
+      >
+        <CardDaysForm
+          key={`${String(state.card.closingDay)}-${String(state.card.dueDay)}-${String(state.card.reminderDays)}`}
+          card={state.card}
+          pending={pending}
+          errors={daysErrors}
+          onSave={(values) => {
+            void saveDays(values);
+          }}
+        />
+        <DebitAccountsForm
+          key={`${state.card.debitArsAccountId ?? ''}-${state.card.debitUsdAccountId ?? ''}`}
+          saved={state.card}
+          arsOptions={debitOptions(state.accounts, 'ARS', state.card)}
+          usdOptions={debitOptions(state.accounts, 'USD', state.card)}
+          pending={pending}
+          error={debitError}
+          onSave={(values) => {
+            void saveDebitAccounts(values);
+          }}
+        />
+        <Link
+          href="/accounts"
+          className={buttonVariants({
+            variant: 'link',
+            size: 'sm',
+            className: 'justify-self-start px-4',
+          })}
+        >
+          {t('creditCards.detail.manageAccounts')}
+        </Link>
+        <section className="grid gap-3 px-4">
+          {confirmingDelete ? (
+            <div className="grid gap-3 rounded-card border border-destructive/40 p-4">
+              <p>{t('creditCards.detail.confirmDelete', { name: state.card.name })}</p>
+              <div className="flex gap-2">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => {
+                    void remove();
+                  }}
+                >
+                  {t('creditCards.detail.confirm')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                  }}
+                >
+                  {t('creditCards.detail.cancel')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div>
               <Button
-                variant="destructive"
+                variant="outline"
                 size="sm"
-                disabled={pending}
                 onClick={() => {
-                  void remove();
+                  setNotice(undefined);
+                  setConfirmingDelete(true);
                 }}
               >
-                {t('creditCards.detail.confirm')}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setConfirmingDelete(false);
-                }}
-              >
-                {t('creditCards.detail.cancel')}
+                {t('creditCards.detail.delete')}
               </Button>
             </div>
-          </div>
-        ) : (
-          <div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setNotice(undefined);
-                setConfirmingDelete(true);
-              }}
-            >
-              {t('creditCards.detail.delete')}
-            </Button>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      </FoldSection>
     </div>
   );
+}
+
+/** The accounts behind the card whose purchases are worth a link: dollars only once there are some. */
+function cardAccounts(card: CreditCardResponse, statements: readonly StatementResponse[]) {
+  const usesUsd = statements.some((statement) => BigInt(statement.totals.USD) !== 0n);
+  return [
+    { currency: 'ARS', accountId: card.arsAccountId },
+    ...(usesUsd ? [{ currency: 'USD', accountId: card.usdAccountId }] : []),
+  ];
 }
 
 function debitOptions(

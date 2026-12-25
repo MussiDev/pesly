@@ -36,6 +36,15 @@ async function idOfRow(page: Page, index: number): Promise<string> {
   return id;
 }
 
+/** Opens the list and waits for the page of the whole history the device keeps for offline use. */
+async function openListAndCopy(page: Page): Promise<void> {
+  const copied = page.waitForResponse((response) =>
+    response.url().endsWith('/movements?limit=100'),
+  );
+  await page.goto('/es/movements');
+  await (await copied).finished();
+}
+
 /** The edit screen is warmed after sign-in; waits until the worker has it for offline use. */
 async function waitForCachedEditScreen(page: Page): Promise<void> {
   await expect
@@ -81,7 +90,7 @@ test('offline, a user edits one movement and deletes another; both sync with no 
   const sameOriginFailures = trackSameOriginFailures(page);
   await prepareOnlineVisit(page, 'sync-edit-delete');
   await waitForCachedEditScreen(page);
-  await page.goto('/es/movements');
+  await openListAndCopy(page);
   const edited = await idOfRow(page, 0);
   const deleted = await idOfRow(page, 1);
   await context.setOffline(true);
@@ -105,7 +114,7 @@ test('offline, a user edits one movement and deletes another; both sync with no 
   expect(await movementAmount(edited)).toBe('7700');
   expect(await movementAmount(deleted)).toBeNull();
   await page.reload();
-  await expect(rows(page).first().getByRole('img', { name: t.list.synced })).toBeVisible();
+  await expect(rows(page).first()).toBeVisible();
   await expect(page.getByText(t.list.pending, { exact: true })).toHaveCount(0);
   expect(consoleErrors).toEqual([]);
   expect(sameOriginFailures).toEqual([]);
@@ -118,7 +127,7 @@ test('two devices edit the same movement: the database keeps the one sent last a
 }) => {
   const email = await prepareOnlineVisit(page, 'sync-conflict');
   await waitForCachedEditScreen(page);
-  await page.goto('/es/movements');
+  await openListAndCopy(page);
   const id = await idOfRow(page, 0);
   const other = await browser.newContext({ locale: 'es-AR', timezoneId: 'America/Cordoba' });
   const otherPage = await other.newPage();
@@ -145,7 +154,7 @@ test('an edit queued against an account archived meanwhile shows as failed with 
 }) => {
   const email = await prepareOnlineVisit(page, 'sync-failed', [{ name: 'Banco', currency: 'ARS' }]);
   await waitForCachedEditScreen(page);
-  await page.goto('/es/movements');
+  await openListAndCopy(page);
   const id = await idOfRow(page, 0);
   await context.setOffline(true);
   await editAmount(page, id, '33,00', 'Banco (ARS)');
@@ -169,7 +178,7 @@ test('while the API answers 500 the edit stays pending, and it is sent once the 
 }) => {
   await prepareOnlineVisit(page, 'sync-retry');
   await waitForCachedEditScreen(page);
-  await page.goto('/es/movements');
+  await openListAndCopy(page);
   const id = await idOfRow(page, 0);
   await context.setOffline(true);
   await editAmount(page, id, '44,00');

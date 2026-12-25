@@ -130,7 +130,7 @@ describe('BudgetsContainer', () => {
     ).toBeDefined();
   });
 
-  it('shows over budget, the negative amount and a full bar (AC-04)', async () => {
+  it('says by how much it is over budget, without a minus sign, and fills the bar (AC-04)', async () => {
     stubApi({
       'GET /budgets/spending': list([
         spending({ spent: '120000', remaining: '-20000', percentUsed: 120 }),
@@ -141,7 +141,7 @@ describe('BudgetsContainer', () => {
     const card = await screen.findByRole('listitem', { name: 'Food' });
     expect(
       within(card).getByText(
-        hasText(fill(en.budgets.card.overBudget, { amount: formatMoney(-20000n, 'ARS', 'en') })),
+        hasText(fill(en.budgets.card.overBudget, { amount: formatMoney(20000n, 'ARS', 'en') })),
       ),
     ).toBeDefined();
     expect(within(card).getByTestId('budget-bar-fill').getAttribute('style')).toContain(

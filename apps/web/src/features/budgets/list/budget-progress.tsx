@@ -48,7 +48,7 @@ export function BudgetProgress({ view }: { view: BudgetView }) {
       </p>
       {view.overBudget ? (
         <Badge variant="destructive" className="w-fit">
-          {t('overBudget', { amount: money(view.remaining) })}
+          {t('overBudget', { amount: money(-view.remaining) })}
         </Badge>
       ) : (
         <p className="text-small tabular-nums">

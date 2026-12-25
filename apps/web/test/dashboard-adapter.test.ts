@@ -4,11 +4,7 @@ import {
   toDashboardView,
   toSeriesView,
 } from '../src/features/dashboard/contract/dashboard-adapter';
-import {
-  formatCount,
-  formatSignedPercent,
-  formatWholePercent,
-} from '../src/features/dashboard/format';
+import { formatCount, formatWholePercent } from '../src/features/dashboard/format';
 
 const ID = '3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10';
 const ID2 = '9b1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
@@ -278,14 +274,6 @@ describe('toSeriesView', () => {
 });
 
 describe('dashboard formatters', () => {
-  it('formatSignedPercent gives +20%, -5% and 0% in es and en (AC-08, AC-47)', () => {
-    for (const locale of ['es', 'en'] as const) {
-      expect(formatSignedPercent(20, locale)).toBe('+20%');
-      expect(formatSignedPercent(-5, locale)).toBe('−5%');
-      expect(formatSignedPercent(0, locale)).toBe('0%');
-    }
-  });
-
   it('formats whole percents and counts with the locale grouping', () => {
     expect(formatWholePercent(60, 'en')).toBe('60%');
     expect(formatWholePercent(100000, 'en')).toBe('100,000%');

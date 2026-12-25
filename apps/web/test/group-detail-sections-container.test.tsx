@@ -171,7 +171,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     open();
 
     expect(await screen.findByRole('button', { name: RECORD_BUTTON })).toBeTruthy();
-    expect(screen.getByText('Bruno pays Ana 1,500.00 ARS')).toBeTruthy();
+    expect(screen.getByText('Bruno pays you 1,500.00 ARS')).toBeTruthy();
     expect(await screen.findByText('Expense 2')).toBeTruthy();
     expect(screen.getByText('Expense 1')).toBeTruthy();
     expect(screen.getByRole('link', { name: en.groups.detail.seeAll }).getAttribute('href')).toBe(
@@ -196,7 +196,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     const amount = await screen.findByLabelText(en.groups.settlement.fields.amount);
     expect((amount as HTMLInputElement).value).toContain('1500');
     // The direction line of the form names the payer, the payee, the amount and its currency.
-    expect(screen.getByText('Bruno pays Ana 1,500.00 ARS', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('Bruno pays you 1,500.00 ARS', { selector: 'p' })).toBeTruthy();
   });
 
   it('closes the form and reloads only the balances after a payment is recorded', async () => {
@@ -406,7 +406,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     expect(await screen.findByRole('heading', { name: es.groups.detail.recentTitle })).toBeTruthy();
     expect(screen.getByRole('link', { name: es.groups.detail.seeAll })).toBeTruthy();
     // Amounts and dates use the Spanish format: dot for thousands, comma for decimals, day first.
-    expect(await screen.findByText(/Bruno le paga a Ana 1\.500,00/)).toBeTruthy();
+    expect(await screen.findByText(/Bruno te paga 1\.500,00/)).toBeTruthy();
     expect(screen.getAllByText(/15\.000,50/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/5 oct/).length).toBeGreaterThan(0);
   });

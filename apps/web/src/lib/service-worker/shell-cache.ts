@@ -73,13 +73,27 @@ export function isCacheableDocument(response: DocumentResponse, origin: string):
   }
 }
 
+/** The page that explains, at any address, that there is no connection. */
+export function offlinePagePath(pathname: string): string {
+  const locale = pathname.split('/')[1];
+  return `/${locale === 'en' ? 'en' : 'es'}/offline`;
+}
+
 /**
- * The screens the offline flow needs, cached after sign-in: the list, the entry screen and the edit
- * screen. The edit screen takes its movement from the query string, so one cached page serves every
+ * The screens the offline flow needs, cached after sign-in: the home and money screens, which show
+ * the figures kept on the device, the movement list, its entry and edit screens, and the page that
+ * stands in for every other one. The edit screen takes its movement from the query string, so one cached page serves every
  * movement (the pages cache ignores the query).
  */
 export function warmUrls(locale: string): string[] {
-  return [`/${locale}/movements`, `/${locale}/movements/new`, `/${locale}/movements/edit`];
+  return [
+    `/${locale}`,
+    `/${locale}/money`,
+    `/${locale}/offline`,
+    `/${locale}/movements`,
+    `/${locale}/movements/new`,
+    `/${locale}/movements/edit`,
+  ];
 }
 
 /**

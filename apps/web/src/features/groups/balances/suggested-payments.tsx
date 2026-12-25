@@ -7,6 +7,8 @@ import type { PaymentRow } from '../settlements/balance-view';
 interface SuggestedPaymentsProps {
   currency: AccountCurrency;
   payments: PaymentRow[];
+  /** The caller's member id: a payment of theirs reads "you pay", not their own name. */
+  selfMemberId?: string | undefined;
   onRecord: (payment: PaymentRow) => void;
   /** False when the caller already titles the list, e.g. one list per currency under one heading. */
   showTitle?: boolean;
@@ -14,10 +16,21 @@ interface SuggestedPaymentsProps {
   recordLabel?: (payment: PaymentRow) => string;
 }
 
+/** Which wording a payment takes, by the side the caller is on. */
+export function paymentKey(
+  payment: Pick<PaymentRow, 'fromMemberId' | 'toMemberId'>,
+  selfMemberId: string | undefined,
+): 'payment' | 'paymentByYou' | 'paymentToYou' {
+  if (selfMemberId === undefined) return 'payment';
+  if (payment.fromMemberId === selfMemberId) return 'paymentByYou';
+  return payment.toMemberId === selfMemberId ? 'paymentToYou' : 'payment';
+}
+
 /** The payments that would settle the currency, each with a button that opens the form on it. */
 export function SuggestedPayments({
   currency,
   payments,
+  selfMemberId,
   onRecord,
   showTitle = true,
   recordLabel,
@@ -38,7 +51,7 @@ export function SuggestedPayments({
             className="flex items-center justify-between gap-3"
           >
             <span className="min-w-0 text-small">
-              {t('payment', {
+              {t(paymentKey(payment, selfMemberId), {
                 payer: payment.fromName ?? tDetail('unnamed'),
                 payee: payment.toName ?? tDetail('unnamed'),
                 amount: formatMoney(payment.amount, currency, language),

@@ -162,7 +162,8 @@ test.describe('touch targets at 360 px (NFR-02)', () => {
   test('every interactive element on the movements page is at least 44 by 44', async ({ page }) => {
     await signedIn(page);
     await page.goto('/es/movements');
-    // The type chips show on the empty list and on a populated one once loaded.
+    // The filters show on the empty list and on a populated one once loaded.
+    await page.locator('summary', { hasText: es.movements.filters.title }).click();
     await expect(
       page.getByRole('group', { name: es.movements.filters.type, exact: true }),
     ).toBeVisible();

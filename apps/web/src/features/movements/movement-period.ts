@@ -1,3 +1,4 @@
+import { instantToZonedLocal } from '@pesly/shared';
 import type { MovementFilterValues } from './movement-filters-state';
 
 /** A period the summary offers: the whole history or one calendar month (`YYYY-MM`). */
@@ -26,4 +27,15 @@ export function periodOf(filters: MovementFilterValues): MovementPeriod {
   const month = filters.from === undefined ? undefined : FIRST_DAY.exec(filters.from)?.[1];
   if (month !== undefined && filters.to === lastDayOf(month)) return { kind: 'month', month };
   return { kind: 'custom' };
+}
+
+/**
+ * The address of the list that has a movement of that date in view: the list opens on the current
+ * month, so any other one has to be named.
+ */
+export function listAddressFor(occurredAt: string, timeZone: string, now: Date): string {
+  const monthOf = (instant: Date) => instantToZonedLocal(instant, timeZone).slice(0, 7);
+  const month = monthOf(new Date(occurredAt));
+  if (month === monthOf(now)) return '/movements';
+  return `/movements?from=${month}-01&to=${lastDayOf(month)}`;
 }

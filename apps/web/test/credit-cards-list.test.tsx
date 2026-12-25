@@ -2,9 +2,11 @@
 import type { CreditCardResponse } from '@pesly/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { CreateCreditCardContainer } from '../src/features/credit-cards/containers/create-credit-card-container';
 import { CreditCardsContainer } from '../src/features/credit-cards/containers/credit-cards-container';
+import { writeSessionPointer } from '../src/lib/local-store/session-pointer';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const { es, en } = CATALOGS;
@@ -54,9 +56,6 @@ describe('CreditCardsContainer', () => {
         `/${locale}/cards/3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10`,
       );
       expect(screen.getByRole('listitem', { name: 'Amex' })).toBeDefined();
-      expect(screen.getByRole('link', { name: catalog.creditCards.new }).getAttribute('href')).toBe(
-        `/${locale}/cards/new`,
-      );
     },
   );
 
@@ -67,6 +66,9 @@ describe('CreditCardsContainer', () => {
     expect(
       await screen.findByRole('heading', { name: en.creditCards.list.emptyTitle }),
     ).toBeDefined();
+    expect(screen.getByRole('link', { name: en.creditCards.new }).getAttribute('href')).toBe(
+      '/en/cards/new',
+    );
   });
 
   it('shows the error state with a retry that loads again (error path)', async () => {
@@ -90,6 +92,38 @@ describe('CreditCardsContainer', () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/en/sign-in');
     });
+  });
+});
+
+describe('CreditCardsContainer: balances and the copy on the device', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
+    writeSessionPointer({ userId: '11111111-1111-4111-8111-111111111111', emailVerified: true });
+  });
+
+  it('shows what is owed on a card, and dollars only when there are some', async () => {
+    stubApi({ 'GET /credit-cards': { status: 200, body: { items: [card()] } } });
+    const balances = new Map([
+      [card().arsAccountId, '-150000'],
+      [card().usdAccountId, '0'],
+    ]);
+    renderApp(<CreditCardsContainer balances={balances} />);
+
+    const visa = await screen.findByRole('listitem', { name: 'Visa' });
+    expect(visa.textContent).toMatch(/1\.500,00\sARS/);
+    expect(visa.textContent).not.toContain('USD');
+  });
+
+  it('shows the last cards read when there is no connection, and says so', async () => {
+    stubApi({ 'GET /credit-cards': [{ status: 200, body: { items: [card()] } }, 'network-error'] });
+    const first = renderApp(<CreditCardsContainer />);
+    await screen.findByRole('listitem', { name: 'Visa' });
+    first.unmount();
+
+    renderApp(<CreditCardsContainer />);
+    expect(await screen.findByRole('listitem', { name: 'Visa' })).toBeDefined();
+    expect(screen.getByText(/^Estás sin conexión\. Última actualización: /)).toBeDefined();
   });
 });
 

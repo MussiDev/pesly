@@ -289,13 +289,12 @@ describe('MovementFilters', () => {
     expect(onChange).toHaveBeenLastCalledWith({});
   });
 
-  it('hands the container a ref to the first filter control, the "all types" chip', () => {
-    const firstControlRef = createRef<HTMLButtonElement>();
+  it('hands the container a ref to the button that opens the panel', () => {
+    const firstControlRef = createRef<HTMLElement>();
     renderBar({ firstControlRef });
 
-    expect(firstControlRef.current).toBe(
-      screen.getByRole('button', { name: es.movements.filters.all }),
-    );
+    expect(firstControlRef.current?.tagName).toBe('SUMMARY');
+    expect(firstControlRef.current?.textContent).toContain(es.movements.filters.title);
   });
 
   it('shows the English wording', () => {
@@ -421,8 +420,16 @@ describe('MovementFilters: active filter chips', () => {
     expect(screen.getByRole('button', { name: 'Remove filter From Sep 10' })).toBeDefined();
   });
 
-  it('shows no chips and no count with only a type or nothing chosen', () => {
-    renderBar({ filters: { type: 'expense' } });
+  it('shows the chosen type as a chip that takes it off', async () => {
+    const { onChange } = renderBar({ filters: { type: 'expense' } });
+
+    const chips = screen.getByRole('list', { name: es.movements.filters.active });
+    await userEvent.click(within(chips).getByRole('button', { name: /^Quitar filtro/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ type: undefined });
+  });
+
+  it('shows no chips and no count with nothing chosen', () => {
+    renderBar({ filters: {} });
 
     expect(screen.queryByRole('list', { name: es.movements.filters.active })).toBeNull();
     expect(screen.queryByText(/filtros? activos?/)).toBeNull();

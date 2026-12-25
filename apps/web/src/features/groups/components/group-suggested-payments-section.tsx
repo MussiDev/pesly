@@ -36,6 +36,7 @@ export function GroupSuggestedPaymentsSection({
                 key={view.currency}
                 currency={view.currency}
                 payments={view.payments}
+                selfMemberId={view.rows.find((row) => row.isSelf)?.memberId}
                 showTitle={false}
                 recordLabel={(payment) =>
                   t('recordFor', {

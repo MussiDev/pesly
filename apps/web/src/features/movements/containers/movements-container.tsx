@@ -8,7 +8,7 @@ import type {
   MovementResponse,
   MovementSummaryResponse,
 } from '@pesly/shared';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -36,7 +36,12 @@ import {
   type FilterCategoryOption,
 } from '../components/movement-filters';
 import { MovementList, type MovementListItem } from '../components/movement-list';
-import { MovementSummary, type MovementSummaryState } from '../components/movement-summary';
+import {
+  MovementSummary,
+  MovementSummarySkeleton,
+  type MovementSummaryState,
+} from '../components/movement-summary';
+import { Skeleton } from '@/components/ui/skeleton';
 import { dayKey } from '../components/movement-row';
 import type { MovementGroupAction } from '../components/movement-row';
 import {
@@ -45,9 +50,12 @@ import {
 } from '../components/movements-load-state';
 import {
   filtersToListParams,
+  ALL_PERIODS,
   hasActiveFilters,
+  isOnlyPeriod,
   isRangeInvalid,
   parseFilters,
+  PERIOD_PARAM,
   serializeFilters,
   type MovementFilterValues,
 } from '../movement-filters-state';
@@ -60,6 +68,11 @@ import { TagInputContainer } from './tag-input-container';
 
 /** The API's largest page; also the size of each "show more" step. */
 const PAGE_SIZE = 100;
+
+/** Days as `YYYY-MM-DD`, so the text order is the calendar order; an open side has no limit. */
+function inRange(day: string, { from, to }: MovementFilterValues): boolean {
+  return (from === undefined || day >= from) && (to === undefined || day <= to);
+}
 
 /** `focus` is only ever compared with loaded ids: anything that is not an id is ignored. */
 const focusIdSchema = z.uuid();
@@ -150,6 +163,23 @@ function filtersFromKey(key: string): MovementFilterValues {
   return parseFilters(new URLSearchParams(key));
 }
 
+/**
+ * The filters an address asks for. One without any opens on the current month, the period people
+ * come for; the whole history is `period=all`, and a link to one movement never hides it.
+ */
+function filtersFromUrl(key: string, currentMonth: string): MovementFilterValues {
+  const params = new URLSearchParams(key);
+  const filters = parseFilters(params);
+  if (hasActiveFilters(filters) || params.get(PERIOD_PARAM) === ALL_PERIODS || params.has('focus'))
+    return filters;
+  return periodRange({ kind: 'month', month: currentMonth });
+}
+
+function addressOf(filters: MovementFilterValues): string {
+  const query = serializeFilters(filters).toString();
+  return `/movements?${query === '' ? `${PERIOD_PARAM}=${ALL_PERIODS}` : query}`;
+}
+
 export function MovementsContainer() {
   const api = useApiClient();
   const router = useRouter();
@@ -159,11 +189,15 @@ export function MovementsContainer() {
   const language: CategoryLanguage = locale === 'en' ? 'en' : 'es';
   const searchParams = useSearchParams();
   const urlKey = searchParams.toString();
+  const userZone = useTimeZone() ?? 'UTC';
+  const currentMonth = dayKey(new Date().toISOString(), userZone).slice(0, 7);
 
   const [reference, setReference] = useState<ReferenceState>({ kind: 'loading' });
   const [referenceAttempt, setReferenceAttempt] = useState(0);
   // A malformed value in the URL is dropped here, once, by the shared schemas.
-  const [filters, setFilters] = useState<MovementFilterValues>(() => filtersFromKey(urlKey));
+  const [filters, setFilters] = useState<MovementFilterValues>(() =>
+    filtersFromUrl(urlKey, currentMonth),
+  );
   const filtersKey = serializeFilters(filters).toString();
   const rangeInvalid = isRangeInvalid(filters);
   const [list, setList] = useState<ListState>({ kind: 'loading' });
@@ -180,14 +214,14 @@ export function MovementsContainer() {
   // Bumped on every (re)load, so a "show more" answer from before it is discarded.
   const generation = useRef(0);
   // Both clear actions unmount the control that had focus; this moves it to the bar's first control.
-  const firstFilterRef = useRef<HTMLButtonElement>(null);
+  const firstFilterRef = useRef<HTMLElement>(null);
   const [focusRequest, setFocusRequest] = useState(0);
   // URLs this screen wrote that the router has not reported back yet.
   const pendingWrites = useRef<string[]>([]);
 
   // The address bar changed on its own (back button): follow it. Our own writes are skipped.
   useEffect(() => {
-    const fromUrl = filtersFromKey(urlKey);
+    const fromUrl = filtersFromUrl(urlKey, currentMonth);
     const key = serializeFilters(fromUrl).toString();
     const written = pendingWrites.current.indexOf(key);
     if (written >= 0) {
@@ -196,7 +230,7 @@ export function MovementsContainer() {
     }
     pendingWrites.current = [];
     setFilters((current) => (serializeFilters(current).toString() === key ? current : fromUrl));
-  }, [urlKey]);
+  }, [urlKey, currentMonth]);
 
   useEffect(() => {
     if (focusRequest > 0) firstFilterRef.current?.focus();
@@ -232,16 +266,21 @@ export function MovementsContainer() {
     };
   }, [list, queueVersion]);
 
+  /** Takes the filters off and stays on the month in view, which is not one of them. */
   function clearFilters() {
+    applyFilters(periodOf(filters).kind === 'month' ? { from: filters.from, to: filters.to } : {});
+    setFocusRequest((value) => value + 1);
+  }
+
+  function showAll() {
     applyFilters({});
     setFocusRequest((value) => value + 1);
   }
 
   function applyFilters(next: MovementFilterValues) {
-    const query = serializeFilters(next).toString();
-    pendingWrites.current.push(query);
+    pendingWrites.current.push(serializeFilters(next).toString());
     setFilters(next);
-    router.replace(query === '' ? '/movements' : `/movements?${query}`, { scroll: false });
+    router.replace(addressOf(next), { scroll: false });
   }
 
   useEffect(() => {
@@ -421,6 +460,25 @@ export function MovementsContainer() {
     };
   }, [api, router, filtersKey, listAttempt, online]);
 
+  // The copy for offline use is the newest page of the whole history, which a list opened on one
+  // month never loads: it is asked for apart. The same answer tells a new account from a quiet month.
+  const [historyEmpty, setHistoryEmpty] = useState(false);
+  const unfiltered = filtersKey === '';
+  useEffect(() => {
+    if (!online || unfiltered) return;
+    let live = true;
+    void api.listMovements({ limit: PAGE_SIZE }).then((result) => {
+      // A failure changes nothing: the list above reports its own.
+      if (!live || !result.ok) return;
+      setHistoryEmpty(result.data.total === 0);
+      const copyUser = readSessionPointer()?.userId;
+      if (copyUser !== undefined) void writeRecentMovementsCopy(copyUser, result.data.items);
+    });
+    return () => {
+      live = false;
+    };
+  }, [api, online, listAttempt, unfiltered]);
+
   // The totals follow the same filters as the list; offline, or with a reversed range, there are none.
   const [summary, setSummary] = useState<
     { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; data: MovementSummaryResponse }
@@ -582,7 +640,7 @@ export function MovementsContainer() {
   );
 
   if (reference.kind !== 'ready') {
-    return (
+    const loadState = (
       <MovementsLoadStateView
         state={reference}
         onRetry={() => {
@@ -590,6 +648,18 @@ export function MovementsContainer() {
           setReferenceAttempt((value) => value + 1);
         }}
       />
+    );
+    if (reference.kind === 'failed') return loadState;
+    // The period, summary and filters come above the list: their room is kept from the start.
+    return (
+      <div className="grid gap-4">
+        <Skeleton className="h-14 rounded-card" />
+        <div className="rounded-card bg-card p-4">
+          <MovementSummarySkeleton />
+        </div>
+        <Skeleton className="h-11 rounded-pill" />
+        {loadState}
+      </div>
     );
   }
 
@@ -599,12 +669,16 @@ export function MovementsContainer() {
     accounts: indexById(reference.data.accounts),
     categories: indexById(reference.data.categories),
   };
-  // Queued changes of movements outside the page go in by date, unless a filter is on (they were
-  // never matched against it).
+  // Queued changes of movements outside the page go in by date; with any filter but the period on
+  // they stay out, since they were never matched against it.
   const shownMovements =
     list.kind === 'ready'
       ? overlayQueue(list.movements, queue, {
-          includeUnlisted: viewingCopy || !hasActiveFilters(filters),
+          includeUnlisted: viewingCopy
+            ? true
+            : isOnlyPeriod(filters)
+              ? (movement) => inRange(dayKey(movement.occurredAt, reference.data.timeZone), filters)
+              : false,
           currencies: new Map(reference.data.accounts.map((entry) => [entry.id, entry.currency])),
         })
       : [];
@@ -702,8 +776,8 @@ export function MovementsContainer() {
             onClearCategory={() => {
               applyFilters({ ...filters, categoryId: undefined });
             }}
-            // No expense/income switch on the totals: the type chips above already are that
-            // control, and two controls for one filter is one too many (Hick's law).
+            // No expense/income switch on the totals: the type filter already is that control, and
+            // two controls for one filter is one too many (Hick's law).
             onBreakdownChange={undefined}
             onRetry={() => {
               setSummaryAttempt((value) => value + 1);
@@ -764,9 +838,12 @@ export function MovementsContainer() {
           )}
         />
       }
-      filtersActive={!viewingCopy && hasActiveFilters(filters)}
+      // With only the period on, an account with no movements at all gets the first-time message.
+      filtersActive={
+        !viewingCopy && hasActiveFilters(filters) && !(historyEmpty && isOnlyPeriod(filters))
+      }
       offlineNotice={viewingCopy}
-      onClearFilters={clearFilters}
+      onClearFilters={showAll}
       loadState={list.kind === 'ready' ? undefined : list}
       onRetry={() => {
         setListAttempt((value) => value + 1);

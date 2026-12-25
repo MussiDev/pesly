@@ -131,6 +131,19 @@
     },
     "myMoney": {
       "description": "Your accounts and your cards, in one place."
+    },
+    "savedCopy": "You are offline. Last updated: {date}",
+    "notFound": {
+      "title": "We could not find this page",
+      "description": "The link may be mistyped, or the page may no longer exist.",
+      "home": "Go to home",
+      "movements": "See my movements"
+    },
+    "offlinePage": {
+      "title": "You are offline",
+      "description": "This screen needs a connection. You can still record a movement: it is saved on this device and sent when you are back online.",
+      "record": "Record a movement",
+      "home": "Go to home"
     }
   },
   "auth": {
@@ -443,7 +456,7 @@
     },
     "headline": {
       "available": "Available",
-      "netWorth": "Net worth"
+      "netWorth": "Accounts minus cards"
     },
     "debt": {
       "title": "Debt"
@@ -694,7 +707,11 @@
         "paid": "Paid",
         "partially_paid": "Partially paid",
         "unpaid": "Unpaid"
-      }
+      },
+      "settings": "Card settings",
+      "settingsHint": "Days, reminder, automatic debit and delete",
+      "purchases": "See purchases in {currency}",
+      "manageAccounts": "Rename or archive its accounts"
     },
     "installments": {
       "title": "Add purchase",
@@ -807,7 +824,6 @@
       "unknownCategory": "Unknown category",
       "tags": "Tags",
       "pending": "Pending",
-      "synced": "Synced",
       "failed": "Not synced",
       "offlineNotice": "You are offline: showing your 100 most recent movements. Filters are off until you reconnect.",
       "inGroup": "In group {name}",
@@ -865,7 +881,8 @@
         "all": "All",
         "custom": "Custom",
         "previous": "Previous month",
-        "next": "Next month"
+        "next": "Next month",
+        "byMonth": "By month"
       },
       "spent": "Spent",
       "earned": "Earned",
@@ -957,7 +974,10 @@
       "back": "Back to movements",
       "impliedRate": "Implied rate: {rate} ARS per USD",
       "titleOffline": "Saved on this device",
-      "pendingBody": "It will be sent when you are back online."
+      "pendingBody": "It will be sent when you are back online.",
+      "undo": "Undo",
+      "edit": "Edit",
+      "undone": "Done, the movement was not kept."
     },
     "errors": {
       "accountRequired": "Choose an account.",
@@ -1533,7 +1553,9 @@
         "title": "Group not found",
         "description": "This group does not exist or you are not a member of it.",
         "back": "Back to groups"
-      }
+      },
+      "paymentByYou": "You pay {payee} {amount}",
+      "paymentToYou": "{payer} pays you {amount}"
     },
     "edit": {
       "common": {
@@ -1680,7 +1702,9 @@
         "title": "Total paid",
         "to": "paid",
         "count": "{count, plural, one {# payment} other {# payments}}"
-      }
+      },
+      "partiesByYou": "You paid {payee}",
+      "partiesToYou": "{payer} paid you"
     },
     "shares": {
       "title": "My shares",
@@ -1774,7 +1798,7 @@
           "account": "Choose an account",
           "personalCategory": "Choose a personal category"
         },
-        "payerAccountHint": "You paid, so choose the account the money left and the category of your own expense.",
+        "payerAccountHint": "You paid, so choose the account the money left.",
         "unnamedMember": "Unnamed member",
         "submit": "Save expense",
         "pending": "Saving…",
@@ -1788,7 +1812,10 @@
           "accountRequired": "Choose one of your accounts.",
           "personalCategoryRequired": "Choose a personal category.",
           "noAccountInCurrency": "You have no account in this currency. Create one first or choose another currency."
-        }
+        },
+        "ownCategory": "In your expenses it goes to:",
+        "ownCategoryChange": "Change",
+        "ownCategoryChangeLabel": "Change your category"
       },
       "title": "Expenses",
       "back": "Back to group",
@@ -2037,7 +2064,9 @@
         "dateSkipped": "That time does not exist in your time zone. Choose another.",
         "dateInFuture": "The date cannot be in the future.",
         "accountInvalid": "Choose one of your accounts in this currency, or none."
-      }
+      },
+      "summaryByYou": "You pay {payee} {amount}",
+      "summaryToYou": "{payer} pays you {amount}"
     },
     "activity": {
       "title": "Activity",
@@ -2529,10 +2558,10 @@
       }
     },
     "delta": {
-      "favorable": "Favorable",
-      "unfavorable": "Unfavorable",
-      "noChange": "No change",
-      "noComparison": "No comparison"
+      "noChange": "Same as at this point last month",
+      "noComparison": "No comparison",
+      "more": "{percent} more than at this point last month",
+      "less": "{percent} less than at this point last month"
     },
     "chart": {
       "name": "Net worth over the last 12 months",
@@ -2601,7 +2630,7 @@
       "loading": "Loading your dashboard",
       "error": "The dashboard could not be loaded.",
       "offline": "You are offline and there is no saved data to show.",
-      "outOfDate": "You are offline. These figures may be out of date.",
+      "outOfDate": "You are offline. Last updated: {date}",
       "retry": "Try again"
     },
     "hero": {

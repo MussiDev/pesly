@@ -4,6 +4,7 @@ import {
   isCacheableDocument,
   isFrameworkFetch,
   shouldServeFromCache,
+  offlinePagePath,
   warmUrls,
 } from '../src/lib/service-worker/shell-cache';
 
@@ -69,8 +70,28 @@ describe('isCacheableDocument', () => {
 
 describe('warmUrls and acceptedCacheUrls', () => {
   it('asks for the screens the offline flow needs, the edit screen included, in the locale of the user (DISC-001-04c AC-01)', () => {
-    expect(warmUrls('es')).toEqual(['/es/movements', '/es/movements/new', '/es/movements/edit']);
-    expect(warmUrls('en')).toEqual(['/en/movements', '/en/movements/new', '/en/movements/edit']);
+    expect(warmUrls('es')).toEqual([
+      '/es',
+      '/es/money',
+      '/es/offline',
+      '/es/movements',
+      '/es/movements/new',
+      '/es/movements/edit',
+    ]);
+    expect(warmUrls('en')).toEqual([
+      '/en',
+      '/en/money',
+      '/en/offline',
+      '/en/movements',
+      '/en/movements/new',
+      '/en/movements/edit',
+    ]);
+  });
+
+  it('stands in for an unknown page in its own language, Spanish when it names none', () => {
+    expect(offlinePagePath('/en/groups')).toBe('/en/offline');
+    expect(offlinePagePath('/es/budgets/new')).toBe('/es/offline');
+    expect(offlinePagePath('/')).toBe('/es/offline');
   });
 
   it('keeps same-origin paths that start with a slash and drops duplicates (FR-04)', () => {

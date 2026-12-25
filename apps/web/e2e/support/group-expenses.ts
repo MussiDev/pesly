@@ -48,7 +48,7 @@ export async function recordGroupExpense(page: Page, expense: NewGroupExpense): 
   await page
     .getByLabel(form.fields.account, { exact: true })
     .selectOption({ label: expense.account });
-  await chooseFirstCategory(page, form.fields.personalCategory);
+  // The personal category follows the group one.
   await chooseFirstCategory(page, form.fields.category);
   await page.getByLabel(form.fields.description, { exact: true }).fill(expense.description);
   if (expense.split.mode !== 'equal') {
