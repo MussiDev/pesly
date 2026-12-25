@@ -59,13 +59,6 @@ interface CountsRow extends Record<string, unknown> {
   purchases: number;
 }
 
-interface ChangeRow extends Record<string, unknown> {
-  id: string;
-  name: string;
-  currency: 'ARS' | 'USD';
-  change: string;
-}
-
 export class DrizzleCardContents implements CardContents {
   constructor(private readonly db: Database) {}
 
@@ -85,22 +78,6 @@ export class DrizzleCardContents implements CardContents {
         count(*) filter (where shared)::int as shared,
         (select count(*) from (${purchasesInRange(scope.userId, card, range)}) q)::int as purchases
       from r`);
-    // Deleting a movement gives the source back what left it and takes from the destination.
-    const changes = await this.db.execute<ChangeRow>(sql`
-      with r as (${inRange}),
-      effects as (
-        select account_id as id, amount as change from r
-        where not shared and destination_account_id is not null
-        union all
-        select destination_account_id, -destination_amount from r
-        where not shared and destination_account_id is not null
-      )
-      select a.id, a.name, a.currency, sum(e.change)::text as change
-      from effects e join accounts a on a.id = e.id and a.owner_id = ${scope.userId}::uuid
-      where not ${isCardAccount(sql`a.id`, card)}
-      group by a.id, a.name, a.currency
-      having sum(e.change) <> 0
-      order by a.name, a.id`);
     const row = counts.rows[0];
     if (!row) throw new Error('The card contents count returned no row');
     return {
@@ -109,12 +86,6 @@ export class DrizzleCardContents implements CardContents {
       payments: row.payments,
       adjustments: row.adjustments,
       keptGroupExpenses: row.shared,
-      accounts: changes.rows.map((change) => ({
-        accountId: change.id,
-        name: change.name,
-        currency: change.currency,
-        change: BigInt(change.change),
-      })),
     };
   }
 
@@ -133,6 +104,20 @@ export class DrizzleCardContents implements CardContents {
       await tx.execute(sql`
         select 1 from credit_cards
         where id = ${card.id}::uuid and owner_id = ${owner}::uuid for update`);
+      // The money of a payment did leave the other account: there it stays, as an adjustment.
+      await tx.execute(sql`
+        update movements m set
+          type = 'adjustment',
+          account_id = case when r.incoming then r.account_id else r.destination_account_id end,
+          amount = case when r.incoming then -r.amount else r.destination_amount end,
+          destination_account_id = null, destination_amount = null,
+          rate = null, rate_source = null, rate_type = null,
+          note = coalesce(m.note, ${card.name}::text), updated_at = now()
+        from (${movementsInRange(owner, card, range)}) r
+        where m.id = r.id and m.owner_id = ${owner}::uuid and not r.shared
+          and r.destination_account_id is not null
+          and not (${isCardAccount(sql`r.account_id`, card)}
+            and ${isCardAccount(sql`r.destination_account_id`, card)})`);
       await tx.execute(sql`
         delete from movements where owner_id = ${owner}::uuid and id in (
           select id from (${movementsInRange(owner, card, range)}) r where not shared

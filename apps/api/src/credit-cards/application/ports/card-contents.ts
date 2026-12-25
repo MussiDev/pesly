@@ -20,8 +20,6 @@ export interface CardContentsSummary {
   adjustments: number;
   /** Expenses that carry a group expense: a restart keeps them. */
   keptGroupExpenses: number;
-  /** How the balance of each other account changes, with sign. */
-  accounts: { accountId: string; name: string; currency: 'ARS' | 'USD'; change: bigint }[];
 }
 
 /** What is loaded on a card, all of it or from a statement on, leaving the card itself. */
@@ -32,8 +30,8 @@ export interface CardContents {
     range: CardContentsRange | null,
   ): Promise<CardContentsSummary>;
   /**
-   * In one transaction: deletes the movements of the range (payments included, group expenses
-   * kept), the installment purchases that start in it, its statements, its automatic debit claims
+   * In one transaction: deletes the movements of the range (group expenses kept; a payment
+   * leaves the card and stays in its other account as an adjustment, so no other balance changes), the installment purchases that start in it, its statements, its automatic debit claims
    * and the import fingerprints of its lines (and of the lines that name no statement). A purchase
    * that started earlier is kept whole, so no earlier statement changes. The automatic debit
    * accounts stay linked, starting again on `today`.

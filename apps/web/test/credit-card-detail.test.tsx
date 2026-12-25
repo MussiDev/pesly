@@ -496,10 +496,6 @@ describe('reconciling a card with the bank', () => {
     payments: 1,
     adjustments: 0,
     keptGroupExpenses: 2,
-    accounts: [
-      { accountId: 'x', name: 'Banco', currency: 'ARS', change: '900000' },
-      { accountId: 'y', name: 'Caja', currency: 'ARS', change: '-500' },
-    ],
   };
   const inPeriod = (text: string) => text.replace('{period}', month('2026-09'));
 
@@ -558,8 +554,7 @@ describe('reconciling a card with the bank', () => {
 
     expect(await screen.findByText('12 expenses')).toBeDefined();
     expect(screen.getByText('1 statement payment')).toBeDefined();
-    expect(screen.getByText(/Banco gets .*9,000\.00.* back/)).toBeDefined();
-    expect(screen.getByText(/Caja is left with .*5\.00.* less/)).toBeDefined();
+    expect(screen.getByText(r.balancesKept)).toBeDefined();
     expect(screen.getByText(/2 expenses shared with groups are kept/)).toBeDefined();
     expect(screen.getByText(inPeriod(r.fromHint))).toBeDefined();
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
@@ -581,7 +576,6 @@ describe('reconciling a card with the bank', () => {
           installmentPurchases: 0,
           payments: 0,
           keptGroupExpenses: 0,
-          accounts: [],
         },
       },
     });

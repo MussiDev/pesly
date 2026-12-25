@@ -304,8 +304,9 @@ Replaces D1 and D4 after production showed statements that did not match the ban
   from `installments` and never stored as movements. Those of the open and later statements are the pending
   debt. The net worth report charges them at the closing date, when they leave the installment debt.
 - D11: `GET` and `DELETE /credit-cards/:id/contents?from=YYYY-MM` preview and run a restart of the card, from
-  a statement on or whole. It deletes movements (payments included), installment purchases that start in the
-  range, statements, import fingerprints and automatic debit claims, in one transaction. It keeps the card,
+  a statement on or whole. It deletes the movements of the card, installment purchases that start in the
+  range, statements, import fingerprints and automatic debit claims, in one transaction. A payment
+  becomes an `adjustment` of its other account, with its date, so no other balance changes on any day. It keeps the card,
   the learned categories, purchases that started earlier and movements with a group expense. What names no
   statement is told by its instant: a purchase after the previous closing, a payment after the closing of
   the chosen statement. The automatic debit starts again on the day of the restart.
