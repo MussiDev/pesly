@@ -103,7 +103,7 @@ export function CategoryChips({
                 name={category.label}
                 className="size-8 [&>svg]:size-4"
               />
-              <span className="line-clamp-3 w-full text-caption leading-tight font-semibold hyphens-auto">
+              <span className="line-clamp-4 w-full text-caption leading-tight font-semibold hyphens-auto">
                 {category.label}
               </span>
             </span>

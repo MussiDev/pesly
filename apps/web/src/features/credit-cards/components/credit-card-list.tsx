@@ -2,21 +2,23 @@
 
 import type { CreditCardResponse } from '@pesly/shared';
 import { ChevronRight, CreditCard } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { buttonVariants } from '@/components/ui/button';
+import { useLocale, useTranslations } from 'next-intl';
+import { CreateLink } from '@/components/ui/create-link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
+import { MinorAmount } from '@/features/accounts/components/accounts-headline';
 import { Link } from '@/i18n/navigation';
 
-/** The cards with their default days; each row opens the card page. */
-export function CreditCardList({ cards }: { cards: readonly CreditCardResponse[] }) {
-  const t = useTranslations('creditCards');
+interface CreditCardListProps {
+  cards: readonly CreditCardResponse[];
+  /** The balance of each card account, by account id, when the screen already has them. */
+  balances?: ReadonlyMap<string, string> | undefined;
+}
 
-  const newCard = (
-    <Link href="/cards/new" className={buttonVariants({ size: 'sm' })}>
-      {t('new')}
-    </Link>
-  );
+/** The cards with their default days and what is owed on them; each row opens the card page. */
+export function CreditCardList({ cards, balances }: CreditCardListProps) {
+  const t = useTranslations('creditCards');
+  const locale = useLocale() === 'en' ? 'en' : 'es';
 
   if (cards.length === 0) {
     return (
@@ -24,14 +26,13 @@ export function CreditCardList({ cards }: { cards: readonly CreditCardResponse[]
         icon={<CreditCard aria-hidden="true" />}
         title={t('list.emptyTitle')}
         description={t('list.emptyDescription')}
-        action={newCard}
+        action={<CreateLink href="/cards/new">{t('new')}</CreateLink>}
       />
     );
   }
 
   return (
     <section className="grid gap-3" aria-label={t('list.label')}>
-      <div className="flex justify-end">{newCard}</div>
       <ul className="divide-y divide-border/70 rounded-card bg-card px-4">
         {cards.map((card) => (
           <li key={card.id} aria-label={card.name}>
@@ -49,7 +50,31 @@ export function CreditCardList({ cards }: { cards: readonly CreditCardResponse[]
                 title={card.name}
                 description={t('list.days', { closing: card.closingDay, due: card.dueDay })}
                 trailing={
-                  <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <span className="flex items-center gap-2">
+                    <span className="grid justify-items-end text-small font-bold">
+                      {(
+                        [
+                          ['ARS', card.arsAccountId],
+                          ['USD', card.usdAccountId],
+                        ] as const
+                      ).map(([currency, accountId]) => {
+                        const balance = balances?.get(accountId);
+                        // A card nobody used in dollars has nothing to say about them.
+                        if (balance === undefined || (currency === 'USD' && balance === '0')) {
+                          return null;
+                        }
+                        return (
+                          <MinorAmount
+                            key={currency}
+                            value={balance}
+                            currency={currency}
+                            locale={locale}
+                          />
+                        );
+                      })}
+                    </span>
+                    <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  </span>
                 }
               />
             </Link>

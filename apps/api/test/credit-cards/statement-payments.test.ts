@@ -12,6 +12,7 @@ import {
 import { ResourceNotFound } from '../../src/shared/access';
 import {
   FakeActivity,
+  FakeCardExpenses,
   FakeCardPurchases,
   FakeClock,
   FakeExpenseRecorder,
@@ -36,6 +37,7 @@ function setup(now = '2026-10-06T12:00:00.000Z') {
     timeZones: new FakeTimeZones(),
     clock,
     purchases: new FakeCardPurchases(expenses),
+    cardExpenses: new FakeCardExpenses(expenses),
     expenses,
     ...installmentFakes(),
   };
@@ -100,27 +102,32 @@ describe('paymentStatus', () => {
   });
 });
 
+const unassigned = (totals: { ARS: bigint; USD: bigint }) => ({
+  unassigned: totals,
+  byPeriod: new Map(),
+});
+
 describe('allocatePayments', () => {
   const statements = [
-    { id: 'old', totals: { ARS: 6_000_000n, USD: 0n } },
-    { id: 'new', totals: { ARS: 3_000_000n, USD: 5_000n } },
+    { id: 'old', period: '2026-09', totals: { ARS: 6_000_000n, USD: 0n } },
+    { id: 'new', period: '2026-10', totals: { ARS: 3_000_000n, USD: 5_000n } },
   ];
 
   it('pays the oldest statement first and leaves the next partially paid (D1)', () => {
-    const views = allocatePayments(statements, { ARS: 8_000_000n, USD: 0n });
+    const views = allocatePayments(statements, unassigned({ ARS: 8_000_000n, USD: 0n }));
     expect(views.get('old')?.ARS).toEqual({ paid: 6_000_000n, status: 'paid' });
     expect(views.get('new')?.ARS).toEqual({ paid: 2_000_000n, status: 'partially_paid' });
   });
 
   it('keeps a payment above every total as credit and allocates currencies apart (D1)', () => {
-    const views = allocatePayments(statements, { ARS: 99_000_000n, USD: 1_000n });
+    const views = allocatePayments(statements, unassigned({ ARS: 99_000_000n, USD: 1_000n }));
     expect(views.get('new')?.ARS).toEqual({ paid: 3_000_000n, status: 'paid' });
     expect(views.get('new')?.USD).toEqual({ paid: 1_000n, status: 'partially_paid' });
     expect(views.get('old')?.USD.status).toBe('paid');
   });
 
   it('reads every statement unpaid when nothing was received (error path of empty data)', () => {
-    const views = allocatePayments(statements, { ARS: 0n, USD: 0n });
+    const views = allocatePayments(statements, unassigned({ ARS: 0n, USD: 0n }));
     expect(views.get('old')?.ARS.status).toBe('unpaid');
     expect(views.get('new')?.ARS.status).toBe('unpaid');
   });

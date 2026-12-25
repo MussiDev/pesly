@@ -21,15 +21,15 @@ export async function openRows(scope: Locator | Page): Promise<void> {
   }
 }
 
-/** Opens the "Members and settings" section of the open group page, where it is closed. */
+/** Opens the tab of the open group page with its members, screens and settings. */
 export async function openGroupManagement(page: Page): Promise<void> {
-  const details = page.locator('details', {
-    has: page.getByText(catalogs.es.groups.detail.manageTitle, { exact: true }),
-  });
-  if ((await details.getAttribute('open')) === null) {
-    await page.getByText(catalogs.es.groups.detail.manageTitle, { exact: true }).click();
+  const tab = page.getByRole('button', { name: catalogs.es.groups.detail.tabs.group, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+  const folded = page.locator('[data-tab="group"] details:not([open]) > summary');
+  for (let count = await folded.count(); count > 0; count = await folded.count()) {
+    await folded.first().click();
   }
-  await expect(details).toHaveAttribute('open', '');
 }
 
 /**
@@ -44,4 +44,14 @@ export async function openRowsUntil(
     await openRows(scope);
     await check();
   }).toPass();
+}
+
+/** Opens the "Card settings" section of the open card page, where its days, restart and delete are. */
+export async function openCardSettings(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: catalogs.es.creditCards.detail.settings }).click();
+}
+
+/** Opens the "Automatic debit" section of the open card page. */
+export async function openCardDebit(page: Page): Promise<void> {
+  await page.locator('summary', { hasText: catalogs.es.creditCards.detail.debitTitle }).click();
 }

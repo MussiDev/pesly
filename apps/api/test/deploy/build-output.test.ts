@@ -56,6 +56,7 @@ const ALL_TABLES = [
   'holdings',
   'installment_purchases',
   'installments',
+  'movement_card_statements',
   'movement_rate_limits',
   'movement_tags',
   'movements',

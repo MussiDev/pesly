@@ -290,6 +290,35 @@ describe('accountFlows', () => {
   });
 });
 
+describe('installments charged by closed statements', () => {
+  it('takes them from the accounts at the closing, when they stop being installment debt', async () => {
+    const owner = await newUserId(connection.db);
+    await installmentPurchaseOf(connection.pool, {
+      ownerId: owner,
+      categoryId: await newCategory(connection.pool, owner, 'expense'),
+      purchasedOn: '2026-05-15',
+      firstPeriod: '2026-06',
+      count: 3,
+      each: 1000000n,
+      statements: [
+        { period: '2026-06', closingDate: '2026-06-20', dueDate: '2026-07-05' },
+        { period: '2026-07', closingDate: '2026-07-20', dueDate: '2026-08-05' },
+        { period: '2026-08', closingDate: '2026-08-20', dueDate: '2026-09-05' },
+      ],
+    });
+
+    const flows = await sources().accountFlows(
+      await readScope(owner),
+      windowFor('2026-05', '2026-08', TODAY),
+    );
+
+    expect(accumulated(flows, '2026-05')).toBe(0n);
+    expect(accumulated(flows, '2026-06')).toBe(-1000000n);
+    // August closes on the 20th and today is the 12th.
+    expect(accumulated(flows, '2026-08')).toBe(-2000000n);
+  });
+});
+
 describe('investmentValues', () => {
   it('(AC-30) uses the latest snapshot on or before the point date', async () => {
     const owner = await newUserId(connection.db);

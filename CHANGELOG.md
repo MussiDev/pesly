@@ -480,9 +480,34 @@ All notable changes to this project are documented in this file. The format foll
   own share of group expenses, recurring payments and budgets of the current month plus the last 1,
   3, 6 or 12 months (`GET /data-export`, read-only and scoped to the user; no email or credential in
   the file). Spanish and English, no migration and no new dependency.
+- Credit cards: "Restart card" deletes what was loaded from a chosen statement on, or everything, payments
+  included, after showing what goes and how each account ends. Earlier statements, purchases that started
+  earlier and expenses shared with a group stay.
+- Credit cards: before importing, the lines that may already be on the card are pointed out; each one is
+  placed on the statement or added as another purchase, as the person decides.
+- Credit cards: a closed statement can be marked as already paid, without taking money from any account.
 
 ### Changed
 
+- Credit cards: the automatic debit has its own section on the card page, which says whether it is on and
+  from which account, and it can be set while creating the card.
+- Credit cards: a payment names the statement it pays (`statementId`); what is left of it, and the payments
+  recorded before, still cover the oldest debt first.
+- Groups redesign: each group in the list says how much you owe or are owed and who is in it; a group opens on
+  your balance and the payments that settle it, with its expenses, month and settings in three tabs. People
+  and groups have coloured initials, and the balances and expenses screens are shorter.
+- UX review: the movements list opens on the current month, with its totals first and every other filter in
+  one folded panel. Rows are titled by their note, and "send to a group" is a labelled action of the row.
+- UX review: saving a movement says what was saved and offers to edit or undo it; after editing, the list
+  opens on the month of the movement.
+- UX review: the home, "My money" and the cards open without a connection on the last figures read, with
+  their time. A screen never opened on the device shows a page that offers to record a movement.
+- UX review: the card page shows its statements and installments first and folds its settings; "My money"
+  lists each card once, with its balance. "Net worth" there is now "Accounts minus cards", since it leaves
+  investments and groups out, unlike the net worth of the reports.
+- UX review: a group expense asks for one category; the personal one follows it and can be changed.
+  Payments between members say "you" for the person looking.
+- UX review: every list offers its "new" action the same way, at the end of its heading.
 - FEAT-004 Every screen uses the design system: the auth, profile, security, delete-account,
   accounts, movements, categories and investments screens, with a skeleton while loading, an empty
   state with a call to action and the shared error state with a retry. Movements are grouped by day
@@ -526,6 +551,19 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Credit cards: an imported statement takes the closing and due dates of the file and holds every line of it,
+  whatever day the purchase was made; totals, reports and budgets agree with the bank (migration 0043).
+- Credit cards: refunds of a statement are imported and lower its total. They do not lower the spending of a
+  category.
+- Credit cards: the balance of a card, and the net worth of the reports, include the installments its closed
+  statements charged, so paying a statement no longer leaves a credit that does not exist.
+- UX review: dates on goals and groups follow the time zone of the profile everywhere; a goal entry saved
+  late in the evening no longer shows the next day.
+- UX review: the home and the reports give the same share for a category, budgets over their limit say by
+  how much without a minus sign, and zero amounts no longer fill the groups card.
+- UX review: a field error goes away as soon as that field is corrected, in the movement and group expense
+  forms.
+- UX review: an unknown address shows Pesly's own page, in Spanish or English, with a way back.
 - Security: `next` is raised to 16.3.8 (GHSA-cjq9-62q9-8jv4, a server-side request forgery in the
   image optimizer), which clears the high advisory of `pnpm audit --prod --audit-level high`.
 - Security: `source-map-js` is overridden to 1.2.2 or later (GHSA-68fv-2mgg-jv7q, an event-loop

@@ -19,12 +19,28 @@ import { QuickActions } from '../src/features/home/components/quick-actions';
 import { API_ORIGIN, CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const readQueueCounts = vi.hoisted(() => vi.fn());
+// The copy on the device, per user, as the real store keeps it.
+const deviceCopies = vi.hoisted(() => new Map<string, unknown>());
 const readGroupQueueCounts = vi.hoisted(() => vi.fn());
-vi.mock('../src/lib/local-store/device-copy', () => ({ readQueueCounts }));
+vi.mock('../src/lib/local-store/device-copy', () => ({
+  readQueueCounts,
+  readScreenCopy: (userId: string | undefined) =>
+    Promise.resolve(
+      userId !== undefined && deviceCopies.has(userId)
+        ? { data: deviceCopies.get(userId), savedAt: '2026-10-02T15:30:00.000Z' }
+        : null,
+    ),
+  writeScreenCopy: (userId: string | undefined, _key: string, data: unknown) => {
+    if (userId !== undefined && data === null) deviceCopies.delete(userId);
+    else if (userId !== undefined) deviceCopies.set(userId, data);
+    return Promise.resolve();
+  },
+}));
 vi.mock('../src/lib/sync/group-queue-counts', () => ({ readGroupQueueCounts }));
 
 const { en, es } = CATALOGS;
 
+const OUT_OF_DATE = new RegExp(`^${es.dashboard.states.outOfDate.split('{date}')[0] ?? ''}`);
 const DASHBOARD = 'GET /dashboard';
 const SERIES = 'GET /reports/net-worth';
 const BUDGET_ID = '3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10';
@@ -181,6 +197,7 @@ function controlledApi() {
 
 beforeEach(() => {
   clearDashboardMemory();
+  deviceCopies.clear();
   window.localStorage.clear();
   readQueueCounts.mockReset();
   readGroupQueueCounts.mockReset();
@@ -373,8 +390,9 @@ describe('DashboardContainer errors (AC-03, AC-49)', () => {
   });
 
   it('forgets the remembered answers when the session has expired', async () => {
-    // Only the identity of the entry matters here, not the shape of the view.
-    rememberDashboard('u1', { view: {} as never, points: null });
+    setPointer('u1');
+    // Only the identity of the entry matters here, not the shape of the answers.
+    rememberDashboard('u1', { dashboard: {} as never, series: null });
     stubApi({
       [DASHBOARD]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
       [SERIES]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
@@ -384,7 +402,7 @@ describe('DashboardContainer errors (AC-03, AC-49)', () => {
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/es/sign-in');
     });
-    expect(recallDashboard('u1')).toBeUndefined();
+    expect(await recallDashboard('u1')).toBeUndefined();
   });
 
   it('shows the error state when the dashboard body does not match its parser', async () => {
@@ -429,9 +447,26 @@ describe('DashboardContainer offline (AC-35, AC-36)', () => {
 
     setOffline(true);
     renderApp(<DashboardContainer />);
-    expect(await screen.findByText(es.dashboard.states.outOfDate)).toBeDefined();
+    expect(await screen.findByText(OUT_OF_DATE)).toBeDefined();
     expect(screen.getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
     expect(screen.queryByText(es.dashboard.states.error)).toBeNull();
+  });
+
+  it('opens on the figures kept on the device after a reload, and says when they were read', async () => {
+    setPointer('user-1');
+    stubApi({
+      [DASHBOARD]: [OK[DASHBOARD], 'network-error'],
+      [SERIES]: [OK[SERIES], 'network-error'],
+    });
+    const first = renderApp(<DashboardContainer />);
+    await first.findAllByText(money(142000000n, 'ARS', 'es'));
+    first.unmount();
+    clearDashboardMemory();
+
+    setOffline(true);
+    renderApp(<DashboardContainer />);
+    expect((await screen.findByText(OUT_OF_DATE)).textContent).toContain('2 oct 2026');
+    expect(screen.getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
   });
 
   it('shows the offline message and a retry, no amount, when there is no earlier data', async () => {
@@ -493,16 +528,13 @@ describe('DashboardContainer offline (AC-35, AC-36)', () => {
     expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
   });
 
-  it('writes nothing to localStorage (besides the pointer), sessionStorage or IndexedDB', async () => {
+  it('writes nothing to localStorage (besides the pointer) or sessionStorage', async () => {
     setPointer('user-1');
     const local = vi.spyOn(Storage.prototype, 'setItem');
-    const indexedDb = vi.fn();
-    vi.stubGlobal('indexedDB', { open: indexedDb });
     stubApi(OK);
     renderApp(<DashboardContainer />);
     await screen.findAllByText(money(142000000n, 'ARS', 'es'));
     expect(local.mock.calls.filter(([key]) => key !== 'pesly-theme')).toEqual([]);
-    expect(indexedDb).not.toHaveBeenCalled();
     expect(window.sessionStorage.length).toBe(0);
   });
 });

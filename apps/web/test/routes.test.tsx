@@ -237,6 +237,7 @@ describe('routes', () => {
       <AppLayout>
         <MovementsPage />
       </AppLayout>,
+      { search: 'period=all' },
     );
 
     expect(screen.queryByRole('heading', { name: es.movements.title })).toBeNull();

@@ -10,6 +10,7 @@ import { CACHE_URLS_MESSAGE } from '../lib/service-worker/warmup';
 import {
   isCacheableDocument,
   isFrameworkFetch,
+  offlinePagePath,
   shouldServeFromCache,
 } from '../lib/service-worker/shell-cache';
 
@@ -57,6 +58,9 @@ async function handleNavigation(request: Request): Promise<Response> {
     // Online in name only (a dropped connection): fall back to the last page seen online.
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
+    // Never seen on this device: the app's own page says so instead of the browser's error.
+    const standIn = await cache.match(offlinePagePath(new URL(request.url).pathname));
+    if (standIn) return standIn;
     throw error;
   }
 }

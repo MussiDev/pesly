@@ -146,6 +146,8 @@ import {
   cardExpenseResponseSchema,
   statementImportResponseSchema,
   cardCategoryRulesResponseSchema,
+  cardContentsResponseSchema,
+  checkStatementImportResponseSchema,
   creditCardResponseSchema,
   listCreditCardsResponseSchema,
   installmentPurchaseResponseSchema,
@@ -182,6 +184,9 @@ import {
   type CreateStatementImportRequest,
   type StatementImportResponse,
   type CardCategoryRulesResponse,
+  type CheckStatementImportResponse,
+  type CheckStatementImportRequest,
+  type CardContentsResponse,
   type CreateInstallmentPurchaseRequest,
   type CreateStatementPaymentRequest,
   type StatementPaymentResponse,
@@ -465,6 +470,9 @@ function resourcePath(collection: string, id: string): string | null {
   return `/${collection}/${encodeURIComponent(id)}`;
 }
 
+const fromQuery = (from: string | undefined): string =>
+  from === undefined ? '' : `?from=${encodeURIComponent(from)}`;
+
 function failure(code: ApiFailureCode): ApiFailure {
   return { ok: false, code, messageKey: MESSAGE_KEY_BY_CODE[code] };
 }
@@ -737,6 +745,17 @@ export interface ApiClient {
     cardId: string,
     body: CreateStatementImportRequest,
   ): Promise<ApiResult<StatementImportResponse>>;
+  /** Which lines of a file are already on the card, or may be; stores nothing. */
+  checkStatementImport(
+    cardId: string,
+    body: CheckStatementImportRequest,
+  ): Promise<ApiResult<CheckStatementImportResponse>>;
+  /** Marks a closed statement as paid without moving money from any account. */
+  settleStatement(cardId: string, statementId: string): Promise<ApiResult<StatementResponse>>;
+  /** What restarting the card would delete, from a statement month on or whole. */
+  getCardContents(cardId: string, from?: string): Promise<ApiResult<CardContentsResponse>>;
+  /** Restarts the card: deletes what `getCardContents` told, keeping the card itself. */
+  restartCard(cardId: string, from?: string): Promise<ApiResult<undefined>>;
   /** The merchant categories learned from earlier statement imports (FEAT-016). */
   listCardCategoryRules(): Promise<ApiResult<CardCategoryRulesResponse>>;
   /** Pays a statement: a transfer to the card's linked account of the currency; needs a connection. */
@@ -1594,6 +1613,47 @@ export function createApiClient({
           path: `${path}/statement-imports`,
           body,
           response: statementImportResponseSchema,
+          refreshOnUnauthenticated: true,
+        }),
+      ),
+    checkStatementImport: (cardId, body) =>
+      onCreditCard(cardId, (path) =>
+        request({
+          method: 'POST',
+          path: `${path}/statement-imports/check`,
+          body,
+          response: checkStatementImportResponseSchema,
+          refreshOnUnauthenticated: true,
+        }),
+      ),
+    settleStatement: (cardId, statementId) =>
+      onCreditCard(cardId, (path) => {
+        const statement = resourcePath('statements', statementId);
+        return statement === null
+          ? Promise.resolve(failure('VALIDATION_FAILED'))
+          : request({
+              method: 'POST',
+              path: `${path}${statement}/settle`,
+              body: {},
+              response: statementResponseSchema,
+              refreshOnUnauthenticated: true,
+            });
+      }),
+    getCardContents: (cardId, from) =>
+      onCreditCard(cardId, (path) =>
+        request({
+          method: 'GET',
+          path: `${path}/contents${fromQuery(from)}`,
+          response: cardContentsResponseSchema,
+          refreshOnUnauthenticated: true,
+        }),
+      ),
+    restartCard: (cardId, from) =>
+      onCreditCard(cardId, (path) =>
+        request({
+          method: 'DELETE',
+          path: `${path}/contents${fromQuery(from)}`,
+          response: null,
           refreshOnUnauthenticated: true,
         }),
       ),

@@ -234,6 +234,8 @@ export const cardStatementImportLines = pgTable(
     ownerId: uuid('owner_id').notNull(),
     cardId: uuid('card_id').notNull(),
     fingerprint: text('fingerprint').notNull(),
+    /** The statement it was imported on, `YYYY-MM`; null for the lines imported before it was kept. */
+    period: text('period'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (table) => [
@@ -244,6 +246,10 @@ export const cardStatementImportLines = pgTable(
     check(
       'card_statement_import_lines_fingerprint_check',
       sql`${table.fingerprint} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      'card_statement_import_lines_period_check',
+      sql`${table.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
     ),
     foreignKey({
       name: 'card_statement_import_lines_card_owner_fk',

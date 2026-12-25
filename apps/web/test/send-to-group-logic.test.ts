@@ -4,7 +4,7 @@ import { canOfferSendToGroup } from '../src/features/movements/send-to-group/eli
 import {
   AUTOMATIC_CATEGORY,
   defaultSendSplit,
-  pickOnlyGroup,
+  pickStartingGroup,
 } from '../src/features/movements/send-to-group/send-defaults';
 import {
   buildSendRequest,
@@ -97,13 +97,17 @@ describe('canOfferSendToGroup', () => {
   });
 });
 
-describe('pickOnlyGroup', () => {
+describe('pickStartingGroup', () => {
   it('returns the id for exactly one group', () => {
-    expect(pickOnlyGroup([{ id: 'g1' }])).toBe('g1');
+    expect(pickStartingGroup([{ id: 'g1' }], undefined)).toBe('g1');
   });
-  it('returns undefined for none and for two or more', () => {
-    expect(pickOnlyGroup([])).toBeUndefined();
-    expect(pickOnlyGroup([{ id: 'g1' }, { id: 'g2' }])).toBeUndefined();
+  it('returns undefined for none, and for two or more when none was used before', () => {
+    expect(pickStartingGroup([], 'g1')).toBeUndefined();
+    expect(pickStartingGroup([{ id: 'g1' }, { id: 'g2' }], undefined)).toBeUndefined();
+  });
+  it('returns the last group used, unless the person is no longer in it', () => {
+    expect(pickStartingGroup([{ id: 'g1' }, { id: 'g2' }], 'g2')).toBe('g2');
+    expect(pickStartingGroup([{ id: 'g1' }, { id: 'g2' }], 'g3')).toBeUndefined();
   });
 });
 

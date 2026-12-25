@@ -160,6 +160,7 @@ export function MovementList({
   return (
     <section className="grid gap-4">
       {periodBar}
+      {summary}
       {items.length === 0 || loadState !== undefined ? null : (
         <label className="flex h-12 items-center gap-2.5 rounded-pill bg-card px-4 text-muted-foreground">
           <Search aria-hidden className="size-4.5 shrink-0" />
@@ -177,7 +178,6 @@ export function MovementList({
         </label>
       )}
       {filterBar}
-      {summary}
       {offlineNotice ? (
         <p role="status" className="text-small text-muted-foreground">
           {t('offlineNotice')}

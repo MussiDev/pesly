@@ -1,5 +1,6 @@
 import {
   StatementParseError,
+  creditKind,
   type ParsedStatement,
   type ParsedStatementLine,
   type StatementCurrency,
@@ -256,19 +257,16 @@ export function parseStatementRows(rows: readonly Row[]): ParsedStatement {
 
     const installments = readInstallments(text(cellAt(row, columns.installments)));
     const voucher = text(cellAt(row, columns.voucher));
-    const kind: StatementLineKind =
-      active.mode === 'payment' || amount.minor.startsWith('-')
-        ? 'payment'
-        : active.mode === 'fee'
-          ? 'fee'
-          : 'purchase';
+    const kind: StatementLineKind = amount.minor.startsWith('-')
+      ? creditKind(description)
+      : active.mode;
 
     lines.push({
       date,
       description,
       voucher: voucher === '' || voucher === '-' ? null : voucher,
-      installmentNumber: kind === 'payment' ? null : installments.number,
-      installmentCount: kind === 'payment' ? null : installments.count,
+      installmentNumber: kind === 'payment' || kind === 'refund' ? null : installments.number,
+      installmentCount: kind === 'payment' || kind === 'refund' ? null : installments.count,
       currency: amount.currency,
       amount: amount.minor,
       kind,

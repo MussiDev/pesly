@@ -48,7 +48,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const open = (locale: 'en' | 'es' = 'en') =>
-  renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale });
+  renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale, search: 'tab=group' });
 
 function stubClipboard(writeText: (text: string) => Promise<void>) {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

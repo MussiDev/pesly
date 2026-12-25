@@ -27,6 +27,8 @@ export type StatementPaymentFieldErrors = Partial<
 export interface StatementPaymentFormValues {
   currency: string;
   sourceAccountId: string;
+  /** The statement to pay; empty for the oldest unpaid one. */
+  statementId?: string;
   amount: string;
   /** Pesos debited; read only when a USD payment is paid from an ARS account. */
   pesosAmount?: string;
@@ -124,6 +126,9 @@ export function buildStatementPaymentRequest(
       amount: formatMinorUnitsString(amount.amount),
       ...(pesosAmount === undefined ? {} : { pesosAmount: formatMinorUnitsString(pesosAmount) }),
       occurredAt,
+      ...(values.statementId === undefined || values.statementId === ''
+        ? {}
+        : { statementId: values.statementId }),
       ...(note.data === undefined ? {} : { note: note.data }),
     },
   };

@@ -7,7 +7,7 @@ import { GroupsListContainer } from '../src/features/groups/containers/groups-li
 import { buildGroupRequest } from '../src/features/groups/group-request';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
-const { en, es } = CATALOGS;
+const { en } = CATALOGS;
 const GROUPS = 'GET /groups';
 const CREATE = 'POST /groups';
 const PROFILE = 'GET /profile';
@@ -63,7 +63,7 @@ describe('buildGroupRequest', () => {
 });
 
 describe('GroupsListContainer', () => {
-  it('lists each group with name, role and member count in one request', async () => {
+  it('lists each group with its name and member count, then asks only for the detail of its row', async () => {
     const { calls } = stubApi({
       [GROUPS]: {
         status: 200,
@@ -82,20 +82,68 @@ describe('GroupsListContainer', () => {
 
     const flat = await screen.findByRole('link', { name: /Flatmates/ });
     expect(flat.getAttribute('href')).toBe(`/en/groups/${GROUP_ID}`);
-    expect(within(flat).getByText(en.groups.list.roles.admin)).toBeTruthy();
     expect(within(flat).getByText('3 members')).toBeTruthy();
     const trip = screen.getByRole('link', { name: /Trip/ });
-    expect(within(trip).getByText(en.groups.list.roles.member)).toBeTruthy();
     expect(within(trip).getByText('1 member')).toBeTruthy();
-    expect(calls).toHaveLength(1);
     expect(calls[0]?.path).toBe('/groups');
+    // One read of the members and one of the balances per group, never more.
+    expect(calls).toHaveLength(5);
+  });
+
+  const glanceRoutes = (balances: { status: number; body?: unknown }) => ({
+    [GROUPS]: { status: 200, body: [group()] },
+    [`GET /groups/${GROUP_ID}`]: {
+      status: 200,
+      body: {
+        ...group(),
+        selfMemberId: 'ana',
+        members: ['ana', 'bruno'].map((id) => ({
+          id,
+          displayName: id === 'ana' ? 'Ana' : 'Bruno',
+          isGhost: false,
+          role: 'member',
+          joinedAt: '2026-10-01T00:00:00.000Z',
+        })),
+        formerMembers: [],
+      },
+    },
+    [`GET /groups/${GROUP_ID}/balances`]: balances,
+  });
+  const balancesOf = (ars: string, usd: string) => ({
+    ARS: { members: [{ memberId: 'ana', balance: ars }], payments: [] },
+    USD: { members: [{ memberId: 'ana', balance: usd }], payments: [] },
+  });
+
+  it('says in each card how much the person owes or is owed, per currency', async () => {
+    stubApi(glanceRoutes({ status: 200, body: balancesOf('-12000', '500') }));
+    renderApp(<GroupsListContainer />, { locale: 'en' });
+    const card = await screen.findByRole('link', { name: /Flatmates/ });
+    expect(await within(card).findByText(/You owe 120\.00\s?ARS/)).toBeTruthy();
+    expect(within(card).getByText(/You are owed 5\.00\s?USD/)).toBeTruthy();
+  });
+
+  it('says the person is settled up when both currencies are at zero', async () => {
+    stubApi(glanceRoutes({ status: 200, body: balancesOf('0', '0') }));
+    renderApp(<GroupsListContainer />, { locale: 'en' });
+    expect(await screen.findByText(en.groups.detail.ownBalance.settled)).toBeTruthy();
+  });
+
+  it('keeps the card, with no balance, when the balance cannot be read (error)', async () => {
+    const { calls } = stubApi(glanceRoutes({ status: 500 }));
+    renderApp(<GroupsListContainer />, { locale: 'en' });
+    const card = await screen.findByRole('link', { name: /Flatmates/ });
+    await waitFor(() => {
+      expect(calls).toHaveLength(3);
+    });
+    expect(within(card).getByText('3 members')).toBeTruthy();
+    expect(within(card).queryByText(/owe|settled/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('renders Spanish strings', async () => {
     stubApi({ [GROUPS]: { status: 200, body: [group()] } });
     renderApp(<GroupsListContainer />, { locale: 'es' });
     const row = await screen.findByRole('link', { name: /Flatmates/ });
-    expect(within(row).getByText(es.groups.list.roles.admin)).toBeTruthy();
     expect(within(row).getByText('3 miembros')).toBeTruthy();
   });
 

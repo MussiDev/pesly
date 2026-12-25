@@ -443,6 +443,93 @@ describe('ExpenseFormContainer', () => {
     });
   });
 
+  it('takes the personal category from the group one, so it is picked once', async () => {
+    const [food] = categoriesPage.items;
+    const { calls } = stubApi(
+      routes({
+        [CATEGORIES]: {
+          status: 200,
+          body: {
+            ...categoriesPage,
+            items: [
+              { ...food, name: 'rent ' },
+              { ...food, id: ACCOUNT },
+            ],
+          },
+        },
+      }),
+    );
+    open();
+    await ready();
+    await userEvent.type(field(form.fields.amount), '100');
+    await userEvent.type(field(form.fields.description), 'Groceries');
+    await userEvent.selectOptions(field(form.fields.account), 'Wallet ARS');
+    expect(screen.queryByText(form.ownCategory)).toBeNull();
+    await userEvent.click(choice(form.fields.category, 'Rent'));
+
+    expect(screen.getByText(form.ownCategory).parentElement?.textContent).toContain('rent');
+    expect(screen.queryByRole('group', { name: form.fields.personalCategory })).toBeNull();
+    await userEvent.click(submit());
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(1);
+    });
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      payerAccount: { accountId: ACCOUNT, categoryId: PERSONAL_CATEGORY },
+    });
+  });
+
+  it('lets the person change their own category without touching the group one', async () => {
+    const [food] = categoriesPage.items;
+    const { calls } = stubApi(
+      routes({
+        [CATEGORIES]: {
+          status: 200,
+          body: {
+            ...categoriesPage,
+            items: [
+              { ...food, name: 'Rent' },
+              { ...food, id: ACCOUNT },
+            ],
+          },
+        },
+      }),
+    );
+    open();
+    await ready();
+    await userEvent.type(field(form.fields.amount), '100');
+    await userEvent.type(field(form.fields.description), 'Groceries');
+    await userEvent.selectOptions(field(form.fields.account), 'Wallet ARS');
+    await userEvent.click(choice(form.fields.category, 'Rent'));
+    await userEvent.click(screen.getByRole('button', { name: form.ownCategoryChangeLabel }));
+    await userEvent.click(choice(form.fields.personalCategory, 'Food'));
+    await userEvent.click(submit());
+
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(1);
+    });
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      categoryId: GROUP_CATEGORY,
+      payerAccount: { accountId: ACCOUNT, categoryId: ACCOUNT },
+    });
+  });
+
+  it('takes a message away as soon as its field is corrected, and brings back what is still wrong', async () => {
+    stubApi(routes());
+    open();
+    await ready();
+    await userEvent.click(submit());
+    expect(field(form.fields.amount).getAttribute('aria-invalid')).toBe('true');
+    expect(field(form.fields.description).getAttribute('aria-invalid')).toBe('true');
+
+    await userEvent.type(field(form.fields.amount), '100');
+    expect(field(form.fields.amount).getAttribute('aria-invalid')).toBe('false');
+    expect(field(form.fields.description).getAttribute('aria-invalid')).toBe('true');
+
+    await userEvent.clear(field(form.fields.amount));
+    await userEvent.click(submit());
+    expect(field(form.fields.amount).getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('says there is no account in the currency and sends nothing', async () => {
     const { calls } = stubApi(routes());
     open();

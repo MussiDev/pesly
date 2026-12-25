@@ -631,9 +631,18 @@ describe('MovementList on the design system (FEAT-004 AC-17, AC-22)', () => {
   });
 });
 
+const SAVED = {
+  details: ['$ 1.500,00', 'Comida', 'Banco'],
+  editHref: '/movements/edit?id=m1',
+  listHref: '/movements',
+  undoing: false,
+  undoError: undefined,
+  onUndo: () => undefined,
+};
+
 describe('MovementSaved (FEAT-004 AC-17)', () => {
   it('announces the saved movement in a calm success alert with the frozen rate and a way back', () => {
-    const { container } = renderIntl(<MovementSaved rate="1250,50" />);
+    const { container } = renderIntl(<MovementSaved {...SAVED} rate="1250,50" />);
 
     // A notice above the entry form, not a page of its own: it brings no heading.
     expect(screen.queryByRole('heading')).toBeNull();
@@ -917,8 +926,20 @@ describe('MovementForm: transfers and exchanges (DISC-001-03c)', () => {
 });
 
 describe('MovementSaved (DISC-001-03c)', () => {
+  it('says what was saved and offers to edit or undo it', async () => {
+    const onUndo = vi.fn();
+    renderIntl(<MovementSaved {...SAVED} rate={undefined} onUndo={onUndo} />);
+
+    expect(screen.getByRole('status').textContent).toContain('$ 1.500,00 · Comida · Banco');
+    expect(screen.getByRole('link', { name: es.movements.saved.edit }).getAttribute('href')).toBe(
+      '/es/movements/edit?id=m1',
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: es.movements.saved.undo }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
   it('shows the frozen rate of an expense or income as before (AC-06)', () => {
-    renderIntl(<MovementSaved rate="1250,50" />);
+    renderIntl(<MovementSaved {...SAVED} rate="1250,50" />);
 
     expect(screen.getByRole('status').textContent).toContain(
       es.movements.saved.rate.replace('{rate}', '1250,50'),
@@ -927,7 +948,7 @@ describe('MovementSaved (DISC-001-03c)', () => {
   });
 
   it('shows the implied rate of an exchange (AC-05)', () => {
-    renderIntl(<MovementSaved rate="1557,3000" implied />);
+    renderIntl(<MovementSaved {...SAVED} rate="1557,3000" implied />);
 
     const status = screen.getByRole('status').textContent;
     expect(status).toContain(es.movements.saved.impliedRate.replace('{rate}', '1557,3000'));
@@ -935,11 +956,11 @@ describe('MovementSaved (DISC-001-03c)', () => {
   });
 
   it('shows no rate for a transfer (AC-01)', () => {
-    renderIntl(<MovementSaved rate={undefined} />);
+    renderIntl(<MovementSaved {...SAVED} rate={undefined} />);
 
     const status = screen.getByRole('status');
     expect(status.textContent).toContain(es.movements.saved.title);
-    expect(status.textContent).not.toMatch(/\d/);
+    expect(status.textContent).not.toMatch(/por USD/);
     expect(screen.getByRole('link', { name: es.movements.saved.back })).toBeDefined();
   });
 });

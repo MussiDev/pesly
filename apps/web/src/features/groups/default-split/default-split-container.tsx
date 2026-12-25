@@ -145,7 +145,7 @@ function DefaultSplitScreen({ groupId }: DefaultSplitContainerProps) {
         actions={
           <Link
             href={`/groups/${encodeURIComponent(groupId)}`}
-            className={buttonVariants({ variant: 'outline' })}
+            className={buttonVariants({ variant: 'outline', className: 'max-md:hidden' })}
           >
             {t('back')}
           </Link>

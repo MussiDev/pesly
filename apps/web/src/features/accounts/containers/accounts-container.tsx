@@ -1,16 +1,21 @@
 'use client';
 
 import {
+  listAccountsResponseSchema,
   renameAccountRequestSchema,
   type AccountResponse,
+  type ListAccountsResponse,
   type SetAccountBalanceRequest,
 } from '@pesly/shared';
 import { useEffect, useState } from 'react';
+import { SavedCopyNotice } from '@/components/saved-copy-notice';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { useOnlineStatus } from '@/lib/connectivity';
+import { readScreenCopy, writeScreenCopy } from '@/lib/local-store/device-copy';
+import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { nameErrorMessage, type AccountFieldMessage } from '../account-form-errors';
 import { ACCOUNT_GONE, mapSetBalanceFailure } from '../set-balance-failure';
 import type { CurrencyTotals } from '../totals';
@@ -34,7 +39,28 @@ type ListState =
       netWorthTotals: CurrencyTotals;
       debtTotals: CurrencyTotals;
       creditCardCount: number;
+      /** When the figures were read, if they come from the device because there is no connection. */
+      savedAt?: string | undefined;
     };
+
+function readyState(data: ListAccountsResponse, savedAt?: string): ListState {
+  return {
+    kind: 'ready',
+    accounts: data.items,
+    availableTotals: data.availableTotals,
+    netWorthTotals: data.netWorthTotals,
+    debtTotals: data.debtTotals,
+    creditCardCount: data.creditCardCount,
+    savedAt,
+  };
+}
+
+export interface AccountsContainerProps {
+  /** The page lists the credit cards on its own: no Debt section repeats them. */
+  cardsElsewhere?: boolean;
+  /** Receives every active account each time the list is read, cards included. */
+  onAccounts?: (accounts: readonly AccountResponse[]) => void;
+}
 
 interface BalanceDialogState {
   id: string;
@@ -46,7 +72,7 @@ interface BalanceDialogState {
  * Lists the active or the archived accounts and runs the row actions. After an action the row
  * leaves the view at once and the list is read again, so balances and totals stay the API's.
  */
-export function AccountsContainer() {
+export function AccountsContainer({ cardsElsewhere = false, onAccounts }: AccountsContainerProps) {
   const api = useApiClient();
   const router = useRouter();
   const online = useOnlineStatus();
@@ -64,17 +90,27 @@ export function AccountsContainer() {
 
   useEffect(() => {
     let active = true;
-    void api.listAccounts({ archived: showArchived, limit: PAGE_SIZE }).then((result) => {
-      if (!active) return;
+    // A function, not the variable: TypeScript would narrow `active` to `true` across the awaits.
+    const isActive = () => active;
+    void (async () => {
+      const userId = readSessionPointer()?.userId;
+      const result = await api.listAccounts({ archived: showArchived, limit: PAGE_SIZE });
+      if (!isActive()) return;
+      if (!result.ok && result.code === 'NETWORK' && !showArchived && !request.silent) {
+        const copy = await readScreenCopy(userId, 'screen:accounts', listAccountsResponseSchema);
+        if (!isActive()) return;
+        if (copy !== null) {
+          setState(readyState(copy.data, copy.savedAt));
+          onAccounts?.(copy.data.items);
+          return;
+        }
+      }
       if (result.ok) {
-        setState({
-          kind: 'ready',
-          accounts: result.data.items,
-          availableTotals: result.data.availableTotals,
-          netWorthTotals: result.data.netWorthTotals,
-          debtTotals: result.data.debtTotals,
-          creditCardCount: result.data.creditCardCount,
-        });
+        setState(readyState(result.data));
+        if (!showArchived) {
+          onAccounts?.(result.data.items);
+          void writeScreenCopy(userId, 'screen:accounts', result.data);
+        }
       } else if (result.code === 'UNAUTHENTICATED') {
         router.replace('/sign-in');
       } else if (request.silent) {
@@ -82,11 +118,12 @@ export function AccountsContainer() {
       } else {
         setState({ kind: 'failed', error: result.messageKey });
       }
-    });
+    })();
     return () => {
       active = false;
     };
-  }, [api, router, showArchived, request]);
+    // Back online, the copy gives way to the current figures.
+  }, [api, router, showArchived, request, online, onAccounts]);
 
   function clearTransient() {
     setEditingId(undefined);
@@ -286,8 +323,10 @@ export function AccountsContainer() {
     ? state.accounts.find((account) => account.id === balanceDialog.id)
     : undefined;
 
-  return (
+  const savedAt = state.savedAt;
+  const list = (
     <AccountList
+      cardsElsewhere={cardsElsewhere}
       accounts={state.accounts}
       availableTotals={state.availableTotals}
       netWorthTotals={state.netWorthTotals}
@@ -297,7 +336,8 @@ export function AccountsContainer() {
         void toggleAvailable(id, value);
       }}
       showArchived={showArchived}
-      pending={pending}
+      // What is on screen may no longer be true: nothing is changed from a copy.
+      pending={pending || savedAt !== undefined}
       editingId={editingId}
       confirmingDeleteId={confirmingDeleteId}
       blockedDeleteId={blockedDeleteId}
@@ -351,5 +391,13 @@ export function AccountsContainer() {
         void remove(id);
       }}
     />
+  );
+
+  if (savedAt === undefined) return list;
+  return (
+    <div className="grid gap-4">
+      <SavedCopyNotice savedAt={savedAt} />
+      {list}
+    </div>
   );
 }

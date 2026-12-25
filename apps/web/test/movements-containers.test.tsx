@@ -369,18 +369,62 @@ describe('CreateMovementContainer: rate (AC-06 to AC-11, AC-20, AC-21)', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('shows the frozen rate after saving and links back to the list', async () => {
+  it('says what was saved, without a rate nobody asked about, and links back to the list', async () => {
     await open();
     const user = await fill('100');
     await user.click(submit());
 
     const status = await screen.findByRole('status');
-    expect(status.textContent).toContain('1250,50');
+    expect(status.textContent).toMatch(/1\.500,50\sARS · Comida · Caja/);
+    // The rate of a peso movement only feeds the dollar reports.
+    expect(status.textContent).not.toContain('1250,50');
     expect(
       within(status).getByRole('link', { name: es.movements.saved.back }).getAttribute('href'),
     ).toBe('/es/movements');
     // The entry form is back, empty, ready for the next movement.
     expect(field(es.movements.fields.amount).value).toBe('');
+  });
+});
+
+describe('CreateMovementContainer: correcting what was just saved', () => {
+  async function save(answers: Record<string, Parameters<typeof stubApi>[0][string]> = {}) {
+    const view = await open(routes(answers));
+    const user = await fill('100');
+    await user.click(submit());
+    await screen.findByText(es.movements.saved.title);
+    return { ...view, user };
+  }
+  const undo = () => screen.getByRole('button', { name: es.movements.saved.undo });
+
+  it('links to the edit screen of the movement and undoes it on the server', async () => {
+    const { calls, user } = await save({ [`DELETE /movements/${SAVED.id}`]: { status: 204 } });
+    expect(screen.getByRole('link', { name: es.movements.saved.edit }).getAttribute('href')).toBe(
+      `/es/movements/edit?id=${SAVED.id}`,
+    );
+
+    await user.click(undo());
+
+    expect(await screen.findByText(es.movements.saved.undone)).toBeDefined();
+    expect(screen.queryByText(es.movements.saved.title)).toBeNull();
+    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('counts a movement already gone as undone', async () => {
+    const { user } = await save({
+      [`DELETE /movements/${SAVED.id}`]: { status: 404, body: { code: 'NOT_FOUND' } },
+    });
+    await user.click(undo());
+    expect(await screen.findByText(es.movements.saved.undone)).toBeDefined();
+  });
+
+  it('keeps the notice and says why when it cannot be undone (error path)', async () => {
+    const { user } = await save({
+      [`DELETE /movements/${SAVED.id}`]: { status: 500, body: { code: 'INTERNAL' } },
+    });
+    await user.click(undo());
+
+    expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
+    expect(screen.getByText(es.movements.saved.title)).toBeDefined();
   });
 });
 
@@ -1005,9 +1049,8 @@ describe('CreateMovementContainer: transfers and exchanges (DISC-001-03c)', () =
 
     const status = await screen.findByRole('status');
     expect(status.textContent).toContain(es.movements.saved.title);
-    // Only the title and the way back: no rate line of any kind.
+    // No rate line of any kind.
     expect(status.textContent).not.toContain(es.movements.saved.rate.split('{rate}')[0] ?? '');
-    expect(status.textContent).not.toMatch(/\d/);
   });
 
   it('redirects to sign in on a 401 (error path) (AC-01)', async () => {

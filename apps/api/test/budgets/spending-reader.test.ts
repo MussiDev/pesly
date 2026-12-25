@@ -424,6 +424,19 @@ describe('DrizzleSpendingReader.cardPurchaseSpending', () => {
     expect(rows.map((row) => statementDueMonth(row))).toEqual(['2026-10']);
   });
 
+  it('puts a purchase on the statement a bank file billed it on, whatever its day is', async () => {
+    const w = await cardWorld();
+    await cardExpense(w, { amount: 100n, occurredAt: '2026-09-20T15:00:00Z' });
+    await connection.pool.query(
+      `insert into movement_card_statements (movement_id, owner_id, card_id, period, kind)
+       select id, owner_id, $2, '2026-10', 'purchase' from movements where owner_id = $1`,
+      [w.ana, w.cardId],
+    );
+
+    expect(await cardRows(w, '2026-10')).toEqual([]);
+    expect((await cardRows(w, '2026-11')).map((row) => row.period)).toEqual(['2026-10']);
+  });
+
   it('puts a purchase dated 2026-09-25 on the next statement (AC-03)', async () => {
     const w = await cardWorld();
     await cardExpense(w, { amount: 100n, occurredAt: '2026-09-25T15:00:00Z' });

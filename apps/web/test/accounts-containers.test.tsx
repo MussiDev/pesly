@@ -2,9 +2,11 @@
 import { ACCOUNT_NAME_MAX_LENGTH, formatMoney, type AccountResponse } from '@pesly/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { AccountsContainer } from '../src/features/accounts/containers/accounts-container';
 import { CreateAccountContainer } from '../src/features/accounts/containers/create-account-container';
+import { writeSessionPointer } from '../src/lib/local-store/session-pointer';
 import { CATALOGS, renderApp, stubApi, type ApiCall } from './support/render-app';
 import { pickSegment, segmentValue } from './support/segmented';
 
@@ -1235,5 +1237,33 @@ describe('CreateAccountContainer include in available setting', () => {
     await submit(user);
 
     expect((await screen.findByRole('alert')).textContent).toContain(es.errors.validationFailed);
+  });
+});
+
+describe('AccountsContainer without a connection', () => {
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
+    writeSessionPointer({ userId: '11111111-1111-4111-8111-111111111111', emailVerified: true });
+  });
+
+  it('shows the last accounts read, says how old they are and lets nothing be changed', async () => {
+    stubApi({ [ACTIVE]: [list([CAJA]), 'network-error'] });
+    const first = renderApp(<AccountsContainer />);
+    await screen.findByRole('listitem', { name: 'Caja' });
+    first.unmount();
+
+    renderApp(<AccountsContainer />);
+    const row = await screen.findByRole('listitem', { name: 'Caja' });
+    expect(screen.getByText(/^Estás sin conexión\. Última actualización: /)).toBeDefined();
+    for (const button of within(row).getAllByRole('button', { hidden: true })) {
+      expect(button.hasAttribute('disabled')).toBe(true);
+    }
+  });
+
+  it('shows the error when nothing was ever read on this device (error path)', async () => {
+    stubApi({ [ACTIVE]: 'network-error' });
+    renderApp(<AccountsContainer />);
+    expect(await screen.findByText(es.errors.network)).toBeDefined();
   });
 });

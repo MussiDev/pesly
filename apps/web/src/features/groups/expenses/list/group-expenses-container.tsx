@@ -10,6 +10,7 @@ import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { onSyncFinished } from '@/lib/sync/sync-events';
 import { buttonVariants } from '@/components/ui/button';
+import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -203,6 +204,29 @@ function GroupExpensesScreen({
 
   if (state.kind === 'not-found') return <GroupNotFoundView />;
 
+  const groupHref = `/groups/${encodeURIComponent(groupId)}`;
+  const header = (
+    <PageHeader
+      title={t('title')}
+      actions={
+        <>
+          {/* On a phone the top bar already goes back to the group. */}
+          <Link
+            href={groupHref}
+            className={buttonVariants({
+              variant: 'outline',
+              size: 'sm',
+              className: 'max-md:hidden',
+            })}
+          >
+            {t('back')}
+          </Link>
+          <CreateLink href={`${groupHref}/expenses/new`}>{t('add')}</CreateLink>
+        </>
+      }
+    />
+  );
+
   if (state.kind !== 'ready') {
     const loadState = (
       <GroupsLoadStateView
@@ -217,17 +241,7 @@ function GroupExpensesScreen({
     // The controls own their requests: they stay while the list loads or fails (AC-30).
     return (
       <div className="grid gap-6">
-        <PageHeader
-          title={t('title')}
-          actions={
-            <Link
-              href={`/groups/${encodeURIComponent(groupId)}`}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              {t('back')}
-            </Link>
-          }
-        />
+        {header}
         {controls}
         {loadState}
       </div>
@@ -253,6 +267,7 @@ function GroupExpensesScreen({
       description: expense.description,
       category: rowCategory(expense.categoryId),
       payer: memberName(expense.payerMemberId),
+      payerIsSelf: expense.payerMemberId === options.selfMemberId,
       amount: formatMoney(BigInt(expense.amount), expense.currency, language),
       date: formatShortDate(expense.occurredAt, timeZone, language),
       share:
@@ -322,17 +337,7 @@ function GroupExpensesScreen({
 
   return (
     <div className="grid gap-6">
-      <PageHeader
-        title={t('title')}
-        actions={
-          <Link
-            href={`/groups/${encodeURIComponent(groupId)}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            {t('back')}
-          </Link>
-        }
-      />
+      {header}
       {controls}
       {changes.ready && !changes.available ? (
         <p role="alert" className="text-small text-destructive">

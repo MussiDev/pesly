@@ -4,10 +4,17 @@ import type { SplitState } from '@/features/groups/split/split-state';
 /** The category choice that omits `categoryId`; the server picks the equivalent group category, else "Other expenses" (spec D18). */
 export const AUTOMATIC_CATEGORY = 'automatic';
 
-/** The group to preselect: the only one the person has, otherwise none. */
-export function pickOnlyGroup(groups: readonly { id: string }[]): string | undefined {
+/**
+ * The group to preselect: the only one the person has, else the one they last sent to while they
+ * are still in it, otherwise none.
+ */
+export function pickStartingGroup(
+  groups: readonly { id: string }[],
+  lastUsed: string | undefined,
+): string | undefined {
   const [only] = groups;
-  return groups.length === 1 ? only?.id : undefined;
+  if (groups.length === 1) return only?.id;
+  return groups.find((group) => group.id === lastUsed)?.id;
 }
 
 /**

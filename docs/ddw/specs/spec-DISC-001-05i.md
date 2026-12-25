@@ -111,6 +111,10 @@ dependency. Money stays in `bigint` minor units and strings on the wire; no floa
   active members and ignoring the group's own default split for the start (the editor offers percentage and
   exact; the group's default percentages apply there as in 05f). All defaults are visible before the confirm
   button. The category default was an assumption of this spec and is now an owner decision (D19).
+  **Amended (UX review, 2026-12-25):** the send action is a labelled button among the actions of the opened
+  row, not an unnamed icon on every row, which adds one tap. With several groups, the last one a movement
+  was sent to is preselected on this device. A send is 3 taps with one group or after the first send, and 4
+  the first time with several groups.
 - **D16 List links, focus and home (FR-15 to FR-17).** The list container reads `focus`, accepts it only as a
   uuid, finds the row among the loaded ones (the first 100, plus the pages the person already opened) and
   marks it (`aria-current`, text, token ring, scroll and focus once); anything else leaves the list
@@ -224,7 +228,7 @@ activity entry, with the same cached-bundle effect as item 7.
 | NFR-05 | Block 3 (1,000 random amounts through the use case with the shares adding up) and Block 14 (scan for float conversions in the new files) |
 | NFR-06 | Block 4: integration test against PostgreSQL with 20 concurrent sends giving 1 success, 19 answers of 409, 1 expense and 1 log entry |
 | NFR-07 | Block 4: table counts compared after each refusal kind (expense, shares, log, movement row) |
-| NFR-08 | Block 14: end-to-end test that counts the interactions from the list to a recorded send (at most 3, or 2 with one group); defaults in Blocks 8 and 9 |
+| NFR-08 | Block 14: end-to-end test that counts the interactions from the list to a recorded send (at most 4 the first time with several groups, or 3 with one group; see D15 as amended); defaults in Blocks 8 and 9 |
 | NFR-09 | Block 12 (list requests, `focus` costs none) and Block 13 (home requests unchanged), counted by tests and again in Block 14 |
 | NFR-10 | Block 15 (20 concurrent resolutions, 1 row) and Block 4 (20 concurrent sends of 20 movements, 1 category row, 20 expenses) |
 | Edit lock and link read (D3, D4) | Block 5 |

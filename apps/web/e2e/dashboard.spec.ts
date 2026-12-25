@@ -344,7 +344,7 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     stub.respondWith({ kind: 'disconnected' });
     await leaveAndReturnHome(page);
 
-    await expect(page.getByText(t.states.outOfDate)).toBeVisible();
+    await expect(page.getByText(t.states.outOfDate.replace('{date}', ''))).toBeVisible();
     await expectReady(page);
     await expect(heroMonth(page)).toBeVisible();
   });
@@ -442,7 +442,7 @@ test.describe('the contrast probe (NFR-03)', () => {
       await setReportedOffline(page, true);
       stub.respondWith({ kind: 'disconnected' });
       await leaveAndReturnHome(page);
-      await expect(page.getByText(t.states.outOfDate)).toBeVisible();
+      await expect(page.getByText(t.states.outOfDate.replace('{date}', ''))).toBeVisible();
       await probeContrast(page, name('offline'));
     });
   }

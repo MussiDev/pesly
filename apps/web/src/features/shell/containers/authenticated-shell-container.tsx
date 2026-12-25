@@ -1,8 +1,9 @@
 'use client';
 
-import { useLocale } from 'next-intl';
+import { NextIntlClientProvider, useLocale } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { signInHref } from '@/lib/return-path';
+import { userTimeZone } from '@/features/home/time-zone';
 import { UnreadBadgeContainer } from '@/features/notices/containers/unread-badge-container';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
@@ -22,6 +23,7 @@ import { requestShellWarmup } from '@/lib/service-worker/warmup';
 import { readGroupQueueCounts } from '@/lib/sync/group-queue-counts';
 import { onMovementQueued, onQueueChanged, onSyncFinished } from '@/lib/sync/sync-events';
 import { cancelSyncRetry, syncMovementQueue } from '@/lib/sync/sync-queue';
+import { onTimeZoneChanged } from '@/lib/time-zone-events';
 import { AuthenticatedShell, type ShellState } from '../components/authenticated-shell';
 import { SignOutConfirmation } from '../components/sign-out-confirmation';
 import { StorageWarning } from '../components/storage-warning';
@@ -66,6 +68,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
   const online = useOnlineStatus();
   const locale = useLocale();
   const [state, setState] = useState<ShellState>({ kind: 'loading' });
+  // The server renders in UTC and does not know the person: their zone is set here, before any
+  // screen of theirs renders, so every date reads in it.
+  const [timeZone, setTimeZone] = useState<string | undefined>();
   const [attempt, setAttempt] = useState(0);
   const [storageDenied, setStorageDenied] = useState(false);
   const [storageWarningDismissed, setStorageWarningDismissed] = useState(readWarningDismissed);
@@ -86,6 +91,16 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
     void resumePendingWipes();
   }, []);
 
+  useEffect(
+    () =>
+      onTimeZoneChanged((next) => {
+        setTimeZone(userTimeZone(next));
+        const pointer = readSessionPointer();
+        if (pointer !== null) writeSessionPointer({ ...pointer, timeZone: next });
+      }),
+    [],
+  );
+
   // Another tab signed out: its wipe removed the pointer, so this tab has no session either.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -101,7 +116,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
     // Without a connection the app opens from what the last online visit left: the pointer names
     // a verified user and nothing else is asked of the API.
     const openFromPointer = (): boolean => {
-      if (readSessionPointer()?.emailVerified !== true) return false;
+      const pointer = readSessionPointer();
+      if (pointer?.emailVerified !== true) return false;
+      setTimeZone(userTimeZone(pointer.timeZone));
       setState({ kind: 'ready' });
       return true;
     };
@@ -124,7 +141,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
       writeSessionPointer({
         userId: result.data.user.id,
         emailVerified: result.data.user.emailVerified,
+        timeZone: result.data.user.timeZone,
       });
+      setTimeZone(userTimeZone(result.data.user.timeZone));
       if (!result.data.user.emailVerified) router.replace('/check-your-email');
       else {
         setConfirmedUser(result.data.user.id);
@@ -231,7 +250,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
         />
       }
     >
-      {children}
+      <NextIntlClientProvider locale={locale} timeZone={timeZone}>
+        {children}
+      </NextIntlClientProvider>
       {/* After the content: it arrives late and must not push the screen down (NFR-03). */}
       {storageDenied && !storageWarningDismissed ? (
         <StorageWarning

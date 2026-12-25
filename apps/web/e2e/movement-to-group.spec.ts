@@ -86,13 +86,18 @@ function rowOf(page: Page, movementId: string) {
   return page.locator(`#movement-row-${movementId}`);
 }
 
+/** The send action sits with the others, in the actions of the row. */
+function openRow(page: Page, movementId: string) {
+  return rowOf(page, movementId).getByRole('button', { name: /^(Acciones de|Actions for) / });
+}
+
 function sendLink(page: Page, movementId: string) {
   return rowOf(page, movementId).getByRole('link', {
     name: new RegExp(list.actions.sendToGroup),
   });
 }
 
-test('from the list, a person sends a movement with the default split in at most 3 taps, nothing else changes, and the group shows it (AC-12, AC-13, AC-17, AC-18, AC-37, NFR-02, NFR-08)', async ({
+test('from the list, a person sends a movement with the default split in at most 4 taps, nothing else changes, and the group shows it (AC-12, AC-13, AC-17, AC-18, AC-37, NFR-02, NFR-08)', async ({
   browser,
 }) => {
   const w = await world(browser, 'm2g-main');
@@ -110,6 +115,7 @@ test('from the list, a person sends a movement with the default split in at most
     const requests = recordApiRequests(page);
     const start = requests.mark();
 
+    await taps.tap(openRow(page, movementId));
     await taps.tap(sendLink(page, movementId));
     await expect(page).toHaveURL(new RegExp(`/es/movements/send\\?id=${movementId}$`));
     await expect(page.getByRole('radio', { name: 'Casa' })).toBeVisible();
@@ -137,7 +143,7 @@ test('from the list, a person sends a movement with the default split in at most
     const beforeSend = requests.mark();
     await taps.tap(confirm);
     await expect(page).toHaveURL(new RegExp(`/es/groups/${w.groupId}/expenses$`));
-    expect(taps.count()).toBeLessThanOrEqual(3);
+    expect(taps.count()).toBeLessThanOrEqual(4);
     expect(requests.since(beforeSend).filter((r) => r.startsWith('POST'))).toEqual([
       `POST /groups/${w.groupId}/expenses/from-movement`,
     ]);
@@ -206,7 +212,9 @@ test('from the list, a person sends a movement with the default split in at most
     await page.goto('/es/movements');
     await expect(rowOf(page, movementId)).toBeVisible();
     await expect(rowOf(page, movementId)).not.toContainText('Casa');
-    await expect(sendLink(page, movementId)).toBeVisible();
+    await openRowsUntil(rowOf(page, movementId), async () => {
+      await expect(sendLink(page, movementId)).toBeVisible({ timeout: 1000 });
+    });
     await page.goto(`/es/movements/edit?id=${movementId}`);
     await expect(page.getByText(es.movements.edit.lockedFields)).toHaveCount(0);
     expect(await accountBalance(page, w.setupA.accountId)).toBe(balanceBefore);
@@ -226,7 +234,7 @@ test('from the list, a person sends a movement with the default split in at most
   }
 });
 
-test('a member who is not an admin, with one group, sends in at most 2 taps (AC-35, NFR-08)', async ({
+test('a member who is not an admin, with one group, sends in at most 3 taps (AC-35, NFR-08)', async ({
   browser,
 }) => {
   const w = await world(browser, 'm2g-member');
@@ -235,6 +243,7 @@ test('a member who is not an admin, with one group, sends in at most 2 taps (AC-
     const movementId = await createExpenseMovement(page, w.setupB, '900000', 'Verdulería');
     await page.goto('/es/movements');
     const taps = tapCounter();
+    await taps.tap(openRow(page, movementId));
     await taps.tap(sendLink(page, movementId));
     // One group: it is preselected, so the options load without a tap.
     const confirm = page.getByRole('button', { name: send.confirm });
@@ -243,7 +252,7 @@ test('a member who is not an admin, with one group, sends in at most 2 taps (AC-
     await expect(page.getByLabel(send.description, { exact: true })).toHaveValue('Verdulería');
     await taps.tap(confirm);
     await expect(page).toHaveURL(new RegExp(`/es/groups/${w.groupId}/expenses$`));
-    expect(taps.count()).toBeLessThanOrEqual(2);
+    expect(taps.count()).toBeLessThanOrEqual(3);
     const [expense] = await groupExpenses(page, w.groupId);
     expect(expense?.description).toBe('Verdulería');
     expect(expense?.payerMovementId).toBe(movementId);
@@ -281,6 +290,7 @@ test('a group whose Other expenses category was archived: the send restores it, 
     const movementId = await createExpenseMovement(page, custom, AMOUNT);
     await page.goto('/es/movements');
     const taps = tapCounter();
+    await taps.tap(openRow(page, movementId));
     await taps.tap(sendLink(page, movementId));
     await taps.tap(page.getByRole('button', { name: send.confirm }));
     await expect(page.getByText(send.categoryRestored)).toBeVisible();
@@ -357,11 +367,15 @@ test('offline, the row offers no send icon (AC-39)', async ({ browser }) => {
     const page = w.pageA;
     const movementId = await createExpenseMovement(page, w.setupA, AMOUNT);
     await page.goto('/es/movements');
-    await expect(sendLink(page, movementId)).toBeVisible();
+    await openRowsUntil(rowOf(page, movementId), async () => {
+      await expect(sendLink(page, movementId)).toBeVisible({ timeout: 1000 });
+    });
     await w.contextA.setOffline(true);
     await expect(sendLink(page, movementId)).toHaveCount(0);
     await w.contextA.setOffline(false);
-    await expect(sendLink(page, movementId)).toBeVisible();
+    await openRowsUntil(rowOf(page, movementId), async () => {
+      await expect(sendLink(page, movementId)).toBeVisible({ timeout: 1000 });
+    });
   } finally {
     await w.close();
   }
@@ -445,7 +459,9 @@ test('at 360 px wide the send screen, the list rows, and the edit notice do not 
     await sendViaApi(page, w.groupId, sent);
 
     await page.goto('/es/movements');
-    await expect(sendLink(page, open)).toBeVisible();
+    await openRowsUntil(rowOf(page, open), async () => {
+      await expect(sendLink(page, open)).toBeVisible({ timeout: 1000 });
+    });
     await expect(rowOf(page, sent)).toContainText(list.inGroup.replace('{name}', 'Casa'));
     await expectNoHorizontalScroll(page);
 
@@ -481,6 +497,7 @@ test('the screens render in English with the English catalog (AC-34, NFR-04)', a
     await expect(rowOf(page, sentId)).toContainText(
       en.movements.list.inGroup.replace('{name}', 'Casa'),
     );
+    await openRow(page, movementId).click();
     await expect(
       rowOf(page, movementId).getByRole('link', {
         name: new RegExp(en.movements.list.actions.sendToGroup),

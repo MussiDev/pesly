@@ -502,6 +502,22 @@ const REGISTRY: readonly RegisteredTable[] = [
     },
   },
   {
+    table: 'movement_card_statements',
+    userColumn: 'owner_id',
+    policy: 'cascade',
+    // Registered after movements and credit cards: a movement of the user billed on the card.
+    seed: async (context) => {
+      await query(
+        context,
+        `insert into movement_card_statements (movement_id, owner_id, card_id, period, kind)
+         select m.id, m.owner_id, c.id, '2026-09', 'purchase'
+         from movements m join credit_cards c on c.owner_id = m.owner_id
+         where m.owner_id = $1 limit 1`,
+        [context.userId],
+      );
+    },
+  },
+  {
     table: 'card_automatic_debits',
     userColumn: 'owner_id',
     policy: 'cascade',

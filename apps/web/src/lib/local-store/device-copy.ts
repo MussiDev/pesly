@@ -1,4 +1,5 @@
 import type { MovementResponse } from '@pesly/shared';
+import type { z } from 'zod';
 import {
   loadRecentMovements,
   loadReferenceData,
@@ -22,6 +23,7 @@ import {
   type QueuedMovement,
   type QueuedRequest,
 } from './queue';
+import { loadScreenCopy, saveScreenCopy, type ScreenCopy, type ScreenCopyKey } from './screen-copy';
 import { openLocalStore, type LocalStore } from './stores';
 
 /**
@@ -165,4 +167,26 @@ export function readQueuedChange(
 /** How many changes wait and how many failed; zero for both when the device cannot say. */
 export function readQueueCounts(userId: string | undefined): Promise<QueueCounts> {
   return withStore<QueueCounts>(userId, { pending: 0, failed: 0 }, (store) => countQueue(store));
+}
+
+/** The last answers of one screen, or `null`: no user, nothing saved, or no store. */
+export function readScreenCopy<T>(
+  userId: string | undefined,
+  key: ScreenCopyKey,
+  schema: z.ZodType<T>,
+): Promise<ScreenCopy<T> | null> {
+  return withStore<ScreenCopy<T> | null>(userId, null, (store) =>
+    loadScreenCopy(store, key, schema),
+  );
+}
+
+export async function writeScreenCopy(
+  userId: string | undefined,
+  key: ScreenCopyKey,
+  data: unknown,
+): Promise<void> {
+  await withStore<true>(userId, true, async (store) => {
+    await saveScreenCopy(store, key, data);
+    return true;
+  });
 }

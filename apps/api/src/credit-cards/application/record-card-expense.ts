@@ -12,6 +12,8 @@ export interface CardExpenseInput {
   occurredAt: Date;
   note?: string;
   rate: ExpenseToRecord['rate'];
+  /** The statement a bank file billed it on; its day places it otherwise. */
+  period?: string;
 }
 
 export interface RecordedCardExpense {
@@ -53,10 +55,15 @@ export class RecordCardExpense {
       occurredAt: input.occurredAt,
       rate: input.rate,
       ...(input.note === undefined ? {} : { note: input.note }),
+      ...(input.period === undefined
+        ? {}
+        : { statement: { cardId: card.id, period: input.period } }),
     };
     const recorded = await this.deps.expenses.record(scope, expense);
 
-    const statement = assignStatement(dateInTimeZone(recorded.occurredAt, timeZone), statements);
+    const billed = statements.find((candidate) => candidate.period === input.period);
+    const statement =
+      billed ?? assignStatement(dateInTimeZone(recorded.occurredAt, timeZone), statements);
     return {
       movementId: recorded.id,
       accountId,

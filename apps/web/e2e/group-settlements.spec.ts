@@ -107,18 +107,12 @@ test('two users record suggested payments, with and without an own account, and 
     const usdSection = section(pageB, 'USD');
     await expect(
       arsSection.getByText(
-        t.balances.payment
-          .replace('{payer}', BRUNO)
-          .replace('{payee}', ANA)
-          .replace('{amount}', ars(500000n)),
+        t.balances.paymentByYou.replace('{payee}', ANA).replace('{amount}', ars(500000n)),
       ),
     ).toBeVisible();
     await expect(
       usdSection.getByText(
-        t.balances.payment
-          .replace('{payer}', ANA)
-          .replace('{payee}', BRUNO)
-          .replace('{amount}', usd(5000n)),
+        t.balances.paymentToYou.replace('{payer}', ANA).replace('{amount}', usd(5000n)),
       ),
     ).toBeVisible();
 
@@ -140,10 +134,7 @@ test('two users record suggested payments, with and without an own account, and 
     await expect(section(pageA, 'ARS').getByText(t.balances.settled)).toBeVisible();
     await expect(
       section(pageA, 'USD').getByText(
-        t.balances.payment
-          .replace('{payer}', ANA)
-          .replace('{payee}', BRUNO)
-          .replace('{amount}', usd(5000n)),
+        t.balances.paymentByYou.replace('{payee}', BRUNO).replace('{amount}', usd(5000n)),
       ),
     ).toBeVisible();
 
@@ -174,7 +165,7 @@ test('two users record suggested payments, with and without an own account, and 
     await pageB.getByRole('link', { name: t.balances.historyLink }).click();
     await expect(pageB).toHaveURL(new RegExp(`/es/groups/${groupId}/settlements$`));
     await expect(pageB.getByRole('heading', { level: 1, name: t.settlements.title })).toBeVisible();
-    const parties = t.settlements.parties.replace('{payer}', BRUNO).replace('{payee}', ANA);
+    const parties = t.settlements.partiesByYou.replace('{payee}', ANA);
     await expect(pageB.getByText(parties)).toHaveCount(2);
     await expect(pageB.getByText(ars(500000n), { exact: true })).toBeVisible();
     await expect(pageB.getByText(ars(100000n), { exact: true })).toBeVisible();
@@ -435,10 +426,7 @@ test('the group detail records a suggested payment and lists the recent expenses
     const recordName = t.detail.recordFor.replace('{payer}', BRUNO).replace('{payee}', ANA);
     await expect(
       pageB.getByText(
-        t.balances.payment
-          .replace('{payer}', BRUNO)
-          .replace('{payee}', ANA)
-          .replace('{amount}', ars(500000n)),
+        t.balances.paymentByYou.replace('{payee}', ANA).replace('{amount}', ars(500000n)),
       ),
     ).toBeVisible();
     await pageB.getByRole('button', { name: recordName }).click();

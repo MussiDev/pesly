@@ -26,6 +26,8 @@ export const createStatementPaymentRequestSchema = z
     rate: scaledRateStringSchema.optional(),
     occurredAt: occurredAtSchema,
     note: movementNoteSchema.optional(),
+    /** The statement this pays; without it the payment covers the oldest debt first. */
+    statementId: z.uuid().optional(),
   })
   .superRefine((request, ctx) => {
     if (request.pesosAmount !== undefined && request.rate !== undefined) {
@@ -78,3 +80,10 @@ export const statementPaymentsSchema = z.object({
 });
 
 export type StatementPayments = z.infer<typeof statementPaymentsSchema>;
+
+/** `POST /credit-cards/:id/statements/:statementId/settle`: it was paid without Pesly knowing. */
+export const settleStatementRequestSchema = z.strictObject({
+  note: movementNoteSchema.optional(),
+});
+
+export type SettleStatementRequest = z.infer<typeof settleStatementRequestSchema>;

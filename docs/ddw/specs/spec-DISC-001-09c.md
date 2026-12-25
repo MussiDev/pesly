@@ -61,6 +61,10 @@ drawing coordinate.
   module-level memory store keyed by the user id of the session pointer; nothing is persisted (no
   `localStorage`, `sessionStorage` or IndexedDB). It is read only when a request fails with the network
   failure while the device is offline, and never for another user id or after the pointer is gone.
+  **Amended (UX review, 2026-12-25):** a reload without a connection used to leave the home empty, so the
+  same two answers are now also kept in the user's own IndexedDB database, next to the accounts and
+  movements already there. They are shown with the time they were read, wiped on sign-out with the rest of
+  that database, and cleared when the session has expired. The service worker still never caches them.
 - **D7 Theme control.** `ThemeToggle` keeps its exported name (its importers are untouched) and becomes
   a three-option radio group built on native radio inputs (keyboard and focus for free), each option
   with an icon and a visible text label; the chosen one also shows a check mark and `aria-checked`, so it

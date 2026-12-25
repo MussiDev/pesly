@@ -10,6 +10,7 @@ import { InvalidFirstPeriod } from '../../src/credit-cards/domain/errors';
 import { ResourceNotFound } from '../../src/shared/access';
 import {
   FakeActivity,
+  FakeCardExpenses,
   FakeCardPurchases,
   FakeClock,
   FakeExpenseRecorder,
@@ -30,10 +31,11 @@ function setup(now = '2026-10-06T15:00:00.000Z') {
   const fakes = installmentFakes();
   const deps = {
     cards,
+    cardExpenses: new FakeCardExpenses(recorder),
     activity: new FakeActivity(),
     timeZones: new FakeTimeZones(),
     clock,
-    purchases: new FakeCardPurchases(recorder),
+    purchases: new FakeCardPurchases(recorder, fakes.credits),
     expenses: recorder,
     ...fakes,
   };
@@ -67,6 +69,7 @@ function line(overrides: Partial<StatementImportLineInput> = {}): StatementImpor
     amount: 10000n,
     installmentNumber: null,
     installmentCount: null,
+    kind: 'purchase',
     ...overrides,
   };
 }
@@ -101,6 +104,8 @@ describe('ImportCardStatement', () => {
       skipped: 0,
       createdExpenses: 2,
       createdInstallmentPurchases: 1,
+      createdRefunds: 0,
+      linked: 0,
     });
     const [ars, usd] = app.recorder.expenses;
     expect(ars).toMatchObject({ accountId: card.arsAccountId, amount: 10000n, note: 'Super' });
@@ -160,6 +165,8 @@ describe('ImportCardStatement', () => {
       skipped: 2,
       createdExpenses: 0,
       createdInstallmentPurchases: 0,
+      createdRefunds: 0,
+      linked: 0,
     });
     expect(app.recorder.expenses).toHaveLength(1);
     expect(app.installments.purchases.size).toBe(1);
@@ -327,7 +334,7 @@ describe('ImportCardStatement', () => {
       ),
     ).rejects.toBeInstanceOf(ResourceNotFound);
     expect(app.writeLimit.taken).toBe(0);
-    expect(app.statementImports.claimed.size).toBe(0);
+    expect(app.statementImports.stored.size).toBe(0);
   });
 
   it('rejects a category that is not an open expense one before taking a unit', async () => {
@@ -338,7 +345,7 @@ describe('ImportCardStatement', () => {
       app.importer.execute(await writeScopeFor(ANA), card.id, statement([line()])),
     ).rejects.toThrow('CATEGORY_NOT_ALLOWED');
     expect(app.writeLimit.taken).toBe(0);
-    expect(app.statementImports.claimed.size).toBe(0);
+    expect(app.statementImports.stored.size).toBe(0);
   });
 
   it('gives the claim and the unit back when the first line fails, and a retry imports everything', async () => {
@@ -348,7 +355,7 @@ describe('ImportCardStatement', () => {
     app.recorder.failWith = new Error('boom');
 
     await expect(app.importer.execute(scope, card.id, input)).rejects.toThrow('boom');
-    expect(app.statementImports.claimed.size).toBe(0);
+    expect(app.statementImports.stored.size).toBe(0);
     expect(app.writeLimit.released).toBe(1);
 
     app.recorder.failWith = null;

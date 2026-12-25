@@ -7,11 +7,14 @@ export const SESSION_POINTER_KEY = 'pesly.session';
 export interface SessionPointer {
   userId: string;
   emailVerified: boolean;
+  /** The person's own time zone, so an offline start shows the same days as an online one. */
+  timeZone?: string | undefined;
 }
 
 const pointerSchema = z.object({
   userId: z.string().regex(USER_ID_PATTERN),
   emailVerified: z.boolean(),
+  timeZone: z.string().optional(),
 });
 
 /** `null` when there is no pointer, it does not parse, or the browser blocks `localStorage`. */

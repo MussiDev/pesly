@@ -254,7 +254,7 @@ describe('UpcomingCard', () => {
 });
 
 describe('GroupsCard', () => {
-  it('shows owed to you and you owe per currency with no difference (AC-25)', () => {
+  it('shows owed to you and you owe per currency, with no difference and no zeros (AC-25)', () => {
     renderApp(
       <GroupsCard
         locale="en"
@@ -268,10 +268,9 @@ describe('GroupsCard', () => {
     const owed = screen.getByRole('group', { name: en.dashboard.groups.owedToYou });
     const owe = screen.getByRole('group', { name: en.dashboard.groups.youOwe });
     expect(norm(owed.textContent)).toContain(money(3000000n, 'ARS', 'en'));
-    expect(norm(owed.textContent)).toContain(money(0n, 'USD', 'en'));
+    expect(norm(owed.textContent)).not.toContain(money(0n, 'USD', 'en'));
     expect(norm(owe.textContent)).toContain(money(5000n, 'USD', 'en'));
-    expect(norm(owe.textContent)).toContain(money(0n, 'ARS', 'en'));
-    expect(money(0n, 'ARS', 'en')).toContain('0.00');
+    expect(norm(owe.textContent)).not.toContain(money(0n, 'ARS', 'en'));
   });
 
   it('renders Spanish labels and separators (AC-47)', () => {

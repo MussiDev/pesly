@@ -348,7 +348,14 @@ describe('credit cards api client', () => {
   });
 
   it('createStatementImport posts the lines to the card route and parses the counts', async () => {
-    const answer = { created: 2, skipped: 1, createdExpenses: 1, createdInstallmentPurchases: 1 };
+    const answer = {
+      created: 2,
+      skipped: 1,
+      createdExpenses: 1,
+      createdInstallmentPurchases: 1,
+      createdRefunds: 0,
+      linked: 0,
+    };
     const { client, fetch } = clientWith(jsonResponse(201, answer));
     const body = {
       closingDate: '2026-09-24',
@@ -372,6 +379,67 @@ describe('credit cards api client', () => {
     expect(url).toBe(`${BASE_URL}/credit-cards/${CARD_ID}/statement-imports`);
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body as string)).toEqual(body);
+  });
+
+  it('checkStatementImport posts the lines to the check route and parses one answer per line', async () => {
+    const answer = {
+      lines: [{ state: 'possible_duplicate', match: { id: 'x', date: '2026-08-11', note: null } }],
+    };
+    const { client, fetch } = clientWith(jsonResponse(200, answer));
+    const body = {
+      closingDate: '2026-09-24',
+      lines: [
+        {
+          date: '2026-08-10',
+          description: 'Shop',
+          voucher: null,
+          currency: 'ARS' as const,
+          amount: '1000',
+          installmentNumber: null,
+          installmentCount: null,
+          kind: 'purchase' as const,
+        },
+      ],
+    };
+    expect(await client.checkStatementImport(CARD_ID, body)).toEqual({ ok: true, data: answer });
+    expect(requestAt(fetch, 0).url).toBe(
+      `${BASE_URL}/credit-cards/${CARD_ID}/statement-imports/check`,
+    );
+  });
+
+  it('settleStatement posts to the statement and refuses ".." (error path)', async () => {
+    const { client, fetch } = clientWith(jsonResponse(200, { id: 1 }));
+    expect(await client.settleStatement(CARD_ID, 'abc')).toMatchObject({ ok: false });
+    expect(requestAt(fetch, 0).url).toBe(
+      `${BASE_URL}/credit-cards/${CARD_ID}/statements/abc/settle`,
+    );
+    expect(await client.settleStatement(CARD_ID, '..')).toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('getCardContents and restartCard name the month only when there is one', async () => {
+    const contents = {
+      expenses: 1,
+      installmentPurchases: 0,
+      payments: 0,
+      adjustments: 0,
+      keptGroupExpenses: 0,
+      accounts: [],
+    };
+    const read = clientWith(jsonResponse(200, contents));
+    expect(await read.client.getCardContents(CARD_ID, '2026-09')).toEqual({
+      ok: true,
+      data: contents,
+    });
+    expect(requestAt(read.fetch, 0).url).toBe(
+      `${BASE_URL}/credit-cards/${CARD_ID}/contents?from=2026-09`,
+    );
+    const erase = clientWith(new Response(null, { status: 204 }));
+    expect(await erase.client.restartCard(CARD_ID)).toMatchObject({ ok: true });
+    expect(requestAt(erase.fetch, 0).url).toBe(`${BASE_URL}/credit-cards/${CARD_ID}/contents`);
+    expect(requestAt(erase.fetch, 0).init.method).toBe('DELETE');
   });
 
   it('recordStatementPayment posts the payment to the card route and parses the answer (AC-01)', async () => {

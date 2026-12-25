@@ -650,6 +650,8 @@ test.describe('filters and ranges', () => {
 
       await visit(page, 'categories');
       await expectReport(page, 'categories');
+      // Only the request of the new range counts below, not the one of the first load.
+      stubs.reset();
       await dateField(page, 'to').fill(`${shiftMonth(month, -1)}-15`);
       await expect(page).toHaveURL(new RegExp(`to=${shiftMonth(month, -1)}-15`));
       await expect.poll(() => stubs.count('categories')).toBeGreaterThan(0);
@@ -663,6 +665,7 @@ test.describe('filters and ranges', () => {
 
       await visit(page, 'incomeExpenses');
       await expectReport(page, 'incomeExpenses');
+      stubs.reset();
       await dateField(page, 'to').fill(`${shiftMonth(month, -1)}-15`);
       await expect(page).toHaveURL(new RegExp(`to=${shiftMonth(month, -1)}-15`));
       await expect.poll(() => stubs.count('incomeExpenses')).toBeGreaterThan(0);

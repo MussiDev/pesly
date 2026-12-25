@@ -9,7 +9,8 @@ import { DeleteConfirm } from '../../edit/components/delete-confirm';
 import { FailedChangePanel } from '../../edit/components/failed-change-panel';
 import { RowActions } from '../../edit/components/row-actions';
 import { SyncMarker } from '../../edit/components/sync-marker';
-import { CategoryChip } from '../../category-views/components/category-chip';
+import { CategoryVisual } from '@/features/categories/components/category-visual';
+import { ArchivedMark } from '../../category-views/components/category-chip';
 import type { CategoryDisplay } from '../../category-views/types';
 import type { SyncState } from '../../sync-overlay';
 
@@ -34,6 +35,8 @@ export interface ExpenseRowProps {
   description: string;
   category: CategoryDisplay;
   payer: string;
+  /** The viewer paid it: the row says so instead of naming them. */
+  payerIsSelf?: boolean;
   /** Already formatted with its currency. */
   amount: string;
   date: string;
@@ -53,6 +56,7 @@ export function ExpenseRow({
   description,
   category,
   payer,
+  payerIsSelf = false,
   amount,
   date,
   share,
@@ -75,14 +79,20 @@ export function ExpenseRow({
   const row = (
     <ListRow
       wrapDescription
-      className="py-2.5"
+      className="py-3"
+      leading={<CategoryVisual icon={category.icon} color={category.color} name={category.label} />}
       title={description}
       description={
         <span className="grid gap-0.5">
-          {/* The shared chip: icon, colour, name and the archived marker, as on every group view. */}
-          <CategoryChip display={category} size="sm" className="text-caption" />
-          <span>{t('paidBy', { name: payer })}</span>
-          <span>{date}</span>
+          <span>
+            {payerIsSelf ? t('paidByYou') : t('paidBy', { name: payer })}
+            <span aria-hidden="true"> · </span>
+            <span>{date}</span>
+          </span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <span className="min-w-0 break-words">{category.label}</span>
+            {category.archived ? <ArchivedMark /> : null}
+          </span>
           {linkAction?.kind === 'linked' ? <span>{t('linkedMarker')}</span> : null}
           {edit === undefined ? null : <SyncMarker state={edit.state} />}
         </span>

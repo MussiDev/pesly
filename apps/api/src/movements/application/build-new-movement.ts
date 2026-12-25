@@ -18,7 +18,7 @@ import {
   MovementSameAccount,
   RateRequired,
 } from '../domain/errors';
-import type { Movement, NewMovement } from '../domain/movement';
+import type { CardStatementLink, Movement, NewMovement } from '../domain/movement';
 import type { AccountLookup } from './ports/account-lookup';
 import type { CategoryLookup } from './ports/category-lookup';
 import type { Clock } from './ports/clock';
@@ -38,6 +38,8 @@ interface MovementInputBase {
   amount: bigint;
   occurredAt: Date;
   note?: string;
+  /** The card statement it is billed on or pays, when the caller knows it. */
+  cardStatement?: CardStatementLink;
 }
 
 /** Already parsed by the shared contract: bigint amounts, a `Date` instant, no empty note. */

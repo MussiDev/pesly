@@ -37,10 +37,18 @@ export interface StatementPaymentAccountOption {
   currency: 'ARS' | 'USD';
 }
 
+export interface StatementPaymentStatementOption {
+  id: string;
+  label: string;
+}
+
 export interface StatementPaymentFormProps {
   cardId: string;
   /** The accounts the person can pay from, without the card's own. */
   accounts: readonly StatementPaymentAccountOption[];
+  /** The closed statements with something left to pay, oldest first. */
+  statements: readonly StatementPaymentStatementOption[];
+  defaultStatementId: string;
   defaultOccurredAt: string;
   pending: boolean;
   errors: StatementPaymentFormErrors;
@@ -59,6 +67,8 @@ const CARD_USD_ID = 'card-usd';
 export function StatementPaymentForm({
   cardId,
   accounts,
+  statements,
+  defaultStatementId,
   defaultOccurredAt,
   pending,
   errors,
@@ -101,6 +111,7 @@ export function StatementPaymentForm({
     onSubmit({
       currency: readField(form, 'currency'),
       sourceAccountId: readField(form, 'sourceAccountId'),
+      statementId: readField(form, 'statementId'),
       amount: readField(form, 'amount'),
       pesosAmount: readField(form, 'pesosAmount'),
       occurredAt: readField(form, 'occurredAt'),
@@ -123,6 +134,20 @@ export function StatementPaymentForm({
                 {tAll(errors.form.path, { seconds: errors.form.seconds ?? 0 })}
               </AlertDescription>
             </Alert>
+          ) : null}
+          {statements.length > 0 ? (
+            <MovementField label={t('fields.statement')} error={undefined}>
+              {(control) => (
+                <Select name="statementId" defaultValue={defaultStatementId} {...control}>
+                  {statements.map((statement) => (
+                    <option key={statement.id} value={statement.id}>
+                      {statement.label}
+                    </option>
+                  ))}
+                  <option value="">{t('fields.statementOldest')}</option>
+                </Select>
+              )}
+            </MovementField>
           ) : null}
           <SegmentedField
             label={t('fields.currency')}

@@ -53,7 +53,10 @@ export function MovementPeriodPicker({
           onPeriodChange({ kind: 'month', month: shown });
         }}
       >
-        <span className="truncate first-letter:uppercase">{formatMonth(shown, locale)}</span>
+        <span className="truncate first-letter:uppercase">
+          {/* Off, it names what a tap does; the month alone would read as the period in view. */}
+          {period.kind === 'month' ? formatMonth(shown, locale) : t('periods.byMonth')}
+        </span>
       </Chip>
       <Button
         type="button"

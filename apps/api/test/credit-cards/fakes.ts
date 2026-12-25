@@ -2,7 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { dateInTimeZone, type CardCategoryRule } from '@pesly/shared';
 import type { AccountActivity } from '../../src/credit-cards/application/ports/account-activity';
 import type { CardPayments } from '../../src/credit-cards/application/ports/card-payments';
-import type { CardPurchases } from '../../src/credit-cards/application/ports/card-purchases';
+import type {
+  CardContents,
+  CardContentsRange,
+  CardContentsSummary,
+} from '../../src/credit-cards/application/ports/card-contents';
+import type {
+  CardCredit,
+  CardCreditRecorder,
+} from '../../src/credit-cards/application/ports/card-credit-recorder';
+import type {
+  CardExpenseRow,
+  CardExpenses,
+  CardPurchases,
+} from '../../src/credit-cards/application/ports/card-purchases';
+import type { CardReceipts } from '../../src/credit-cards/domain/statement-payment';
 import type {
   AutomaticDebitKey,
   AutomaticDebitLog,
@@ -259,6 +273,7 @@ export interface RecordedExpense {
   occurredAt: Date;
   note?: string;
   rate: ExpenseToRecord['rate'];
+  statement?: ExpenseToRecord['statement'];
 }
 
 /** Stores expenses in memory; refuses a future date like the movements rules do. */
@@ -296,7 +311,10 @@ export class FakeExpenseRecorder implements ExpenseRecorder {
 
 /** Derives the daily sums from the expenses a `FakeExpenseRecorder` stored, as the SQL adapter does. */
 export class FakeCardPurchases implements CardPurchases {
-  constructor(private readonly recorder: FakeExpenseRecorder) {}
+  constructor(
+    private readonly recorder: FakeExpenseRecorder,
+    private readonly credits?: FakeCardCredits,
+  ) {}
 
   dailyPurchases(scope: AccessScope, card: CreditCard, timeZone: string): Promise<DailyPurchase[]> {
     const sums = new Map<string, DailyPurchase>();
@@ -310,11 +328,106 @@ export class FakeCardPurchases implements CardPurchases {
             : null;
       if (!currency) continue;
       const day = dateInTimeZone(expense.occurredAt, timeZone);
-      const key = `${day}|${currency}`;
+      const period = expense.statement?.period;
+      const key = `${day}|${currency}|${period ?? ''}`;
       const previous = sums.get(key);
-      sums.set(key, { day, currency, amount: (previous?.amount ?? 0n) + expense.amount });
+      sums.set(key, {
+        day,
+        currency,
+        amount: (previous?.amount ?? 0n) + expense.amount,
+        ...(period === undefined ? {} : { period }),
+      });
+    }
+    for (const credit of this.credits?.credits ?? []) {
+      if (credit.kind !== 'refund' || credit.statement.cardId !== card.id) continue;
+      sums.set(credit.id, {
+        day: dateInTimeZone(credit.occurredAt, timeZone),
+        currency: credit.accountId === card.arsAccountId ? 'ARS' : 'USD',
+        amount: -credit.amount,
+        period: credit.statement.period,
+      });
     }
     return Promise.resolve([...sums.values()]);
+  }
+}
+
+/** The expenses of a `FakeExpenseRecorder` one by one. */
+export class FakeCardExpenses implements CardExpenses {
+  constructor(private readonly recorder: FakeExpenseRecorder) {}
+
+  list(scope: AccessScope, card: CreditCard, from: Date, before: Date): Promise<CardExpenseRow[]> {
+    return Promise.resolve(
+      this.recorder.expenses
+        .filter((expense) => expense.ownerId === scope.userId)
+        .filter((expense) => [card.arsAccountId, card.usdAccountId].includes(expense.accountId))
+        .filter((expense) => expense.occurredAt >= from && expense.occurredAt < before)
+        .map((expense) => ({
+          id: expense.id,
+          currency: expense.accountId === card.arsAccountId ? 'ARS' : 'USD',
+          amount: expense.amount,
+          occurredAt: expense.occurredAt,
+          note: expense.note ?? null,
+          billed: expense.statement !== undefined,
+        })),
+    );
+  }
+
+  bill(
+    scope: AccessScope<'write'>,
+    card: CreditCard,
+    { id, currency }: { id: string; currency: 'ARS' | 'USD' },
+    period: string,
+  ): Promise<boolean> {
+    const accountId = currency === 'ARS' ? card.arsAccountId : card.usdAccountId;
+    const expense = this.recorder.expenses.find(
+      (item) => item.id === id && item.ownerId === scope.userId && item.accountId === accountId,
+    );
+    if (expense) expense.statement = { cardId: card.id, period };
+    return Promise.resolve(expense !== undefined);
+  }
+}
+
+/** Stores credits in memory; one id is stored once, like the primary key. */
+export class FakeCardCredits implements CardCreditRecorder {
+  readonly credits: (CardCredit & { id: string; ownerId: string })[] = [];
+
+  record(scope: AccessScope<'write'>, credit: CardCredit, id?: string): Promise<void> {
+    if (id === undefined || !this.credits.some((stored) => stored.id === id)) {
+      this.credits.push({ ...credit, id: id ?? randomUUID(), ownerId: scope.userId });
+    }
+    return Promise.resolve();
+  }
+}
+
+/** Remembers the ranges it was asked for; the SQL adapter has its own tests. */
+export class FakeCardContents implements CardContents {
+  readonly summarized: (CardContentsRange | null)[] = [];
+  readonly erased: { range: CardContentsRange | null; today: string }[] = [];
+
+  summarize(
+    _scope: AccessScope,
+    _card: CreditCard,
+    range: CardContentsRange | null,
+  ): Promise<CardContentsSummary> {
+    this.summarized.push(range);
+    return Promise.resolve({
+      expenses: 0,
+      installmentPurchases: 0,
+      payments: 0,
+      adjustments: 0,
+      keptGroupExpenses: 0,
+      accounts: [],
+    });
+  }
+
+  erase(
+    _scope: AccessScope<'write'>,
+    _card: CreditCard,
+    range: CardContentsRange | null,
+    today: string,
+  ): Promise<void> {
+    this.erased.push({ range, today });
+    return Promise.resolve();
   }
 }
 
@@ -493,32 +606,58 @@ export class FakePaymentRecorder implements StatementPaymentRecorder {
 
 /** Sums the transfers a `FakePaymentRecorder` stored per linked account, as the SQL adapter does. */
 export class FakeCardPayments implements CardPayments {
-  constructor(private readonly recorder: FakePaymentRecorder) {}
+  constructor(
+    private readonly recorder: FakePaymentRecorder,
+    private readonly credits?: FakeCardCredits,
+  ) {}
 
-  receivedByCard(scope: AccessScope, card: CreditCard): Promise<StatementTotals> {
-    const received: StatementTotals = { ARS: 0n, USD: 0n };
+  receivedByCard(scope: AccessScope, card: CreditCard): Promise<CardReceipts> {
+    const unassigned: StatementTotals = { ARS: 0n, USD: 0n };
+    const byPeriod = new Map<string, StatementTotals>();
+    const add = (accountId: string, amount: bigint, period: string | undefined) => {
+      let totals = unassigned;
+      if (period !== undefined) {
+        totals = byPeriod.get(period) ?? { ARS: 0n, USD: 0n };
+        byPeriod.set(period, totals);
+      }
+      if (accountId === card.arsAccountId) totals.ARS += amount;
+      if (accountId === card.usdAccountId) totals.USD += amount;
+    };
     for (const payment of this.recorder.payments) {
       if (payment.ownerId !== scope.userId) continue;
-      if (payment.destinationAccountId === card.arsAccountId) received.ARS += payment.amount;
-      if (payment.destinationAccountId === card.usdAccountId) received.USD += payment.amount;
+      add(payment.destinationAccountId, payment.amount, payment.statement?.period);
     }
-    return Promise.resolve(received);
+    for (const credit of this.credits?.credits ?? []) {
+      if (credit.ownerId !== scope.userId || credit.kind !== 'payment') continue;
+      add(credit.accountId, credit.amount, credit.statement.period);
+    }
+    return Promise.resolve({ unassigned, byPeriod });
   }
 }
 
 /** In-memory fingerprints, scoped by owner and card like the SQL table. */
 export class InMemoryStatementImports implements StatementImportRepository {
-  readonly claimed = new Set<string>();
+  readonly stored = new Set<string>();
 
   claim(scope: AccessScope<'write'>, cardId: string, fingerprint: string): Promise<boolean> {
     const key = `${scope.userId}|${cardId}|${fingerprint}`;
-    if (this.claimed.has(key)) return Promise.resolve(false);
-    this.claimed.add(key);
+    if (this.stored.has(key)) return Promise.resolve(false);
+    this.stored.add(key);
     return Promise.resolve(true);
   }
 
+  claimed(
+    scope: AccessScope,
+    cardId: string,
+    fingerprints: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    return Promise.resolve(
+      new Set(fingerprints.filter((item) => this.stored.has(`${scope.userId}|${cardId}|${item}`))),
+    );
+  }
+
   release(scope: AccessScope<'write'>, cardId: string, fingerprint: string): Promise<void> {
-    this.claimed.delete(`${scope.userId}|${cardId}|${fingerprint}`);
+    this.stored.delete(`${scope.userId}|${cardId}|${fingerprint}`);
     return Promise.resolve();
   }
 }
@@ -721,9 +860,12 @@ export class FakeAutomaticDebitRecorder implements AutomaticDebitRecorder {
 /** The collaborators of the installment use cases, with in-memory stand-ins. */
 export function installmentFakes() {
   const paymentRecorder = new FakePaymentRecorder();
+  const credits = new FakeCardCredits();
   return {
     paymentRecorder,
-    cardPayments: new FakeCardPayments(paymentRecorder),
+    credits,
+    contents: new FakeCardContents(),
+    cardPayments: new FakeCardPayments(paymentRecorder, credits),
     installments: new InMemoryInstallments(),
     categories: new FakeCategoryGuard(),
     writeLimit: new FakeWriteLimit(),

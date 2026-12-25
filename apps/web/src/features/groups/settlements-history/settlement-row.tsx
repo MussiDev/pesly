@@ -14,6 +14,8 @@ export interface SettlementRowData {
   id: string;
   payer: string;
   payee: string;
+  /** The side the caller is on, when they are one of the two. */
+  self?: 'payer' | 'payee' | undefined;
   /** Already formatted in the settlement currency. */
   amount: string;
   /** Already formatted in the user's time zone. */
@@ -39,6 +41,12 @@ interface SettlementRowProps {
   onDiscard?: () => void;
 }
 
+const PARTIES_KEY = {
+  payer: 'partiesByYou',
+  payee: 'partiesToYou',
+  none: 'parties',
+} as const;
+
 const NOOP = (): void => undefined;
 
 /** One recorded settlement, with its sync marker and the actions its creator or an admin has. */
@@ -59,7 +67,7 @@ export function SettlementRow({
     <li className="grid gap-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-small font-semibold break-words">
-          {t('parties', { payer: row.payer, payee: row.payee })}
+          {t(PARTIES_KEY[row.self ?? 'none'], { payer: row.payer, payee: row.payee })}
         </span>
         {row.consolidated ? <Badge variant="info">{t('consolidated')}</Badge> : null}
         <SyncMarker state={state} />

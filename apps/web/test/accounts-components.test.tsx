@@ -1105,8 +1105,8 @@ describe('accounts screens built on the design system (FEAT-004 AC-17, AC-22)', 
 
     const row = screen.getByRole('listitem', { name: 'Caja' });
     const badge = row.querySelector('[data-slot="badge"]');
-    // The opening balance comes first, under the name; the balance closes the header.
-    const amount = [...row.querySelectorAll('[data-slot="amount"]')].at(-1);
+    // The balance comes first; the opening one waits inside the folded options.
+    const amount = row.querySelector('[data-slot="amount"]');
     expect(badge?.textContent).toBe('ARS');
     // The balance may wrap before its currency code: a plain space instead of the formatter's NBSP.
     expect(amount?.textContent).toBe(formatMoney(150000n, 'ARS', 'es').replace('\u00a0', ' '));

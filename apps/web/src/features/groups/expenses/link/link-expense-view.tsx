@@ -7,6 +7,7 @@ import type { CategoryChipOption } from '@/features/movements/components/categor
 import type { ApiFailure } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { GroupIssue } from '../../components/group-issue';
+import { OwnCategoryField } from '../form/own-category-field';
 import { PayerAccountFields } from '../form/payer-account-fields';
 import type { LinkFieldErrors, LinkWay } from './link-request';
 
@@ -104,13 +105,15 @@ export function LinkExpenseView({
             <p className="text-small text-muted-foreground">{t('createHint')}</p>
             <PayerAccountFields
               accounts={accounts}
-              categories={categories}
               accountId={accountId}
-              categoryId={categoryId}
-              accountError={fieldErrors.account ? t('errors.account') : undefined}
-              categoryError={fieldErrors.category ? t('errors.category') : undefined}
+              accountError={fieldErrors.account ? 'groups.expenses.link.errors.account' : undefined}
               onAccountChange={onAccountChange}
-              onCategoryChange={onCategoryChange}
+            />
+            <OwnCategoryField
+              categories={categories}
+              categoryId={categoryId}
+              error={fieldErrors.category ? 'groups.expenses.link.errors.category' : undefined}
+              onChange={onCategoryChange}
             />
           </div>
         ) : (

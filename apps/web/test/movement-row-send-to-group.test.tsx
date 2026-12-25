@@ -56,15 +56,15 @@ function renderRow(
 }
 
 describe('MovementRow: send to group (DISC-001-05i)', () => {
-  it('shows the send link to /movements/send?id= with the title in its accessible name, in view without opening the row (AC-01, NFR-08)', () => {
+  it('shows the send link to /movements/send?id= with the title in its accessible name, first among the actions of the open row (AC-01, NFR-08)', () => {
     renderRow({ groupAction: { kind: 'send' } });
 
-    // Before the row is opened.
-    const link = screen.getByRole('link', {
+    const link = within(openRows()).getByRole('link', {
       name: `${es.movements.list.actions.sendToGroup} Comida`,
     });
     expect(link.getAttribute('href')).toContain(`/movements/send?id=${MOVEMENT.id}`);
-    expect(link.getAttribute('title')).toBe(es.movements.list.actions.sendToGroup);
+    // Named in words, not by an icon alone.
+    expect(link.textContent).toContain(es.movements.list.actions.sendToGroup);
     const edit = within(openRows()).getByRole('link', {
       name: `${es.movements.list.actions.edit} Comida`,
     });

@@ -10,6 +10,7 @@ import {
 import { ResourceNotFound } from '../../src/shared/access';
 import {
   FakeActivity,
+  FakeCardExpenses,
   FakeCardPurchases,
   FakeClock,
   FakeDebitAccounts,
@@ -36,6 +37,7 @@ function setup(now = '2026-10-06T12:00:00.000Z') {
     timeZones,
     clock,
     purchases: new FakeCardPurchases(expenses),
+    cardExpenses: new FakeCardExpenses(expenses),
     expenses,
     ...installmentFakes(),
     debitAccounts,

@@ -270,14 +270,14 @@ describe('single settlement form', () => {
     stubApi({ [ACCOUNTS]: { status: 200, body: accountList } });
     open();
 
-    expect(document.body.textContent).toContain(`Bruno pays Ana 1,500.00${NBSP}ARS`);
+    expect(document.body.textContent).toContain(`Bruno pays you 1,500.00${NBSP}ARS`);
 
     await userEvent.clear(field(f.amount));
     await userEvent.type(field(f.amount), '20');
     await userEvent.selectOptions(field(f.from), CARLA);
     await pickSegment(f.currency, 'USD');
 
-    expect(document.body.textContent).toContain(`Carla pays Ana 20.00${NBSP}USD`);
+    expect(document.body.textContent).toContain(`Carla pays you 20.00${NBSP}USD`);
   });
 
   it('sends one request on a double click', async () => {
@@ -387,6 +387,6 @@ describe('single settlement form', () => {
     open({ locale: 'es' });
     expect(screen.getByLabelText(es.groups.settlement.fields.amount)).toBeTruthy();
     expect(screen.getByRole('button', { name: es.groups.settlement.submit })).toBeTruthy();
-    expect(document.body.textContent).toContain(`Bruno paga a Ana 1.500,00${NBSP}ARS`);
+    expect(document.body.textContent).toContain(`Bruno te paga 1.500,00${NBSP}ARS`);
   });
 });

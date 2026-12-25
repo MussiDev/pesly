@@ -78,7 +78,7 @@ function composeUseCase({ db, clock }: Pick<DashboardRouterOptions, 'db' | 'cloc
     available: {
       accounts: new GetAvailableTotals({
         accounts: new DrizzleAccountRepository(db),
-        movements: createAccountMovements(db),
+        movements: createAccountMovements(db, () => reportsClock.now()),
       }),
     },
     flows: { flows: new DrizzleFlowReader(db) },

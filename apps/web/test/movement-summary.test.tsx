@@ -250,7 +250,9 @@ describe('MovementPeriodPicker', () => {
     const group = screen.getByRole('group', { name: es.movements.summary.period });
     const all = within(group).getByRole('button', { name: es.movements.summary.periods.all });
     expect(all.getAttribute('aria-pressed')).toBe('true');
-    const month = within(group).getByRole('button', { name: /octubre/i });
+    const month = within(group).getByRole('button', {
+      name: es.movements.summary.periods.byMonth,
+    });
     expect(month.getAttribute('aria-pressed')).toBe('false');
 
     await userEvent.click(month);
@@ -302,10 +304,12 @@ describe('MovementPeriodPicker', () => {
 
     const custom = screen.getByRole('button', { name: es.movements.summary.periods.custom });
     expect(custom.hasAttribute('disabled')).toBe(true);
-    // No month is chosen: the month button shows the current one, unpressed.
-    expect(screen.getByRole('button', { name: /octubre/i }).getAttribute('aria-pressed')).toBe(
-      'false',
-    );
+    // No month is chosen: the month button says what it does, unpressed.
+    expect(
+      screen
+        .getByRole('button', { name: es.movements.summary.periods.byMonth })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
   });
 
   it('speaks English with the English catalog', () => {
@@ -322,7 +326,9 @@ describe('MovementPeriodPicker', () => {
     expect(
       screen.getByRole('button', { name: en.movements.summary.periods.previous }),
     ).toBeDefined();
-    expect(screen.getByRole('button', { name: 'October 2026' })).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: en.movements.summary.periods.byMonth }),
+    ).toBeDefined();
   });
 });
 

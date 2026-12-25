@@ -7,6 +7,7 @@ import { GroupSuggestedPaymentsSection } from '../src/features/groups/components
 import type { CurrencyBalanceView } from '../src/features/groups/settlements/balance-view';
 import type { ExpenseListItem } from '../src/features/groups/expenses/list/group-expenses-list';
 import { CATALOGS, renderApp } from './support/render-app';
+import { spokenText } from './support/spoken-text';
 
 const { en, es } = CATALOGS;
 const GROUP_ID = '55555555-5555-4555-8555-555555555555';
@@ -78,8 +79,8 @@ describe('GroupSuggestedPaymentsSection', () => {
     renderPayments();
 
     expect(screen.getByRole('heading', { name: en.groups.detail.suggestedTitle })).toBeTruthy();
-    expect(screen.getByText('Bruno pays Ana 15,000.00 ARS')).toBeTruthy();
-    expect(screen.getByText('Bruno pays Ana 25.00 USD')).toBeTruthy();
+    expect(screen.getByText(spokenText('Bruno pays Ana 15,000.00 ARS'))).toBeTruthy();
+    expect(screen.getByText(spokenText('Bruno pays Ana 25.00 USD'))).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: /Record payment from Bruno to Ana/ }),
     ).toHaveLength(2);
@@ -95,10 +96,10 @@ describe('GroupSuggestedPaymentsSection', () => {
     expect(onRecord).toHaveBeenCalledWith('USD', payment(2500n));
   });
 
-  it('shows the settled message and no rows when no currency has a payment', () => {
+  it('shows nothing, as the balance above says it, when no currency has a payment', () => {
     renderPayments({ views: [view('ARS'), view('USD')] });
 
-    expect(screen.getByText(en.groups.detail.allSettled)).toBeTruthy();
+    expect(screen.queryByText(en.groups.detail.suggestedTitle)).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

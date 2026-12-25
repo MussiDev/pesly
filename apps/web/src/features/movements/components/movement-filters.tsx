@@ -2,7 +2,7 @@
 
 import { CREATABLE_MOVEMENT_TYPES, movementFilterShape } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,7 +40,7 @@ export interface MovementFiltersProps {
   onChange: (next: MovementFilterValues) => void;
   onClear: () => void;
   /** Lets the container move focus here once a clear action removes the control that had it. */
-  firstControlRef?: Ref<HTMLButtonElement> | undefined;
+  firstControlRef?: Ref<HTMLElement> | undefined;
   /** Renders the tag box; the container supplies it so the bar stays presentational. */
   renderTagField?: ((control: FilterTagFieldControl) => ReactNode) | undefined;
   /** Every control is off: the list is a copy kept on the device and cannot be filtered. */
@@ -118,6 +118,7 @@ export function MovementFilters({
   // stays where they left it, so an active filter no longer locks it open.
   const [userOpen, setUserOpen] = useState<boolean | undefined>(undefined);
   const panelCount = [
+    filters.type,
     filters.accountId,
     filters.categoryId,
     rangeShownElsewhere ? undefined : (filters.from ?? filters.to),
@@ -140,8 +141,17 @@ export function MovementFilters({
         : filters.to !== undefined
           ? t('filters.rangeTo', { to: day(filters.to) })
           : undefined;
-  // What is on, besides the type: each one is a chip that takes it off.
+  // What is on, in view while the panel is folded: each one is a chip that takes it off.
   const activeChips: { key: string; label: string; without: MovementFilterValues }[] = [
+    ...(filters.type === undefined
+      ? []
+      : [
+          {
+            key: 'type',
+            label: t(`types.${filters.type}`),
+            without: withValue(filters, 'type', ''),
+          },
+        ]),
     ...(filters.categoryId === undefined
       ? []
       : [
@@ -193,35 +203,6 @@ export function MovementFilters({
       }}
     >
       <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0">
-        <div
-          role="group"
-          aria-label={t('filters.type')}
-          className="flex gap-2 overflow-x-auto pb-1"
-        >
-          {[undefined, ...CREATABLE_MOVEMENT_TYPES].map((type) => {
-            const pressed = filters.type === type;
-            return (
-              <button
-                key={type ?? 'all'}
-                ref={type === undefined ? firstControlRef : undefined}
-                type="button"
-                disabled={disabled}
-                aria-pressed={pressed}
-                className={cn(
-                  'inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 text-small font-semibold whitespace-nowrap transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
-                  pressed
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-foreground hover:bg-surface',
-                )}
-                onClick={() => {
-                  onChange(withValue(filters, 'type', type ?? ''));
-                }}
-              >
-                {type === undefined ? t('filters.all') : t(`types.${type}`)}
-              </button>
-            );
-          })}
-        </div>
         {activeChips.length === 0 ? null : (
           <ul role="list" aria-label={t('filters.active')} className="flex flex-wrap gap-2">
             {activeChips.map((chip) => (
@@ -260,9 +241,13 @@ export function MovementFilters({
           onToggle={(event) => {
             setUserOpen(event.currentTarget.open);
           }}
-          className="rounded-card bg-card px-4 py-1 open:pb-4"
+          className="group rounded-card bg-card px-4 py-1 open:pb-4"
         >
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-small font-semibold">
+          <summary
+            ref={firstControlRef}
+            className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
+          >
+            <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             {t('filters.title')}
             {panelCount === 0 ? null : (
               <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-primary px-1.5 text-caption text-primary-foreground">
@@ -270,8 +255,36 @@ export function MovementFilters({
                 <span className="sr-only">{t('filters.activeCount', { count: panelCount })}</span>
               </span>
             )}
+            <ChevronDown
+              aria-hidden
+              className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            />
           </summary>
           <div className="mt-2 grid gap-3">
+            <div role="group" aria-label={t('filters.type')} className="flex flex-wrap gap-2">
+              {[undefined, ...CREATABLE_MOVEMENT_TYPES].map((type) => {
+                const pressed = filters.type === type;
+                return (
+                  <button
+                    key={type ?? 'all'}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={pressed}
+                    className={cn(
+                      'inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 text-small font-semibold whitespace-nowrap transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                      pressed
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-foreground hover:bg-surface',
+                    )}
+                    onClick={() => {
+                      onChange(withValue(filters, 'type', type ?? ''));
+                    }}
+                  >
+                    {type === undefined ? t('filters.all') : t(`types.${type}`)}
+                  </button>
+                );
+              })}
+            </div>
             <div className="grid gap-2">
               <Label htmlFor={`${id}-account`}>{t('filters.account')}</Label>
               <Select

@@ -4,15 +4,21 @@ import {
   CARD_NAME_MAX_LENGTH,
   CARD_REMINDER_DAYS_DEFAULT,
   cardNameSchema,
+  type AccountResponse,
   type CreateCreditCardRequest,
 } from '@pesly/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { nameErrorMessage } from '@/features/accounts/account-form-errors';
+import { loadAll } from '@/features/movements/use-movement-form-data';
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
 import { CreditCardForm, type CreditCardFormValues } from '../components/credit-card-form';
 import { parseReminderDays } from '../card-reminder-request';
+import { buildDebitAccountsRequest, debitCandidates } from '../debit-accounts-request';
 import { parseDay, type CardFormErrors } from '../credit-card-form-errors';
+
+/** The API's largest page; the loader keeps asking until `total` is reached. */
+const PAGE_SIZE = 100;
 
 type FieldErrors = NonNullable<CardFormErrors['fields']>;
 
@@ -46,6 +52,26 @@ export function CreateCreditCardContainer() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<CardFormErrors>({});
+  const [accounts, setAccounts] = useState<AccountResponse[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void loadAll((offset) =>
+      api.listAccounts({ archived: false, limit: PAGE_SIZE, ...(offset > 0 ? { offset } : {}) }),
+    ).then((result) => {
+      // Without the accounts the card can be created all the same; the debit is set on its page.
+      if (active && result.ok) setAccounts(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [api]);
+
+  const debitOptions = (currency: 'ARS' | 'USD') =>
+    debitCandidates(accounts, currency, { arsAccountId: '', usdAccountId: '' }).map((account) => ({
+      id: account.id,
+      label: account.name,
+    }));
 
   async function create(values: CreditCardFormValues) {
     const { request, fields } = validate(values);
@@ -57,6 +83,17 @@ export function CreateCreditCardContainer() {
     setErrors({});
     const result = await api.createCreditCard(request);
     if (result.ok) {
+      if (values.debitArs !== '' || values.debitUsd !== '') {
+        const debit = await api.setCardDebitAccounts(
+          result.data.id,
+          buildDebitAccountsRequest({ ars: values.debitArs, usd: values.debitUsd }),
+        );
+        // The card exists already: a second submit would only collide with its name.
+        if (!debit.ok) {
+          router.push(`/cards/${result.data.id}?debit=failed`);
+          return;
+        }
+      }
       router.push('/cards');
       return;
     }
@@ -75,6 +112,7 @@ export function CreateCreditCardContainer() {
     <CreditCardForm
       pending={pending}
       errors={errors}
+      debitOptions={{ ARS: debitOptions('ARS'), USD: debitOptions('USD') }}
       onSubmit={(values) => {
         void create(values);
       }}

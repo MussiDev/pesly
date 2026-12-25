@@ -101,7 +101,7 @@ test('records a USD card expense and sees it in the open statement, the movement
 
   await expect(openStatement(page)).toContainText(statementUsd);
 
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   const row = page.getByRole('listitem').filter({ hasText: 'Visa USD' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(formatMoney(1599n, 'USD', 'es'));
@@ -128,6 +128,6 @@ test('the card expense form refuses a missing amount and the statement total sta
   await expect(openStatement(page)).toBeVisible();
   await expect(openStatement(page)).not.toContainText(statementUsd);
 
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   await expect(page.getByRole('listitem').filter({ hasText: 'Visa USD' })).toHaveCount(0);
 });

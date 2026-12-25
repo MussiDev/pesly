@@ -25,7 +25,7 @@ export function ActivityList({
 
   return (
     <div className="grid gap-3">
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-border/70 rounded-card bg-card px-4">
         {entries.map((entry) => (
           <ActivityEntryRow key={entry.id} entry={entry} />
         ))}

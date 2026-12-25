@@ -5,12 +5,11 @@ import type {
   GroupDetailResponse,
   GroupExpenseResponse,
 } from '@pesly/shared';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations, useTimeZone } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
-import { readDeviceContext } from '@/lib/device-context';
 import { groupCategoryLabel } from '../../components/group-categories-list';
 import { resolveCategory } from '../../category-views/resolve-category';
 import { GroupsLoadStateView, type GroupsLoadState } from '../../components/groups-load-state';
@@ -36,7 +35,7 @@ type ScreenState = GroupsLoadState | { kind: 'notFound' } | { kind: 'ready'; dat
 interface ExpenseEditContainerProps {
   groupId: string;
   expenseId: string;
-  /** The user's IANA time zone; the device's when absent. */
+  /** The user's IANA time zone; the one of the profile when absent. */
   timeZone?: string;
   /** The current instant, injectable for tests. */
   now?: Date;
@@ -67,7 +66,8 @@ function ExpenseEditScreen({
   const language = locale === 'en' ? 'en' : 'es';
   const tForm = useTranslations('groups.expenses.form');
   const tExpenses = useTranslations('groups.expenses');
-  const timeZone = timeZoneProp ?? readDeviceContext().timeZone ?? FALLBACK_TIME_ZONE;
+  const userZone = useTimeZone();
+  const timeZone = timeZoneProp ?? userZone ?? FALLBACK_TIME_ZONE;
   const changes = useGroupChanges(groupId);
   const [state, setState] = useState<ScreenState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);

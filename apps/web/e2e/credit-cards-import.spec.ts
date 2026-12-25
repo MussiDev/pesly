@@ -4,6 +4,7 @@ import writeExcelFile from 'write-excel-file/node';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
+import { openCardSettings } from './support/rows';
 
 const PASSWORD = 'correct horse battery staple';
 const es = catalogs.es;
@@ -88,7 +89,7 @@ test.beforeEach(async () => {
   await resetAttemptLimits();
 });
 
-test('imports a statement file once and skips every line when it is imported again', async ({
+test('imports a statement file once, marks it as paid, and restarts the card to import it again', async ({
   page,
 }) => {
   await signedInUser(page, 'card-import');
@@ -107,11 +108,14 @@ test('imports a statement file once and skips every line when it is imported aga
   if (cardId === undefined) throw new Error('No card id in the link');
 
   const file = await statementFile();
-  const importFile = async () => {
+  const chooseFile = async () => {
     await page.goto(`/es/cards/${cardId}/import`);
     await expect(page.getByText(t.import.file.hint)).toBeVisible();
     await page.getByLabel(t.import.file.label).setInputFiles(file);
     await expect(page.getByRole('table', { name: t.import.preview.caption })).toBeVisible();
+  };
+  const importFile = async () => {
+    await chooseFile();
     await page.getByLabel(t.import.category.label).selectOption({ label: EXPENSE_CATEGORY });
     await page.getByRole('button', { name: /^Importar \d+ líneas$/ }).click();
     await expect(page.getByRole('heading', { name: t.import.result.title })).toBeVisible();
@@ -120,8 +124,28 @@ test('imports a statement file once and skips every line when it is imported aga
   await importFile();
   await expect(page.getByText(/Se agregaron 4 líneas/)).toBeVisible();
 
+  await chooseFile();
+  await expect(page.getByText(t.import.allImported)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Importar 0 líneas' })).toBeDisabled();
+
+  // Marks the statement as paid before Pesly, then restarts the card from it and loads it again.
+  await page.goto(`/es/cards/${cardId}`);
+  const statement = page.getByRole('listitem').filter({ hasText: '1.011,00' });
+  await statement.getByRole('button', { name: /como ya pagado$/ }).click();
+  await statement.getByRole('button', { name: t.detail.settleSubmit }).click();
+  await expect(statement).toContainText(t.detail.paymentStatus.paid);
+
+  await openCardSettings(page);
+  await page.getByRole('button', { name: t.restart.title }).click();
+  await page.getByLabel(t.restart.from, { exact: true }).selectOption({ label: t.restart.whole });
+  await expect(page.getByText('3 gastos', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 compra en cuotas', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: t.restart.submit }).click();
+  await expect(page.getByText(t.restart.done)).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('1.011,00');
+
   await importFile();
-  await expect(page.getByText(/4 se omitieron porque ya estaban importadas/)).toBeVisible();
+  await expect(page.getByText(/Se agregaron 4 líneas/)).toBeVisible();
 
   // Sad path: a file that is not a spreadsheet is refused before any request.
   await page.goto(`/es/cards/${cardId}/import`);

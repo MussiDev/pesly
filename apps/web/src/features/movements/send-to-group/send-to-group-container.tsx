@@ -2,7 +2,7 @@
 
 import type { AutomaticCategoryChange, ExpenseOptionsResponse, GroupResponse } from '@pesly/shared';
 import { Users } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
@@ -20,9 +20,10 @@ import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { useOnlineStatus } from '@/lib/connectivity';
-import { readDeviceContext } from '@/lib/device-context';
 import { formatDateTime, formatMoney } from '@/lib/format-amount';
-import { AUTOMATIC_CATEGORY, defaultSendSplit, pickOnlyGroup } from './send-defaults';
+import { readSessionPointer } from '@/lib/local-store/session-pointer';
+import { readLastSendGroup, writeLastSendGroup } from './last-group';
+import { AUTOMATIC_CATEGORY, defaultSendSplit, pickStartingGroup } from './send-defaults';
 import {
   buildSendRequest,
   descriptionFromNote,
@@ -79,7 +80,7 @@ function NoticeCard({ messageKey }: { messageKey: 'offline' | 'notFound' | 'alre
 
 interface SendToGroupContainerProps {
   movementId: string;
-  /** The user's IANA time zone; the device's when absent. */
+  /** The user's IANA time zone; the one of the profile when absent. */
   timeZone?: string;
 }
 
@@ -98,7 +99,8 @@ export function SendToGroupContainer({
   const t = useTranslations('movements.sendToGroup');
   const tForm = useTranslations('groups.expenses.form');
   const online = useOnlineStatus();
-  const timeZone = timeZoneProp ?? readDeviceContext().timeZone ?? FALLBACK_TIME_ZONE;
+  const userZone = useTimeZone();
+  const timeZone = timeZoneProp ?? userZone ?? FALLBACK_TIME_ZONE;
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [groupId, setGroupId] = useState<string>();
@@ -148,7 +150,11 @@ export function SendToGroupContainer({
           groups: groups.data,
         },
       });
-      setGroupId((current) => current ?? pickOnlyGroup(groups.data));
+      setGroupId(
+        (current) =>
+          current ??
+          pickStartingGroup(groups.data, readLastSendGroup(readSessionPointer()?.userId)),
+      );
     })();
     return () => {
       active = false;
@@ -258,6 +264,7 @@ export function SendToGroupContainer({
     const sent = await api.sendMovementToGroup(groupId, result.request);
     setPending(false);
     if (sent.ok) {
+      writeLastSendGroup(readSessionPointer()?.userId, groupId);
       if (sent.data.autoCategory === null) {
         router.push(`/groups/${encodeURIComponent(groupId)}/expenses`);
       } else setNotice({ groupId, change: sent.data.autoCategory });

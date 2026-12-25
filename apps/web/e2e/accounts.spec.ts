@@ -323,8 +323,9 @@ test('setting a balance records an adjustment, keeps the opening balance read-on
     currency: 'ARS',
     openingBalance: '100,00',
   });
-  await expect(row(page, 'Billetera').getByText(t.fields.openingBalance)).toBeVisible();
   await expect(await rowButton(page, t.actions.setBalance, 'Billetera')).toBeVisible();
+  // The opening balance sits with the options of the row, now open.
+  await expect(row(page, 'Billetera').getByText(t.fields.openingBalance)).toBeVisible();
 
   await (await rowButton(page, t.actions.setBalance, 'Billetera')).click();
   const dialog = page.getByRole('dialog');

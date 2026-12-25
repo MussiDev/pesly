@@ -25,6 +25,7 @@ import {
   groupMembers,
   installmentPurchases,
   installments,
+  movementCardStatements,
   movements,
 } from './foreign-relations';
 
@@ -121,7 +122,7 @@ export class DrizzleSpendingReader implements SpendingReader {
     // express.
     const result = await this.db.execute<CardPurchaseSqlRow>(sql`
       select
-        coalesce(stmt.period, ${fallbackPeriod}) as period,
+        coalesce(stmt.period, ${movementCardStatements.period}, ${fallbackPeriod}) as period,
         to_char(stmt.due_date, 'YYYY-MM-DD') as due_date,
         ${creditCards.closingDay} as closing_day,
         ${creditCards.dueDay} as due_day,
@@ -137,12 +138,17 @@ export class DrizzleSpendingReader implements SpendingReader {
         on ${creditCards.ownerId} = ${movements.ownerId}
         and (${creditCards.arsAccountId} = ${movements.accountId}
           or ${creditCards.usdAccountId} = ${movements.accountId})
+      left join ${movementCardStatements}
+        on ${movementCardStatements.movementId} = ${movements.id}
+        and ${movementCardStatements.cardId} = ${creditCards.id}
       left join lateral (
         select ${creditCardStatements.period} as period, ${creditCardStatements.dueDate} as due_date
         from ${creditCardStatements}
         where ${creditCardStatements.cardId} = ${creditCards.id}
           and ${creditCardStatements.ownerId} = ${creditCards.ownerId}
-          and ${creditCardStatements.closingDate} >= ${day}
+          and (case when ${movementCardStatements.period} is null
+            then ${creditCardStatements.closingDate} >= ${day}
+            else ${creditCardStatements.period} = ${movementCardStatements.period} end)
         order by ${creditCardStatements.closingDate} asc, ${creditCardStatements.period} asc
         limit 1
       ) stmt on true

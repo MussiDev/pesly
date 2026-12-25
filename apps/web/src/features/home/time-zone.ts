@@ -1,6 +1,6 @@
 const FALLBACK_TIME_ZONE = 'UTC';
 
-function isValidTimeZone(zone: string): boolean {
+export function isValidTimeZone(zone: string): boolean {
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone });
     return true;
@@ -9,6 +9,11 @@ function isValidTimeZone(zone: string): boolean {
     if (!(error instanceof RangeError)) throw error;
     return false;
   }
+}
+
+/** The person's own zone when it is known and valid, else the browser's. */
+export function userTimeZone(zone: string | undefined): string {
+  return zone !== undefined && isValidTimeZone(zone) ? zone : browserTimeZone();
 }
 
 /** The browser's zone, or UTC when it is unavailable or not a valid IANA zone. */

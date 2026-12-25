@@ -9,9 +9,9 @@ import type {
 import { Repeat } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { buttonVariants } from '@/components/ui/button';
+import { CreateLink } from '@/components/ui/create-link';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import type { ConfirmFormErrors } from '../components/confirm-occurrence-form';
@@ -154,19 +154,13 @@ export function UpcomingContainer() {
     );
   }
 
-  const newPayment = (
-    <Link href="/recurring/new" className={buttonVariants({ size: 'sm' })}>
-      {t('list.newPayment')}
-    </Link>
-  );
-
   if (state.upcoming.length === 0 && state.payments.length === 0) {
     return (
       <EmptyState
         icon={<Repeat aria-hidden="true" />}
         title={t('list.emptyTitle')}
         description={t('list.empty')}
-        action={newPayment}
+        action={<CreateLink href="/recurring/new">{t('list.newPayment')}</CreateLink>}
       />
     );
   }
@@ -174,7 +168,6 @@ export function UpcomingContainer() {
   const { lookups } = state;
   return (
     <div className="grid gap-6">
-      <div className="flex justify-end">{newPayment}</div>
       <h2 className="text-heading">{t('nav.upcoming')}</h2>
       <UpcomingList
         items={state.upcoming}

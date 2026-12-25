@@ -289,3 +289,23 @@ are ordinary transfers and stay valid movements.
 - Every AC-01 to AC-04 has a passing test (Blocks 2, 3, 5), NFR-01 is covered by the float guards and `bigint` strings.
 - Full suite with coverage once: lines, branches and functions at or above 80% over the whole workspace.
 - `pnpm lint`, `pnpm typecheck`, prettier and `pnpm audit --prod --audit-level high` are clean.
+
+## Amendment — reconciliation with the bank (2026-12-25)
+Replaces D1 and D4 after production showed statements that did not match the bank.
+
+- D8 (replaces D1): a payment can name its statement. Migration 0043 adds `movement_card_statements`
+  (`movement_id`, `card_id`, `period`, `kind`), written in the same transaction as the movement. A linked
+  payment covers its statement; its excess and the payments with no link cover the oldest debt first, as
+  before. The row goes with its movement, and it is ignored once the movement is on another card.
+- D9: `POST /credit-cards/:id/statements/:statementId/settle` marks a closed statement as already paid: an
+  `adjustment` on the card account, linked as `payment`, for what is left in each currency. No other
+  account changes. Its id comes from the card, period, currency and amounts, so a repeat stores nothing.
+- D10 (replaces D4): the balance of a card account includes the installments of its closed statements, read
+  from `installments` and never stored as movements. Those of the open and later statements are the pending
+  debt. The net worth report charges them at the closing date, when they leave the installment debt.
+- D11: `GET` and `DELETE /credit-cards/:id/contents?from=YYYY-MM` preview and run a restart of the card, from
+  a statement on or whole. It deletes movements (payments included), installment purchases that start in the
+  range, statements, import fingerprints and automatic debit claims, in one transaction. It keeps the card,
+  the learned categories, purchases that started earlier and movements with a group expense. What names no
+  statement is told by its instant: a purchase after the previous closing, a payment after the closing of
+  the chosen statement. The automatic debit starts again on the day of the restart.

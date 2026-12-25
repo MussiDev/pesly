@@ -43,17 +43,12 @@ export const SLOT_CLASS: Record<SlotName, string> = {
   insight: 'grid min-w-0 min-h-20',
 };
 
-// On a phone the two columns stack: the balance, what needs doing now and what is due come first;
-// what explains the month comes after. Recording a movement lives in the bar's add action.
+// On a phone the three blocks stack in this order: the balance, what needs doing now and what is due
+// come first; what explains the month comes after. On a wide screen the last block goes under the
+// first one, so neither column ends in a void. Recording a movement lives in the bar's add action.
 const MAIN_SLOTS: SlotName[] = ['firstSteps', 'netWorth', 'quickActions', 'kpis'];
-const SIDE_SLOTS: SlotName[] = [
-  'attention',
-  'upcoming',
-  'groups',
-  'categories',
-  'budgets',
-  'insight',
-];
+const SIDE_SLOTS: SlotName[] = ['attention', 'upcoming', 'groups'];
+const DETAIL_SLOTS: SlotName[] = ['categories', 'budgets', 'insight'];
 
 /** The header and spacing every dashboard state shares, so no state moves the page around. */
 export function DashboardFrame({ children }: { children: ReactNode }) {
@@ -85,9 +80,12 @@ export function DashboardLayout({ slots }: { slots: Partial<Record<SlotName, Rea
     });
 
   return (
-    <div className="grid min-w-0 items-start gap-6 desk:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-start gap-6 desk:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr]">
       <div className="grid min-w-0 gap-6">{column(MAIN_SLOTS)}</div>
-      <div className="grid min-w-0 gap-6">{column(SIDE_SLOTS)}</div>
+      <div className="grid min-w-0 gap-6 empty:hidden desk:col-start-2 desk:row-span-2 desk:row-start-1">
+        {column(SIDE_SLOTS)}
+      </div>
+      <div className="grid min-w-0 gap-6 empty:hidden desk:col-start-1">{column(DETAIL_SLOTS)}</div>
     </div>
   );
 }

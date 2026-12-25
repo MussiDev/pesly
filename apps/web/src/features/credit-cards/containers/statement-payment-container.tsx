@@ -1,6 +1,11 @@
 'use client';
 
-import { instantToZonedLocal, type AccountResponse, type CreditCardResponse } from '@pesly/shared';
+import {
+  instantToZonedLocal,
+  type AccountResponse,
+  type CreditCardResponse,
+  type StatementResponse,
+} from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
@@ -8,6 +13,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
+import { formatMoney } from '@/lib/format-amount';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import {
@@ -19,6 +26,8 @@ import {
   type StatementPaymentAlertMessage,
   type StatementPaymentFormErrors,
 } from '../components/statement-payment-form';
+import { formatPeriod } from '../format-dates';
+import { unpaidRemainders } from '../statement-remainder';
 import {
   buildStatementPaymentRequest,
   type StatementPaymentFormValues,
@@ -34,6 +43,8 @@ type PageState =
       kind: 'ready';
       card: CreditCardResponse;
       accounts: AccountResponse[];
+      /** With something left to pay, oldest first. */
+      statements: StatementResponse[];
       timeZone: string;
       defaultOccurredAt: string;
     };
@@ -53,10 +64,18 @@ function failureAlert(failure: ApiFailure): StatementPaymentAlertMessage {
  * The statement payment screen (10d FR-01). Online only: there is no device copy to fall back to,
  * so a missing connection is reported on the form and what was typed is kept.
  */
-export function StatementPaymentContainer({ cardId }: { cardId: string }) {
+export function StatementPaymentContainer({
+  cardId,
+  statementId,
+}: {
+  cardId: string;
+  /** The statement the person came to pay. */
+  statementId?: string | undefined;
+}) {
   const api = useApiClient();
   const router = useRouter();
   const locale = useLocale();
+  const language: Locale = locale === 'en' ? 'en' : 'es';
   const t = useTranslations('creditCards');
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -71,20 +90,26 @@ export function StatementPaymentContainer({ cardId }: { cardId: string }) {
         api.listAccounts({ archived: false, limit: PAGE_SIZE, ...(offset > 0 ? { offset } : {}) }),
       ),
       api.getProfile(),
-    ]).then(([card, accounts, profile]) => {
+      api.listStatements(cardId),
+    ]).then(([card, accounts, profile, statements]) => {
       if (!active) return;
-      if (card.ok && accounts.ok && profile.ok) {
+      if (card.ok && accounts.ok && profile.ok && statements.ok) {
         const { timeZone } = profile.data.preferences;
         setState({
           kind: 'ready',
           card: card.data,
           accounts: accounts.data,
+          statements: statements.data.items
+            .filter((statement) => unpaidRemainders(statement).length > 0)
+            .sort((a, b) => a.closingDate.localeCompare(b.closingDate)),
           timeZone,
           defaultOccurredAt: instantToZonedLocal(new Date(), timeZone),
         });
         return;
       }
-      const failure = [card, accounts, profile].find((result): result is ApiFailure => !result.ok);
+      const failure = [card, accounts, profile, statements].find(
+        (result): result is ApiFailure => !result.ok,
+      );
       if (failure === undefined) return;
       if (failure.code === 'UNAUTHENTICATED') router.replace('/sign-in');
       else if (failure.code === 'NOT_FOUND') setState({ kind: 'notFound' });
@@ -162,6 +187,19 @@ export function StatementPaymentContainer({ cardId }: { cardId: string }) {
         label: account.name,
         currency: account.currency,
       }))}
+      statements={ready.statements.map((statement) => ({
+        id: statement.id,
+        label: t('payments.fields.statementOption', {
+          period: formatPeriod(statement.period, language),
+          amount: unpaidRemainders(statement)
+            .map(({ currency, amount }) => formatMoney(amount, currency, language))
+            .join(' + '),
+        }),
+      }))}
+      defaultStatementId={
+        (ready.statements.find((statement) => statement.id === statementId) ?? ready.statements[0])
+          ?.id ?? ''
+      }
       defaultOccurredAt={ready.defaultOccurredAt}
       pending={pending}
       errors={errors}

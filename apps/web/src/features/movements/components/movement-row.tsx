@@ -1,7 +1,7 @@
 'use client';
 
 import { exactIntegerStringSchema, formatMoney, type MovementResponse } from '@pesly/shared';
-import { CloudCheck, Pencil, RotateCw, Tag, Trash2, Undo2, Users } from 'lucide-react';
+import { Pencil, RotateCw, Tag, Trash2, Undo2, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { Amount } from '@/components/ui/amount';
@@ -158,7 +158,7 @@ export function MovementRow({
     movement.type === 'exchange' && movement.destinationAmount !== null
       ? exactIntegerStringSchema.safeParse(movement.destinationAmount)
       : undefined;
-  const title =
+  const kindName =
     movement.type === 'adjustment'
       ? tTypes('adjustment')
       : movement.type === 'transfer'
@@ -166,6 +166,12 @@ export function MovementRow({
         : movement.type === 'exchange'
           ? t('exchangeTitle')
           : (categoryName ?? t('unknownCategory'));
+  // What the person wrote tells two groceries apart; the category then goes on the line below.
+  // A balance adjustment is the exception: what it is matters more than its note.
+  const [title, below] =
+    movement.note === null || movement.type === 'adjustment'
+      ? [kindName, movement.note]
+      : [movement.note, kindName];
 
   const marker =
     syncState === 'pending' ? (
@@ -219,33 +225,24 @@ export function MovementRow({
       }
       title={title}
       description={
-        <span className="grid gap-1">
-          <span>
-            <span>{accountName ?? t('unknownAccount')}</span>
-            {moving ? (
-              <>
-                <span aria-hidden="true"> → </span>
-                <span>{destinationAccountName ?? t('unknownAccount')}</span>
-              </>
-            ) : null}
-            <span aria-hidden="true"> · </span>
-            <time dateTime={movement.occurredAt}>
-              {dateFormat('time', locale, timeZone).format(new Date(movement.occurredAt))}
-            </time>
-            {syncState === 'synced' ? (
-              // Small and inline: every settled row carries it, so it must not cost a line.
-              <span
-                role="img"
-                aria-label={t('synced')}
-                className="ml-1.5 inline-flex align-[-2px] [&>svg]:size-3.5"
-              >
-                <CloudCheck aria-hidden />
-              </span>
-            ) : null}
-          </span>
-          {movement.note === null ? null : (
-            <span className="line-clamp-1 text-foreground/80">{movement.note}</span>
+        <span>
+          {below === null ? null : (
+            <>
+              <span>{below}</span>
+              <span aria-hidden="true"> · </span>
+            </>
           )}
+          <span>{accountName ?? t('unknownAccount')}</span>
+          {moving ? (
+            <>
+              <span aria-hidden="true"> → </span>
+              <span>{destinationAccountName ?? t('unknownAccount')}</span>
+            </>
+          ) : null}
+          <span aria-hidden="true"> · </span>
+          <time dateTime={movement.occurredAt}>
+            {dateFormat('time', locale, timeZone).format(new Date(movement.occurredAt))}
+          </time>
         </span>
       }
       trailing={
@@ -274,21 +271,6 @@ export function MovementRow({
               <span className="text-small font-semibold whitespace-nowrap tabular-nums text-income">
                 {`+${formatMoney(BigInt(incoming.data), destinationCurrency ?? UNKNOWN_CURRENCY, locale)}`}
               </span>
-            ) : null}
-            {offerSend ? (
-              // In view, not behind the row toggle: sending stays within three taps (NFR-08).
-              <Link
-                href={`/movements/send?id=${movement.id}`}
-                title={tActions('sendToGroup')}
-                className={buttonVariants({
-                  size: 'icon',
-                  variant: 'ghost',
-                  className: 'relative z-10 -my-1.5 -mr-2.5 text-muted-foreground',
-                })}
-              >
-                <Users aria-hidden />
-                <span className="sr-only">{`${tActions('sendToGroup')} ${title}`}</span>
-              </Link>
             ) : null}
           </span>
         ) : (
@@ -428,6 +410,15 @@ export function MovementRow({
             ) : // A failed delete is retried or discarded; editing a deleted movement means nothing.
             failure?.operation === 'delete' ? null : (
               <div className="flex flex-wrap gap-2 px-1">
+                {offerSend ? (
+                  <Link
+                    href={`/movements/send?id=${movement.id}`}
+                    className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                  >
+                    <Users aria-hidden />
+                    <ActionLabel action={tActions('sendToGroup')} subject={title} />
+                  </Link>
+                ) : null}
                 {/* An adjustment is changed by setting the balance again, never edited. */}
                 {adjustment ? null : (
                   <Link

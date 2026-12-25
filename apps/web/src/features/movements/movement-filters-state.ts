@@ -13,6 +13,10 @@ export interface MovementFilterValues {
   to?: string | undefined;
 }
 
+/** The whole history is a choice of its own, so an address without filters can mean "this month". */
+export const PERIOD_PARAM = 'period';
+export const ALL_PERIODS = 'all';
+
 /** The order the keys are written in the URL and in the list request. */
 const KEYS = ['accountId', 'categoryId', 'from', 'to', 'type', 'tag', 'hideAdjustments'] as const;
 
@@ -50,6 +54,11 @@ export function serializeFilters(filters: MovementFilterValues): URLSearchParams
 
 export function hasActiveFilters(filters: MovementFilterValues): boolean {
   return KEYS.some((key) => filters[key] !== undefined);
+}
+
+/** Whether the dates are the only filter: the rows of a period still include what waits on the device. */
+export function isOnlyPeriod(filters: MovementFilterValues): boolean {
+  return KEYS.every((key) => key === 'from' || key === 'to' || filters[key] === undefined);
 }
 
 /** Both days are `YYYY-MM-DD`, so the text order is the calendar order. */

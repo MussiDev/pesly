@@ -6,6 +6,8 @@ export interface ExpenseToRecord {
   amount: bigint;
   occurredAt: Date;
   note?: string;
+  /** The statement of `cardId` that billed it, when a bank file says so. */
+  statement?: { cardId: string; period: string };
   rate: { source: 'automatic' } | { source: 'manual'; value: bigint };
 }
 

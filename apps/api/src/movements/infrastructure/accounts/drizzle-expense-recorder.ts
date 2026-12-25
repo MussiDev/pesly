@@ -37,6 +37,9 @@ function toInput(expense: ExpenseToRecord): CreateMovementInput {
     occurredAt: expense.occurredAt,
     ...(expense.note === undefined ? {} : { note: expense.note }),
     rate: expense.rate,
+    ...(expense.statement === undefined
+      ? {}
+      : { cardStatement: { ...expense.statement, kind: 'purchase' } }),
   };
 }
 

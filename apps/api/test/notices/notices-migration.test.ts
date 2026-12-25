@@ -42,8 +42,9 @@ afterAll(async () => {
 
 const fileOf = (relative: string) => readFile(`${migrationsFolder}/${relative}`, 'utf8');
 
-/** 0042 to 0026 have a greater journal `when`, so they go first: the migrator replays only what is newer. */
+/** 0043 to 0026 have a greater journal `when`, so they go first: the migrator replays only what is newer. */
 async function rollBackNewerThan0025(): Promise<void> {
+  await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
   await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
   await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
   await client.query(await fileOf('rollback/0040_balance_adjustments.down.sql'));
@@ -216,7 +217,7 @@ describe('0025_notices migration', () => {
 
     expect(await paymentColumns()).toEqual(before.filter((name) => name !== 'reminder_days'));
     expect(await noticesTableExists()).toBe(false);
-    expect(await appliedMigrations()).toBe(countBefore - 18);
+    expect(await appliedMigrations()).toBe(countBefore - 19);
     await runMigrations(throwawayUrl);
     expect(await appliedMigrations()).toBe(countBefore);
     expect(await paymentColumns()).toEqual(before);

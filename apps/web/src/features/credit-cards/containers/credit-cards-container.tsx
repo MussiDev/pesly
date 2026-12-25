@@ -1,19 +1,39 @@
 'use client';
 
-import type { CreditCardResponse } from '@pesly/shared';
+import { listCreditCardsResponseSchema, type CreditCardResponse } from '@pesly/shared';
 import { useEffect, useState } from 'react';
+import { SavedCopyNotice } from '@/components/saved-copy-notice';
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useOnlineStatus } from '@/lib/connectivity';
+import { readScreenCopy, writeScreenCopy } from '@/lib/local-store/device-copy';
+import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { CreditCardList } from '../components/credit-card-list';
 import {
   CreditCardsLoadStateView,
   type CreditCardsLoadState,
 } from '../components/credit-cards-load-state';
 
-type ListState = CreditCardsLoadState | { kind: 'ready'; cards: CreditCardResponse[] };
+type ListState =
+  | CreditCardsLoadState
+  | {
+      kind: 'ready';
+      cards: CreditCardResponse[];
+      /** When the cards were read, if they come from the device because there is no connection. */
+      savedAt?: string;
+    };
+
+export interface CreditCardsContainerProps {
+  /**
+   * The balance of each account by id, when the page already loaded the accounts. That part of the
+   * page also says when its figures are a saved copy, so it is not said twice.
+   */
+  balances?: ReadonlyMap<string, string>;
+}
 
 /** Loads the signed-in user's cards (AC-01, AC-11). */
-export function CreditCardsContainer() {
+export function CreditCardsContainer({ balances }: CreditCardsContainerProps) {
+  const online = useOnlineStatus();
   const api = useApiClient();
   const router = useRouter();
   const [state, setState] = useState<ListState>({ kind: 'loading' });
@@ -21,16 +41,36 @@ export function CreditCardsContainer() {
 
   useEffect(() => {
     let active = true;
-    void api.listCreditCards().then((result) => {
-      if (!active) return;
-      if (result.ok) setState({ kind: 'ready', cards: result.data.items });
-      else if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
-      else setState({ kind: 'failed', error: result.messageKey });
-    });
+    // A function, not the variable: TypeScript would narrow `active` to `true` across the awaits.
+    const isActive = () => active;
+    void (async () => {
+      const userId = readSessionPointer()?.userId;
+      const result = await api.listCreditCards();
+      if (!isActive()) return;
+      if (result.ok) {
+        setState({ kind: 'ready', cards: result.data.items });
+        void writeScreenCopy(userId, 'screen:cards', result.data);
+        return;
+      }
+      if (result.code === 'UNAUTHENTICATED') {
+        router.replace('/sign-in');
+        return;
+      }
+      const copy =
+        result.code === 'NETWORK'
+          ? await readScreenCopy(userId, 'screen:cards', listCreditCardsResponseSchema)
+          : null;
+      if (!isActive()) return;
+      setState(
+        copy === null
+          ? { kind: 'failed', error: result.messageKey }
+          : { kind: 'ready', cards: copy.data.items, savedAt: copy.savedAt },
+      );
+    })();
     return () => {
       active = false;
     };
-  }, [api, router, request]);
+  }, [api, router, request, online]);
 
   if (state.kind !== 'ready') {
     return (
@@ -43,5 +83,12 @@ export function CreditCardsContainer() {
       />
     );
   }
-  return <CreditCardList cards={state.cards} />;
+  const list = <CreditCardList cards={state.cards} balances={balances} />;
+  if (state.savedAt === undefined || balances !== undefined) return list;
+  return (
+    <div className="grid gap-4">
+      <SavedCopyNotice savedAt={state.savedAt} />
+      {list}
+    </div>
+  );
 }

@@ -6,6 +6,7 @@ import {
   type DashboardUpcoming,
   type NetWorthResponse,
 } from '@pesly/shared';
+import { computeShares, type ShareView } from '@/features/reports/shares';
 import type { Locale } from '@/i18n/routing';
 import type { CategoryView, DashboardView, SeriesView, UpcomingView } from '../dashboard-view';
 
@@ -60,14 +61,30 @@ function toActionView(entry: DashboardAction, today: string): UpcomingView {
   };
 }
 
-function toCategoryViews(raw: DashboardResponse, options: AdapterOptions): CategoryView[] {
+/**
+ * The shares the report shows for the same rows and total, so one category never reads 15% here and
+ * 16% there.
+ */
+function categoryShares(raw: DashboardResponse): ShareView[] {
+  return computeShares(
+    raw.categories.map((row) => ({ amount: BigInt(row.amount) })),
+    BigInt(raw.month.expenses),
+  );
+}
+
+function toCategoryViews(
+  raw: DashboardResponse,
+  shares: readonly ShareView[],
+  options: AdapterOptions,
+): CategoryView[] {
   return raw.categories.map((row, index) => {
     const color = DEFAULT_CATEGORIES.find((entry) => entry.key === row.defaultKey)?.color;
     return {
       key: `${index}:${row.categoryId ?? row.defaultKey ?? 'row'}`,
       label: resolveLabel(row.defaultKey, row.name, options),
       amount: BigInt(row.amount),
-      share: row.sharePercent,
+      share: shares[index]?.percent ?? 0,
+      underOne: shares[index]?.underOne ?? false,
       ...(color === undefined ? {} : { color }),
       // The detail counts like the ring (card purchases by due month, group shares), which the
       // movement list cannot. Ids are validated UUIDs and the month is YYYY-MM: no escaping.
@@ -81,7 +98,9 @@ function toCategoryViews(raw: DashboardResponse, options: AdapterOptions): Categ
 }
 
 export function toDashboardView(raw: DashboardResponse, options: AdapterOptions): DashboardView {
-  const { netWorth, available, month, groups } = raw;
+  const { netWorth, available, month, groups, insight } = raw;
+  const shares = categoryShares(raw);
+  const insightIndex = raw.categories.findIndex((row) => row.categoryId === insight?.categoryId);
   return {
     currency: raw.currency,
     available: {
@@ -108,7 +127,7 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
         leftOutCount: month.pendingCard.unconvertedCount,
       },
     },
-    categories: toCategoryViews(raw, options),
+    categories: toCategoryViews(raw, shares, options),
     budgets: raw.budgets.map((budget) => ({
       id: budget.budgetId,
       name: budget.name,
@@ -124,12 +143,12 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
       youOwe: { ARS: BigInt(groups.youOwe.ars), USD: BigInt(groups.youOwe.usd) },
     },
     insight:
-      raw.insight === null
+      insight === null
         ? null
         : {
-            label: resolveLabel(raw.insight.defaultKey, raw.insight.name, options),
-            share: raw.insight.sharePercent,
-            change: raw.insight.changePercent,
+            label: resolveLabel(insight.defaultKey, insight.name, options),
+            share: shares[insightIndex]?.percent ?? insight.sharePercent,
+            change: insight.changePercent,
           },
     firstSteps: raw.firstSteps,
   };

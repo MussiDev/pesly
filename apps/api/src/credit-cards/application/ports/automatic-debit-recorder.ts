@@ -5,6 +5,8 @@ export interface AutomaticDebitTransfer {
   destinationAccountId: string;
   amount: bigint;
   occurredAt: Date;
+  /** The statement the debit pays. */
+  statement: { cardId: string; period: string };
 }
 
 /**

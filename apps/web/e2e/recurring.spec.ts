@@ -86,7 +86,7 @@ test('creates a monthly payment dated in the past, sees it overdue, confirms it 
     page.getByRole('button', { name: `${t.actions.confirm} Alquiler`, exact: true }),
   ).toHaveCount(0);
 
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   const expense = page.getByRole('listitem').filter({ hasText: 'Galicia' });
   await expect(expense).toHaveCount(1);
   await expect(expense).toContainText(formatMoney(4825000n, 'ARS', 'es'));

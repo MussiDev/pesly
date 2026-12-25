@@ -51,6 +51,7 @@ export function createAutomaticDebitRecorder(
             destinationAccountId: transfer.destinationAccountId,
             amount: transfer.amount,
             occurredAt: transfer.occurredAt,
+            cardStatement: { ...transfer.statement, kind: 'payment' },
           },
           movementId,
         );

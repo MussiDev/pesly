@@ -25,6 +25,7 @@ import { FormActions } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Select } from '@/components/ui/select';
+import { useVisibleErrors } from '@/lib/use-visible-errors';
 import { useCompactViewport } from '@/lib/use-compact-viewport';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import { readField } from '@/features/auth/read-field';
@@ -188,6 +189,8 @@ export function MovementForm({
     mode === 'edit' || Boolean(initialValues?.note) || (initialValues?.tags?.length ?? 0) > 0,
   );
 
+  const [fieldErrors, clearError] = useVisibleErrors(errors.fields);
+
   // After a failed submit, focus the first invalid field so its message is announced with it; a
   // folded field is unfolded first so the focus can reach it.
   useEffect(() => {
@@ -217,6 +220,7 @@ export function MovementForm({
 
   function handleSourceChange(event: ChangeEvent<HTMLSelectElement>) {
     setSourceId(event.currentTarget.value);
+    clearError('account', 'destinationAccount');
     setDestinationId('');
   }
 
@@ -263,7 +267,7 @@ export function MovementForm({
           ) : (
             <MovementField
               label={type === 'exchange' ? t('fields.amountOut') : t('fields.amount')}
-              error={errors.fields?.amount}
+              error={fieldErrors.amount}
             >
               {(control) => (
                 <MoneyInput
@@ -279,6 +283,7 @@ export function MovementForm({
                   }}
                   onChange={(event) => {
                     setAmount(event.currentTarget.value);
+                    clearError('amount');
                   }}
                   {...control}
                 />
@@ -287,7 +292,7 @@ export function MovementForm({
           )}
           {type === 'exchange' ? (
             <>
-              <MovementField label={t('fields.amountIn')} error={errors.fields?.destinationAmount}>
+              <MovementField label={t('fields.amountIn')} error={fieldErrors.destinationAmount}>
                 {(control) => (
                   <MoneyInput
                     ref={destinationAmountRef}
@@ -302,6 +307,7 @@ export function MovementForm({
                     }}
                     onChange={(event) => {
                       setDestinationAmount(event.currentTarget.value);
+                      clearError('destinationAmount');
                     }}
                     {...control}
                   />
@@ -328,12 +334,15 @@ export function MovementForm({
                 label={t('fields.category')}
                 categories={categories.filter((category) => category.kind === type)}
                 defaultValue={initialValues?.categoryId ?? ''}
-                invalid={Boolean(errors.fields?.category)}
-                describedBy={errors.fields?.category ? `${categoryId}-message` : undefined}
+                onChange={() => {
+                  clearError('category');
+                }}
+                invalid={Boolean(fieldErrors.category)}
+                describedBy={fieldErrors.category ? `${categoryId}-message` : undefined}
               />
-              {errors.fields?.category ? (
+              {fieldErrors.category ? (
                 <p id={`${categoryId}-message`} className="text-small text-destructive">
-                  {tAll(errors.fields.category)}
+                  {tAll(fieldErrors.category)}
                 </p>
               ) : null}
             </div>
@@ -346,7 +355,7 @@ export function MovementForm({
               text={source === undefined ? '' : `${source.name} (${source.currency})`}
             />
           ) : (
-            <MovementField label={t('fields.account')} error={errors.fields?.account}>
+            <MovementField label={t('fields.account')} error={fieldErrors.account}>
               {(control) => (
                 <AccountPicker
                   id={control.id}
@@ -379,7 +388,7 @@ export function MovementForm({
                     )
                   : undefined
               }
-              error={errors.fields?.destinationAccount}
+              error={fieldErrors.destinationAccount}
             >
               {(control) => (
                 // Keyed by type and source so the picked destination resets when either changes.
@@ -395,6 +404,7 @@ export function MovementForm({
                   required
                   onChange={(event) => {
                     setDestinationId(event.currentTarget.value);
+                    clearError('destinationAccount');
                   }}
                   {...control}
                 >
@@ -416,7 +426,7 @@ export function MovementForm({
               text={formatWallClock(initialValues.occurredAt, locale)}
             />
           ) : (
-            <MovementField label={t('fields.occurredAt')} error={errors.fields?.occurredAt}>
+            <MovementField label={t('fields.occurredAt')} error={fieldErrors.occurredAt}>
               {(control) => (
                 <>
                   <DayShortcuts
@@ -424,6 +434,7 @@ export function MovementForm({
                     value={occurredAt}
                     onPick={(next) => {
                       setOccurredAt(next);
+                      clearError('occurredAt');
                       if (occurredAtRef.current) occurredAtRef.current.value = next;
                     }}
                   />
@@ -434,6 +445,7 @@ export function MovementForm({
                     defaultValue={initialValues?.occurredAt ?? defaultOccurredAt}
                     onChange={(event) => {
                       setOccurredAt(event.currentTarget.value);
+                      clearError('occurredAt');
                     }}
                     required
                     {...control}
@@ -470,25 +482,36 @@ export function MovementForm({
                   kept={mode === 'edit'}
                   rateType={rateType}
                   ageHours={rateAgeHours}
-                  error={errors.fields?.rate}
+                  error={fieldErrors.rate}
                   onEdited={() => {
                     setRateEdited(true);
+                    clearError('rate');
                   }}
                 />
               ) : null}
-              <MovementField label={t('fields.note')} error={errors.fields?.note}>
+              <MovementField label={t('fields.note')} error={fieldErrors.note}>
                 {(control) => (
                   <Input
                     name="note"
                     type="text"
                     autoComplete="off"
                     defaultValue={initialValues?.note}
+                    onChange={() => {
+                      clearError('note');
+                    }}
                     {...control}
                   />
                 )}
               </MovementField>
               {categorized
-                ? renderTagField?.({ value: tags, onChange: setTags, error: errors.fields?.tags })
+                ? renderTagField?.({
+                    value: tags,
+                    onChange: (next) => {
+                      setTags(next);
+                      clearError('tags');
+                    },
+                    error: fieldErrors.tags,
+                  })
                 : null}
             </div>
           </details>

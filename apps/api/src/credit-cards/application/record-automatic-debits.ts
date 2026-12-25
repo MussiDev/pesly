@@ -162,6 +162,7 @@ export class RecordAutomaticDebits {
               destinationAccountId: currency === 'ARS' ? card.arsAccountId : card.usdAccountId,
               amount: remainder,
               occurredAt,
+              statement: { cardId: card.id, period: statement.period },
             },
           );
           return { status: 'recorded', movementId: movement.id } as const;

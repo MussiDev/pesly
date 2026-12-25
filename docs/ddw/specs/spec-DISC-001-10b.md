@@ -422,3 +422,16 @@ Purchases are movements on the card's linked accounts and are untouched by the r
 - Full suite with coverage once: lines, branches and functions at or above 80% over the whole
   workspace.
 - `pnpm lint`, `pnpm typecheck` and `pnpm audit --prod --audit-level high` are clean.
+
+## Amendment — reconciliation with the bank (2026-12-25)
+- A purchase that a bank file billed belongs to that statement, not to the one of its day: banks post some
+  purchases a cycle late. The link of `movement_card_statements` wins in the statement totals, the reports
+  and the budgets; without it the day still decides.
+- The imported statement is the cycle whose usual closing is nearest to the closing date of the file, and it
+  takes both dates of the file, even when closed. Dates that would cross a neighbour are not applied.
+- A `refund` line is stored as an `adjustment` on the card account and lowers the statement total. It has no
+  category and does not lower the spending of one.
+- `POST /credit-cards/:id/statement-imports/check` answers per line `new`, `imported` or
+  `possible_duplicate`: an expense of the same amount within three days, or a purchase with the same
+  installments and total. A line sent with `matchId` moves the existing expense to the statement and
+  creates nothing.

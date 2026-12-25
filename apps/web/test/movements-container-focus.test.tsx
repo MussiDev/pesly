@@ -173,7 +173,7 @@ describe('MovementsContainer: send to group (DISC-001-05i)', () => {
         ]),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Cena fuera');
     const links = sendLinks();
@@ -201,7 +201,7 @@ describe('MovementsContainer: send to group (DISC-001-05i)', () => {
     store.close();
     setOnline(false);
     const { fetch } = stubApi({});
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Guardado');
     expect(sendLinks()).toHaveLength(0);
@@ -226,7 +226,7 @@ describe('MovementsContainer: send to group (DISC-001-05i)', () => {
     );
     store.close();
     stubApi(routes({ [FIRST_PAGE]: movementPage([movement({ note: 'Servidor' })]) }));
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Taxi');
     await screen.findByText('Servidor');
@@ -249,7 +249,7 @@ describe('MovementsContainer: send to group (DISC-001-05i)', () => {
         ),
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Uno');
     expect(
@@ -267,7 +267,7 @@ describe('MovementsContainer: send to group (DISC-001-05i)', () => {
         }),
       }),
     );
-    const first = renderApp(<MovementsContainer />);
+    const first = renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText(es.movements.list.inGroupUnknown);
     first.unmount();
 
@@ -279,14 +279,14 @@ describe('MovementsContainer: send to group (DISC-001-05i)', () => {
         [GROUPS]: { status: 500, body: { code: 'INTERNAL' } },
       }),
     );
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText(es.movements.list.inGroupUnknown);
     expect(screen.getByText('Uno')).toBeDefined();
   });
 
   it('never asks for the groups when no loaded row is linked (NFR-09)', async () => {
     const { calls } = stubApi(routes({ [FIRST_PAGE]: movementPage([movement({ note: 'Solo' })]) }));
-    renderApp(<MovementsContainer />);
+    renderApp(<MovementsContainer />, { search: 'period=all' });
 
     await screen.findByText('Solo');
     expect(sendLinks()).toHaveLength(1);
@@ -323,7 +323,7 @@ describe('MovementsContainer: focus (DISC-001-05i)', () => {
 
   it('makes the same requests with and without focus (NFR-09)', async () => {
     const plain = stubApi(routes({ [FIRST_PAGE]: movementPage(rowsOf()) }));
-    const first = renderApp(<MovementsContainer />);
+    const first = renderApp(<MovementsContainer />, { search: 'period=all' });
     await screen.findByText('Dos');
     first.unmount();
     const withoutFocus = plain.calls.map((call) => call.path).sort();

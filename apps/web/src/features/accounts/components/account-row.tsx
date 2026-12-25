@@ -155,15 +155,6 @@ export function AccountRow(props: AccountRowProps) {
               {account.currency}
             </Badge>
           </span>
-          <span className="text-caption text-muted-foreground">
-            <span>{t('fields.openingBalance')}</span>{' '}
-            <MinorAmount
-              value={account.openingBalance}
-              currency={account.currency}
-              locale={locale}
-              className="text-caption"
-            />
-          </span>
         </div>
         <MinorAmount
           value={account.balance}
@@ -241,6 +232,15 @@ export function AccountRow(props: AccountRowProps) {
               />
             </summary>
             <div className="flex flex-wrap items-center gap-1 pb-1">
+              <p className="w-full text-caption text-muted-foreground">
+                <span>{t('fields.openingBalance')}</span>{' '}
+                <MinorAmount
+                  value={account.openingBalance}
+                  currency={account.currency}
+                  locale={locale}
+                  className="text-caption"
+                />
+              </p>
               {hasSetting ? (
                 <div className="flex min-h-11 w-full min-w-0 items-center gap-2">
                   <Checkbox

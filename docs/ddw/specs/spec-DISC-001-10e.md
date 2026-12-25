@@ -619,3 +619,9 @@ script is safe: the new columns are nullable and unread by the previous version.
 - The `when` of 0029 is above the maximum on `main` at the time of the merge (re-check and bump if another migration landed).
 - The job and the cross-owner source are reachable only from `worker.ts`; the API process does not import them.
 - Logs of the job contain identifiers only: no amount, account name or card name.
+
+## Amendment — reconciliation with the bank (2026-12-25)
+- The debit names the statement it pays (`movement_card_statements`), and migration 0043 does so for the ones
+  already recorded.
+- The section is shown on the card page by itself, with its state, and the create form offers the debit
+  accounts. When only that second request fails, the card page says so.

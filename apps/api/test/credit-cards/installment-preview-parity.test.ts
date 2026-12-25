@@ -11,6 +11,7 @@ import { ListStatements } from '../../src/credit-cards/application/list-statemen
 import { RecordCardExpense } from '../../src/credit-cards/application/record-card-expense';
 import {
   FakeActivity,
+  FakeCardExpenses,
   FakeCardPurchases,
   FakeClock,
   FakeExpenseRecorder,
@@ -104,6 +105,7 @@ async function sweep(preview: Preview, counts: readonly number[]): Promise<Sweep
       timeZones: new FakeTimeZones(),
       clock,
       purchases: new FakeCardPurchases(recorder),
+      cardExpenses: new FakeCardExpenses(recorder),
       expenses: recorder,
       ...installmentFakes(),
     };

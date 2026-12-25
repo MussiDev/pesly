@@ -13,7 +13,7 @@ import type { Database } from '../../../shared/db/client';
 import { violatedConstraint } from '../../../shared/db/pg-errors';
 import { movementConditions } from './drizzle-movement-filters';
 import { groupExpenses } from './foreign-relations';
-import { movements } from './schema';
+import { movementCardStatements, movements } from './schema';
 import { movementTags, tags } from './tags-schema';
 
 const PRIMARY_KEY = 'movements_pkey';
@@ -278,6 +278,11 @@ export class DrizzleMovementRepository implements MovementRepository {
           })
           .returning(columns);
         if (!row) throw new Error('Inserting a movement returned no row');
+        if (data.cardStatement !== undefined) {
+          await tx
+            .insert(movementCardStatements)
+            .values({ movementId: row.id, ownerId: scope.userId, ...data.cardStatement });
+        }
         const stored = await linkTags(tx, scope.userId, row.id, data.tags ?? []);
         return toMovement(row, stored);
       });

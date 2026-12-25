@@ -4,8 +4,7 @@ import { warmUrls } from './shell-cache';
 export const CACHE_URLS_MESSAGE = 'PESLY_CACHE_URLS';
 
 /**
- * Asks the active service worker to cache the list and the entry screen of `locale`, so both open
- * without a network. `false` when there is no worker to ask (an unsupported browser, a registration
+ * Asks the active service worker to cache the screens of `locale` that open without a network. `false` when there is no worker to ask (an unsupported browser, a registration
  * that failed, a worker that is not active yet): the app works the same, only offline start waits
  * for a later visit.
  */

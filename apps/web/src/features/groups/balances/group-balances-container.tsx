@@ -1,7 +1,7 @@
 'use client';
 
 import type { BalancesResponse, GroupDetailResponse } from '@pesly/shared';
-import { Users } from 'lucide-react';
+import { Combine, History, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
 import type { ApiFailure } from '@/lib/api-client';
+import { GroupLinks } from '../components/group-links';
 import { GroupIssue } from '../components/group-issue';
 import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-load-state';
 import {
@@ -127,24 +128,13 @@ export function GroupBalancesContainer({ groupId }: { groupId: string }) {
         title={group.name}
         description={t('description')}
         actions={
-          <>
-            <Button
-              onClick={() => {
-                openForm(null);
-              }}
-            >
-              {t('recordPayment')}
-            </Button>
-            <Link href={`${base}/settlements`} className={buttonVariants({ variant: 'outline' })}>
-              {t('historyLink')}
-            </Link>
-            <Link
-              href={`${base}/settlements/consolidate`}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              {t('consolidateLink')}
-            </Link>
-          </>
+          <Button
+            onClick={() => {
+              openForm(null);
+            }}
+          >
+            {t('recordPayment')}
+          </Button>
         }
       />
       {reloadIssue === undefined ? null : (
@@ -183,6 +173,12 @@ export function GroupBalancesContainer({ groupId }: { groupId: string }) {
           }}
         />
       ))}
+      <GroupLinks
+        items={[
+          { href: `${base}/settlements`, label: t('historyLink'), icon: History },
+          { href: `${base}/settlements/consolidate`, label: t('consolidateLink'), icon: Combine },
+        ]}
+      />
     </div>
   );
 }

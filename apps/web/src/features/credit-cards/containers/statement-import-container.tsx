@@ -5,6 +5,7 @@ import type {
   CategoryLanguage,
   CategoryResponse,
   CategorySuggestion,
+  CheckedStatementLine,
   StatementImportResponse,
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
@@ -26,6 +27,7 @@ import {
   type StatementImportAlert,
 } from '../components/statement-import-view';
 import {
+  buildCheckRequest,
   buildStatementImportRequest,
   needsGeneralCategory,
   suggestLineCategories,
@@ -85,6 +87,11 @@ export function StatementImportContainer({
   const [suggestions, setSuggestions] = useState<ReadonlyMap<number, CategorySuggestion>>(
     new Map(),
   );
+  /** What the card already has of the file, by line index; `failed` when it could not be asked. */
+  const [checked, setChecked] = useState<ReadonlyMap<number, CheckedStatementLine>>(new Map());
+  const [checkFailed, setCheckFailed] = useState(false);
+  /** The possible duplicates the person said are a different purchase. */
+  const [distinct, setDistinct] = useState<ReadonlySet<number>>(new Set());
   const [categoryError, setCategoryError] = useState(false);
   const [pending, setPending] = useState(false);
   const [alert, setAlert] = useState<StatementImportAlert | undefined>();
@@ -130,6 +137,31 @@ export function StatementImportContainer({
       ? state.categories.filter((item) => item.kind === 'expense' && !item.archived)
       : [];
 
+  /** A possible duplicate is taken as the same purchase until the person says otherwise. */
+  const matches = new Map(
+    [...checked].flatMap(([index, line]): [number, string][] =>
+      line.match === null || distinct.has(index) ? [] : [[index, line.match.id]],
+    ),
+  );
+
+  async function check(parsed: ParsedStatement) {
+    if (tooManyLines(parsed, true)) return;
+    const { indexes, request } = buildCheckRequest(parsed);
+    const outcome = await api.checkStatementImport(cardId, request);
+    if (!outcome.ok) {
+      setCheckFailed(true);
+      return;
+    }
+    setChecked(
+      new Map(
+        indexes.flatMap((index, position): [number, CheckedStatementLine][] => {
+          const line = outcome.data.lines[position];
+          return line === undefined ? [] : [[index, line]];
+        }),
+      ),
+    );
+  }
+
   function showStatement(parsed: ParsedStatement) {
     const rules = state.kind === 'ready' ? state.rules : [];
     const suggested = suggestLineCategories(
@@ -153,13 +185,19 @@ export function StatementImportContainer({
     setStatement(undefined);
     setSuggestions(new Map());
     setLineCategories(new Map());
+    setChecked(new Map());
+    setCheckFailed(false);
+    setDistinct(new Set());
     setFileError(undefined);
     setAlert(undefined);
     setPasswordFile(undefined);
     if (file === undefined) return;
     setParsing(true);
     try {
-      showStatement(await parser.parse(file, password === undefined ? undefined : { password }));
+      const parsed = await parser.parse(file, password === undefined ? undefined : { password });
+      // Asked before the preview, so it never changes under the person's hands.
+      await check(parsed);
+      showStatement(parsed);
     } catch (error) {
       // Any unexpected failure reads as an unreadable file: the person can only pick another one.
       const code = error instanceof StatementParseError ? error.code : 'unreadable';
@@ -175,7 +213,7 @@ export function StatementImportContainer({
 
   async function submit(parsed: ParsedStatement) {
     if (pending) return;
-    if (categoryId === '' && needsGeneralCategory(parsed, includeFees, lineCategories)) {
+    if (categoryId === '' && needsGeneralCategory(parsed, includeFees, lineCategories, matches)) {
       setCategoryError(true);
       return;
     }
@@ -184,7 +222,7 @@ export function StatementImportContainer({
     setAlert(undefined);
     const outcome = await api.createStatementImport(
       cardId,
-      buildStatementImportRequest(parsed, { includeFees, categoryId, lineCategories }),
+      buildStatementImportRequest(parsed, { includeFees, categoryId, lineCategories, matches }),
     );
     setPending(false);
     if (outcome.ok) setResult(outcome.data);
@@ -228,6 +266,18 @@ export function StatementImportContainer({
       }))}
       lineCategories={lineCategories}
       suggestions={suggestions}
+      checked={checked}
+      checkFailed={checkFailed}
+      distinct={distinct}
+      onDuplicate={(index, same) => {
+        setDistinct((current) => {
+          const next = new Set(current);
+          if (same) next.delete(index);
+          else next.add(index);
+          return next;
+        });
+        setCategoryError(false);
+      }}
       onLineCategory={(index, id) => {
         setLineCategories((current) => {
           const next = new Map(current);

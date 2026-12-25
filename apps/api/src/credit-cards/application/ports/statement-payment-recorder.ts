@@ -12,6 +12,8 @@ export interface PaymentToRecord {
   pesosDebited?: bigint;
   occurredAt: Date;
   note?: string;
+  /** The statement it pays; absent when the person did not choose one. */
+  statement?: { cardId: string; period: string };
 }
 
 export interface RecordedPaymentMovement {

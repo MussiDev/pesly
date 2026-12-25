@@ -357,11 +357,11 @@ describe('categories catalog (DISC-001-02b)', () => {
 describe('available balance labels (FEAT-003 AC-23, NFR-05)', () => {
   it.each([
     ['es', 'accounts.headline.available', 'Disponible'],
-    ['es', 'accounts.headline.netWorth', 'Patrimonio neto'],
+    ['es', 'accounts.headline.netWorth', 'Cuentas menos tarjetas'],
     ['es', 'accounts.debt.title', 'Deudas'],
     ['es', 'accounts.fields.includeInAvailable', 'Incluir en disponible'],
     ['en', 'accounts.headline.available', 'Available'],
-    ['en', 'accounts.headline.netWorth', 'Net worth'],
+    ['en', 'accounts.headline.netWorth', 'Accounts minus cards'],
     ['en', 'accounts.debt.title', 'Debt'],
     ['en', 'accounts.fields.includeInAvailable', 'Include in available'],
   ])('holds the exact wording in %s for %s', (locale, key, wording) => {

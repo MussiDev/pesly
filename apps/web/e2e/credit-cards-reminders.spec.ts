@@ -10,6 +10,7 @@ import {
   type CardStatementNotice,
 } from './support/database';
 import { chooseSegmentValue } from './support/segmented';
+import { openCardSettings } from './support/rows';
 
 const es = catalogs.es;
 const t = es.creditCards;
@@ -201,6 +202,7 @@ test('31 reminder days on the card page show the field error and keep the saved 
   const cardId = await createCard(page, 'Visa', '7');
 
   const field = page.getByLabel(t.detail.reminderDays, { exact: true });
+  await openCardSettings(page);
   await expect(field).toHaveValue('7');
   await field.fill('31');
   await page.getByRole('button', { name: t.detail.saveDays }).click();
@@ -225,6 +227,7 @@ test('smoke: deleting a card with a due statement keeps the notices of other car
   const cardId = await createCard(page, 'Visa', '7');
   await page.goto(`/es/cards/${cardId}`);
   const deleteButton = page.getByRole('button', { name: t.detail.delete });
+  await openCardSettings(page);
   await expect(deleteButton).toBeVisible();
 
   // The deletion follows the helper at once; a pass that slips in between keeps its notice, so the

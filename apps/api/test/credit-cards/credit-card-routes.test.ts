@@ -14,6 +14,8 @@ import { createCardAccountLinks, createCreditCardRoutes } from '../../src/credit
 import {
   createAccountMovements,
   createCardPayments,
+  createCardCreditRecorder,
+  createCardExpenses,
   createCardPurchases,
   createExpenseCategoryGuard,
   createExpenseRecorder,
@@ -78,6 +80,8 @@ async function setup() {
         activity: createAccountMovements(connection.db),
         expenses: createExpenseRecorder(connection.db, logger, { clock }),
         purchases: createCardPurchases(connection.db),
+        cardExpenses: createCardExpenses(connection.db),
+        credits: createCardCreditRecorder(connection.db),
         cardPayments: createCardPayments(connection.db),
         paymentRecorder: createStatementPaymentRecorder(connection.db, logger, { clock }),
         categories: createExpenseCategoryGuard(connection.db),

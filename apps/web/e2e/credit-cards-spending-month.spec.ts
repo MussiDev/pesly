@@ -101,7 +101,7 @@ test('a card purchase counts as spending in the month its statement is due (FEAT
 
   // The purchase is dated today but its statement is due in a later month: it is in the movements
   // list and not in this month's spending, and the screens say why.
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   await expect(page.getByText(/30.000,00/).first()).toBeVisible();
   await page.goto('/es/reports/categories');
   await expect(page.getByText(note)).toBeVisible();

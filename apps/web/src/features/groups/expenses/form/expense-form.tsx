@@ -15,6 +15,7 @@ import {
 } from '@/features/movements/components/category-chips';
 import { MovementField } from '@/features/movements/components/movement-field';
 import type { ApiFailure } from '@/lib/api-client';
+import { useVisibleErrors } from '@/lib/use-visible-errors';
 import { GroupIssue } from '../../components/group-issue';
 import {
   buildSplit,
@@ -29,14 +30,31 @@ import {
   eligibleAccounts,
   effectiveSplitState,
   type ExpenseFieldErrors,
+  type ExpenseFieldName,
   type ExpenseFormValues,
 } from './expense-request';
+import { OwnCategoryField } from './own-category-field';
 import { PayerAccountFields } from './payer-account-fields';
 import { PercentageSplitFields } from './percentage-split-fields';
 import { SplitModePicker } from './split-mode-picker';
 import { SplitSummary } from './split-summary';
 
 const CURRENCIES = ['ARS', 'USD'] as const;
+
+/** The field whose message each value answers for. */
+const FIELD_OF_VALUE: Record<keyof ExpenseFormValues, ExpenseFieldName> = {
+  amount: 'amount',
+  currency: 'currency',
+  occurredAt: 'occurredAt',
+  payerMemberId: 'payer',
+  categoryId: 'category',
+  description: 'description',
+  payerAccountId: 'payerAccount',
+  payerCategoryId: 'payerCategory',
+  split: 'split',
+};
+
+const NO_MATCHES: ReadonlyMap<string, string> = new Map();
 
 export interface ExpenseFormProps {
   members: readonly { id: string; name: string }[];
@@ -45,6 +63,8 @@ export interface ExpenseFormProps {
   /** The caller's accounts. */
   accounts: readonly { id: string; name: string; currency: string; archived: boolean }[];
   personalCategories: readonly CategoryChipOption[];
+  /** The caller's category that matches each group category, by the group category's id. */
+  personalCategoryOf?: ReadonlyMap<string, string>;
   currentMemberId: string | undefined;
   initialValues: ExpenseFormValues;
   /** Messages of the last refused submit, per field. */
@@ -80,9 +100,10 @@ export function ExpenseForm({
   categories,
   accounts,
   personalCategories,
+  personalCategoryOf = NO_MATCHES,
   currentMemberId,
   initialValues,
-  fieldErrors,
+  fieldErrors: submittedErrors,
   issue,
   pending,
   onSubmit,
@@ -96,12 +117,15 @@ export function ExpenseForm({
   const locale = useLocale();
   const language = locale === 'en' ? 'en' : 'es';
   const [values, setValues] = useState(initialValues);
+  // Once the caller picks their own category, the group's one no longer decides it.
+  const [ownCategoryPicked, setOwnCategoryPicked] = useState(false);
+  const [fieldErrors, clearError] = useVisibleErrors(submittedErrors);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (Object.keys(fieldErrors).length === 0) return;
+    if (Object.keys(submittedErrors).length === 0) return;
     formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
-  }, [fieldErrors]);
+  }, [submittedErrors]);
 
   const memberIds = members.map((member) => member.id);
   const currency = toCurrency(values.currency);
@@ -127,6 +151,9 @@ export function ExpenseForm({
 
   function update(patch: Partial<ExpenseFormValues>) {
     setValues((current) => ({ ...current, ...patch }));
+    clearError(
+      ...(Object.keys(patch) as (keyof ExpenseFormValues)[]).map((key) => FIELD_OF_VALUE[key]),
+    );
   }
 
   function changeCurrency(next: string) {
@@ -242,16 +269,10 @@ export function ExpenseForm({
         {payerIsCaller ? (
           <PayerAccountFields
             accounts={usableAccounts}
-            categories={personalCategories}
             accountId={values.payerAccountId}
-            categoryId={values.payerCategoryId}
             accountError={fieldErrors.payerAccount}
-            categoryError={fieldErrors.payerCategory}
             onAccountChange={(id) => {
               update({ payerAccountId: id });
-            }}
-            onCategoryChange={(id) => {
-              update({ payerCategoryId: id });
             }}
           />
         ) : null}
@@ -268,7 +289,10 @@ export function ExpenseForm({
             defaultValue=""
             value={values.categoryId}
             onChange={(id) => {
-              update({ categoryId: id });
+              update({
+                categoryId: id,
+                ...(ownCategoryPicked ? {} : { payerCategoryId: personalCategoryOf.get(id) ?? '' }),
+              });
             }}
             invalid={Boolean(fieldErrors.category)}
             describedBy={fieldErrors.category ? `${categoryErrorId}-message` : undefined}
@@ -279,6 +303,17 @@ export function ExpenseForm({
             </p>
           ) : null}
         </div>
+        {payerIsCaller && values.categoryId !== '' ? (
+          <OwnCategoryField
+            categories={personalCategories}
+            categoryId={values.payerCategoryId}
+            error={fieldErrors.payerCategory}
+            onChange={(id) => {
+              setOwnCategoryPicked(true);
+              update({ payerCategoryId: id });
+            }}
+          />
+        ) : null}
         <MovementField label={t('fields.description')} error={fieldErrors.description}>
           {(control) => (
             <Input

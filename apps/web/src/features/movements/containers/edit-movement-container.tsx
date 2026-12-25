@@ -32,6 +32,7 @@ import {
   type MovementFormInitialValues,
   type MovementFormValues,
 } from '../components/movement-form';
+import { listAddressFor } from '../movement-period';
 import { impliedRatePreview, type ImpliedRatePreviewInput } from '../implied-rate-preview';
 import { movementFailureErrors, type MovementFormErrors } from '../movement-form-errors';
 import { buildMovementRequest } from '../movement-request';
@@ -224,12 +225,13 @@ export function EditMovementContainer({ movementId }: { movementId: string }) {
   async function keepOnDevice(
     movement: MovementResponse,
     request: QueuedEditRequest,
+    timeZone: string,
   ): Promise<boolean> {
     const stored = await writeQueuedEdit(readSessionPointer()?.userId, movement, request);
     if (!stored) return false;
     // Online, the shell sends it right away; offline it waits for the connection.
     notifyMovementQueued();
-    router.push('/movements');
+    router.push(listAddressFor(request.occurredAt, timeZone, new Date()));
     return true;
   }
 
@@ -276,7 +278,7 @@ export function EditMovementContainer({ movementId }: { movementId: string }) {
     setErrors({});
     // A movement with a change already waiting goes through the queue, so its changes keep order.
     if (offline || queued) {
-      if (!(await keepOnDevice(movement, request))) {
+      if (!(await keepOnDevice(movement, request, data.timeZone))) {
         setPending(false);
         setErrors({ form: 'offlineSaveFailed' });
       }
@@ -284,10 +286,10 @@ export function EditMovementContainer({ movementId }: { movementId: string }) {
     }
     const result = await api.updateMovement(movement.id, request);
     if (result.ok) {
-      router.push('/movements');
+      router.push(listAddressFor(request.occurredAt, data.timeZone, new Date()));
       return;
     }
-    if (result.code === 'NETWORK' && (await keepOnDevice(movement, request))) return;
+    if (result.code === 'NETWORK' && (await keepOnDevice(movement, request, data.timeZone))) return;
     setPending(false);
     if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
     else if (result.code === 'NOT_FOUND') setMovementState({ kind: 'notFound' });

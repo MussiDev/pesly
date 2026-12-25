@@ -131,6 +131,19 @@
     },
     "myMoney": {
       "description": "Tus cuentas y tus tarjetas, en un solo lugar."
+    },
+    "savedCopy": "Estás sin conexión. Última actualización: {date}",
+    "notFound": {
+      "title": "No encontramos esta página",
+      "description": "Puede que el enlace esté mal escrito o que la página ya no exista.",
+      "home": "Ir al inicio",
+      "movements": "Ver mis movimientos"
+    },
+    "offlinePage": {
+      "title": "Estás sin conexión",
+      "description": "Esta pantalla necesita internet. Igual podés registrar un movimiento: se guarda en este dispositivo y se envía cuando vuelvas a tener conexión.",
+      "record": "Registrar un movimiento",
+      "home": "Ir al inicio"
     }
   },
   "auth": {
@@ -443,7 +456,7 @@
     },
     "headline": {
       "available": "Disponible",
-      "netWorth": "Patrimonio neto"
+      "netWorth": "Cuentas menos tarjetas"
     },
     "debt": {
       "title": "Deudas"
@@ -532,7 +545,7 @@
   "creditCards": {
     "import": {
       "title": "Importar un resumen",
-      "description": "Subí el archivo del resumen de esta tarjeta. Sus compras, cuotas y cargos se agregan a la tarjeta, y las líneas que ya se importaron antes se omiten.",
+      "description": "Subí el archivo del resumen de esta tarjeta. Sus compras, cuotas, cargos y devoluciones quedan en ese resumen, con las fechas del archivo, y las líneas que ya se importaron antes se omiten.",
       "file": {
         "label": "Archivo del resumen",
         "hint": "Resúmenes en Excel (.xlsx, hasta 2 MB) o PDF (hasta 5 MB). El archivo se lee en tu dispositivo."
@@ -548,7 +561,7 @@
       "errors": {
         "tooLarge": "El archivo es demasiado grande. Los de Excel pueden pesar hasta 2 MB y los PDF hasta 5 MB.",
         "unreadable": "No se pudo leer el archivo. Elegí un resumen en formato Excel (.xlsx) o PDF.",
-        "unrecognizedFormat": "Formato de resumen no reconocido. Solo se admiten resúmenes PDF de Banco Macro Visa y archivos de Excel.",
+        "unrecognizedFormat": "Formato de resumen no reconocido. Se admiten los resúmenes PDF de Banco Macro Visa y Santander Visa y los archivos de Excel.",
         "noTextLayer": "Este PDF no tiene texto seleccionable (parece una imagen escaneada). Volvé a descargar el resumen desde tu banco y subí ese archivo.",
         "unrecognized": "El archivo no parece un resumen de tarjeta: no se encontraron las fechas de cierre y vencimiento.",
         "invalidRow": "No se pudo entender una fila del resumen. Revisá el archivo y probá de nuevo.",
@@ -571,7 +584,10 @@
         "purchase": "Se importará",
         "fee": "Se importará (cargo)",
         "skippedFee": "Cargo excluido",
-        "ignored": "Ignorado (pago)"
+        "ignored": "Ignorado (pago)",
+        "refund": "Se importará (devolución)",
+        "imported": "Ya importada",
+        "same": "Ya cargada: se ubica en este resumen"
       },
       "includeFees": "Incluir impuestos y cargos (\"Otros conceptos\")",
       "reconcile": {
@@ -600,8 +616,19 @@
         "title": "Importación terminada",
         "summary": "{created, plural, one {Se agregó # línea} other {Se agregaron # líneas}} y {skipped, plural, one {# se omitió porque ya estaba importada} other {# se omitieron porque ya estaban importadas}}.",
         "detail": "{expenses, plural, one {# gasto} other {# gastos}} y {purchases, plural, one {# compra en cuotas} other {# compras en cuotas}}.",
-        "viewCard": "Ver la tarjeta"
-      }
+        "viewCard": "Ver la tarjeta",
+        "extra": "{linked, plural, =0 {Ninguna línea estaba cargada a mano} one {# línea ya estaba cargada y quedó en este resumen} other {# líneas ya estaban cargadas y quedaron en este resumen}}; {refunds, plural, =0 {sin devoluciones} one {# devolución} other {# devoluciones}}."
+      },
+      "duplicates": {
+        "found": "{count, plural, one {# línea parece ya cargada en la tarjeta} other {# líneas parecen ya cargadas en la tarjeta}}. Si es la misma compra no se suma de nuevo; si es otra, cambialo en su fila.",
+        "unknown": "No pudimos revisar si algo ya estaba cargado en la tarjeta. Podés importar igual, pero lo que hayas cargado a mano se sumaría dos veces.",
+        "match": "Ya tenés una del {date}: {note}",
+        "noNote": "sin nota",
+        "choice": "¿{description} ya estaba cargada?",
+        "same": "Es la misma",
+        "other": "Es otra compra"
+      },
+      "allImported": "Todo este resumen ya está importado."
     },
     "expense": {
       "title": "Gasto con tarjeta",
@@ -643,7 +670,8 @@
       "reminderDaysHint": "Te avisamos esta cantidad de días antes del vencimiento, a las 09:00. Usá 0 para recibir el aviso el mismo día del vencimiento.",
       "submit": "Crear tarjeta",
       "pending": "Creando…",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "debitHint": "Opcional. El día que vence, lo que falte pagar se descuenta solo de la cuenta que elijas."
     },
     "errors": {
       "dayInvalid": "Ingresá un día del 1 al 31.",
@@ -658,7 +686,7 @@
       "debitArs": "Cuenta de débito en ARS",
       "debitUsd": "Cuenta de débito en USD",
       "debitNone": "Ninguna",
-      "debitNote": "En la fecha de vencimiento de cada resumen, el saldo sin pagar se transfiere desde la cuenta que elijas a la tarjeta. Los pesos y los dólares nunca se convierten entre sí.",
+      "debitNote": "El día que vence cada resumen, lo que falte pagar se descuenta de la cuenta que elijas y queda registrado: no hace falta cargarlo a mano. Los pesos y los dólares nunca se convierten entre sí.",
       "debitSave": "Guardar débito automático",
       "debitConnectionNeeded": "Necesitás conexión para guardar el débito automático. Tu selección se conserva, intentalo de nuevo cuando estés en línea.",
       "saveDays": "Guardar días",
@@ -694,7 +722,20 @@
         "paid": "Pagado",
         "partially_paid": "Pago parcial",
         "unpaid": "Sin pagar"
-      }
+      },
+      "settings": "Ajustes de la tarjeta",
+      "settingsHint": "Días, aviso, reiniciar y eliminar",
+      "purchases": "Ver compras en {currency}",
+      "manageAccounts": "Renombrar o archivar sus cuentas",
+      "pay": "Pagar",
+      "payLabel": "Pagar el resumen de {period}",
+      "settle": "Ya estaba pagado",
+      "settleLabel": "Marcar {period} como ya pagado",
+      "settleConfirm": "Vamos a marcar {period} como pagado sin descontar plata de ninguna cuenta. Usalo si lo pagaste antes de usar Pesly o desde una cuenta que no tenés acá.",
+      "settleSubmit": "Marcar como pagado",
+      "debitOn": "Se paga solo el día que vence, desde {accounts}",
+      "debitOff": "Apagado. Elegí una cuenta y se descuenta sola el día que vence",
+      "debitNotSaved": "La tarjeta se creó, pero no pudimos guardar el débito automático. Elegí la cuenta acá abajo, en \"Débito automático\"."
     },
     "installments": {
       "title": "Agregar compra",
@@ -747,7 +788,7 @@
     },
     "payments": {
       "title": "Pagar un resumen",
-      "description": "Mové dinero de una de tus cuentas a esta tarjeta. Es una transferencia, no un gasto, y paga primero el resumen más antiguo sin pagar. Pagar dólares desde una cuenta en pesos registra una compra de dólares a la cotización que resulta de los montos.",
+      "description": "Mové dinero de una de tus cuentas a esta tarjeta. Es una transferencia, no un gasto. Pagar dólares desde una cuenta en pesos registra una compra de dólares a la cotización que resulta de los montos.",
       "fields": {
         "currency": "Moneda",
         "sourceAccount": "Pagar desde",
@@ -755,13 +796,40 @@
         "amount": "Monto",
         "pesosAmount": "Pesos debitados",
         "occurredAt": "Fecha y hora",
-        "note": "Nota (opcional)"
+        "note": "Nota (opcional)",
+        "statement": "Resumen que pagás",
+        "statementOption": "{period} · falta {amount}",
+        "statementOldest": "El más antiguo sin pagar"
       },
       "submit": "Registrar pago",
       "pending": "Guardando…",
       "back": "Volver a la tarjeta",
       "connectionNeeded": "Se necesita conexión para registrar un pago. Revisala e intentalo de nuevo: lo que escribiste se conserva.",
       "notFound": "Esta tarjeta no existe o fue eliminada."
+    },
+    "restart": {
+      "title": "Reiniciar tarjeta",
+      "hint": "Borra lo cargado desde el mes que elijas para volver a importarlo. La tarjeta, sus días y los meses anteriores quedan como están.",
+      "from": "Desde qué resumen",
+      "fromPeriod": "Desde {period}",
+      "whole": "Toda la tarjeta, desde cero",
+      "fromHint": "Los resúmenes anteriores a {period} no se tocan. Las compras en cuotas que empezaron antes también se conservan.",
+      "wholeHint": "Se borra todo lo cargado en la tarjeta, de todos los meses.",
+      "loading": "Calculando qué se borra…",
+      "failed": "No pudimos calcular qué se borraría. Revisá la conexión y elegí el mes de nuevo.",
+      "nothing": "No hay nada cargado desde ahí.",
+      "deletes": "Se borran:",
+      "expenses": "{count, plural, one {# gasto} other {# gastos}}",
+      "installmentPurchases": "{count, plural, one {# compra en cuotas} other {# compras en cuotas}}",
+      "payments": "{count, plural, one {# pago del resumen} other {# pagos del resumen}}",
+      "adjustments": "{count, plural, one {# devolución o ajuste} other {# devoluciones o ajustes}}",
+      "accountUp": "{name} recupera {amount}.",
+      "accountDown": "{name} queda con {amount} menos.",
+      "keptGroupExpenses": "{count, plural, one {Se conserva # gasto compartido con un grupo} other {Se conservan # gastos compartidos con grupos}}: borralos desde el grupo si hace falta.",
+      "submit": "Borrar y reiniciar",
+      "pending": "Borrando…",
+      "cancel": "Cancelar",
+      "done": "Listo. La tarjeta quedó vacía desde el mes que elegiste."
     }
   },
   "movements": {
@@ -807,7 +875,6 @@
       "unknownCategory": "Categoría desconocida",
       "tags": "Etiquetas",
       "pending": "Pendiente",
-      "synced": "Sincronizado",
       "failed": "No sincronizado",
       "offlineNotice": "Estás sin conexión: se muestran tus 100 movimientos más recientes. Los filtros vuelven al reconectar.",
       "inGroup": "En el grupo {name}",
@@ -865,7 +932,8 @@
         "all": "Todo",
         "custom": "Personalizado",
         "previous": "Mes anterior",
-        "next": "Mes siguiente"
+        "next": "Mes siguiente",
+        "byMonth": "Ver por mes"
       },
       "spent": "Gastado",
       "earned": "Ingresado",
@@ -957,7 +1025,10 @@
       "back": "Volver a movimientos",
       "impliedRate": "Cotización implícita: {rate} ARS por USD",
       "titleOffline": "Guardado en este dispositivo",
-      "pendingBody": "Se enviará cuando vuelvas a tener conexión."
+      "pendingBody": "Se enviará cuando vuelvas a tener conexión.",
+      "undo": "Deshacer",
+      "edit": "Editar",
+      "undone": "Listo, el movimiento no quedó guardado."
     },
     "errors": {
       "accountRequired": "Elegí una cuenta.",
@@ -1533,7 +1604,11 @@
         "title": "Grupo no encontrado",
         "description": "Este grupo no existe o no sos miembro.",
         "back": "Volver a grupos"
-      }
+      },
+      "paymentByYou": "Le pagás a {payee} {amount}",
+      "paymentToYou": "{payer} te paga {amount}",
+      "owesSelf": "Debés",
+      "owedSelf": "Te deben"
     },
     "edit": {
       "common": {
@@ -1680,7 +1755,9 @@
         "title": "Total pagado",
         "to": "le pagó a",
         "count": "{count, plural, one {# pago} other {# pagos}}"
-      }
+      },
+      "partiesByYou": "Le pagaste a {payee}",
+      "partiesToYou": "{payer} te pagó"
     },
     "shares": {
       "title": "Mis partes",
@@ -1774,7 +1851,7 @@
           "account": "Elegí una cuenta",
           "personalCategory": "Elegí una categoría personal"
         },
-        "payerAccountHint": "Pagaste vos: elegí la cuenta de la que salió el dinero y la categoría de tu propio gasto.",
+        "payerAccountHint": "Pagaste vos: elegí la cuenta de la que salió el dinero.",
         "unnamedMember": "Miembro sin nombre",
         "submit": "Guardar gasto",
         "pending": "Guardando…",
@@ -1788,7 +1865,10 @@
           "accountRequired": "Elegí una de tus cuentas.",
           "personalCategoryRequired": "Elegí una categoría personal.",
           "noAccountInCurrency": "No tenés ninguna cuenta en esta moneda. Creá una primero o elegí otra moneda."
-        }
+        },
+        "ownCategory": "En tus gastos va a:",
+        "ownCategoryChange": "Cambiar",
+        "ownCategoryChangeLabel": "Cambiar tu categoría"
       },
       "title": "Gastos",
       "back": "Volver al grupo",
@@ -1837,7 +1917,8 @@
       "empty": {
         "title": "Todavía no hay gastos",
         "description": "Agregá el primer gasto para empezar a dividirlo con el grupo."
-      }
+      },
+      "paidByYou": "Pagaste vos"
     },
     "categoryViews": {
       "list": {
@@ -1873,7 +1954,8 @@
       },
       "summary": {
         "total": "Total",
-        "expenses": "{count, plural, one {# gasto} other {# gastos}}"
+        "expenses": "{count, plural, one {# gasto} other {# gastos}}",
+        "byCategory": "Por categoría"
       },
       "summarySection": {
         "title": "Gastos por categoría",
@@ -1893,10 +1975,6 @@
       "sharesLink": "Mis partes",
       "label": "Tus grupos",
       "members": "{count, plural, one {# miembro} other {# miembros}}",
-      "roles": {
-        "admin": "Admin",
-        "member": "Miembro"
-      },
       "create": "Crear grupo",
       "createTitle": "Nuevo grupo",
       "empty": {
@@ -2037,7 +2115,9 @@
         "dateSkipped": "Esa hora no existe en tu zona horaria. Elegí otra.",
         "dateInFuture": "La fecha no puede ser futura.",
         "accountInvalid": "Elegí una de tus cuentas en esta moneda, o ninguna."
-      }
+      },
+      "summaryByYou": "Le pagás a {payee} {amount}",
+      "summaryToYou": "{payer} te paga {amount}"
     },
     "activity": {
       "title": "Actividad",
@@ -2084,8 +2164,7 @@
       }
     },
     "detail": {
-      "suggestedTitle": "Pagos sugeridos",
-      "allSettled": "Todo saldado. Nadie debe nada.",
+      "suggestedTitle": "Para quedar a mano",
       "recentTitle": "Gastos recientes",
       "seeAll": "Ver todos",
       "recentEmpty": "Todavía no hay gastos.",
@@ -2094,8 +2173,6 @@
       "recordFor": "Registrar pago de {payer} a {payee}",
       "defaultRate": "Cotización por defecto: {rateType}",
       "membersTitle": "Miembros",
-      "manageTitle": "Miembros y ajustes",
-      "manageHint": "{count, plural, one {# miembro} other {# miembros}} · invitar, ajustes y salir",
       "formerTitle": "Ex miembros",
       "roles": {
         "admin": "Admin",
@@ -2110,13 +2187,11 @@
         "title": "Tu saldo",
         "owes": "Debés {amount}",
         "owed": "Te deben {amount}",
-        "even": "Estás al día en {currency}",
-        "unavailable": "Tu saldo no está disponible en este momento."
+        "unavailable": "Tu saldo no está disponible en este momento.",
+        "settled": "Estás a mano"
       },
-      "expensesLink": "Gastos",
       "addExpenseLink": "Agregar gasto",
       "defaultSplitLink": "División por defecto",
-      "cannotRemoveSelf": "No podés quitarte a vos mismo: usá Salir del grupo.",
       "notFound": {
         "title": "No encontramos el grupo",
         "description": "Este grupo no existe o no sos miembro.",
@@ -2129,7 +2204,7 @@
         "removeLabel": "Quitar a {name} del grupo"
       },
       "rateType": {
-        "title": "Ajustes del grupo",
+        "title": "Cotización del grupo",
         "label": "Cotización por defecto",
         "hint": "Se usa para valorar los gastos del grupo en moneda extranjera.",
         "save": "Guardar",
@@ -2165,6 +2240,21 @@
         "transfersPartial": "Puede haber más pagos de este mes en el historial de pagos.",
         "empty": "No hay gastos ni pagos en este mes.",
         "seeExpenses": "Ver los gastos"
+      },
+      "tabs": {
+        "label": "Secciones del grupo",
+        "expenses": "Gastos",
+        "month": "Mes",
+        "group": "Grupo"
+      },
+      "you": "Vos",
+      "addPeople": {
+        "title": "Sumar gente",
+        "hint": "Invitar, agregar a alguien sin cuenta y enlaces para reclamar"
+      },
+      "settings": {
+        "title": "Ajustes del grupo",
+        "hint": "Cotización y salir del grupo"
       }
     }
   },
@@ -2529,10 +2619,10 @@
       }
     },
     "delta": {
-      "favorable": "Favorable",
-      "unfavorable": "Desfavorable",
-      "noChange": "Sin cambio",
-      "noComparison": "Sin comparación"
+      "noChange": "Igual que a esta altura del mes pasado",
+      "noComparison": "Sin comparación",
+      "more": "{percent} más que a esta altura del mes pasado",
+      "less": "{percent} menos que a esta altura del mes pasado"
     },
     "chart": {
       "name": "Patrimonio neto de los últimos 12 meses",
@@ -2601,7 +2691,7 @@
       "loading": "Cargando tu inicio",
       "error": "No se pudo cargar el inicio.",
       "offline": "Estás sin conexión y no hay datos guardados para mostrar.",
-      "outOfDate": "Estás sin conexión. Estas cifras pueden estar desactualizadas.",
+      "outOfDate": "Estás sin conexión. Última actualización: {date}",
       "retry": "Reintentar"
     },
     "hero": {

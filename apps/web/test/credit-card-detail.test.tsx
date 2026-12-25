@@ -478,3 +478,148 @@ describe('CreditCardDetailContainer', () => {
     expect(await screen.findByRole('listitem', { name: month('2026-10') })).toBeDefined();
   });
 });
+
+describe('reconciling a card with the bank', () => {
+  const d = en.creditCards.detail;
+  const r = en.creditCards.restart;
+  const unpaid = {
+    ...SEPTEMBER,
+    totals: { ARS: '900000', USD: '0' },
+    payments: {
+      ARS: { paid: '0', status: 'unpaid' as const },
+      USD: { paid: '0', status: 'paid' as const },
+    },
+  };
+  const contents = {
+    expenses: 12,
+    installmentPurchases: 1,
+    payments: 1,
+    adjustments: 0,
+    keptGroupExpenses: 2,
+    accounts: [
+      { accountId: 'x', name: 'Banco', currency: 'ARS', change: '900000' },
+      { accountId: 'y', name: 'Caja', currency: 'ARS', change: '-500' },
+    ],
+  };
+  const inPeriod = (text: string) => text.replace('{period}', month('2026-09'));
+
+  it('pays a closed statement from its row or marks it as already paid', async () => {
+    const paid = {
+      ...unpaid,
+      payments: { ...unpaid.payments, ARS: { paid: '900000', status: 'paid' as const } },
+    };
+    const { calls } = stubApi({
+      ...loaded(),
+      [`GET ${STATEMENTS_PATH}`]: [
+        { status: 200, body: { items: [OCTOBER, unpaid] } },
+        { status: 200, body: { items: [OCTOBER, paid] } },
+      ],
+      [`POST ${STATEMENTS_PATH}/${SEPTEMBER.id}/settle`]: { status: 200, body: paid },
+    });
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    const user = userEvent.setup();
+
+    const pay = await screen.findByRole('link', { name: inPeriod(d.payLabel) });
+    expect(pay.getAttribute('href')).toBe(`/en/cards/${ID}/payments/new?statement=${SEPTEMBER.id}`);
+    await user.click(screen.getByRole('button', { name: inPeriod(d.settleLabel) }));
+    expect(screen.getByText(inPeriod(d.settleConfirm))).toBeDefined();
+    expect(calls.some((call) => call.method === 'POST')).toBe(false);
+    await user.click(screen.getByRole('button', { name: d.settleSubmit }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: inPeriod(d.payLabel) })).toBeNull();
+    });
+  });
+
+  it('keeps the statement unpaid and says why when marking it fails (sad path)', async () => {
+    stubApi({
+      ...loaded([unpaid]),
+      [`POST ${STATEMENTS_PATH}/${SEPTEMBER.id}/settle`]: 'network-error',
+    });
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: inPeriod(d.settleLabel) }));
+    await user.click(screen.getByRole('button', { name: d.cancel }));
+    await user.click(screen.getByRole('button', { name: inPeriod(d.settleLabel) }));
+    await user.click(screen.getByRole('button', { name: d.settleSubmit }));
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.getByRole('link', { name: inPeriod(d.payLabel) })).toBeDefined();
+  });
+
+  it('restarts from the last closed month after showing what goes and what stays', async () => {
+    const { calls } = stubApi({
+      ...loaded([OCTOBER, unpaid]),
+      [`GET ${CARD_PATH}/contents?from=2026-09`]: { status: 200, body: contents },
+      [`DELETE ${CARD_PATH}/contents?from=2026-09`]: { status: 204 },
+    });
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: r.title }));
+
+    expect(await screen.findByText('12 expenses')).toBeDefined();
+    expect(screen.getByText('1 statement payment')).toBeDefined();
+    expect(screen.getByText(/Banco gets .*9,000\.00.* back/)).toBeDefined();
+    expect(screen.getByText(/Caja is left with .*5\.00.* less/)).toBeDefined();
+    expect(screen.getByText(/2 expenses shared with groups are kept/)).toBeDefined();
+    expect(screen.getByText(inPeriod(r.fromHint))).toBeDefined();
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: r.submit }));
+    expect(await screen.findByText(r.done)).toBeDefined();
+    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('restarts the whole card only when it is chosen, and says so when there is nothing', async () => {
+    const { calls } = stubApi({
+      ...loaded([OCTOBER, unpaid]),
+      [`GET ${CARD_PATH}/contents?from=2026-09`]: { status: 200, body: contents },
+      [`GET ${CARD_PATH}/contents`]: {
+        status: 200,
+        body: {
+          ...contents,
+          expenses: 0,
+          installmentPurchases: 0,
+          payments: 0,
+          keptGroupExpenses: 0,
+          accounts: [],
+        },
+      },
+    });
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: r.title }));
+    await user.selectOptions(screen.getByLabelText(r.from), r.whole);
+    expect(await screen.findByText(r.nothing)).toBeDefined();
+    expect(screen.getByText(r.wholeHint)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: r.cancel }));
+    expect(screen.getByRole('button', { name: r.title })).toBeDefined();
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+  });
+
+  it('cannot restart without a preview, and reports a failed restart (sad path)', async () => {
+    stubApi({
+      ...loaded([OCTOBER, unpaid]),
+      [`GET ${CARD_PATH}/contents?from=2026-09`]: 'network-error',
+      [`GET ${CARD_PATH}/contents?from=2026-10`]: { status: 200, body: contents },
+      [`DELETE ${CARD_PATH}/contents?from=2026-10`]: 'network-error',
+    });
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: r.title }));
+    expect(await screen.findByText(r.failed)).toBeDefined();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: r.submit }).disabled).toBe(true);
+
+    await user.selectOptions(screen.getByLabelText(r.from), '2026-10');
+    await screen.findByText('12 expenses');
+    await user.click(screen.getByRole('button', { name: r.submit }));
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.queryByText(r.done)).toBeNull();
+  });
+
+  it('says when a new card has no automatic debit because it could not be saved', async () => {
+    stubApi(loaded());
+    renderApp(<CreditCardDetailContainer cardId={ID} debitFailed />, { locale: 'en' });
+    expect(await screen.findByText(d.debitNotSaved)).toBeDefined();
+    expect(screen.getByText(d.debitOff)).toBeDefined();
+  });
+});

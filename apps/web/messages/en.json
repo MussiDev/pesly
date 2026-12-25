@@ -131,6 +131,19 @@
     },
     "myMoney": {
       "description": "Your accounts and your cards, in one place."
+    },
+    "savedCopy": "You are offline. Last updated: {date}",
+    "notFound": {
+      "title": "We could not find this page",
+      "description": "The link may be mistyped, or the page may no longer exist.",
+      "home": "Go to home",
+      "movements": "See my movements"
+    },
+    "offlinePage": {
+      "title": "You are offline",
+      "description": "This screen needs a connection. You can still record a movement: it is saved on this device and sent when you are back online.",
+      "record": "Record a movement",
+      "home": "Go to home"
     }
   },
   "auth": {
@@ -443,7 +456,7 @@
     },
     "headline": {
       "available": "Available",
-      "netWorth": "Net worth"
+      "netWorth": "Accounts minus cards"
     },
     "debt": {
       "title": "Debt"
@@ -532,7 +545,7 @@
   "creditCards": {
     "import": {
       "title": "Import a statement",
-      "description": "Upload the statement file of this card. Its purchases, installments and fees are added to the card, and lines that were imported before are skipped.",
+      "description": "Upload the statement file of this card. Its purchases, installments, fees and refunds stay on that statement, with the dates of the file, and lines that were imported before are skipped.",
       "file": {
         "label": "Statement file",
         "hint": "Excel (.xlsx, up to 2 MB) or PDF (up to 5 MB) statements. The file is read on your device."
@@ -548,7 +561,7 @@
       "errors": {
         "tooLarge": "The file is too large. Excel files can be up to 2 MB and PDF files up to 5 MB.",
         "unreadable": "The file could not be read. Choose an Excel (.xlsx) or PDF statement file.",
-        "unrecognizedFormat": "Unrecognized statement format. Only Banco Macro Visa PDF statements and Excel statement files are supported.",
+        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa and Santander Visa PDF statements and Excel files are supported.",
         "noTextLayer": "This PDF has no selectable text (it looks like a scanned image). Download the statement from your bank again and upload that file.",
         "unrecognized": "The file does not look like a card statement: the closing and due dates were not found.",
         "invalidRow": "A row of the statement could not be understood. Check the file and try again.",
@@ -571,7 +584,10 @@
         "purchase": "Will be imported",
         "fee": "Will be imported (fee)",
         "skippedFee": "Fee left out",
-        "ignored": "Ignored (payment)"
+        "ignored": "Ignored (payment)",
+        "refund": "Will be imported (refund)",
+        "imported": "Already imported",
+        "same": "Already added: placed on this statement"
       },
       "includeFees": "Include taxes and fees (\"Otros conceptos\")",
       "reconcile": {
@@ -600,8 +616,19 @@
         "title": "Import finished",
         "summary": "{created, plural, one {# line was added} other {# lines were added}} and {skipped, plural, one {# was skipped because it was already imported} other {# were skipped because they were already imported}}.",
         "detail": "{expenses, plural, one {# expense} other {# expenses}} and {purchases, plural, one {# installment purchase} other {# installment purchases}}.",
-        "viewCard": "View the card"
-      }
+        "viewCard": "View the card",
+        "extra": "{linked, plural, =0 {No line had been added by hand} one {# line was already added and is now on this statement} other {# lines were already added and are now on this statement}}; {refunds, plural, =0 {no refunds} one {# refund} other {# refunds}}."
+      },
+      "duplicates": {
+        "found": "{count, plural, one {# line looks already added to the card} other {# lines look already added to the card}}. The same purchase is not added again; if it is another one, change it in its row.",
+        "unknown": "We could not check whether something was already on the card. You can import anyway, but what you added by hand would count twice.",
+        "match": "You already have one from {date}: {note}",
+        "noNote": "no note",
+        "choice": "Was {description} already added?",
+        "same": "It is the same",
+        "other": "It is another purchase"
+      },
+      "allImported": "This whole statement is already imported."
     },
     "expense": {
       "title": "Card expense",
@@ -643,7 +670,8 @@
       "reminderDaysHint": "We remind you this many days before the due date, at 09:00. Use 0 to be reminded on the due date itself.",
       "submit": "Create card",
       "pending": "Creating…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "debitHint": "Optional. On the due date, what is left to pay is taken on its own from the account you choose."
     },
     "errors": {
       "dayInvalid": "Enter a day from 1 to 31.",
@@ -661,7 +689,7 @@
       "debitArs": "Debit account in ARS",
       "debitUsd": "Debit account in USD",
       "debitNone": "None",
-      "debitNote": "On the due date of each statement, the unpaid remainder is transferred from the account you choose to the card. Pesos and dollars are never converted into each other.",
+      "debitNote": "On the due date of each statement, what is left to pay is taken from the account you choose and recorded: there is nothing to add by hand. Pesos and dollars are never converted into each other.",
       "debitSave": "Save automatic debit",
       "debitConnectionNeeded": "You need a connection to save the automatic debit. Your selection is kept, try again when you are online.",
       "accumulated": "Accrued",
@@ -694,7 +722,20 @@
         "paid": "Paid",
         "partially_paid": "Partially paid",
         "unpaid": "Unpaid"
-      }
+      },
+      "settings": "Card settings",
+      "settingsHint": "Days, reminder, restart and delete",
+      "purchases": "See purchases in {currency}",
+      "manageAccounts": "Rename or archive its accounts",
+      "pay": "Pay",
+      "payLabel": "Pay the {period} statement",
+      "settle": "It was already paid",
+      "settleLabel": "Mark {period} as already paid",
+      "settleConfirm": "We will mark {period} as paid without taking money from any account. Use it if you paid it before using Pesly or from an account you do not have here.",
+      "settleSubmit": "Mark as paid",
+      "debitOn": "Paid on its own on the due date, from {accounts}",
+      "debitOff": "Off. Choose an account and it is debited on its own on the due date",
+      "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\"."
     },
     "installments": {
       "title": "Add purchase",
@@ -747,7 +788,7 @@
     },
     "payments": {
       "title": "Pay a statement",
-      "description": "Move money from one of your accounts to this card. It is a transfer, not an expense, and it pays the oldest unpaid statement first. Paying dollars from a peso account records a currency exchange at the rate implied by the amounts.",
+      "description": "Move money from one of your accounts to this card. It is a transfer, not an expense. Paying dollars from a peso account records a currency exchange at the rate implied by the amounts.",
       "fields": {
         "currency": "Currency",
         "sourceAccount": "Pay from",
@@ -755,13 +796,40 @@
         "amount": "Amount",
         "pesosAmount": "Pesos debited",
         "occurredAt": "Date and time",
-        "note": "Note (optional)"
+        "note": "Note (optional)",
+        "statement": "Statement you are paying",
+        "statementOption": "{period} · {amount} left",
+        "statementOldest": "The oldest unpaid one"
       },
       "submit": "Record payment",
       "pending": "Saving…",
       "back": "Back to the card",
       "connectionNeeded": "A connection is needed to record a payment. Check it and try again: what you typed is kept.",
       "notFound": "This card does not exist or was deleted."
+    },
+    "restart": {
+      "title": "Restart card",
+      "hint": "Deletes what was added from the month you choose on, so you can import it again. The card, its days and the earlier months stay as they are.",
+      "from": "From which statement",
+      "fromPeriod": "From {period}",
+      "whole": "The whole card, from scratch",
+      "fromHint": "The statements before {period} are not touched. Installment purchases that started earlier are kept too.",
+      "wholeHint": "Everything added to the card is deleted, in every month.",
+      "loading": "Working out what is deleted…",
+      "failed": "We could not work out what would be deleted. Check the connection and choose the month again.",
+      "nothing": "There is nothing added from there on.",
+      "deletes": "This is deleted:",
+      "expenses": "{count, plural, one {# expense} other {# expenses}}",
+      "installmentPurchases": "{count, plural, one {# installment purchase} other {# installment purchases}}",
+      "payments": "{count, plural, one {# statement payment} other {# statement payments}}",
+      "adjustments": "{count, plural, one {# refund or adjustment} other {# refunds or adjustments}}",
+      "accountUp": "{name} gets {amount} back.",
+      "accountDown": "{name} is left with {amount} less.",
+      "keptGroupExpenses": "{count, plural, one {# expense shared with a group is kept} other {# expenses shared with groups are kept}}: delete them from the group if you need to.",
+      "submit": "Delete and restart",
+      "pending": "Deleting…",
+      "cancel": "Cancel",
+      "done": "Done. The card is empty from the month you chose."
     }
   },
   "movements": {
@@ -807,7 +875,6 @@
       "unknownCategory": "Unknown category",
       "tags": "Tags",
       "pending": "Pending",
-      "synced": "Synced",
       "failed": "Not synced",
       "offlineNotice": "You are offline: showing your 100 most recent movements. Filters are off until you reconnect.",
       "inGroup": "In group {name}",
@@ -865,7 +932,8 @@
         "all": "All",
         "custom": "Custom",
         "previous": "Previous month",
-        "next": "Next month"
+        "next": "Next month",
+        "byMonth": "By month"
       },
       "spent": "Spent",
       "earned": "Earned",
@@ -957,7 +1025,10 @@
       "back": "Back to movements",
       "impliedRate": "Implied rate: {rate} ARS per USD",
       "titleOffline": "Saved on this device",
-      "pendingBody": "It will be sent when you are back online."
+      "pendingBody": "It will be sent when you are back online.",
+      "undo": "Undo",
+      "edit": "Edit",
+      "undone": "Done, the movement was not kept."
     },
     "errors": {
       "accountRequired": "Choose an account.",
@@ -1533,7 +1604,11 @@
         "title": "Group not found",
         "description": "This group does not exist or you are not a member of it.",
         "back": "Back to groups"
-      }
+      },
+      "paymentByYou": "You pay {payee} {amount}",
+      "paymentToYou": "{payer} pays you {amount}",
+      "owesSelf": "You owe",
+      "owedSelf": "You are owed"
     },
     "edit": {
       "common": {
@@ -1680,7 +1755,9 @@
         "title": "Total paid",
         "to": "paid",
         "count": "{count, plural, one {# payment} other {# payments}}"
-      }
+      },
+      "partiesByYou": "You paid {payee}",
+      "partiesToYou": "{payer} paid you"
     },
     "shares": {
       "title": "My shares",
@@ -1774,7 +1851,7 @@
           "account": "Choose an account",
           "personalCategory": "Choose a personal category"
         },
-        "payerAccountHint": "You paid, so choose the account the money left and the category of your own expense.",
+        "payerAccountHint": "You paid, so choose the account the money left.",
         "unnamedMember": "Unnamed member",
         "submit": "Save expense",
         "pending": "Saving…",
@@ -1788,7 +1865,10 @@
           "accountRequired": "Choose one of your accounts.",
           "personalCategoryRequired": "Choose a personal category.",
           "noAccountInCurrency": "You have no account in this currency. Create one first or choose another currency."
-        }
+        },
+        "ownCategory": "In your expenses it goes to:",
+        "ownCategoryChange": "Change",
+        "ownCategoryChangeLabel": "Change your category"
       },
       "title": "Expenses",
       "back": "Back to group",
@@ -1837,7 +1917,8 @@
       "empty": {
         "title": "No expenses yet",
         "description": "Add the first expense to start splitting it with the group."
-      }
+      },
+      "paidByYou": "You paid"
     },
     "categoryViews": {
       "list": {
@@ -1873,7 +1954,8 @@
       },
       "summary": {
         "total": "Total",
-        "expenses": "{count, plural, one {# expense} other {# expenses}}"
+        "expenses": "{count, plural, one {# expense} other {# expenses}}",
+        "byCategory": "By category"
       },
       "summarySection": {
         "title": "Spending by category",
@@ -1893,10 +1975,6 @@
       "sharesLink": "My shares",
       "label": "Your groups",
       "members": "{count, plural, one {# member} other {# members}}",
-      "roles": {
-        "admin": "Admin",
-        "member": "Member"
-      },
       "create": "Create group",
       "createTitle": "New group",
       "empty": {
@@ -2037,7 +2115,9 @@
         "dateSkipped": "That time does not exist in your time zone. Choose another.",
         "dateInFuture": "The date cannot be in the future.",
         "accountInvalid": "Choose one of your accounts in this currency, or none."
-      }
+      },
+      "summaryByYou": "You pay {payee} {amount}",
+      "summaryToYou": "{payer} pays you {amount}"
     },
     "activity": {
       "title": "Activity",
@@ -2084,8 +2164,7 @@
       }
     },
     "detail": {
-      "suggestedTitle": "Suggested payments",
-      "allSettled": "All settled. Nobody owes anything.",
+      "suggestedTitle": "To settle up",
       "recentTitle": "Recent expenses",
       "seeAll": "See all",
       "recentEmpty": "No expenses yet.",
@@ -2094,8 +2173,6 @@
       "recordFor": "Record payment from {payer} to {payee}",
       "defaultRate": "Default exchange rate: {rateType}",
       "membersTitle": "Members",
-      "manageTitle": "Members and settings",
-      "manageHint": "{count, plural, one {# member} other {# members}} · invite, settings and leave",
       "formerTitle": "Former members",
       "roles": {
         "admin": "Admin",
@@ -2110,13 +2187,11 @@
         "title": "Your balance",
         "owes": "You owe {amount}",
         "owed": "You are owed {amount}",
-        "even": "You are settled up in {currency}",
-        "unavailable": "Your balance is not available right now."
+        "unavailable": "Your balance is not available right now.",
+        "settled": "You're all settled up"
       },
-      "expensesLink": "Expenses",
       "addExpenseLink": "Add expense",
       "defaultSplitLink": "Default split",
-      "cannotRemoveSelf": "You cannot remove yourself: use Leave group.",
       "notFound": {
         "title": "Group not found",
         "description": "This group does not exist or you are not a member of it.",
@@ -2129,7 +2204,7 @@
         "removeLabel": "Remove {name} from the group"
       },
       "rateType": {
-        "title": "Group settings",
+        "title": "Group exchange rate",
         "label": "Default exchange rate",
         "hint": "Used to value group expenses in foreign currency.",
         "save": "Save",
@@ -2165,6 +2240,21 @@
         "transfersPartial": "There may be more payments from this month in the payment history.",
         "empty": "No expenses or payments this month.",
         "seeExpenses": "See the expenses"
+      },
+      "tabs": {
+        "label": "Group sections",
+        "expenses": "Expenses",
+        "month": "Month",
+        "group": "Group"
+      },
+      "you": "You",
+      "addPeople": {
+        "title": "Add people",
+        "hint": "Invite, add someone without an account and claim links"
+      },
+      "settings": {
+        "title": "Group settings",
+        "hint": "Exchange rate and leaving the group"
       }
     }
   },
@@ -2529,10 +2619,10 @@
       }
     },
     "delta": {
-      "favorable": "Favorable",
-      "unfavorable": "Unfavorable",
-      "noChange": "No change",
-      "noComparison": "No comparison"
+      "noChange": "Same as at this point last month",
+      "noComparison": "No comparison",
+      "more": "{percent} more than at this point last month",
+      "less": "{percent} less than at this point last month"
     },
     "chart": {
       "name": "Net worth over the last 12 months",
@@ -2601,7 +2691,7 @@
       "loading": "Loading your dashboard",
       "error": "The dashboard could not be loaded.",
       "offline": "You are offline and there is no saved data to show.",
-      "outOfDate": "You are offline. These figures may be out of date.",
+      "outOfDate": "You are offline. Last updated: {date}",
       "retry": "Try again"
     },
     "hero": {

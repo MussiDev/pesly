@@ -14,6 +14,7 @@ const PUSH_WHEN = 1791830000000;
 const ADJUSTMENT_WHEN = 1791937632948;
 const GROUP_NOTICES_WHEN = 1792780077683;
 const CARD_RULES_WHEN = 1793539459811;
+const CARD_LINKS_WHEN = 1798175128836;
 const UNIQUE_INDEX = 'group_expenses_payer_movement_unique';
 
 /** A throwaway database next to the test database, so the chain can be rolled back freely. */
@@ -91,6 +92,7 @@ describe('0035_group_expense_payer_movement_idx migration', () => {
 
   it('is reverted by its idempotent rollback, which removes only the index and its journal row, and re-applies', async () => {
     // 0038, 0037 and 0036 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
     await client.query(await fileOf('rollback/0040_balance_adjustments.down.sql'));
@@ -112,7 +114,7 @@ describe('0035_group_expense_payer_movement_idx migration', () => {
 
     await runMigrations(throwawayUrl);
 
-    // The replay also re-applies 0036 to 0042, and 0037 supersedes the index with its unique one.
+    // The replay also re-applies 0036 to 0043, and 0037 supersedes the index with its unique one.
     expect(await indexDefinition(UNIQUE_INDEX)).toBeDefined();
     expect(await appliedWhens()).toEqual([
       ...whensBefore,
@@ -123,10 +125,12 @@ describe('0035_group_expense_payer_movement_idx migration', () => {
       ADJUSTMENT_WHEN,
       GROUP_NOTICES_WHEN,
       CARD_RULES_WHEN,
+      CARD_LINKS_WHEN,
     ]);
   });
 
   it('applies on top of the previous schema when it already holds group data', async () => {
+    await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
     await client.query(await fileOf('rollback/0040_balance_adjustments.down.sql'));

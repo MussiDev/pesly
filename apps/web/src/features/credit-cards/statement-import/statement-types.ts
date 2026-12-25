@@ -1,7 +1,15 @@
 export type StatementCurrency = 'ARS' | 'USD';
 
-/** `payment` lines (payments and refunds of the previous statement) are shown but never imported. */
-export type StatementLineKind = 'purchase' | 'fee' | 'payment';
+/** `payment` lines (what paid the previous statement) are shown but never imported. */
+export type StatementLineKind = 'purchase' | 'fee' | 'refund' | 'payment';
+
+/** "Su pago en pesos", "Pago de tarjeta"; "MERCADOPAGO*TIENDA" is a merchant, not a payment. */
+const PAYMENT = /(?:^|[^\p{L}])(?:pagos?|d[ée]bito autom[áa]tico)(?:$|[^\p{L}])/iu;
+
+/** What a negative line is: banks list the payment and the refunds together, told by their text. */
+export function creditKind(description: string): 'payment' | 'refund' {
+  return PAYMENT.test(description) ? 'payment' : 'refund';
+}
 
 export interface ParsedStatementLine {
   /** Calendar day, `YYYY-MM-DD`. */
@@ -11,7 +19,7 @@ export interface ParsedStatementLine {
   installmentNumber: number | null;
   installmentCount: number | null;
   currency: StatementCurrency;
-  /** Exact integer string in minor units; negative for payments. */
+  /** Exact integer string in minor units; negative for payments and refunds. */
   amount: string;
   kind: StatementLineKind;
 }

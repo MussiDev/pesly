@@ -18,7 +18,8 @@ interface AccountRow extends BucketedSumRow {
 /**
  * The signed effects on the owner's non-archived accounts, one statement: source legs of
  * movements (income and adjustments with their own sign, the rest negative), destination legs of transfers and exchanges,
- * settlement payments by the `account_member_id` rule, and the opening balances.
+ * settlement payments by the `account_member_id` rule, the installments each closed card statement
+ * charged (the ones still to be charged are the installment debt), and the opening balances.
  */
 export class DrizzleAccountFlowReader {
   constructor(private readonly db: Database) {}
@@ -49,6 +50,19 @@ export class DrizzleAccountFlowReader {
         from group_settlements t
         join accounts a on a.id = t.account_id
         where a.owner_id = ${owner}::uuid and a.archived_at is null and t.occurred_at < ${end}
+        union all
+        -- Midday UTC falls on the closing date in the zones the app serves.
+        select a.currency, (s.closing_date + time '12:00') at time zone 'UTC', -i.amount, false
+        from installments i
+        join installment_purchases p on p.id = i.purchase_id and p.owner_id = i.owner_id
+        join credit_cards c on c.id = p.card_id and c.owner_id = p.owner_id
+        join credit_card_statements s
+          on s.card_id = c.id and s.owner_id = c.owner_id and s.period = i.period
+        join accounts a
+          on a.id = case p.currency when 'ARS' then c.ars_account_id else c.usd_account_id end
+          and a.owner_id = p.owner_id
+        where i.owner_id = ${owner}::uuid and a.archived_at is null
+          and (s.closing_date + time '12:00') at time zone 'UTC' < ${end}
         union all
         select a.currency, null::timestamptz, a.opening_balance, true
         from accounts a

@@ -10,6 +10,8 @@ import type {
   MonthCurrencyView,
   MonthTransferRow,
 } from '../detail/group-month-view';
+import { CategoryChip } from '../category-views/components/category-chip';
+import { MemberAvatar } from './member-avatar';
 import { GroupSectionState, type SectionStatus } from './group-section-state';
 
 interface GroupMonthCardProps {
@@ -47,20 +49,23 @@ function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language
         <h3 className="text-small font-semibold">{t('whoPaid')}</h3>
         <ul role="list" className="grid gap-3">
           {entry.payers.map((payer) => (
-            <li key={payer.memberId} className="grid gap-1">
-              <div className="flex min-w-0 items-baseline justify-between gap-3 text-small">
-                <span className="min-w-0 truncate font-medium">
-                  {payer.isSelf ? t('you') : payer.name}
-                </span>
-                <span className="shrink-0 font-semibold tabular-nums">
-                  {formatMoney(payer.total, entry.currency, language)}
-                </span>
-              </div>
-              <div aria-hidden className="h-2 overflow-hidden rounded-pill bg-muted">
-                <div
-                  className="h-full rounded-pill bg-primary"
-                  style={{ width: widthOf(payer.shareBasisPoints) }}
-                />
+            <li key={payer.memberId} className="flex items-center gap-3">
+              <MemberAvatar id={payer.memberId} name={payer.name} size="sm" />
+              <div className="grid min-w-0 flex-1 gap-1">
+                <div className="flex min-w-0 items-baseline justify-between gap-3 text-small">
+                  <span className="min-w-0 truncate font-medium">
+                    {payer.isSelf ? t('you') : payer.name}
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums">
+                    {formatMoney(payer.total, entry.currency, language)}
+                  </span>
+                </div>
+                <div aria-hidden className="h-2 overflow-hidden rounded-pill bg-muted">
+                  <div
+                    className="h-full rounded-pill bg-primary"
+                    style={{ width: widthOf(payer.shareBasisPoints) }}
+                  />
+                </div>
               </div>
             </li>
           ))}
@@ -74,9 +79,9 @@ function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language
             {entry.topCategories.map((line) => (
               <li
                 key={line.key}
-                className="flex min-w-0 items-baseline justify-between gap-3 text-small"
+                className="flex min-w-0 items-center justify-between gap-3 text-small"
               >
-                <span className="min-w-0 truncate">{line.display.label}</span>
+                <CategoryChip display={line.display} size="sm" />
                 <span className="shrink-0 tabular-nums">
                   {formatMoney(line.total, entry.currency, language)}
                 </span>

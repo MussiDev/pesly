@@ -154,13 +154,13 @@ test('saves tags, reuses a tag typed in another case, and filters the list by ta
   expect(await tagsOf(email)).toEqual(['Trabajo', 'Viaje']);
   expect(await movementsOf(email)).toHaveLength(2);
 
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   await expect(rows(page)).toHaveCount(2);
   // The row shows the stored spelling, not the typed one.
   await expect(rows(page).first().getByText('Viaje', { exact: true })).toBeVisible();
   await expect(page.getByText('viaje', { exact: true })).toHaveCount(0);
 
-  // Everything but the type lives in the folded filters panel.
+  // The filters live in a folded panel.
   await page.locator('summary', { hasText: t.filters.title }).click();
 
   // By tag: the case typed in the filter does not matter.

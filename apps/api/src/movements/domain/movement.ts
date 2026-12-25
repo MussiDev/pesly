@@ -77,8 +77,18 @@ export interface MovementFilters {
   occurredBefore?: Date;
 }
 
+/** The card statement a movement is stored on; see `movement_card_statements`. */
+export interface CardStatementLink {
+  cardId: string;
+  /** The statement's month, `YYYY-MM`. */
+  period: string;
+  kind: 'purchase' | 'refund' | 'payment';
+}
+
 /** What the repository stores; the owner comes from the scope, the id and timestamp from storage. */
 export type NewMovement = DistributiveOmit<Movement, 'id' | 'ownerId' | 'createdAt' | 'tags'> & {
   /** Only expenses and income are tagged; absent means none. */
   tags?: string[];
+  /** Stored with the movement or not at all; only an insertion reads it. */
+  cardStatement?: CardStatementLink;
 };

@@ -280,6 +280,7 @@ describe('createAutomaticDebitRecorder', () => {
     return { ownerId, from, to };
   }
   const occurredAt = new Date('2026-10-05T15:00:00Z');
+  const statement = { cardId: randomUUID(), period: '2026-09' };
 
   async function net(accountId: string): Promise<bigint> {
     const result = await connection.pool.query<{ net: string }>(
@@ -302,6 +303,7 @@ describe('createAutomaticDebitRecorder', () => {
       destinationAccountId: to,
       amount,
       occurredAt,
+      statement,
     });
 
     expect(recorded.id).toBe(id);
@@ -319,7 +321,13 @@ describe('createAutomaticDebitRecorder', () => {
     const recorder = createAutomaticDebitRecorder(connection.db);
     const scope = await writeScope(ownerId);
     const id = randomUUID();
-    const transfer = { sourceAccountId: from, destinationAccountId: to, amount: 500n, occurredAt };
+    const transfer = {
+      sourceAccountId: from,
+      destinationAccountId: to,
+      amount: 500n,
+      occurredAt,
+      statement,
+    };
 
     await recorder.recordOnce(scope, id, transfer);
     const again = await recorder.recordOnce(scope, id, { ...transfer, amount: 999n });
@@ -332,7 +340,13 @@ describe('createAutomaticDebitRecorder', () => {
     const { ownerId, from, to } = await setup();
     const recorder = createAutomaticDebitRecorder(connection.db);
     const scope = await writeScope(ownerId);
-    const transfer = { sourceAccountId: from, destinationAccountId: to, amount: 10n, occurredAt };
+    const transfer = {
+      sourceAccountId: from,
+      destinationAccountId: to,
+      amount: 10n,
+      occurredAt,
+      statement,
+    };
 
     for (let i = 0; i < 61; i += 1) {
       await recorder.recordOnce(scope, randomUUID(), transfer);
@@ -356,6 +370,7 @@ describe('createAutomaticDebitRecorder', () => {
           destinationAccountId: side === 'destination' ? foreign : to,
           amount: 1n,
           occurredAt,
+          statement,
         }),
       ).rejects.toBeInstanceOf(ResourceNotFound);
       const stored = await connection.pool.query('select 1 from movements where id = $1', [id]);
@@ -377,6 +392,7 @@ describe('createAutomaticDebitRecorder', () => {
         destinationAccountId: to,
         amount: 1n,
         occurredAt,
+        statement,
       }),
     ).rejects.toBeInstanceOf(MovementCurrencyMismatch);
     const stored = await connection.pool.query('select 1 from movements where id = $1', [id]);
@@ -393,6 +409,7 @@ describe('createAutomaticDebitRecorder', () => {
       destinationAccountId: owner.to,
       amount: 1n,
       occurredAt,
+      statement,
     });
 
     await expect(
@@ -401,6 +418,7 @@ describe('createAutomaticDebitRecorder', () => {
         destinationAccountId: other.to,
         amount: 1n,
         occurredAt,
+        statement,
       }),
     ).rejects.toMatchObject({ name: 'ResourceNotFound' });
   });
@@ -417,6 +435,7 @@ describe('createAutomaticDebitRecorder', () => {
         destinationAccountId: to,
         amount: 1n,
         occurredAt,
+        statement,
       }),
     ).rejects.toMatchObject({ code: 'ACCOUNT_ARCHIVED' });
     expect(await net(to)).toBe(0n);

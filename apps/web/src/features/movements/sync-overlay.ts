@@ -22,10 +22,10 @@ export interface OverlaidMovement {
 
 export interface OverlayOptions {
   /**
-   * Whether queued changes of movements that are not in the loaded rows are added: true when no
-   * filter is on, since a queued change was never matched against one.
+   * Whether queued changes of movements that are not in the loaded rows are added, or a test for
+   * which ones: a queued change was never matched against the filters of the list.
    */
-  includeUnlisted: boolean;
+  includeUnlisted: boolean | ((movement: MovementResponse) => boolean);
   /** The currency of each account, to read the implied rate of a queued exchange. */
   currencies?: ReadonlyMap<string, string>;
 }
@@ -75,9 +75,11 @@ export function overlayQueue(
       rows.push(record.operation === 'create' ? { ...shown, movement } : shown);
     }
   }
-  if (includeUnlisted) {
+  if (includeUnlisted !== false) {
     for (const record of byId.values()) {
-      if (!isHidden(record)) rows.push(overlaid(record, currencies));
+      if (isHidden(record)) continue;
+      const row = overlaid(record, currencies);
+      if (includeUnlisted === true || includeUnlisted(row.movement)) rows.push(row);
     }
   }
   return rows.sort(newestFirst);

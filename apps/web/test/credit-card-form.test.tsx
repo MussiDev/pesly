@@ -102,7 +102,7 @@ describe('CreditCardForm reminder days', () => {
       expect(
         screen.getByLabelText(en.creditCards.form.reminderDays).getAttribute('aria-invalid'),
       ).toBe('true');
-      expect(calls).toHaveLength(0);
+      expect(calls.filter((call) => call.method !== 'GET')).toHaveLength(0);
     },
   );
 
@@ -112,5 +112,75 @@ describe('CreditCardForm reminder days', () => {
 
     expect(screen.getByLabelText(es.creditCards.form.reminderDays)).toBeDefined();
     expect(screen.getByText(es.creditCards.form.reminderDaysHint)).toBeDefined();
+  });
+});
+
+describe('automatic debit of a new card', () => {
+  const BANK = '33333333-3333-4333-8333-333333333333';
+  const accounts = {
+    status: 200,
+    body: {
+      items: [
+        {
+          id: BANK,
+          name: 'Banco',
+          type: 'bank_account',
+          currency: 'ARS',
+          openingBalance: '0',
+          balance: '0',
+          includeInAvailable: true,
+          archived: false,
+          archivedAt: null,
+          createdAt: '2026-10-01T00:00:00.000Z',
+        },
+      ],
+      availableTotals: { ARS: '0', USD: '0' },
+      netWorthTotals: { ARS: '0', USD: '0' },
+      debtTotals: { ARS: '0', USD: '0' },
+      creditCardCount: 0,
+      total: 1,
+      limit: 100,
+      offset: 0,
+    },
+  };
+  const routes = {
+    'GET /accounts?archived=false&limit=100': accounts,
+    'POST /credit-cards': { status: 201, body: created },
+  };
+  const PUT = `PUT /credit-cards/${created.id}/debit-accounts`;
+
+  it('links the chosen account right after creating the card, and offers no empty currency', async () => {
+    const { calls } = stubApi({
+      ...routes,
+      [PUT]: { status: 200, body: { ...created, debitArsAccountId: BANK } },
+    });
+    const { router } = renderApp(<CreateCreditCardContainer />, { locale: 'en' });
+    await userEvent.selectOptions(
+      await screen.findByLabelText(en.creditCards.detail.debitArs),
+      BANK,
+    );
+    expect(screen.queryByLabelText(en.creditCards.detail.debitUsd)).toBeNull();
+    await fillAndSubmit();
+
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith('/en/cards');
+    });
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({
+      debitArsAccountId: BANK,
+      debitUsdAccountId: null,
+    });
+  });
+
+  it('goes to the card page, which says so, when only the debit fails (sad path)', async () => {
+    stubApi({ ...routes, [PUT]: 'network-error' });
+    const { router } = renderApp(<CreateCreditCardContainer />, { locale: 'en' });
+    await userEvent.selectOptions(
+      await screen.findByLabelText(en.creditCards.detail.debitArs),
+      BANK,
+    );
+    await fillAndSubmit();
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(`/en/cards/${created.id}?debit=failed`);
+    });
   });
 });

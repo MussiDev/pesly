@@ -12,7 +12,13 @@ afterAll(async () => {
   await connection.pool.end();
 });
 
-const TABLES = ['movement_rate_limits', 'movement_tags', 'movements', 'tags'];
+const TABLES = [
+  'movement_card_statements',
+  'movement_rate_limits',
+  'movement_tags',
+  'movements',
+  'tags',
+];
 
 interface ForeignKey {
   conname: string;
@@ -44,7 +50,7 @@ async function foreignKeys(table: string): Promise<ForeignKey[]> {
 }
 
 describe('movements schema introspection', () => {
-  it('has the four tables', async () => {
+  it('has the five tables', async () => {
     const result = await connection.pool.query<{ tablename: string }>(
       'select tablename from pg_tables where schemaname = $1 and tablename = any($2) order by tablename',
       ['public', TABLES],
@@ -211,6 +217,13 @@ describe('movements schema introspection', () => {
     expect(tagKeys.map((key) => [key.target, key.columns, key.on_delete])).toEqual([
       ['users', ['owner_id'], 'c'],
     ]);
+  });
+
+  it('deletes the statement of a movement with it, and only for its own owner', async () => {
+    const keys = await foreignKeys('movement_card_statements');
+    expect(
+      keys.map((key) => [key.target, key.columns, key.foreign_columns, key.on_delete]),
+    ).toEqual([['movements', ['movement_id', 'owner_id'], ['id', 'owner_id'], 'c']]);
   });
 
   it('has the keys, uniques and checks of tags and movement_tags', async () => {

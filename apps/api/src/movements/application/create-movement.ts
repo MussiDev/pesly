@@ -33,9 +33,10 @@ export class CreateMovement {
     input: CreateMovementInput,
     id?: string,
   ): Promise<Movement> {
+    const built = await buildNewMovement(this.deps, scope, input);
     const movement = await this.deps.movements.insert(
       scope,
-      await buildNewMovement(this.deps, scope, input),
+      input.cardStatement === undefined ? built : { ...built, cardStatement: input.cardStatement },
       id,
     );
     if (movement.type === 'expense') {

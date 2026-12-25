@@ -1,19 +1,22 @@
 'use client';
 
 import { rateTypeSchema, type GroupDetailResponse } from '@pesly/shared';
-import { ChevronDown, Users } from 'lucide-react';
+import { History, Percent, Tags, Users } from 'lucide-react';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page-header';
+import { FoldSection } from '@/components/ui/fold-section';
+import { PillTabs } from '@/components/ui/pill-tabs';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
 import type { ApiFailure, ApiResult } from '@/lib/api-client';
 import { GroupAdminActions } from '../components/group-admin-actions';
 import { OwnBalanceSummary, type OwnBalanceLine } from '../components/own-balance-summary';
 import { GroupRecentExpenses } from '../components/group-recent-expenses';
-import { GroupShortcuts } from '../components/group-shortcuts';
+import { GroupHeading } from '../components/group-heading';
+import { GroupLinks } from '../components/group-links';
 import { GroupMembers } from '../components/group-members';
 import { GroupSuggestedPaymentsSection } from '../components/group-suggested-payments-section';
 import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-load-state';
@@ -36,6 +39,9 @@ import {
 import { buildBalanceView } from '../settlements/balance-view';
 import { GroupGhostContainer } from './group-ghost-container';
 import { GroupInviteContainer } from './group-invite-container';
+
+const GROUP_TABS = ['expenses', 'month', 'group'] as const;
+type GroupTab = (typeof GROUP_TABS)[number];
 
 type ScreenState =
   GroupsLoadState | { kind: 'not-found' } | { kind: 'ready'; group: GroupDetailResponse };
@@ -69,7 +75,6 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
   const [memberIssue, setMemberIssue] = useState<{
     memberId: string;
     failure: ApiFailure;
-    selfRemoval?: boolean;
   }>();
   const [rateIssue, setRateIssue] = useState<ApiFailure>();
   const [rateSaved, setRateSaved] = useState(false);
@@ -77,6 +82,11 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
   /** A 404 from a secondary call: sticky, so a later answer of the group call cannot undo it. */
   const [gone, setGone] = useState(false);
   const [form, setForm] = useState<{ key: number; initial: SettlementPrefill } | null>(null);
+  // In the address, so coming back from a screen of the group lands on the tab it was opened from.
+  const requestedTab = useSearchParams().get('tab');
+  const [tab, setTab] = useState<GroupTab>(
+    () => GROUP_TABS.find((value) => value === requestedTab) ?? 'expenses',
+  );
   const tExpenses = useTranslations('groups.expenses');
   const language = useLocale() === 'en' ? 'en' : 'es';
   const timeZone = useTimeZone() ?? 'UTC';
@@ -188,6 +198,12 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
   const { group } = state;
   const isAdmin = group.role === 'admin';
 
+  function changeTab(next: GroupTab) {
+    setTab(next);
+    const query = next === 'expenses' ? '' : `?tab=${next}`;
+    window.history.replaceState(null, '', `${window.location.pathname}${query}`);
+  }
+
   /** Runs one action; a 401 that could not be refreshed goes to sign-in. */
   async function run<T>(
     action: () => Promise<ApiResult<T>>,
@@ -232,15 +248,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
       () => api.removeMember(groupId, memberId),
       (result) => {
         if (result.ok) void reload();
-        else {
-          // The caller's own member id is not in the response, so the API's refusal (CannotRemoveSelf
-          // on params.memberId) is the only signal that the admin pressed Remove on their own row.
-          setMemberIssue({
-            memberId,
-            failure: result,
-            selfRemoval: result.code === 'VALIDATION_FAILED',
-          });
-        }
+        else setMemberIssue({ memberId, failure: result });
       },
     );
   }
@@ -277,23 +285,15 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
     );
   }
 
+  const base = `/groups/${encodeURIComponent(group.id)}`;
+  const names = group.members.map((member) =>
+    member.id === group.selfMemberId ? t('you') : (member.displayName ?? t('unnamed')),
+  );
+
   return (
     <div className="grid gap-6">
-      <PageHeader
-        title={group.name}
-        description={t('defaultRate', { rateType: tRate(group.defaultRateType) })}
-      />
+      <GroupHeading id={group.id} name={group.name} members={names} />
       <OwnBalanceSummary groupId={group.id} lines={ownBalance} />
-      <GroupMonthCard
-        groupId={group.id}
-        month={month}
-        currentMonth={thisMonth}
-        onMonthChange={setMonth}
-        status={monthData.state.kind}
-        view={monthView}
-        onRetry={monthData.retry}
-      />
-      <GroupShortcuts groupId={group.id} />
       <GroupSuggestedPaymentsSection
         status={balances.state.kind}
         views={balanceViews}
@@ -326,29 +326,38 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
           }}
         />
       )}
-      <GroupRecentExpenses
-        groupId={group.id}
-        status={recent.state.kind}
-        items={recentItems}
-        onRetry={recent.retry}
+      <PillTabs
+        label={t('tabs.label')}
+        options={GROUP_TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))}
+        value={tab}
+        onChange={changeTab}
+        className="w-full [&>button]:flex-1"
       />
-      {/* Who is in the group and how it is run: kept out of the way of the day-to-day figures. */}
-      <details className="group/manage rounded-card bg-card">
-        <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-3">
-          <span className="grid gap-0.5">
-            <span className="text-body font-semibold">{t('manageTitle')}</span>
-            <span className="text-caption text-muted-foreground">
-              {t('manageHint', { count: group.members.length })}
-            </span>
-          </span>
-          <ChevronDown
-            aria-hidden
-            className="size-5 shrink-0 text-muted-foreground transition-transform group-open/manage:rotate-180 motion-reduce:transition-none"
-          />
-        </summary>
-        <div className="grid gap-6 px-4 pb-4">
+      {/* Every panel stays mounted: a form half filled in one survives a look at another. */}
+      <div data-tab="expenses" hidden={tab !== 'expenses'}>
+        <GroupRecentExpenses
+          groupId={group.id}
+          status={recent.state.kind}
+          items={recentItems}
+          onRetry={recent.retry}
+        />
+      </div>
+      <div data-tab="month" hidden={tab !== 'month'}>
+        <GroupMonthCard
+          groupId={group.id}
+          month={month}
+          currentMonth={thisMonth}
+          onMonthChange={setMonth}
+          status={monthData.state.kind}
+          view={monthView}
+          onRetry={monthData.retry}
+        />
+      </div>
+      <div data-tab="group" hidden={tab !== 'group'}>
+        <div className="grid gap-6">
           <GroupMembers
             members={group.members}
+            selfMemberId={group.selfMemberId}
             formerMembers={group.formerMembers}
             canAdmin={isAdmin}
             busy={busy}
@@ -356,27 +365,42 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
             onPromote={promote}
             onRemove={remove}
           />
-          <div data-slot="group-panels" className="grid gap-6 empty:hidden">
-            <GroupInviteContainer groupId={group.id} />
-            <GroupGhostContainer
-              groupId={group.id}
-              members={group.members}
-              reload={() => void reload()}
-            />
-            {panels?.({ group, isAdmin, reload: () => void reload() })}
-          </div>
-          {isAdmin ? (
-            <GroupAdminActions
-              defaultRateType={group.defaultRateType}
-              pending={busy}
-              saved={rateSaved}
-              issue={rateIssue}
-              onChangeRateType={changeRateType}
-            />
-          ) : null}
-          <LeaveGroupPanel pending={busy} issue={leaveIssue} onLeave={leave} />
+          <GroupLinks
+            items={[
+              { href: `${base}/activity`, label: t('activityLink'), icon: History },
+              { href: `${base}/categories`, label: t('categoriesLink'), icon: Tags },
+              { href: `${base}/default-split`, label: t('defaultSplitLink'), icon: Percent },
+            ]}
+          />
+          <FoldSection title={t('addPeople.title')} hint={t('addPeople.hint')}>
+            <div data-slot="group-panels" className="grid divide-y divide-border/70 empty:hidden">
+              <GroupInviteContainer groupId={group.id} />
+              <GroupGhostContainer
+                groupId={group.id}
+                members={group.members}
+                reload={() => void reload()}
+              />
+              {panels?.({ group, isAdmin, reload: () => void reload() })}
+            </div>
+          </FoldSection>
+          <FoldSection title={t('settings.title')} hint={t('settings.hint')}>
+            {isAdmin ? (
+              <GroupAdminActions
+                defaultRateType={group.defaultRateType}
+                pending={busy}
+                saved={rateSaved}
+                issue={rateIssue}
+                onChangeRateType={changeRateType}
+              />
+            ) : (
+              <p className="px-4 text-small text-muted-foreground">
+                {t('defaultRate', { rateType: tRate(group.defaultRateType) })}
+              </p>
+            )}
+            <LeaveGroupPanel pending={busy} issue={leaveIssue} onLeave={leave} />
+          </FoldSection>
         </div>
-      </details>
+      </div>
     </div>
   );
 }

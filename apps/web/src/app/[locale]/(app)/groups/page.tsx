@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
+import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { GroupsListContainer } from '@/features/groups/containers/groups-list-container';
 import { Link } from '@/i18n/navigation';
@@ -13,9 +14,15 @@ export default function GroupsPage() {
         title={t('title')}
         description={t('description')}
         actions={
-          <Link href="/groups/shares" className={buttonVariants({ variant: 'outline' })}>
-            {t('sharesLink')}
-          </Link>
+          <>
+            <Link
+              href="/groups/shares"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              {t('sharesLink')}
+            </Link>
+            <CreateLink href="/groups/new">{t('create')}</CreateLink>
+          </>
         }
       />
       <GroupsListContainer />

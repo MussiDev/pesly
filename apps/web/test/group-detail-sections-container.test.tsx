@@ -10,6 +10,7 @@ import {
   settlementFixture,
 } from './support/group-month-routes';
 import { API_ORIGIN, CATALOGS, renderApp, stubApi } from './support/render-app';
+import { spokenText } from './support/spoken-text';
 
 const { en, es } = CATALOGS;
 const GROUP_ID = '55555555-5555-4555-8555-555555555555';
@@ -155,8 +156,8 @@ const routes = (overrides: Routes = {}): Routes => ({
   ...overrides,
 });
 
-const open = (locale: 'en' | 'es' = 'en') =>
-  renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale });
+const open = (locale: 'en' | 'es' = 'en', tab = 'expenses') =>
+  renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale, search: `tab=${tab}` });
 
 const sectionOf = async (title: string) => {
   const heading = await screen.findByRole('heading', { name: title });
@@ -171,7 +172,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     open();
 
     expect(await screen.findByRole('button', { name: RECORD_BUTTON })).toBeTruthy();
-    expect(screen.getByText('Bruno pays Ana 1,500.00 ARS')).toBeTruthy();
+    expect(screen.getByText(spokenText('Bruno pays you 1,500.00 ARS'))).toBeTruthy();
     expect(await screen.findByText('Expense 2')).toBeTruthy();
     expect(screen.getByText('Expense 1')).toBeTruthy();
     expect(screen.getByRole('link', { name: en.groups.detail.seeAll }).getAttribute('href')).toBe(
@@ -196,7 +197,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     const amount = await screen.findByLabelText(en.groups.settlement.fields.amount);
     expect((amount as HTMLInputElement).value).toContain('1500');
     // The direction line of the form names the payer, the payee, the amount and its currency.
-    expect(screen.getByText('Bruno pays Ana 1,500.00 ARS', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('Bruno pays you 1,500.00 ARS', { selector: 'p' })).toBeTruthy();
   });
 
   it('closes the form and reloads only the balances after a payment is recorded', async () => {
@@ -217,11 +218,10 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     await userEvent.click(await screen.findByRole('button', { name: en.groups.settlement.submit }));
 
     await waitFor(() => {
-      expect(screen.getByText(en.groups.detail.allSettled)).toBeTruthy();
+      expect(screen.getByText(en.groups.detail.ownBalance.settled)).toBeTruthy();
     });
     expect(screen.queryByLabelText(en.groups.settlement.fields.amount)).toBeNull();
     // The own-balance summary follows the reloaded balances (AC-04).
-    expect(screen.getByText('You are settled up in ARS')).toBeTruthy();
     expect(screen.queryByText('You are owed 1,500.00 ARS')).toBeNull();
     const after = calls.slice(calls.findIndex((call) => call.method === 'POST') + 1);
     expect(after.map((call) => `${call.method} ${call.path}`)).toEqual([GET_BALANCES]);
@@ -244,7 +244,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     stubApi(routes({ [GET_BALANCES]: { status: 200, body: SETTLED } }));
     open();
 
-    expect(await screen.findByText(en.groups.detail.allSettled)).toBeTruthy();
+    expect(await screen.findByText(en.groups.detail.ownBalance.settled)).toBeTruthy();
     expect(screen.queryByRole('button', { name: RECORD_BUTTON })).toBeNull();
   });
 
@@ -406,9 +406,35 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     expect(await screen.findByRole('heading', { name: es.groups.detail.recentTitle })).toBeTruthy();
     expect(screen.getByRole('link', { name: es.groups.detail.seeAll })).toBeTruthy();
     // Amounts and dates use the Spanish format: dot for thousands, comma for decimals, day first.
-    expect(await screen.findByText(/Bruno le paga a Ana 1\.500,00/)).toBeTruthy();
+    expect(await screen.findByText(spokenText(/Bruno te paga 1\.500,00/))).toBeTruthy();
     expect(screen.getAllByText(/15\.000,50/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/5 oct/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('GroupDetailContainer tabs', () => {
+  it('opens on the expenses and shows one section at a time, kept in the address', async () => {
+    stubApi(routes());
+    renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale: 'en' });
+    const tab = (key: 'expenses' | 'month' | 'group') =>
+      screen.findByRole('button', { name: en.groups.detail.tabs[key] });
+
+    expect((await tab('expenses')).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('list', { name: en.groups.detail.membersTitle })).toBeNull();
+
+    await userEvent.click(await tab('group'));
+    expect(screen.getByRole('list', { name: en.groups.detail.membersTitle })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: en.groups.detail.recentTitle })).toBeNull();
+    expect(window.location.search).toBe('?tab=group');
+
+    await userEvent.click(await tab('expenses'));
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens on the expenses when the address names no known tab (invalid input)', async () => {
+    stubApi(routes());
+    open('en', 'nope');
+    expect(await screen.findByRole('heading', { name: en.groups.detail.recentTitle })).toBeTruthy();
   });
 });
 
@@ -474,7 +500,7 @@ describe('GroupDetailContainer month card', () => {
         },
       }),
     );
-    open();
+    open('en', 'month');
 
     const card = await monthCard();
     expect(await within(card).findByText('Bruno paid you')).toBeTruthy();
@@ -503,7 +529,7 @@ describe('GroupDetailContainer month card', () => {
         [`GET /groups/${GROUP_ID}/settlements?limit=50&cursor=c3`]: pageOf(4),
       }),
     );
-    open();
+    open('en', 'month');
 
     const card = await monthCard();
     expect(await within(card).findByText(en.groups.detail.month.transfersPartial)).toBeTruthy();
@@ -521,7 +547,7 @@ describe('GroupDetailContainer month card', () => {
         },
       }),
     );
-    open();
+    open('en', 'month');
 
     const card = await monthCard();
     await within(card).findByText(en.groups.detail.month.empty);
@@ -545,7 +571,7 @@ describe('GroupDetailContainer month card', () => {
         [MONTH.summary]: [{ status: 500 }, { status: 200, body: monthSummary }],
       }),
     );
-    open();
+    open('en', 'month');
 
     const card = await monthCard();
     await userEvent.click(await within(card).findByRole('button', { name: en.app.retry }));
@@ -558,7 +584,7 @@ describe('GroupDetailContainer month card', () => {
 
   it('goes to sign-in when the payments answer 401', async () => {
     stubApi(routes({ [MONTH.settlements]: { status: 401, body: { code: 'UNAUTHENTICATED' } } }));
-    const { router } = open();
+    const { router } = open('en', 'month');
 
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/en/sign-in');

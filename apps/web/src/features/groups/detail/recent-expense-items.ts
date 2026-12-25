@@ -33,6 +33,7 @@ export function buildRecentExpenseItems(
       payer:
         options.members.find((member) => member.id === expense.payerMemberId)?.displayName ??
         unnamedLabel,
+      payerIsSelf: expense.payerMemberId === options.selfMemberId,
       amount: formatMoney(BigInt(expense.amount), expense.currency, language),
       date: formatShortDate(expense.occurredAt, timeZone, language),
       share:

@@ -2,11 +2,15 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { AccountCurrency } from '@pesly/shared';
 import { Button } from '@/components/ui/button';
 import { formatMoney } from '@/lib/format-amount';
+import { MemberAvatarStack } from '../components/member-avatar';
 import type { PaymentRow } from '../settlements/balance-view';
+import { PaymentText } from './payment-text';
 
 interface SuggestedPaymentsProps {
   currency: AccountCurrency;
   payments: PaymentRow[];
+  /** The caller's member id: a payment of theirs reads "you pay", not their own name. */
+  selfMemberId?: string | undefined;
   onRecord: (payment: PaymentRow) => void;
   /** False when the caller already titles the list, e.g. one list per currency under one heading. */
   showTitle?: boolean;
@@ -14,10 +18,21 @@ interface SuggestedPaymentsProps {
   recordLabel?: (payment: PaymentRow) => string;
 }
 
+/** Which wording a payment takes, by the side the caller is on. */
+export function paymentKey(
+  payment: Pick<PaymentRow, 'fromMemberId' | 'toMemberId'>,
+  selfMemberId: string | undefined,
+): 'payment' | 'paymentByYou' | 'paymentToYou' {
+  if (selfMemberId === undefined) return 'payment';
+  if (payment.fromMemberId === selfMemberId) return 'paymentByYou';
+  return payment.toMemberId === selfMemberId ? 'paymentToYou' : 'payment';
+}
+
 /** The payments that would settle the currency, each with a button that opens the form on it. */
 export function SuggestedPayments({
   currency,
   payments,
+  selfMemberId,
   onRecord,
   showTitle = true,
   recordLabel,
@@ -31,32 +46,42 @@ export function SuggestedPayments({
   return (
     <div className="grid gap-2">
       {showTitle ? <h3 className="text-base font-semibold">{t('suggestedTitle')}</h3> : null}
-      <ul className="grid gap-2">
-        {payments.map((payment) => (
-          <li
-            key={`${payment.fromMemberId}-${payment.toMemberId}`}
-            className="flex items-center justify-between gap-3"
-          >
-            <span className="min-w-0 text-small">
-              {t('payment', {
-                payer: payment.fromName ?? tDetail('unnamed'),
-                payee: payment.toName ?? tDetail('unnamed'),
-                amount: formatMoney(payment.amount, currency, language),
-              })}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0"
-              aria-label={recordLabel?.(payment)}
-              onClick={() => {
-                onRecord(payment);
-              }}
+      <ul className="divide-y divide-border/70">
+        {payments.map((payment) => {
+          const payer = payment.fromName ?? tDetail('unnamed');
+          const payee = payment.toName ?? tDetail('unnamed');
+          const amount = formatMoney(payment.amount, currency, language);
+          // Of a payment of one's own, only the other person needs a face.
+          const people = [
+            { id: payment.fromMemberId, name: payer },
+            { id: payment.toMemberId, name: payee },
+          ].filter((person) => person.id !== selfMemberId);
+          return (
+            <li
+              key={`${payment.fromMemberId}-${payment.toMemberId}`}
+              className="flex items-center gap-3 py-3"
             >
-              {t('record')}
-            </Button>
-          </li>
-        ))}
+              <span className="flex w-12 shrink-0 justify-center">
+                <MemberAvatarStack members={people} />
+              </span>
+              <PaymentText
+                text={t(paymentKey(payment, selfMemberId), { payer, payee, amount })}
+                amount={amount}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                aria-label={recordLabel?.(payment)}
+                onClick={() => {
+                  onRecord(payment);
+                }}
+              >
+                {t('record')}
+              </Button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

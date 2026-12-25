@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
+import { useTimeZone } from 'next-intl';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../src/components/theme-provider';
+import { browserTimeZone } from '../src/features/home/time-zone';
 import { AuthenticatedShellContainer } from '../src/features/shell/containers/authenticated-shell-container';
 import {
   enqueueMovement,
@@ -21,6 +23,7 @@ import {
 } from '../src/lib/local-store/session-pointer';
 import { openLocalStore } from '../src/lib/local-store/stores';
 import { readWipeMarker, WIPE_MARKER_KEY } from '../src/lib/local-store/wipe-marker';
+import { notifyTimeZoneChanged } from '../src/lib/time-zone-events';
 import { MOVEMENT_QUEUED_EVENT, QUEUE_CHANGED_EVENT } from '../src/lib/sync/sync-events';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
@@ -258,6 +261,35 @@ describe('AuthenticatedShellContainer', () => {
   });
 });
 
+describe('AuthenticatedShellContainer time zone (PRD 01 FR-24)', () => {
+  function Zone() {
+    return <p data-testid="zone">{useTimeZone()}</p>;
+  }
+  const zone = () => screen.getByTestId('zone').textContent;
+
+  it("gives every screen the person's own zone, and a new one as soon as it is saved", async () => {
+    stubApi({ 'GET /auth/session': session(true) });
+    // The provider around the app is set to UTC, as the server renders it.
+    renderApp(
+      <AuthenticatedShellContainer>
+        <Zone />
+      </AuthenticatedShellContainer>,
+    );
+    await screen.findByTestId('zone');
+    expect(zone()).toBe('America/Argentina/Buenos_Aires');
+
+    act(() => {
+      notifyTimeZoneChanged('Europe/Madrid');
+    });
+    expect(zone()).toBe('Europe/Madrid');
+
+    act(() => {
+      notifyTimeZoneChanged('Not/AZone');
+    });
+    expect(zone()).toBe(browserTimeZone());
+  });
+});
+
 describe('AuthenticatedShellContainer without connectivity (DISC-001-04a)', () => {
   const ANA = '11111111-1111-4111-8111-111111111111';
 
@@ -331,7 +363,7 @@ describe('AuthenticatedShellContainer without connectivity (DISC-001-04a)', () =
     renderShell();
     await screen.findByText('private content');
 
-    expect(readSessionPointer()).toEqual({ userId: 'u1', emailVerified: true });
+    expect(readSessionPointer()).toMatchObject({ userId: 'u1', emailVerified: true });
   });
 
   it('writes no pointer and still redirects to sign in on a 401 (FR-03)', async () => {
@@ -375,7 +407,14 @@ describe('AuthenticatedShellContainer service worker warm-up (DISC-001-04a)', ()
     });
     expect(postMessage).toHaveBeenCalledWith({
       type: 'PESLY_CACHE_URLS',
-      urls: ['/es/movements', '/es/movements/new', '/es/movements/edit'],
+      urls: [
+        '/es',
+        '/es/money',
+        '/es/offline',
+        '/es/movements',
+        '/es/movements/new',
+        '/es/movements/edit',
+      ],
     });
   });
 
@@ -936,7 +975,7 @@ describe('session, sign out and local data (DISC-001-04d)', () => {
     // Every pass is started with the confirmed user only (B), so A's queue has no path to be sent.
     expect(sentIds(calls)).toEqual([id(3)]);
     expect(await queuedIds(ANA)).toEqual([id(1), id(2)]);
-    expect(readSessionPointer()).toEqual({ userId: BEA, emailVerified: true });
+    expect(readSessionPointer()).toMatchObject({ userId: BEA, emailVerified: true });
   });
 
   it('the shell finishes an interrupted wipe on start (AC-04)', async () => {

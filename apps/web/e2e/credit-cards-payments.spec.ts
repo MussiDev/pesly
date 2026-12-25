@@ -127,7 +127,7 @@ test('pays part of a closed statement and sees it partially paid, then pays the 
   await expect(closed).toContainText(paymentLine(t.detail.paymentStatus.paid, 6_000_000n));
 
   // The payments are transfers to the card account and show in the movements list.
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   await expect(page.getByRole('listitem').filter({ hasText: 'Visa ARS' }).first()).toBeVisible();
 });
 
@@ -168,6 +168,6 @@ test('pays the USD part of a statement from a peso account, showing the derived 
   await expect(page).toHaveURL(new RegExp(`/es/cards/${cardId}$`));
 
   // The payment is a currency exchange into the card USD account.
-  await page.goto('/es/movements');
+  await page.goto('/es/movements?period=all');
   await expect(page.getByRole('listitem').filter({ hasText: 'Visa USD' }).first()).toBeVisible();
 });
