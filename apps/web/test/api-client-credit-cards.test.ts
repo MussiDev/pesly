@@ -426,7 +426,6 @@ describe('credit cards api client', () => {
       payments: 0,
       adjustments: 0,
       keptGroupExpenses: 0,
-      accounts: [],
     };
     const read = clientWith(jsonResponse(200, contents));
     expect(await read.client.getCardContents(CARD_ID, '2026-09')).toEqual({

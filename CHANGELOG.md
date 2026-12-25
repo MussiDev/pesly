@@ -481,7 +481,8 @@ All notable changes to this project are documented in this file. The format foll
   3, 6 or 12 months (`GET /data-export`, read-only and scoped to the user; no email or credential in
   the file). Spanish and English, no migration and no new dependency.
 - Credit cards: "Restart card" deletes what was loaded from a chosen statement on, or everything, payments
-  included, after showing what goes and how each account ends. Earlier statements, purchases that started
+  included, after showing what goes. No other account changes its balance: there, each payment stays as an
+  adjustment. Earlier statements, purchases that started
   earlier and expenses shared with a group stay.
 - Credit cards: before importing, the lines that may already be on the card are pointed out; each one is
   placed on the statement or added as another purchase, as the person decides.

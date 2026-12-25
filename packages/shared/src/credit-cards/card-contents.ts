@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import { accountCurrencySchema } from '../accounts/account';
-import { exactIntegerStringSchema } from '../money';
 
 const count = z.number().int().nonnegative();
 
@@ -21,20 +19,12 @@ export type CardContentsQuery = z.infer<typeof cardContentsQuerySchema>;
 export const cardContentsResponseSchema = z.object({
   expenses: count,
   installmentPurchases: count,
+  /** They leave the card; the other account keeps its balance. */
   payments: count,
   /** Refunds and statements marked as already paid. */
   adjustments: count,
   /** Expenses shared with a group: they stay on the card, so no group loses its payment. */
   keptGroupExpenses: count,
-  /** How the balance of each other account changes, minor units with sign. */
-  accounts: z.array(
-    z.object({
-      accountId: z.string(),
-      name: z.string(),
-      currency: accountCurrencySchema,
-      change: exactIntegerStringSchema,
-    }),
-  ),
 });
 
 export type CardContentsResponse = z.infer<typeof cardContentsResponseSchema>;

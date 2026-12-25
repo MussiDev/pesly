@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { MovementField } from '@/features/movements/components/movement-field';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { formatPeriod } from '../format-dates';
 
 /** The whole card, in the picker of months. */
@@ -75,7 +74,7 @@ export function RestartCardPanel({
             <AlertDescription>{t('failed')}</AlertDescription>
           </Alert>
         ) : null}
-        {preview.kind === 'ready' ? <Contents contents={preview.contents} locale={locale} /> : null}
+        {preview.kind === 'ready' ? <Contents contents={preview.contents} /> : null}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -94,7 +93,7 @@ export function RestartCardPanel({
   );
 }
 
-function Contents({ contents, locale }: { contents: CardContentsResponse; locale: Locale }) {
+function Contents({ contents }: { contents: CardContentsResponse }) {
   const t = useTranslations('creditCards.restart');
   const parts = (
     [
@@ -118,14 +117,7 @@ function Contents({ contents, locale }: { contents: CardContentsResponse; locale
           </ul>
         </>
       )}
-      {contents.accounts.map((account) => (
-        <p key={account.accountId} className="tabular-nums">
-          {t(BigInt(account.change) > 0n ? 'accountUp' : 'accountDown', {
-            name: account.name,
-            amount: formatMoney(BigInt(account.change.replace(/^-/, '')), account.currency, locale),
-          })}
-        </p>
-      ))}
+      {contents.payments > 0 ? <p>{t('balancesKept')}</p> : null}
       {contents.keptGroupExpenses > 0 ? (
         <p className="text-muted-foreground">
           {t('keptGroupExpenses', { count: contents.keptGroupExpenses })}

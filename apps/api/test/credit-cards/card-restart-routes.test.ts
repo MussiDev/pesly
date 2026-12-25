@@ -230,9 +230,6 @@ describe('GET and DELETE /credit-cards/:id/contents', () => {
       payments: 1,
       adjustments: 0,
       keptGroupExpenses: 0,
-      accounts: [
-        { accountId: w.bank, name: expect.any(String) as string, currency: 'ARS', change: '9000' },
-      ],
     });
 
     const erased = await call(w.s.app, 'delete', `${w.base}/contents?from=2026-09`, w.s.ana);
@@ -240,7 +237,7 @@ describe('GET and DELETE /credit-cards/:id/contents', () => {
 
     expect(await w.statementOf('2026-08')).toEqual(august);
     expect((await w.statementOf('2026-09')).totals.ARS).toBe('0');
-    expect(await balanceOf(w.s, w.bank)).toBe('-10000');
+    expect(await balanceOf(w.s, w.bank)).toBe('-19000');
     expect(await balanceOf(w.s, w.card.arsAccountId)).toBe('0');
 
     const again = await w.importFile(SEPTEMBER, w.september);
@@ -255,10 +252,47 @@ describe('GET and DELETE /credit-cards/:id/contents', () => {
 
     expect(erased.status).toBe(204);
     expect((await w.statements()).map((item) => item.period)).toEqual(['2026-10']);
-    expect(await balanceOf(w.s, w.bank)).toBe('0');
+    expect(await balanceOf(w.s, w.bank)).toBe('-19000');
     expect(await balanceOf(w.s, w.card.arsAccountId)).toBe('0');
     const again = await w.importFile(AUGUST, [line({ date: '2026-08-10' })]);
     expect(again.body).toMatchObject({ created: 1, skipped: 0 });
+  });
+
+  it('starts from the last statement alone, with the balance of the bank on every day', async () => {
+    const w = await twoPaidMonths();
+
+    await call(w.s.app, 'delete', `${w.base}/contents`, w.s.ana);
+    const only = await w.importFile(SEPTEMBER, [
+      line({ amount: '8000' }),
+      line({ description: 'Cuotas', amount: '1000', installmentNumber: 2, installmentCount: 3 }),
+    ]);
+
+    expect(only.body).toMatchObject({ created: 2, skipped: 0 });
+    expect((await w.statements()).map((item) => [item.period, item.totals.ARS])).toEqual([
+      ['2026-10', '1000'],
+      ['2026-09', '9000'],
+    ]);
+    expect(await balanceOf(w.s, w.card.arsAccountId)).toBe('-9000');
+    expect(await balanceOf(w.s, w.bank)).toBe('-19000');
+    const { rows } = await connection.pool.query(
+      `select type, amount::text, note, occurred_at from movements where account_id = $1
+       order by occurred_at`,
+      [w.bank],
+    );
+    expect(rows).toEqual([
+      {
+        type: 'adjustment',
+        amount: '-10000',
+        note: 'Visa',
+        occurred_at: new Date('2026-09-05T15:00:00.000Z'),
+      },
+      {
+        type: 'adjustment',
+        amount: '-9000',
+        note: 'Visa',
+        occurred_at: new Date('2026-10-05T15:00:00.000Z'),
+      },
+    ]);
   });
 
   it('keeps an expense shared with a group, and offers it as a duplicate afterwards', async () => {

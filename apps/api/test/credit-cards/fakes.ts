@@ -416,7 +416,6 @@ export class FakeCardContents implements CardContents {
       payments: 0,
       adjustments: 0,
       keptGroupExpenses: 0,
-      accounts: [],
     });
   }
 

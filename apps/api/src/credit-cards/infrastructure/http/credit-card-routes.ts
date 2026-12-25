@@ -458,14 +458,7 @@ export function createCreditCardRoutes({
         },
         async ({ params, query }, { res, auth }) => {
           const scope = await scopeOf(policy, auth, 'read');
-          const summary = await restartCard.preview(scope, params.id, query.from);
-          res.json({
-            ...summary,
-            accounts: summary.accounts.map((account) => ({
-              ...account,
-              change: account.change.toString(),
-            })),
-          });
+          res.json(await restartCard.preview(scope, params.id, query.from));
         },
       ),
     );
