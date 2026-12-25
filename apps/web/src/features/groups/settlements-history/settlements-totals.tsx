@@ -17,14 +17,17 @@ export function SettlementsTotals({ totals }: { totals: SettlementTotalView[] })
   const t = useTranslations('groups.settlements.totals');
 
   return (
-    <section aria-labelledby="settlements-totals" className="grid gap-3 rounded-card bg-card p-4">
+    <section
+      aria-labelledby="settlements-totals"
+      className="grid grid-cols-1 gap-3 rounded-card bg-card p-4"
+    >
       <h2
         id="settlements-totals"
         className="text-caption font-semibold tracking-wide text-muted-foreground uppercase"
       >
         {t('title')}
       </h2>
-      <ul role="list" className="grid gap-3">
+      <ul role="list" className="grid grid-cols-1 gap-3">
         {totals.map((total) => (
           <li key={total.key} className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
             <span className="grid min-w-0 gap-0.5">

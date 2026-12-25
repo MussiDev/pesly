@@ -33,7 +33,7 @@ export function InvitePanel({ pending, invitation, issue, onCreate }: InvitePane
       <CardContent className="grid gap-4">
         {issue ? <GroupIssue failure={issue} /> : null}
         {invitation ? (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <ShareLink key={invitation.link} link={invitation.link} />
             <p className="text-small text-muted-foreground">
               {t('expires', { date: invitation.expiresOn })}

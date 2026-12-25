@@ -187,7 +187,7 @@ function ExpenseFormScreen({ groupId, timeZone: timeZoneProp, now }: ExpenseForm
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader title={tForm('title')} />
       <ExpenseForm
         members={members}

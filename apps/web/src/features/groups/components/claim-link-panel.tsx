@@ -39,12 +39,12 @@ export function ClaimLinkPanel({
         <p className="text-small text-muted-foreground">{t('description')}</p>
       </CardHeader>
       <CardContent>
-        <ul className="grid gap-4">
+        <ul className="grid grid-cols-1 gap-4">
           {ghosts.map((ghost) => {
             const name = ghost.displayName ?? tDetail('unnamed');
             const active = ghost.id === activeId;
             return (
-              <li key={ghost.id} className="grid gap-2">
+              <li key={ghost.id} className="grid grid-cols-1 gap-2">
                 <div>
                   <Button
                     variant="outline"

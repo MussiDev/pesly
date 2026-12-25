@@ -70,11 +70,11 @@ export function LinkExpenseView({
   const t = useTranslations('groups.expenses.link');
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader title={t('title')} description={summary} />
       <form
         noValidate
-        className="grid gap-6"
+        className="grid grid-cols-1 gap-6"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
@@ -83,7 +83,7 @@ export function LinkExpenseView({
         {issue ? <GroupIssue failure={issue} /> : null}
         <p className="text-small text-muted-foreground">{t('intro')}</p>
 
-        <div role="radiogroup" aria-label={t('waysLabel')} className="grid gap-2">
+        <div role="radiogroup" aria-label={t('waysLabel')} className="grid grid-cols-1 gap-2">
           {(['create', 'adopt'] as const).map((option) => (
             <button
               key={option}
@@ -101,7 +101,7 @@ export function LinkExpenseView({
         </div>
 
         {way === 'create' ? (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <p className="text-small text-muted-foreground">{t('createHint')}</p>
             <PayerAccountFields
               accounts={accounts}
@@ -117,7 +117,7 @@ export function LinkExpenseView({
             />
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <p className="text-small text-muted-foreground">{t('adoptHint')}</p>
             {candidates.kind === 'loading' ? (
               <p role="status" className="text-small">
@@ -125,7 +125,7 @@ export function LinkExpenseView({
               </p>
             ) : null}
             {candidates.kind === 'failed' ? (
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <p role="alert" className="text-small text-destructive">
                   {t('candidatesFailed')}
                 </p>
@@ -140,7 +140,7 @@ export function LinkExpenseView({
               </div>
             ) : null}
             {candidates.kind === 'ready' && candidates.items.length === 0 ? (
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <p className="text-small">{t('noCandidates')}</p>
                 <Button
                   type="button"
@@ -155,7 +155,11 @@ export function LinkExpenseView({
               </div>
             ) : null}
             {candidates.kind === 'ready' && candidates.items.length > 0 ? (
-              <div role="radiogroup" aria-label={t('candidatesLabel')} className="grid gap-2">
+              <div
+                role="radiogroup"
+                aria-label={t('candidatesLabel')}
+                className="grid grid-cols-1 gap-2"
+              >
                 {candidates.items.map((item) => (
                   <button
                     key={item.id}

@@ -57,7 +57,7 @@ export function ConsolidationChoiceForm({
   );
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {memberSelect('memberA')}
       {memberSelect('memberB', memberBError)}
       <SegmentedField

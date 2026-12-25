@@ -174,7 +174,7 @@ function SettlementEditScreen({ groupId, group, settlement, onReload }: ScreenPr
 
   if (change?.conflict !== undefined) {
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {header}
         <GroupConflictContainer
           kind="settlement"
@@ -201,7 +201,7 @@ function SettlementEditScreen({ groupId, group, settlement, onReload }: ScreenPr
 
   if (change?.operation === 'delete') {
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {header}
         {panel}
         <EmptyState
@@ -215,7 +215,7 @@ function SettlementEditScreen({ groupId, group, settlement, onReload }: ScreenPr
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {header}
       {panel}
       <SettlementEditBody
@@ -339,7 +339,7 @@ function SettlementEditBody({
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <SettlementEditForm
         values={values}
         errors={errors}

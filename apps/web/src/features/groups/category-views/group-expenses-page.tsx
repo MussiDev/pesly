@@ -143,7 +143,7 @@ function GroupExpensesPageScreen({
       onLoadedOptions={onLoadedOptions}
       knownCategories={displays}
       controls={
-        <section aria-label={t('filters')} className="grid gap-4">
+        <section aria-label={t('filters')} className="grid grid-cols-1 gap-4">
           <MonthPicker months={months} value={month} onChange={changeMonth} />
           <CategorySummaryContainer
             groupId={groupId}

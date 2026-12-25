@@ -67,7 +67,7 @@ export function SettlementEditForm({
         <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
           {unavailable ? (
             <Alert variant="destructive">
               <CircleAlert aria-hidden />
@@ -75,19 +75,19 @@ export function SettlementEditForm({
             </Alert>
           ) : null}
           <dl className="grid gap-3 text-small">
-            <div className="grid gap-1">
+            <div className="grid grid-cols-1 gap-1">
               <dt className="text-muted-foreground">{t('fields.from')}</dt>
               <dd className="font-medium">{payer}</dd>
             </div>
-            <div className="grid gap-1">
+            <div className="grid grid-cols-1 gap-1">
               <dt className="text-muted-foreground">{t('fields.to')}</dt>
               <dd className="font-medium">{payee}</dd>
             </div>
-            <div className="grid gap-1">
+            <div className="grid grid-cols-1 gap-1">
               <dt className="text-muted-foreground">{t('fields.currency')}</dt>
               <dd className="font-medium">{currency}</dd>
             </div>
-            <div className="grid gap-1">
+            <div className="grid grid-cols-1 gap-1">
               <dt className="text-muted-foreground">{t('fields.account')}</dt>
               <dd className="font-medium">
                 {hasAccount ? t('account.recorded') : t('account.none')}

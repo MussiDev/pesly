@@ -291,7 +291,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <GroupHeading id={group.id} name={group.name} members={names} />
       <OwnBalanceSummary groupId={group.id} lines={ownBalance} />
       <GroupSuggestedPaymentsSection
@@ -354,7 +354,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
         />
       </div>
       <div data-tab="group" hidden={tab !== 'group'}>
-        <div className="grid gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <GroupMembers
             members={group.members}
             selfMemberId={group.selfMemberId}

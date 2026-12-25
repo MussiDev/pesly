@@ -37,7 +37,7 @@ export function SharesRangeForm({ defaults, fields, pending, onSubmit }: SharesR
       noValidate
       onSubmit={handleSubmit}
       aria-label={t('rangeLabel')}
-      className="grid gap-4 rounded-card bg-card p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
+      className="grid grid-cols-1 gap-4 rounded-card bg-card p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
     >
       <MovementField label={t('from')} error={fields?.from}>
         {(control) => <Input type="date" name="from" defaultValue={defaults.from} {...control} />}

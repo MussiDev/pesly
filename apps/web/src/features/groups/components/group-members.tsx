@@ -32,8 +32,8 @@ export function GroupMembers({
   const t = useTranslations('groups.detail');
 
   return (
-    <div className="grid gap-6">
-      <section className="grid gap-2">
+    <div className="grid grid-cols-1 gap-6">
+      <section className="grid grid-cols-1 gap-2">
         <h2 className="text-heading">{t('membersTitle')}</h2>
         <ul
           className="divide-y divide-border/70 rounded-card bg-card px-4"
@@ -54,7 +54,7 @@ export function GroupMembers({
         </ul>
       </section>
       {formerMembers.length > 0 ? (
-        <section className="grid gap-2">
+        <section className="grid grid-cols-1 gap-2">
           <h2 className="text-heading">{t('formerTitle')}</h2>
           <ul
             className="divide-y divide-border/70 rounded-card bg-card px-4 text-small text-muted-foreground"

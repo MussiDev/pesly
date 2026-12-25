@@ -36,6 +36,9 @@ async function api<T>(
   return (response.status() === 204 ? undefined : await response.json()) as T;
 }
 
+/** "Entretenimiento": the longest word a default category puts in a row, so widths see the worst case. */
+const LONG_NAMED_CATEGORY = 'entertainment';
+
 /** Creates the caller's ARS and USD accounts and picks an expense category, through the API. */
 async function payerSetup(page: Page): Promise<GroupFacts['payer']> {
   const ars = await api<{ id: string }>(page, 'POST', '/accounts', {
@@ -48,12 +51,12 @@ async function payerSetup(page: Page): Promise<GroupFacts['payer']> {
     type: 'bank_account',
     currency: 'USD',
   });
-  const categories = await api<{ items: { id: string; kind: string; archived: boolean }[] }>(
+  const categories = await api<{ items: { id: string; key: string | null }[] }>(
     page,
     'GET',
     '/categories',
   );
-  const category = categories.items.find((item) => item.kind === 'expense' && !item.archived);
+  const category = categories.items.find((item) => item.key === LONG_NAMED_CATEGORY);
   if (category === undefined) throw new Error('The user has no expense category');
   return { arsAccountId: ars.id, usdAccountId: usd.id, personalCategoryId: category.id };
 }
@@ -78,9 +81,9 @@ export async function groupFacts(page: Page, groupId: string): Promise<GroupFact
   const options = await api<{
     selfMemberId: string;
     members: GroupMember[];
-    categories: { id: string }[];
+    categories: { id: string; defaultKey: string | null }[];
   }>(page, 'GET', `/groups/${groupId}/expense-options`);
-  const category = options.categories[0];
+  const category = options.categories.find((item) => item.defaultKey === LONG_NAMED_CATEGORY);
   if (category === undefined) throw new Error('The group has no category to seed with');
   return {
     selfMemberId: options.selfMemberId,

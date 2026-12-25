@@ -551,6 +551,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Groups: a long category name no longer widens the group and expenses screens on narrow phones.
 - Credit cards: an imported statement takes the closing and due dates of the file and holds every line of it,
   whatever day the purchase was made; totals, reports and budgets agree with the bank (migration 0043).
 - Credit cards: refunds of a statement are imported and lower its total. They do not lower the spending of a

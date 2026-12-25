@@ -34,8 +34,8 @@ function widthOf(basisPoints: number): string {
 function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language: 'en' | 'es' }) {
   const t = useTranslations('groups.detail.month');
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-0.5">
+    <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-0.5">
         <p className="text-small text-muted-foreground">{t('spentTogether')}</p>
         <p className="text-title break-words tabular-nums">
           {formatMoney(entry.total, entry.currency, language)}
@@ -45,9 +45,9 @@ function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language
         </p>
       </div>
 
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <h3 className="text-small font-semibold">{t('whoPaid')}</h3>
-        <ul role="list" className="grid gap-3">
+        <ul role="list" className="grid grid-cols-1 gap-3">
           {entry.payers.map((payer) => (
             <li key={payer.memberId} className="flex items-center gap-3">
               <MemberAvatar id={payer.memberId} name={payer.name} size="sm" />
@@ -73,9 +73,9 @@ function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language
       </div>
 
       {entry.topCategories.length === 0 ? null : (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <h3 className="text-small font-semibold">{t('where')}</h3>
-          <ul role="list" className="grid gap-1.5">
+          <ul role="list" className="grid grid-cols-1 gap-1.5">
             {entry.topCategories.map((line) => (
               <li
                 key={line.key}
@@ -131,7 +131,7 @@ export function GroupMonthCard({
   return (
     <section
       aria-labelledby="group-month-title"
-      className="grid gap-4 rounded-card bg-card p-4 shadow-xs"
+      className="grid grid-cols-1 gap-4 rounded-card bg-card p-4 shadow-xs"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id="group-month-title" className="min-w-0 text-heading">
@@ -171,17 +171,17 @@ export function GroupMonthCard({
         {view === undefined ? null : empty ? (
           <p className="text-small text-muted-foreground">{t('empty')}</p>
         ) : (
-          <div className="grid gap-6">
+          <div className="grid grid-cols-1 gap-6">
             {view.currencies.map((entry) => (
               <CurrencyBlock key={entry.currency} entry={entry} language={language} />
             ))}
 
-            <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-2">
               <h3 className="text-small font-semibold">{t('transfers')}</h3>
               {view.transfers.length === 0 ? (
                 <p className="text-small text-muted-foreground">{t('noTransfers')}</p>
               ) : (
-                <ul role="list" className="grid gap-1.5">
+                <ul role="list" className="grid grid-cols-1 gap-1.5">
                   {view.transfers.map((row) => (
                     <li
                       key={row.id}

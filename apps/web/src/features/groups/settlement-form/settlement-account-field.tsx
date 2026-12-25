@@ -33,7 +33,7 @@ export function SettlementAccountField({
   const options = state.kind === 'ready' ? state.options : [];
 
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <MovementField
         label={t('fields.account')}
         hint={state.kind === 'loading' ? t('accountsLoading') : t('accountHint')}

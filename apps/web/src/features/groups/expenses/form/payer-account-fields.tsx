@@ -23,7 +23,7 @@ export function PayerAccountFields({
   const noAccounts = accounts.length === 0;
 
   return (
-    <fieldset className="grid gap-4">
+    <fieldset className="grid grid-cols-1 gap-4">
       <legend className="mb-2 text-small font-semibold">{t('steps.payerAccount')}</legend>
       <p className="text-small text-muted-foreground">{t('payerAccountHint')}</p>
       {noAccounts ? (

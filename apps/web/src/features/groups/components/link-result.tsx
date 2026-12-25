@@ -26,7 +26,7 @@ export function LinkResult({
 
   if (state.kind === 'working') {
     return (
-      <div role="status" aria-busy="true" className="grid gap-3">
+      <div role="status" aria-busy="true" className="grid grid-cols-1 gap-3">
         <span className="sr-only">{t(`${kind}.working`)}</span>
         <Skeleton className="h-16" />
       </div>
@@ -54,7 +54,7 @@ export function LinkResult({
   }[reason];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <Alert variant="destructive">
         <CircleAlert aria-hidden />
         <AlertDescription>{message}</AlertDescription>

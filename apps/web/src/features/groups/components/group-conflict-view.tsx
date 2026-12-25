@@ -159,7 +159,7 @@ export function GroupConflictView({
           <AlertDescription>{t('error')}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Column title={t('mine')} side={mine} other={server} fields={fields} />
         <Column title={t('server')} side={server} other={mine} fields={fields} />
       </div>

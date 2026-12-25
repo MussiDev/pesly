@@ -16,9 +16,9 @@ export function DeleteConfirm({ pending, onConfirm, onCancel }: DeleteConfirmPro
     <div
       role="group"
       aria-labelledby={titleId}
-      className="grid gap-3 rounded-card border border-destructive/40 bg-card p-4"
+      className="grid grid-cols-1 gap-3 rounded-card border border-destructive/40 bg-card p-4"
     >
-      <div className="grid gap-1">
+      <div className="grid grid-cols-1 gap-1">
         <p id={titleId} className="font-medium">
           {t('title')}
         </p>

@@ -30,7 +30,7 @@ export function RateTypeForm({ current, pending, saved, issue, onSubmit }: RateT
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="grid gap-4">
+    <form noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
       {issue ? <GroupIssue failure={issue} /> : null}
       <MovementField label={t('label')} hint={t('hint')} error={undefined}>
         {(control) => (

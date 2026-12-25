@@ -14,7 +14,7 @@ export function BalancesByCurrency({ view, onRecord }: BalancesByCurrencyProps) 
   const label = t('sectionLabel', { currency: view.currency });
 
   return (
-    <section aria-label={label} className="grid gap-1 rounded-card bg-card p-4">
+    <section aria-label={label} className="grid grid-cols-1 gap-1 rounded-card bg-card p-4">
       <h2 className="text-heading">{label}</h2>
       {view.settled ? (
         <p className="text-small text-muted-foreground">{t('settled')}</p>

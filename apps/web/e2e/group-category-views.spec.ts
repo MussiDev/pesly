@@ -14,7 +14,7 @@ import {
   type CategoryViewsFixture,
   type SeededExpense,
 } from './support/group-category-views';
-import { scrollsHorizontally, signedInUser } from './support/groups';
+import { lengthenRows, scrollsHorizontally, signedInUser } from './support/groups';
 
 const es = catalogs.es;
 const en = catalogs.en;
@@ -268,6 +268,11 @@ test.describe.serial('group category views', () => {
       await currencyBlock(pageA, 'ARS').getByRole('button', { name: NAMES.food }).click();
       await expect(activeFilters(pageA)).toContainText(NAMES.food);
       expect(await scrollsHorizontally(pageA), 'filtered').toBe(false);
+      await lengthenRows(pageA);
+      expect(await scrollsHorizontally(pageA), 'long rows').toBe(false);
+      await openExpenses(pageA, fixture.groupId);
+      await openSummaryLines(pageA);
+      await currencyBlock(pageA, 'ARS').getByRole('button', { name: NAMES.food }).click();
 
       // No match in the previous month.
       await pageA.getByRole('button', { name: cv.month.previous }).click();

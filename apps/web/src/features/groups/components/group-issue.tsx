@@ -26,7 +26,7 @@ export function GroupIssue({ failure }: { failure: ApiFailure }) {
         <CircleAlert aria-hidden />
         <AlertDescription>
           <p>{t('intro')}</p>
-          <ul className="grid gap-0.5">
+          <ul className="grid grid-cols-1 gap-0.5">
             {CURRENCIES.map((currency) => {
               const value = BigInt(balances[currency]);
               if (value === 0n) return null;

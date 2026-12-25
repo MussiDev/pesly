@@ -44,7 +44,7 @@ export function SuggestedPayments({
   if (payments.length === 0) return null;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       {showTitle ? <h3 className="text-base font-semibold">{t('suggestedTitle')}</h3> : null}
       <ul className="divide-y divide-border/70">
         {payments.map((payment) => {

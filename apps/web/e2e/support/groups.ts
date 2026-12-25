@@ -54,3 +54,19 @@ export async function scrollsHorizontally(page: Page): Promise<boolean> {
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
 }
+
+/**
+ * Puts a long word that may break in every row of the page. A layout that lets its content set the
+ * width grows with it in any browser version; rows alone only do so in some of them.
+ */
+export async function lengthenRows(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const row of document.querySelectorAll('main li')) {
+      const word = document.createElement('div');
+      word.style.overflowWrap = 'break-word';
+      word.style.minWidth = '0';
+      word.textContent = 'x'.repeat(80);
+      row.append(word);
+    }
+  });
+}

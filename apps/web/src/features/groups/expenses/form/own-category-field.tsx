@@ -54,7 +54,7 @@ export function OwnCategoryField({
   }
 
   return (
-    <div className="grid min-w-0 gap-2">
+    <div className="grid grid-cols-1 min-w-0 gap-2">
       <CategoryChips
         label={t('fields.personalCategory')}
         name="personalCategoryId"

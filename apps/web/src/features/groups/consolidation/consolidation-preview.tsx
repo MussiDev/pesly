@@ -37,7 +37,7 @@ export function ConsolidationPreviewView({
         <CardTitle as="h2">{t('legs.title')}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">
-        <ul className="grid gap-1">
+        <ul className="grid grid-cols-1 gap-1">
           {CURRENCIES.map((code) => {
             const leg = BigInt(preview.legs[code]);
             if (leg === 0n) return <li key={code}>{t('legs.none', { currency: code })}</li>;
@@ -56,7 +56,7 @@ export function ConsolidationPreviewView({
         ) : cash === null ? (
           <p className="text-small text-muted-foreground">{t('cash.unknown')}</p>
         ) : (
-          <div className="grid gap-0.5">
+          <div className="grid grid-cols-1 gap-0.5">
             <span className="text-small text-muted-foreground">{t('cash.label')}</span>
             <span className="font-medium">
               {t('legs.pays', {

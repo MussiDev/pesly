@@ -56,7 +56,7 @@ export function CreateGroupForm({
         <CardTitle as="h1">{t('createTitle')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
           {errors.form ? (
             <Alert variant="destructive">
               <CircleAlert aria-hidden />
