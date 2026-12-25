@@ -89,7 +89,7 @@ const rowOf = (name: string) => {
 };
 
 const open = (locale: 'en' | 'es' = 'en') =>
-  renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale });
+  renderApp(<GroupDetailContainer groupId={GROUP_ID} />, { locale, search: 'tab=group' });
 
 describe('GroupDetailContainer', () => {
   it('lists members with role, marks members without an account and loads in one request', async () => {
@@ -124,13 +124,13 @@ describe('GroupDetailContainer', () => {
     expect(container.querySelector('[data-slot="group-panels"]')).toBeTruthy();
   });
 
-  it('links to the expenses, the new expense form and the default split', async () => {
+  it('links to the balances, the new expense form and the default split', async () => {
     stubApi({ [GET_GROUP]: { status: 200, body: detail() } });
     open();
     const href = async (name: string) =>
       (await screen.findByRole('link', { name })).getAttribute('href');
 
-    expect(await href(en.groups.detail.expensesLink)).toBe(`/en/groups/${GROUP_ID}/expenses`);
+    expect(await href(en.groups.detail.balancesLink)).toBe(`/en/groups/${GROUP_ID}/balances`);
     expect(await href(en.groups.detail.addExpenseLink)).toBe(`/en/groups/${GROUP_ID}/expenses/new`);
     expect(await href(en.groups.detail.defaultSplitLink)).toBe(
       `/en/groups/${GROUP_ID}/default-split`,
@@ -169,14 +169,15 @@ describe('GroupDetailContainer', () => {
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
   });
 
-  it('disables promotion for a member without an account', async () => {
+  it('offers no promotion of a member without an account', async () => {
     stubApi({ [GET_GROUP]: { status: 200, body: detail() } });
     open();
     await screen.findByText('Ana');
-    const promote = within(rowOf('Carla')).getByRole('button', {
-      name: en.groups.detail.actions.promoteLabel.replace('{name}', 'Carla'),
-    });
-    expect((promote as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      within(rowOf('Carla')).queryByRole('button', {
+        name: en.groups.detail.actions.promoteLabel.replace('{name}', 'Carla'),
+      }),
+    ).toBeNull();
   });
 
   it('removing a member with a balance shows the amounts and keeps the member', async () => {
@@ -203,28 +204,13 @@ describe('GroupDetailContainer', () => {
     expect(calls.filter((call) => call.path === `/groups/${GROUP_ID}`)).toHaveLength(1);
   });
 
-  it('removing yourself shows a specific message instead of the generic validation one (D1)', async () => {
-    const REMOVE_ANA = `DELETE /groups/${GROUP_ID}/members/${ANA}`;
-    const { calls } = stubApi({
-      [GET_GROUP]: { status: 200, body: detail() },
-      [REMOVE_ANA]: {
-        status: 400,
-        body: { code: 'VALIDATION_FAILED', fields: ['params.memberId'] },
-      },
-    });
+  it('offers an admin no way to remove themselves, only to leave', async () => {
+    stubApi({ [GET_GROUP]: { status: 200, body: detail() } });
     open();
     await screen.findByText('Ana');
-
-    await userEvent.click(
-      screen.getByRole('button', {
-        name: en.groups.detail.actions.removeLabel.replace('{name}', 'Ana'),
-      }),
-    );
-
-    const alert = await within(rowOf('Ana')).findByRole('alert');
-    expect(alert.textContent).toContain(en.groups.detail.cannotRemoveSelf);
-    expect(alert.textContent).not.toContain(en.errors.validationFailed);
-    expect(calls.filter((call) => call.path === `/groups/${GROUP_ID}`)).toHaveLength(1);
+    expect(within(rowOf('Ana')).queryByRole('button')).toBeNull();
+    expect(within(rowOf('Bruno')).getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: en.groups.detail.leave.action })).toBeTruthy();
   });
 
   it('removing a member without a balance reloads the group', async () => {
@@ -394,16 +380,15 @@ describe('GroupDetailContainer balances', () => {
     expect(summary.textContent).toMatch(/You are owed 5\.00\s?USD/);
   });
 
-  it('shows a settled currency as even', async () => {
+  it('leaves a settled currency out next to one that is not, and says so when both are', async () => {
     stubApi({
       [GET_GROUP]: { status: 200, body: detail() },
       [GET_BALANCES]: { status: 200, body: balances('0', '500') },
     });
     open();
     const summary = await screen.findByRole('region', { name: en.groups.detail.ownBalance.title });
-    expect(summary.textContent).toContain(
-      en.groups.detail.ownBalance.even.replace('{currency}', 'ARS'),
-    );
+    expect(await within(summary).findByText(/You are owed 5\.00\s?USD/)).toBeTruthy();
+    expect(summary.textContent).not.toContain('ARS');
   });
 
   it('keeps members, actions and the link visible when the balances request fails', async () => {

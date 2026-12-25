@@ -1555,7 +1555,9 @@
         "back": "Back to groups"
       },
       "paymentByYou": "You pay {payee} {amount}",
-      "paymentToYou": "{payer} pays you {amount}"
+      "paymentToYou": "{payer} pays you {amount}",
+      "owesSelf": "You owe",
+      "owedSelf": "You are owed"
     },
     "edit": {
       "common": {
@@ -1864,7 +1866,8 @@
       "empty": {
         "title": "No expenses yet",
         "description": "Add the first expense to start splitting it with the group."
-      }
+      },
+      "paidByYou": "You paid"
     },
     "categoryViews": {
       "list": {
@@ -1900,7 +1903,8 @@
       },
       "summary": {
         "total": "Total",
-        "expenses": "{count, plural, one {# expense} other {# expenses}}"
+        "expenses": "{count, plural, one {# expense} other {# expenses}}",
+        "byCategory": "By category"
       },
       "summarySection": {
         "title": "Spending by category",
@@ -1920,10 +1924,6 @@
       "sharesLink": "My shares",
       "label": "Your groups",
       "members": "{count, plural, one {# member} other {# members}}",
-      "roles": {
-        "admin": "Admin",
-        "member": "Member"
-      },
       "create": "Create group",
       "createTitle": "New group",
       "empty": {
@@ -2113,8 +2113,7 @@
       }
     },
     "detail": {
-      "suggestedTitle": "Suggested payments",
-      "allSettled": "All settled. Nobody owes anything.",
+      "suggestedTitle": "To settle up",
       "recentTitle": "Recent expenses",
       "seeAll": "See all",
       "recentEmpty": "No expenses yet.",
@@ -2123,8 +2122,6 @@
       "recordFor": "Record payment from {payer} to {payee}",
       "defaultRate": "Default exchange rate: {rateType}",
       "membersTitle": "Members",
-      "manageTitle": "Members and settings",
-      "manageHint": "{count, plural, one {# member} other {# members}} · invite, settings and leave",
       "formerTitle": "Former members",
       "roles": {
         "admin": "Admin",
@@ -2139,13 +2136,11 @@
         "title": "Your balance",
         "owes": "You owe {amount}",
         "owed": "You are owed {amount}",
-        "even": "You are settled up in {currency}",
-        "unavailable": "Your balance is not available right now."
+        "unavailable": "Your balance is not available right now.",
+        "settled": "You're all settled up"
       },
-      "expensesLink": "Expenses",
       "addExpenseLink": "Add expense",
       "defaultSplitLink": "Default split",
-      "cannotRemoveSelf": "You cannot remove yourself: use Leave group.",
       "notFound": {
         "title": "Group not found",
         "description": "This group does not exist or you are not a member of it.",
@@ -2158,7 +2153,7 @@
         "removeLabel": "Remove {name} from the group"
       },
       "rateType": {
-        "title": "Group settings",
+        "title": "Group exchange rate",
         "label": "Default exchange rate",
         "hint": "Used to value group expenses in foreign currency.",
         "save": "Save",
@@ -2194,6 +2189,21 @@
         "transfersPartial": "There may be more payments from this month in the payment history.",
         "empty": "No expenses or payments this month.",
         "seeExpenses": "See the expenses"
+      },
+      "tabs": {
+        "label": "Group sections",
+        "expenses": "Expenses",
+        "month": "Month",
+        "group": "Group"
+      },
+      "you": "You",
+      "addPeople": {
+        "title": "Add people",
+        "hint": "Invite, add someone without an account and claim links"
+      },
+      "settings": {
+        "title": "Group settings",
+        "hint": "Exchange rate and leaving the group"
       }
     }
   },

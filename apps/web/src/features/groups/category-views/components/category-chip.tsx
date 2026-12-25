@@ -14,7 +14,6 @@ export function CategoryChip({
   size?: 'sm' | 'md';
   className?: string;
 }) {
-  const t = useTranslations('groups.categoryViews.chip');
   return (
     <span
       data-slot="category-chip"
@@ -27,12 +26,18 @@ export function CategoryChip({
         className={size === 'sm' ? 'size-6 [&>svg]:size-3.5' : 'size-8 [&>svg]:size-4'}
       />
       <span className="min-w-0 break-words whitespace-normal">{display.label}</span>
-      {display.archived ? (
-        <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
-          <Archive aria-hidden="true" className="size-3" />
-          {t('archived')}
-        </span>
-      ) : null}
+      {display.archived ? <ArchivedMark /> : null}
+    </span>
+  );
+}
+
+/** Says in words that a category is archived. */
+export function ArchivedMark() {
+  const t = useTranslations('groups.categoryViews.chip');
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
+      <Archive aria-hidden="true" className="size-3" />
+      {t('archived')}
     </span>
   );
 }

@@ -25,7 +25,10 @@ export function FoldSection({
           className="size-5 shrink-0 text-muted-foreground transition-transform group-open/fold:rotate-180 motion-reduce:transition-none"
         />
       </summary>
-      <div className="grid gap-6 pb-4">{children}</div>
+      {/* Its cards lose their own frame: a card drawn inside another reads as clutter. */}
+      <div className="grid gap-2 divide-y divide-border/70 pb-2 [&_[data-slot=card]]:rounded-none [&_[data-slot=card]]:border-0 [&_[data-slot=card]]:shadow-none">
+        {children}
+      </div>
     </details>
   );
 }

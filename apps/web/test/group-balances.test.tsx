@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { GroupBalancesContainer } from '../src/features/groups/balances/group-balances-container';
 import { formatMoney } from '../src/lib/format-amount';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
+import { spokenText } from './support/spoken-text';
 
 const { en, es } = CATALOGS;
 const GROUP_ID = '55555555-5555-4555-8555-555555555555';
@@ -151,7 +152,7 @@ describe('GroupBalancesContainer', () => {
     const rows = within(section('ARS'))
       .getAllByRole('listitem')
       .filter((li) => li.hasAttribute('data-member-row'));
-    expect(within(rows[0] as HTMLElement).getByText(t.owed)).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText(t.owedSelf)).toBeTruthy();
     expect(within(rows[1] as HTMLElement).getByText(t.owes)).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText(t.even)).toBeTruthy();
     // The unnamed member uses the shared copy.
@@ -170,7 +171,7 @@ describe('GroupBalancesContainer', () => {
     expect(
       within(section('ARS')).getByText(
         // Ana is the person looking: the sentence speaks to her.
-        t.paymentToYou.replace('{payer}', 'Bruno').replace('{amount}', amount),
+        spokenText(t.paymentToYou.replace('{payer}', 'Bruno').replace('{amount}', amount)),
       ),
     ).toBeTruthy();
     expect(within(section('USD')).getAllByRole('button', { name: t.record })).toHaveLength(1);

@@ -57,7 +57,7 @@ test('two users: create, invite, join, add a member without an account, add a ca
     expect(pageB.url()).not.toContain('token');
     expect(pageB.url()).not.toContain(token);
     await pageB.goForward();
-    await expect(pageB).toHaveURL(new RegExp(`/es/groups/${groupId}$`));
+    await expect(pageB).toHaveURL(new RegExp(`/es/groups/${groupId}\\?tab=group$`));
 
     // A reloads and sees B; then adds a member without an account and a group category.
     await pageA.reload();

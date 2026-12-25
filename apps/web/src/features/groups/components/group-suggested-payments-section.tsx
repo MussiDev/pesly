@@ -20,6 +20,8 @@ export function GroupSuggestedPaymentsSection({
 }: GroupSuggestedPaymentsSectionProps) {
   const t = useTranslations('groups.detail');
   const withPayments = views.filter((view) => view.payments.length > 0);
+  // Nothing to pay: the balance above already says so.
+  if (status === 'ready' && withPayments.length === 0) return null;
 
   return (
     <section aria-labelledby="group-suggested-payments" className="grid gap-3">
@@ -27,10 +29,8 @@ export function GroupSuggestedPaymentsSection({
         {t('suggestedTitle')}
       </h2>
       <GroupSectionState status={status} onRetry={onRetry}>
-        {withPayments.length === 0 ? (
-          <p className="text-small text-muted-foreground">{t('allSettled')}</p>
-        ) : (
-          <div className="grid gap-4 rounded-card bg-card p-4">
+        {withPayments.length === 0 ? null : (
+          <div className="divide-y divide-border/70 rounded-card bg-card px-4">
             {withPayments.map((view) => (
               <SuggestedPayments
                 key={view.currency}

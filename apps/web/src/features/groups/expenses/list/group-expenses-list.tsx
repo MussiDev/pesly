@@ -4,9 +4,8 @@ import { SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Link } from '@/i18n/navigation';
 import { ExpenseRow, type ExpenseRowProps } from './expense-row';
 import { ExpensesEmptyState } from './expenses-empty-state';
 
@@ -122,12 +121,6 @@ export function GroupExpensesList({
           ))}
         </section>
       ) : null}
-      <Link
-        href={`/groups/${encodeURIComponent(groupId)}/expenses/new`}
-        className={buttonVariants()}
-      >
-        {t('add')}
-      </Link>
       <ul className="divide-y divide-border/70 rounded-card bg-card px-4" aria-label={t('label')}>
         {items.map(({ id, ...row }) => {
           const focused = id === focusedId;

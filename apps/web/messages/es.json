@@ -1555,7 +1555,9 @@
         "back": "Volver a grupos"
       },
       "paymentByYou": "Le pagás a {payee} {amount}",
-      "paymentToYou": "{payer} te paga {amount}"
+      "paymentToYou": "{payer} te paga {amount}",
+      "owesSelf": "Debés",
+      "owedSelf": "Te deben"
     },
     "edit": {
       "common": {
@@ -1864,7 +1866,8 @@
       "empty": {
         "title": "Todavía no hay gastos",
         "description": "Agregá el primer gasto para empezar a dividirlo con el grupo."
-      }
+      },
+      "paidByYou": "Pagaste vos"
     },
     "categoryViews": {
       "list": {
@@ -1900,7 +1903,8 @@
       },
       "summary": {
         "total": "Total",
-        "expenses": "{count, plural, one {# gasto} other {# gastos}}"
+        "expenses": "{count, plural, one {# gasto} other {# gastos}}",
+        "byCategory": "Por categoría"
       },
       "summarySection": {
         "title": "Gastos por categoría",
@@ -1920,10 +1924,6 @@
       "sharesLink": "Mis partes",
       "label": "Tus grupos",
       "members": "{count, plural, one {# miembro} other {# miembros}}",
-      "roles": {
-        "admin": "Admin",
-        "member": "Miembro"
-      },
       "create": "Crear grupo",
       "createTitle": "Nuevo grupo",
       "empty": {
@@ -2113,8 +2113,7 @@
       }
     },
     "detail": {
-      "suggestedTitle": "Pagos sugeridos",
-      "allSettled": "Todo saldado. Nadie debe nada.",
+      "suggestedTitle": "Para quedar a mano",
       "recentTitle": "Gastos recientes",
       "seeAll": "Ver todos",
       "recentEmpty": "Todavía no hay gastos.",
@@ -2123,8 +2122,6 @@
       "recordFor": "Registrar pago de {payer} a {payee}",
       "defaultRate": "Cotización por defecto: {rateType}",
       "membersTitle": "Miembros",
-      "manageTitle": "Miembros y ajustes",
-      "manageHint": "{count, plural, one {# miembro} other {# miembros}} · invitar, ajustes y salir",
       "formerTitle": "Ex miembros",
       "roles": {
         "admin": "Admin",
@@ -2139,13 +2136,11 @@
         "title": "Tu saldo",
         "owes": "Debés {amount}",
         "owed": "Te deben {amount}",
-        "even": "Estás al día en {currency}",
-        "unavailable": "Tu saldo no está disponible en este momento."
+        "unavailable": "Tu saldo no está disponible en este momento.",
+        "settled": "Estás a mano"
       },
-      "expensesLink": "Gastos",
       "addExpenseLink": "Agregar gasto",
       "defaultSplitLink": "División por defecto",
-      "cannotRemoveSelf": "No podés quitarte a vos mismo: usá Salir del grupo.",
       "notFound": {
         "title": "No encontramos el grupo",
         "description": "Este grupo no existe o no sos miembro.",
@@ -2158,7 +2153,7 @@
         "removeLabel": "Quitar a {name} del grupo"
       },
       "rateType": {
-        "title": "Ajustes del grupo",
+        "title": "Cotización del grupo",
         "label": "Cotización por defecto",
         "hint": "Se usa para valorar los gastos del grupo en moneda extranjera.",
         "save": "Guardar",
@@ -2194,6 +2189,21 @@
         "transfersPartial": "Puede haber más pagos de este mes en el historial de pagos.",
         "empty": "No hay gastos ni pagos en este mes.",
         "seeExpenses": "Ver los gastos"
+      },
+      "tabs": {
+        "label": "Secciones del grupo",
+        "expenses": "Gastos",
+        "month": "Mes",
+        "group": "Grupo"
+      },
+      "you": "Vos",
+      "addPeople": {
+        "title": "Sumar gente",
+        "hint": "Invitar, agregar a alguien sin cuenta y enlaces para reclamar"
+      },
+      "settings": {
+        "title": "Ajustes del grupo",
+        "hint": "Cotización y salir del grupo"
       }
     }
   },

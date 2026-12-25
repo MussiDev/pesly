@@ -20,10 +20,10 @@ export function MonthPicker({
   const older = index >= 0 ? months[index + 1] : undefined;
   const newer = index > 0 ? months[index - 1] : undefined;
   return (
-    <div className="flex items-end gap-2">
+    <div className="flex items-center gap-1 rounded-card bg-card p-1.5">
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="icon"
         aria-label={t('previous')}
         disabled={older === undefined}
@@ -33,9 +33,10 @@ export function MonthPicker({
       >
         <ChevronLeft aria-hidden="true" />
       </Button>
-      <label className="grid min-w-0 flex-1 gap-1 text-small text-muted-foreground">
-        <span>{t('label')}</span>
+      <label className="min-w-0 flex-1">
+        <span className="sr-only">{t('label')}</span>
         <Select
+          className="border-0 text-center font-semibold shadow-none [text-align-last:center]"
           value={value}
           onChange={(event) => {
             onChange(event.target.value);
@@ -50,7 +51,7 @@ export function MonthPicker({
       </label>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="icon"
         aria-label={t('next')}
         disabled={newer === undefined}

@@ -1,12 +1,14 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { AccountCurrency } from '@pesly/shared';
-import { Badge } from '@/components/ui/badge';
+import { ListRow } from '@/components/ui/list-row';
 import { formatMoney } from '@/lib/format-amount';
+import { cn } from '@/lib/utils';
+import { MemberAvatar } from '../components/member-avatar';
 import type { MemberBalanceRow } from '../settlements/balance-view';
 
-const VARIANT = { owes: 'destructive', owed: 'success', even: 'outline' } as const;
+const TONE = { owes: 'text-destructive', owed: 'text-success', even: 'text-muted-foreground' };
 
-/** One member's balance: name, amount and a text badge, so the state never relies on colour. */
+/** One member's balance: who, how much and, in words, which way, so it never relies on colour. */
 export function MemberBalanceItem({
   row,
   currency,
@@ -18,17 +20,27 @@ export function MemberBalanceItem({
   const tDetail = useTranslations('groups.detail');
   const language = useLocale() === 'en' ? 'en' : 'es';
   const magnitude = row.balance < 0n ? -row.balance : row.balance;
+  const name = row.name ?? tDetail('unnamed');
 
   return (
-    <li data-member-row className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <span className="flex items-center gap-2">
-        <span className="font-medium">{row.name ?? tDetail('unnamed')}</span>
-        {row.isSelf ? <span className="text-caption text-muted-foreground">{t('you')}</span> : null}
-      </span>
-      <span className="flex items-center gap-2">
-        {row.status === 'even' ? null : <span>{formatMoney(magnitude, currency, language)}</span>}
-        <Badge variant={VARIANT[row.status]}>{t(row.status)}</Badge>
-      </span>
+    <li data-member-row>
+      <ListRow
+        leading={<MemberAvatar id={row.memberId} name={name} />}
+        title={name}
+        description={row.isSelf ? t('you') : undefined}
+        trailing={
+          <span className="grid justify-items-end gap-0.5">
+            {row.status === 'even' ? null : (
+              <span className="text-small font-bold tabular-nums">
+                {formatMoney(magnitude, currency, language)}
+              </span>
+            )}
+            <span className={cn('text-caption font-medium', TONE[row.status])}>
+              {row.isSelf && row.status !== 'even' ? t(`${row.status}Self`) : t(row.status)}
+            </span>
+          </span>
+        }
+      />
     </li>
   );
 }

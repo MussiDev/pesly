@@ -118,8 +118,11 @@ function CategorySummaryScreen({
   ];
 
   return (
-    <section aria-labelledby="category-summary-title" className="grid gap-4">
-      <h2 id="category-summary-title" className="text-heading">
+    <section
+      aria-labelledby="category-summary-title"
+      className="grid gap-3 rounded-card bg-card p-4"
+    >
+      <h2 id="category-summary-title" className="sr-only">
         {t('title')}
       </h2>
       {names.length > 0 ? (

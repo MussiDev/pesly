@@ -484,3 +484,20 @@ The spec and the scans pass, and the full web suite and the coverage thresholds 
   starts after 05f is merged; (2) the single settlement form is an in-page panel, not a route (D2);
   (3) the success confirmation of a consolidation loads one extra preview to prove both legs at 0 (D9);
   (4) the group detail adds a second request for the own balance (D4, Block 7).
+
+## Amendment: groups redesign (UX review, 2026-12-25)
+
+Asked for by the owner, who did not like the look of the groups screens. No API change.
+
+- **List.** Each group is a card with its initials, member count, the caller's balance per currency and the
+  other members. The balance needs `GET /groups/:id` and `GET /groups/:id/balances` for each of the first
+  12 groups, after the list is on screen; when one fails, the card stays without it.
+- **Detail.** Heading with who is in the group, the caller's balance, the payments that settle it, and then
+  three tabs: expenses, month, and group (members, activity, categories, default split, adding people,
+  settings and leaving). The tab is in the address (`?tab=month`, `?tab=group`); an unknown one opens the
+  expenses. The page makes the same requests as before. The row of round shortcuts is gone.
+- **A settled currency** is left out next to one that is not; with both settled, the balance says so once and
+  the suggested payments section is not shown.
+- **Removing oneself** is no longer offered to an admin: the server always refused it; leaving does it.
+- **Expense rows** lead with the category icon and say "you paid" to the payer. The category breakdown of the
+  expenses page is folded until asked for, or while a filter is on.

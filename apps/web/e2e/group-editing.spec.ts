@@ -23,7 +23,7 @@ import {
   type GroupFacts,
 } from './support/group-settlements';
 import { scrollsHorizontally, signedInUser } from './support/groups';
-import { openRows, openRowsUntil } from './support/rows';
+import { openGroupManagement, openRows, openRowsUntil } from './support/rows';
 
 const t = catalogs.es.groups;
 const tEn = catalogs.en.groups;
@@ -488,6 +488,7 @@ test('the activity page pages with load more, names a former member, is linked f
 
     await pageA.setViewportSize({ width: 360, height: 740 });
     await pageA.goto(`/es/groups/${groupId}`);
+    await openGroupManagement(pageA);
     await pageA.getByRole('link', { name: t.detail.activityLink }).click();
     await expect(pageA).toHaveURL(new RegExp(`/es/groups/${groupId}/activity$`));
     const entries = pageA

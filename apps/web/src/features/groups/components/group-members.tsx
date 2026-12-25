@@ -7,12 +7,13 @@ import { MemberRow } from './member-row';
 
 interface GroupMembersProps {
   members: readonly GroupMemberResponse[];
+  selfMemberId?: string;
   formerMembers: readonly FormerGroupMemberResponse[];
   canAdmin: boolean;
   /** Whether a member action is in flight. */
   busy: boolean;
   /** The member the last failed action was about, and why it failed. */
-  issue?: { memberId: string; failure: ApiFailure; selfRemoval?: boolean };
+  issue?: { memberId: string; failure: ApiFailure };
   onPromote: (memberId: string) => void;
   onRemove: (memberId: string) => void;
 }
@@ -20,6 +21,7 @@ interface GroupMembersProps {
 /** The current members, and apart from them the people who left or were removed. */
 export function GroupMembers({
   members,
+  selfMemberId,
   formerMembers,
   canAdmin,
   busy,
@@ -41,10 +43,10 @@ export function GroupMembers({
             <MemberRow
               key={member.id}
               member={member}
+              isSelf={member.id === selfMemberId}
               canAdmin={canAdmin}
               busy={busy}
               issue={issue?.memberId === member.id ? issue.failure : undefined}
-              issueIsSelfRemoval={issue?.memberId === member.id && issue.selfRemoval === true}
               onPromote={onPromote}
               onRemove={onRemove}
             />

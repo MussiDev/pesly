@@ -21,15 +21,15 @@ export async function openRows(scope: Locator | Page): Promise<void> {
   }
 }
 
-/** Opens the "Members and settings" section of the open group page, where it is closed. */
+/** Opens the tab of the open group page with its members, screens and settings. */
 export async function openGroupManagement(page: Page): Promise<void> {
-  const details = page.locator('details', {
-    has: page.getByText(catalogs.es.groups.detail.manageTitle, { exact: true }),
-  });
-  if ((await details.getAttribute('open')) === null) {
-    await page.getByText(catalogs.es.groups.detail.manageTitle, { exact: true }).click();
+  const tab = page.getByRole('button', { name: catalogs.es.groups.detail.tabs.group, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-pressed', 'true');
+  const folded = page.locator('[data-tab="group"] details:not([open]) > summary');
+  for (let count = await folded.count(); count > 0; count = await folded.count()) {
+    await folded.first().click();
   }
-  await expect(details).toHaveAttribute('open', '');
 }
 
 /**

@@ -483,6 +483,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- Groups redesign: each group in the list says how much you owe or are owed and who is in it; a group opens on
+  your balance and the payments that settle it, with its expenses, month and settings in three tabs. People
+  and groups have coloured initials, and the balances and expenses screens are shorter.
 - UX review: the movements list opens on the current month, with its totals first and every other filter in
   one folded panel. Rows are titled by their note, and "send to a group" is a labelled action of the row.
 - UX review: saving a movement says what was saved and offers to edit or undo it; after editing, the list

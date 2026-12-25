@@ -37,6 +37,15 @@ function currencyBlock(page: Page, currency: 'ARS' | 'USD'): Locator {
     .filter({ has: page.getByRole('heading', { level: 3, name: currency, exact: true }) });
 }
 
+/** Opens the breakdown of every currency; it is folded so the expenses stay near the top. */
+async function openSummaryLines(page: Page): Promise<void> {
+  await expect(currencyBlock(page, 'ARS')).toBeVisible();
+  const folded = summaryOf(page).locator('details:not([open]) > summary');
+  for (let count = await folded.count(); count > 0; count = await folded.count()) {
+    await folded.first().click();
+  }
+}
+
 function monthSelect(page: Page): Locator {
   return page.locator('label', { hasText: cv.month.label }).locator('select');
 }
@@ -101,16 +110,16 @@ test.describe.serial('group category views', () => {
     await openExpenses(pageA, fixture.groupId);
     await expect(expenseList(pageA).getByRole('listitem')).toHaveCount(5);
 
-    const food = row(pageA, 'Almuerzo del grupo').locator('[data-slot="category-chip"]');
+    const food = row(pageA, 'Almuerzo del grupo');
     await expect(food).toContainText(NAMES.food);
     await expect(food.locator('[data-icon="utensils"][data-color="orange"]')).toHaveCount(1);
     await expect(food.locator('svg').first()).toBeVisible();
 
-    const transport = row(pageA, 'Taxi al aeropuerto').locator('[data-slot="category-chip"]');
+    const transport = row(pageA, 'Taxi al aeropuerto');
     await expect(transport).toContainText(NAMES.transport);
     await expect(transport.locator('[data-icon="car"][data-color="blue"]')).toHaveCount(1);
 
-    const old = row(pageA, 'Noche en el hostel').locator('[data-slot="category-chip"]');
+    const old = row(pageA, 'Noche en el hostel');
     await expect(old).toContainText(NAMES.old);
     await expect(old).toContainText(cv.chip.archived);
     await expect(food).not.toContainText(cv.chip.archived);
@@ -127,6 +136,7 @@ test.describe.serial('group category views', () => {
   test('the summary shows ARS and USD as separate lists ordered by total, with text amounts and percentages (AC-10 to AC-13, AC-23)', async () => {
     await openExpenses(pageA, fixture.groupId);
 
+    await openSummaryLines(pageA);
     const ars = currencyBlock(pageA, 'ARS');
     await expect(ars).toContainText(money(1000000n, 'ARS'));
     const arsLines = ars.getByRole('listitem');
@@ -159,6 +169,7 @@ test.describe.serial('group category views', () => {
 
   test('tapping a summary line filters the list, shows the removable chip and the same total; clearing restores the month (AC-05, AC-14, AC-15)', async () => {
     await openExpenses(pageA, fixture.groupId);
+    await openSummaryLines(pageA);
     await currencyBlock(pageA, 'ARS').getByRole('button', { name: NAMES.food }).click();
 
     await expect(expenseList(pageA).getByRole('listitem')).toHaveCount(2);
@@ -225,6 +236,7 @@ test.describe.serial('group category views', () => {
     expect(first.summary).toHaveLength(1);
 
     const filter = countGroupRequests(pageA, fixture.groupId);
+    await openSummaryLines(pageA);
     await currencyBlock(pageA, 'ARS').getByRole('button', { name: NAMES.food }).click();
     await expect(expenseList(pageA).getByRole('listitem')).toHaveCount(2);
     const afterFilter = filter.stop();
@@ -252,6 +264,7 @@ test.describe.serial('group category views', () => {
       await expect(currencyBlock(pageA, 'USD')).toBeVisible();
       expect(await scrollsHorizontally(pageA), 'summary').toBe(false);
 
+      await openSummaryLines(pageA);
       await currencyBlock(pageA, 'ARS').getByRole('button', { name: NAMES.food }).click();
       await expect(activeFilters(pageA)).toContainText(NAMES.food);
       expect(await scrollsHorizontally(pageA), 'filtered').toBe(false);
@@ -331,6 +344,7 @@ test.describe.serial('group category views', () => {
     });
     await pageA.reload();
 
+    await openSummaryLines(pageA);
     const ars = currencyBlock(pageA, 'ARS');
     await expect(ars).toContainText(money(1100000n, 'ARS'));
     await expect(ars.getByRole('listitem').nth(0)).toContainText(money(700000n, 'ARS'));

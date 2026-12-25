@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { formatMoney } from '@/lib/format-amount';
 import { formatShare } from '../format';
@@ -53,33 +54,43 @@ export function CategorySummary({
     <div className="grid gap-6">
       {view.currencies.map((entry) => (
         <section key={entry.currency} className="grid gap-3">
-          <h3 className="text-small font-medium text-muted-foreground">{entry.currency}</h3>
+          <h3 className="sr-only">{entry.currency}</h3>
           <p className="grid gap-0.5">
             <span className="text-caption text-muted-foreground">{t('total')}</span>
-            <span className="text-heading font-semibold">
+            <span className="text-title tabular-nums">
               {formatMoney(entry.total, entry.currency, language)}
             </span>
           </p>
-          <ul className="grid gap-3">
-            {entry.lines.map((line) => (
-              <li key={line.key}>
-                {onSelect === undefined ? (
-                  <div className="grid gap-2">{body(line, entry.currency)}</div>
-                ) : (
-                  <button
-                    type="button"
-                    aria-pressed={line.categoryIds.some((id) => selected.has(id))}
-                    className="grid min-h-11 w-full gap-2 rounded-xl text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => {
-                      onSelect(line.categoryIds);
-                    }}
-                  >
-                    {body(line, entry.currency)}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+          {/* Folded until asked for, so the expenses stay near the top; a filter keeps it open. */}
+          <details open={selected.size > 0} className="group/lines">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              {t('byCategory')}
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open/lines:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <ul className="grid gap-3 pt-2">
+              {entry.lines.map((line) => (
+                <li key={line.key}>
+                  {onSelect === undefined ? (
+                    <div className="grid gap-2">{body(line, entry.currency)}</div>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-pressed={line.categoryIds.some((id) => selected.has(id))}
+                      className="grid min-h-11 w-full gap-2 rounded-xl text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => {
+                        onSelect(line.categoryIds);
+                      }}
+                    >
+                      {body(line, entry.currency)}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       ))}
     </div>

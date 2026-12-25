@@ -10,6 +10,7 @@ import {
 import { createGroup, createInvitationLink, signedInUser } from './support/groups';
 import { chooseFirstCategory } from './support/movement-type';
 import { chooseSegmentValue } from './support/segmented';
+import { openGroupManagement } from './support/rows';
 
 const t = catalogs.es.groups;
 
@@ -37,7 +38,7 @@ test('two users: record an expense with each split mode, read the list and the s
 
     // The detail page links to the new screens.
     await pageA.reload();
-    await expect(pageA.getByRole('link', { name: t.detail.expensesLink })).toBeVisible();
+    await openGroupManagement(pageA);
     await expect(pageA.getByRole('link', { name: t.detail.defaultSplitLink })).toBeVisible();
     await pageA.getByRole('link', { name: t.detail.addExpenseLink }).click();
     await expect(pageA).toHaveURL(new RegExp(`/es/groups/${groupId}/expenses/new$`));
@@ -84,6 +85,7 @@ test('two users: record an expense with each split mode, read the list and the s
 
     // The admin sets the default; the member sees it read only.
     await pageA.goto(`/es/groups/${groupId}`);
+    await openGroupManagement(pageA);
     await pageA.getByRole('link', { name: t.detail.defaultSplitLink }).click();
     await chooseSegmentValue(pageA, t.defaultSplit.modeLabel, 'percentage');
     await pageA.getByLabel(t.defaultSplit.percentLabel.replace('{name}', 'Ana Pérez')).fill('70');

@@ -27,6 +27,8 @@ const ACTION_CLASS =
 export function OwnBalanceSummary({ groupId, lines }: OwnBalanceSummaryProps) {
   const t = useTranslations('groups.detail');
   const language = useLocale() === 'en' ? 'en' : 'es';
+  // A currency at zero says nothing next to one that is not; with both at zero, one line says it.
+  const pending = lines?.filter((line) => line.balance !== 0n) ?? [];
   const groupHref = `/groups/${encodeURIComponent(groupId)}`;
 
   return (
@@ -38,23 +40,23 @@ export function OwnBalanceSummary({ groupId, lines }: OwnBalanceSummaryProps) {
         <h2 className="text-small font-normal text-hero-muted">{t('ownBalance.title')}</h2>
         {lines === undefined ? null : lines === null ? (
           <p className="text-small text-hero-muted">{t('ownBalance.unavailable')}</p>
+        ) : pending.length === 0 ? (
+          <p className="text-title">{t('ownBalance.settled')}</p>
         ) : (
           <ul className="grid min-w-0 gap-1">
-            {lines.map(({ currency, balance }, index) => {
+            {pending.map(({ currency, balance }, index) => {
               const amount = formatMoney(balance < 0n ? -balance : balance, currency, language);
               return (
                 <li
                   key={currency}
                   className={cn(
                     'break-words',
-                    index === 0 ? 'text-title' : 'text-body text-hero-muted',
+                    index === 0 ? 'text-title' : 'text-heading text-hero-muted',
                   )}
                 >
-                  {balance === 0n
-                    ? t('ownBalance.even', { currency })
-                    : balance < 0n
-                      ? t('ownBalance.owes', { amount })
-                      : t('ownBalance.owed', { amount })}
+                  {balance < 0n
+                    ? t('ownBalance.owes', { amount })
+                    : t('ownBalance.owed', { amount })}
                 </li>
               );
             })}
