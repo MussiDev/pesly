@@ -33,7 +33,7 @@ export function MemberRow({
   const name = member.displayName ?? t('unnamed');
 
   return (
-    <li className="grid gap-2 py-3">
+    <li className="grid grid-cols-1 gap-2 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <MemberAvatar id={member.id} name={name} />
         <div className="grid min-w-0 flex-1 gap-0.5">

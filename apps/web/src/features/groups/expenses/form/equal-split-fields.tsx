@@ -27,9 +27,9 @@ export function EqualSplitFields({
   const t = useTranslations('groups.split.equal');
 
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <p className="text-small text-muted-foreground">{t('hint')}</p>
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {members.map((member) => {
           const share = shares?.get(member.id);
           return (

@@ -96,7 +96,7 @@ export function GroupExpensesList({
         <ExpensesEmptyState groupId={groupId} month={monthScoped} />
       );
     return (
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {failure}
         {empty}
       </div>
@@ -104,12 +104,12 @@ export function GroupExpensesList({
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       {failure}
       {filtered && filteredTotals !== undefined && filteredTotals.length > 0 ? (
         <section
           aria-label={tList('filteredTotal.label')}
-          className="grid gap-1 rounded-card bg-card px-4 py-3"
+          className="grid grid-cols-1 gap-1 rounded-card bg-card px-4 py-3"
         >
           {filteredTotals.map((entry) => (
             <p key={entry.currency} className="flex flex-wrap items-baseline justify-between gap-2">

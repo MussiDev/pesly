@@ -22,7 +22,7 @@ export function PercentageSplitFields({
   const t = useTranslations('groups.split.percentage');
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <p className="text-small text-muted-foreground">{t('hint')}</p>
       {members.map((member) => (
         <MovementField

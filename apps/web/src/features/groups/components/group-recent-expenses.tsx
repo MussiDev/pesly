@@ -18,7 +18,7 @@ export function GroupRecentExpenses({ groupId, status, items, onRetry }: GroupRe
   const expensesHref = `/groups/${encodeURIComponent(groupId)}/expenses`;
 
   return (
-    <section aria-labelledby="group-recent-expenses" className="grid gap-3">
+    <section aria-labelledby="group-recent-expenses" className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="group-recent-expenses" className="text-heading">
           {t('recentTitle')}
@@ -31,7 +31,7 @@ export function GroupRecentExpenses({ groupId, status, items, onRetry }: GroupRe
       </div>
       <GroupSectionState status={status} onRetry={onRetry}>
         {items.length === 0 ? (
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <p className="text-small text-muted-foreground">{t('recentEmpty')}</p>
             <Link href={expensesHref} className={buttonVariants({ variant: 'outline' })}>
               {t('recentEmptyLink')}

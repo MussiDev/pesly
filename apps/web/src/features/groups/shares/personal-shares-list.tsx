@@ -32,7 +32,7 @@ export function PersonalSharesList({
   const locale = useLocale() as Locale;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <ul
         role="list"
         aria-label={t('listLabel')}
@@ -41,7 +41,7 @@ export function PersonalSharesList({
         {items.map((item) => {
           const day = dateInTimeZone(new Date(item.occurredAt), timeZone);
           return (
-            <li key={item.expenseId} className="grid gap-1 py-3">
+            <li key={item.expenseId} className="grid grid-cols-1 gap-1 py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <time dateTime={day} className="text-small text-muted-foreground">
                   {formatCalendarDate(day, locale)}

@@ -51,9 +51,9 @@ export function CategorySummary({
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {view.currencies.map((entry) => (
-        <section key={entry.currency} className="grid gap-3">
+        <section key={entry.currency} className="grid grid-cols-1 gap-3">
           <h3 className="sr-only">{entry.currency}</h3>
           <p className="grid gap-0.5">
             <span className="text-caption text-muted-foreground">{t('total')}</span>
@@ -70,11 +70,11 @@ export function CategorySummary({
                 className="size-4 shrink-0 text-muted-foreground transition-transform group-open/lines:rotate-180 motion-reduce:transition-none"
               />
             </summary>
-            <ul className="grid gap-3 pt-2">
+            <ul className="grid grid-cols-1 gap-3 pt-2">
               {entry.lines.map((line) => (
                 <li key={line.key}>
                   {onSelect === undefined ? (
-                    <div className="grid gap-2">{body(line, entry.currency)}</div>
+                    <div className="grid grid-cols-1 gap-2">{body(line, entry.currency)}</div>
                   ) : (
                     <button
                       type="button"

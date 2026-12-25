@@ -43,7 +43,7 @@ export function AddGhostForm({ pending, nameError, issue, resetKey, onSubmit }: 
         <p className="text-small text-muted-foreground">{t('description')}</p>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
           {issue ? <GroupIssue failure={issue} /> : null}
           <MovementField label={t('nameLabel')} error={nameError}>
             {(control) => (

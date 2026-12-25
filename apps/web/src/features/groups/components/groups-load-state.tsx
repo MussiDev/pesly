@@ -21,7 +21,7 @@ export function GroupsLoadStateView({
 
   if (state.kind === 'loading') {
     return (
-      <div role="status" aria-busy="true" className="grid gap-3">
+      <div role="status" aria-busy="true" className="grid grid-cols-1 gap-3">
         <span className="sr-only">{t('loading')}</span>
         <Skeleton className="h-16" />
         <Skeleton className="h-16" />

@@ -22,7 +22,7 @@ export function GroupSectionState({ status, onRetry, children }: GroupSectionSta
 
   if (status === 'loading') {
     return (
-      <div className="grid gap-2" aria-busy="true">
+      <div className="grid grid-cols-1 gap-2" aria-busy="true">
         {Array.from({ length: SKELETON_ROWS }, (_, index) => (
           <Skeleton key={index} className="h-12" />
         ))}

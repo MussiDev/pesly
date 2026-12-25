@@ -191,7 +191,7 @@ export function GroupCategoriesContainer({ groupId }: { groupId: string }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader title={t('title')} description={groupName} />
       {issue ? <GroupIssue failure={issue} /> : null}
       {isAdmin ? null : <p className="text-small text-muted-foreground">{t('readOnly')}</p>}

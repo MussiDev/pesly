@@ -26,7 +26,7 @@ export function DefaultSplitReadonly({ defaultSplit, names }: DefaultSplitReadon
         {defaultSplit.mode === 'equal' ? (
           <p>{t('equalSummary')}</p>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {defaultSplit.shares.map((share) => (
               <li key={share.memberId} className="flex justify-between gap-2">
                 <span>{names.get(share.memberId) ?? tDetail('unnamed')}</span>

@@ -64,7 +64,7 @@ export function SettlementRow({
   const editHref = row.editHref ?? '';
 
   return (
-    <li className="grid gap-2 py-3">
+    <li className="grid grid-cols-1 gap-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-small font-semibold break-words">
           {t(PARTIES_KEY[row.self ?? 'none'], { payer: row.payer, payee: row.payee })}

@@ -48,7 +48,7 @@ export function GroupCategoryForm({
   }
 
   const form = (
-    <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
+    <form ref={formRef} className="grid grid-cols-1 gap-4" noValidate onSubmit={handleSubmit}>
       <CategoryField label={tCategories('fields.name')} error={fields?.name}>
         {(control) => (
           <Input

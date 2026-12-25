@@ -14,7 +14,7 @@ export function GroupHeading({
   return (
     <header data-slot="page-header" className="flex min-w-0 items-center gap-3">
       <MemberAvatar id={id} name={name} size="lg" />
-      <div className="grid min-w-0 gap-0.5">
+      <div className="grid grid-cols-1 min-w-0 gap-0.5">
         <h1 className="text-title break-words">{name}</h1>
         <p className="truncate text-small text-muted-foreground">{members.join(', ')}</p>
       </div>

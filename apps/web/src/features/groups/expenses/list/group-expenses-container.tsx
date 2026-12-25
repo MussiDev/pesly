@@ -240,7 +240,7 @@ function GroupExpensesScreen({
     if (controls === undefined) return loadState;
     // The controls own their requests: they stay while the list loads or fails (AC-30).
     return (
-      <div className="grid gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {header}
         {controls}
         {loadState}
@@ -336,7 +336,7 @@ function GroupExpensesScreen({
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       {header}
       {controls}
       {changes.ready && !changes.available ? (

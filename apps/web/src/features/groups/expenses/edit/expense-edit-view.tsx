@@ -70,7 +70,7 @@ export function ExpenseEditFormView({
   const tDetail = useTranslations('groups.categoryViews.detail');
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader title={t('title')} />
       {rejectionCode === undefined ? null : (
         <FailedChangePanel code={rejectionCode} onRetry={onRetry} onDiscard={onDiscard} />

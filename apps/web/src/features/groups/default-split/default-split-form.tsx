@@ -65,7 +65,7 @@ export function DefaultSplitForm({
         <CardDescription>{t('editDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
+        <form className="grid grid-cols-1 gap-4" noValidate onSubmit={handleSubmit}>
           <SegmentedField
             label={t('modeLabel')}
             name="mode"
@@ -78,7 +78,7 @@ export function DefaultSplitForm({
             onChange={onModeChange}
           />
           {mode === 'percentage' ? (
-            <div className="grid gap-3">
+            <div className="grid grid-cols-1 gap-3">
               {members.map((member) => {
                 const error = fieldErrors.find((item) => item.memberId === member.id);
                 const name = member.name ?? tDetail('unnamed');

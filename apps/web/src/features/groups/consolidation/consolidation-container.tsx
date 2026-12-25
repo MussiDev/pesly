@@ -258,7 +258,7 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
     : [];
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader
         title={t('title')}
         description={t('description')}
@@ -271,7 +271,7 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
           </Link>
         }
       />
-      <form ref={formRef} noValidate className="grid gap-4" onSubmit={handleSubmit}>
+      <form ref={formRef} noValidate className="grid grid-cols-1 gap-4" onSubmit={handleSubmit}>
         <ConsolidationChoiceForm
           members={members}
           values={choice}
@@ -279,7 +279,7 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
           onChange={change}
         />
         {validPair && current === undefined ? (
-          <div role="status" aria-busy="true" className="grid gap-3">
+          <div role="status" aria-busy="true" className="grid grid-cols-1 gap-3">
             <span className="sr-only">{tApp('loading')}</span>
             <Skeleton className="h-16" />
           </div>

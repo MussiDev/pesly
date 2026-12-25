@@ -18,11 +18,14 @@ export function SharesTotals({
   const locale = useLocale() as Locale;
 
   return (
-    <section aria-labelledby="shares-totals-title" className="grid gap-2 rounded-card bg-card p-4">
+    <section
+      aria-labelledby="shares-totals-title"
+      className="grid grid-cols-1 gap-2 rounded-card bg-card p-4"
+    >
       <h2 id="shares-totals-title" className="text-small font-semibold text-muted-foreground">
         {t('title')}
       </h2>
-      <ul className="grid gap-1">
+      <ul className="grid grid-cols-1 gap-1">
         {totals.map(({ currency, total }) => (
           <li key={currency} className="text-title font-semibold tabular-nums">
             {formatMoney(total, currency, locale)}

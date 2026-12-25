@@ -18,7 +18,7 @@ export function ActivityEntryRow({ entry }: { entry: ActivityEntryData }) {
   const tFields = useTranslations('groups.activity.fields');
 
   return (
-    <li className="grid gap-2 py-3">
+    <li className="grid grid-cols-1 gap-2 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 text-small break-words">
           <span className="font-semibold">{entry.memberName}</span>{' '}
@@ -43,7 +43,7 @@ export function ActivityEntryRow({ entry }: { entry: ActivityEntryData }) {
       {entry.details.length > 0 ? (
         <dl className="grid gap-1 text-small">
           {entry.details.map((detail) => (
-            <div key={detail.field} className="grid gap-0.5">
+            <div key={detail.field} className="grid grid-cols-1 gap-0.5">
               <dt className="text-muted-foreground">{tFields(detail.field)}</dt>
               <dd className="flex flex-wrap items-center gap-x-2 break-words">
                 {detail.before !== null ? (

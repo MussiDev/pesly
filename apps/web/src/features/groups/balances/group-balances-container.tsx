@@ -123,7 +123,7 @@ export function GroupBalancesContainer({ groupId }: { groupId: string }) {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader
         title={group.name}
         description={t('description')}
@@ -138,7 +138,7 @@ export function GroupBalancesContainer({ groupId }: { groupId: string }) {
         }
       />
       {reloadIssue === undefined ? null : (
-        <div className="grid gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <GroupIssue failure={reloadIssue} />
           <p className="text-small text-muted-foreground">{t('reloadFailed')}</p>
           <RetryButton

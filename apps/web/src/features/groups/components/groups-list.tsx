@@ -39,7 +39,7 @@ export function GroupsList({ groups, glances = {} }: GroupsListProps) {
   }
 
   return (
-    <ul className="grid gap-3 lg:grid-cols-2" aria-label={t('label')}>
+    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label={t('label')}>
       {groups.map((group) => (
         <li key={group.id} className="min-w-0">
           <Link

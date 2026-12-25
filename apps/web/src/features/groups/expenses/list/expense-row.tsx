@@ -132,7 +132,7 @@ export function ExpenseRow({
         ) : null}
       </div>
       {attention ? (
-        <div className="grid gap-2 pb-3">
+        <div className="grid grid-cols-1 gap-2 pb-3">
           {edit.state === 'failed' && edit.failureCode !== undefined ? (
             <FailedChangePanel
               code={edit.failureCode}
@@ -151,7 +151,7 @@ export function ExpenseRow({
         </div>
       ) : null}
       {hasActions ? (
-        <div id={panelId} hidden={!open} className="grid gap-2 pb-3">
+        <div id={panelId} hidden={!open} className="grid grid-cols-1 gap-2 pb-3">
           {linkAction?.kind === 'link' ? (
             <div>
               <Link

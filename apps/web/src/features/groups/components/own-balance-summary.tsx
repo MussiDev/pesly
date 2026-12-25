@@ -34,16 +34,16 @@ export function OwnBalanceSummary({ groupId, lines }: OwnBalanceSummaryProps) {
   return (
     <section
       aria-label={t('ownBalance.title')}
-      className="grid min-w-0 gap-4 rounded-card bg-hero px-5 pt-4.5 pb-5 text-hero-foreground"
+      className="grid grid-cols-1 min-w-0 gap-4 rounded-card bg-hero px-5 pt-4.5 pb-5 text-hero-foreground"
     >
-      <div className="grid min-w-0 gap-1">
+      <div className="grid grid-cols-1 min-w-0 gap-1">
         <h2 className="text-small font-normal text-hero-muted">{t('ownBalance.title')}</h2>
         {lines === undefined ? null : lines === null ? (
           <p className="text-small text-hero-muted">{t('ownBalance.unavailable')}</p>
         ) : pending.length === 0 ? (
           <p className="text-title">{t('ownBalance.settled')}</p>
         ) : (
-          <ul className="grid min-w-0 gap-1">
+          <ul className="grid grid-cols-1 min-w-0 gap-1">
             {pending.map(({ currency, balance }, index) => {
               const amount = formatMoney(balance < 0n ? -balance : balance, currency, language);
               return (

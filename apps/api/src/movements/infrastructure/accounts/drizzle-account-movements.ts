@@ -48,51 +48,53 @@ class DrizzleAccountMovements implements AccountMovements {
         .from(movements)
         .where(inArray(movements.destinationAccountId, chunk))
         .groupBy(movements.destinationAccountId);
-      const settled = await this.db.execute<{ account_id: string; total: string }>(sql`
+      const now = this.now();
+      const ids = sql.join(
+        chunk.map((id) => sql`${id}::uuid`),
+        sql`, `,
+      );
+      // One statement for what is not a movement: the dashboard has a budget of them (09b NFR-05).
+      const others = await this.db.execute<{
+        account_id: string;
+        total: string;
+        closing_date: string | null;
+        time_zone: string | null;
+      }>(sql`
         select account_id, sum(
           case when account_member_id = to_member_id then amount
                when account_member_id = from_member_id then -amount
-               else 0 end)::text as total
+               else 0 end)::text as total, null as closing_date, null as time_zone
         from group_settlements
-        where account_id in (${sql.join(
-          chunk.map((id) => sql`${id}::uuid`),
-          sql`, `,
-        )})
-        group by account_id`);
-      const billed = await this.db.execute<{
-        account_id: string;
-        closing_date: string;
-        time_zone: string;
-        total: string;
-      }>(sql`
-        select account_id, closing_date::text, time_zone, sum(amount)::text as total
+        where account_id in (${ids})
+        group by account_id
+        union all
+        select account_id, (-sum(amount))::text, closing_date::text, time_zone
         from (
           select case p.currency when 'ARS' then c.ars_account_id else c.usd_account_id end
                    as account_id, s.closing_date, u.time_zone, i.amount
-          from installments i
-          join installment_purchases p on p.id = i.purchase_id and p.owner_id = i.owner_id
-          join credit_cards c on c.id = p.card_id and c.owner_id = p.owner_id
-          join credit_card_statements s
-            on s.card_id = c.id and s.owner_id = c.owner_id and s.period = i.period
+          from credit_cards c
           join users u on u.id = c.owner_id
-          -- No zone is more than a day ahead of UTC; the exact day is compared below.
-          where s.closing_date <= ${this.now().toISOString()}::timestamptz::date + 1
+          join credit_card_statements s on s.card_id = c.id and s.owner_id = c.owner_id
+          join installment_purchases p on p.card_id = c.id and p.owner_id = c.owner_id
+          join installments i
+            on i.purchase_id = p.id and i.owner_id = p.owner_id and i.period = s.period
+          where (c.ars_account_id in (${ids}) or c.usd_account_id in (${ids}))
+            -- No zone is more than a day ahead of UTC; the exact day is compared below.
+            and s.closing_date <= ${now.toISOString()}::timestamptz::date + 1
         ) owed
-        where account_id in (${sql.join(
-          chunk.map((id) => sql`${id}::uuid`),
-          sql`, `,
-        )})
+        where account_id in (${ids})
         group by account_id, closing_date, time_zone`);
-      const now = this.now();
       for (const row of sources) addTo(sums, row.accountId, BigInt(row.total));
       for (const row of destinations) {
         // The filter above excludes null destinations, so this guard only narrows the type.
         if (row.accountId !== null) addTo(sums, row.accountId, BigInt(row.total));
       }
-      for (const row of settled.rows) addTo(sums, row.account_id, BigInt(row.total));
-      for (const row of billed.rows) {
-        if (!isStatementClosed(row.closing_date, todayInTimeZone(now, row.time_zone))) continue;
-        addTo(sums, row.account_id, -BigInt(row.total));
+      for (const row of others.rows) {
+        const pending =
+          row.closing_date !== null &&
+          row.time_zone !== null &&
+          !isStatementClosed(row.closing_date, todayInTimeZone(now, row.time_zone));
+        if (!pending) addTo(sums, row.account_id, BigInt(row.total));
       }
     }
     return sums;

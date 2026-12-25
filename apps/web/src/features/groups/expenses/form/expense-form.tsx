@@ -83,7 +83,7 @@ export interface ExpenseFormProps {
 /** A value the person can see but not change (edit mode). */
 function LockedValue({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       <span className="text-small font-medium">{label}</span>
       <span>{value}</span>
     </div>
@@ -196,7 +196,7 @@ export function ExpenseForm({
   const shareMap = shares === null ? null : new Map(shares.map((s) => [s.memberId, s.amount]));
 
   return (
-    <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-6">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6">
       {issue ? <GroupIssue failure={issue} /> : null}
 
       {/* The fields name this step themselves: its legend stays for screen readers only, so the
@@ -230,7 +230,7 @@ export function ExpenseForm({
         )}
       </fieldset>
 
-      <fieldset className="grid gap-4">
+      <fieldset className="grid grid-cols-1 gap-4">
         <legend className="mb-2 text-small font-semibold">{t('steps.payer')}</legend>
         <MovementField label={t('fields.date')} error={fieldErrors.occurredAt}>
           {(control) => (
@@ -278,9 +278,9 @@ export function ExpenseForm({
         ) : null}
       </fieldset>
 
-      <fieldset className="grid gap-4">
+      <fieldset className="grid grid-cols-1 gap-4">
         <legend className="mb-2 text-small font-semibold">{t('steps.details')}</legend>
-        <div className="grid min-w-0 gap-2">
+        <div className="grid grid-cols-1 min-w-0 gap-2">
           {/* The group's categories as icon tiles, like every other category picker. */}
           <CategoryChips
             label={t('fields.category')}
@@ -328,7 +328,7 @@ export function ExpenseForm({
         </MovementField>
       </fieldset>
 
-      <fieldset className="grid gap-4">
+      <fieldset className="grid grid-cols-1 gap-4">
         <legend className="mb-2 text-small font-semibold">{tSplit('title')}</legend>
         <SplitModePicker mode={values.split.mode} onChange={changeMode} />
         {values.split.mode === 'equal' ? (

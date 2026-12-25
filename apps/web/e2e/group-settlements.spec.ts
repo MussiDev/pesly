@@ -2,7 +2,7 @@ import { formatMinorUnits } from '@pesly/shared';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
-import { createGroup, scrollsHorizontally, signedInUser } from './support/groups';
+import { createGroup, lengthenRows, scrollsHorizontally, signedInUser } from './support/groups';
 import {
   API_URL,
   groupFacts,
@@ -459,6 +459,8 @@ test('the group detail fits 320 px with both new sections (FEAT-007 AC-15)', asy
     await expect(pageB.getByRole('heading', { name: t.detail.suggestedTitle })).toBeVisible();
     await expect(pageB.getByRole('heading', { name: t.detail.recentTitle })).toBeVisible();
     await expect(pageB.getByText('Cena narrow')).toBeVisible();
+    expect(await scrollsHorizontally(pageB)).toBe(false);
+    await lengthenRows(pageB);
     expect(await scrollsHorizontally(pageB)).toBe(false);
   } finally {
     await pair.close();

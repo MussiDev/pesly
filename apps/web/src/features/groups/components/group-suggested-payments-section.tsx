@@ -24,7 +24,7 @@ export function GroupSuggestedPaymentsSection({
   if (status === 'ready' && withPayments.length === 0) return null;
 
   return (
-    <section aria-labelledby="group-suggested-payments" className="grid gap-3">
+    <section aria-labelledby="group-suggested-payments" className="grid grid-cols-1 gap-3">
       <h2 id="group-suggested-payments" className="text-heading">
         {t('suggestedTitle')}
       </h2>

@@ -98,7 +98,7 @@ export function SettlementForm({
         <CardTitle as="h2">{t('title')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
           {notFound ? (
             <Alert variant="destructive">
               <CircleAlert aria-hidden />
