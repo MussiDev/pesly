@@ -96,6 +96,7 @@ describe('0038_exchange_rate_history migration', () => {
 
   it('(AC-41) seeds one history row per stored rate, dated by fetched_at in Argentina', async () => {
     // 0039 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
     await client.query(await fileOf('rollback/0040_balance_adjustments.down.sql'));
@@ -141,6 +142,7 @@ describe('0038_exchange_rate_history migration', () => {
     const countBefore = await appliedMigrations();
     const tablesBefore = await publicTableCount();
 
+    await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
     await client.query(await fileOf('rollback/0040_balance_adjustments.down.sql'));
@@ -149,7 +151,7 @@ describe('0038_exchange_rate_history migration', () => {
     await client.query(await fileOf(`rollback/${TAG}.down.sql`));
 
     expect(await tableExists('exchange_rate_history')).toBe(false);
-    expect(await appliedMigrations()).toBe(countBefore - 5);
+    expect(await appliedMigrations()).toBe(countBefore - 6);
     const users = await client.query("select 1 from users where email = 'keep@history.test'");
     expect(users.rowCount).toBe(1);
 

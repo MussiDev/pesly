@@ -134,17 +134,18 @@ describe('GET /dashboard over the real routes and PostgreSQL', () => {
     const body = await dashboardOf(app, ana.cookies);
 
     expect(body.today).toBe('2026-10-06');
+    // The accounts owe the 5,000.00 installment of the closed statement, not paid yet.
     expect(body.netWorth.parts).toEqual({
-      accounts: { ars: '19600000', usd: '98000' },
+      accounts: { ars: '19100000', usd: '98000' },
       investments: { ars: '300000', usd: '0' },
       groups: { ars: '2000000', usd: '0' },
       installmentDebt: { ars: '1500000', usd: '0' },
     });
     expect(body.netWorth.holdingsWithoutPrice).toBe(1);
-    expect(body.netWorth.ars).toBe('20400000');
+    expect(body.netWorth.ars).toBe('19900000');
     expect(body.netWorth.usd).toBe('98000');
     // 980.00 USD at 1,400.0000 is 1,372,000.00 ARS.
-    expect(body.netWorth.total).toBe('157600000');
+    expect(body.netWorth.total).toBe('157100000');
     expect(body.netWorth.reason).toBeNull();
 
     expect(body.month).toMatchObject({

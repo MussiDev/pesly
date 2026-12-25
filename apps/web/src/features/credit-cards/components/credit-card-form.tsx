@@ -13,6 +13,8 @@ import {
   FormMessage,
   FormActions,
 } from '@/components/ui/form';
+import { Select } from '@/components/ui/select';
+import { MovementField } from '@/features/movements/components/movement-field';
 import { Link } from '@/i18n/navigation';
 import type { CardFieldMessage, CardFormErrors } from '../credit-card-form-errors';
 
@@ -21,6 +23,9 @@ export interface CreditCardFormValues {
   closingDay: string;
   dueDay: string;
   reminderDays: string;
+  /** The account each currency is debited from on the due date; empty for none. */
+  debitArs: string;
+  debitUsd: string;
 }
 
 /** Days before the due date the reminder is sent unless the user changes it. */
@@ -29,17 +34,21 @@ const DEFAULT_REMINDER_DAYS = String(CARD_REMINDER_DAYS_DEFAULT);
 interface CreditCardFormProps {
   pending: boolean;
   errors: CardFormErrors;
+  /** The accounts that can pay the card; a currency with none offers no choice. */
+  debitOptions: Record<'ARS' | 'USD', readonly { id: string; label: string }[]>;
   onSubmit: (values: CreditCardFormValues) => void;
 }
 
 /** Name and default days of a new card; the container validates and sends it. */
-export function CreditCardForm({ pending, errors, onSubmit }: CreditCardFormProps) {
+export function CreditCardForm({ pending, errors, debitOptions, onSubmit }: CreditCardFormProps) {
   const t = useTranslations();
   const [values, setValues] = useState<CreditCardFormValues>({
     name: '',
     closingDay: '',
     dueDay: '',
     reminderDays: DEFAULT_REMINDER_DAYS,
+    debitArs: '',
+    debitUsd: '',
   });
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -98,6 +107,32 @@ export function CreditCardForm({ pending, errors, onSubmit }: CreditCardFormProp
         <FormDescription>{t('creditCards.form.reminderDaysHint')}</FormDescription>
         <FormMessage>{message(errors.fields?.reminderDays)}</FormMessage>
       </FormItem>
+      {debitOptions.ARS.length > 0 || debitOptions.USD.length > 0 ? (
+        <fieldset className="grid gap-3">
+          <legend className="text-body font-semibold">{t('creditCards.detail.debitTitle')}</legend>
+          <p className="text-small text-muted-foreground">{t('creditCards.form.debitHint')}</p>
+          {(['ARS', 'USD'] as const).map((currency) =>
+            debitOptions[currency].length === 0 ? null : (
+              <MovementField
+                key={currency}
+                label={t(`creditCards.detail.debit${currency === 'ARS' ? 'Ars' : 'Usd'}`)}
+                error={undefined}
+              >
+                {(control) => (
+                  <Select {...field(currency === 'ARS' ? 'debitArs' : 'debitUsd')} {...control}>
+                    <option value="">{t('creditCards.detail.debitNone')}</option>
+                    {debitOptions[currency].map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </MovementField>
+            ),
+          )}
+        </fieldset>
+      ) : null}
       <FormActions>
         <Button type="submit" disabled={pending}>
           {pending ? t('creditCards.form.pending') : t('creditCards.form.submit')}

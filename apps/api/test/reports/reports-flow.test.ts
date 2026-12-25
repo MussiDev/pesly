@@ -277,8 +277,9 @@ describe('the three reports through HTTP with two users', () => {
 
     expect(forAna.status).toBe(200);
     const last = forAna.body.points[forAna.body.points.length - 1];
-    // 650,000 accounts + 123,000 snapshot - 40,000 owed in the group - 5,000 installment still ahead.
-    expect(last).toMatchObject({ date: '2026-10-06', ars: '728000', usd: '0', total: '728000' });
+    // 650,000 accounts + 123,000 snapshot - 40,000 owed in the group - 5,000 installment still ahead
+    // - 5,000 installment of the closed statement, not paid yet.
+    expect(last).toMatchObject({ date: '2026-10-06', ars: '723000', usd: '0', total: '723000' });
     expect(forAna.text).not.toContain('999000000');
     const beaLast = forBea.body.points[forBea.body.points.length - 1];
     expect(BigInt(beaLast?.ars ?? '0')).toBeGreaterThan(900_000_000n);

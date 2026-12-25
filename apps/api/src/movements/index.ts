@@ -9,6 +9,8 @@ export { createCategoryUsage } from './infrastructure/categories/drizzle-categor
 export { eraseUserMovements } from './infrastructure/db/erase-user-movements';
 export * from './infrastructure/http/tag-routes';
 export { createCardPayments } from './infrastructure/credit-cards/drizzle-card-payments';
+export { createCardExpenses } from './infrastructure/credit-cards/drizzle-card-expenses';
+export { createCardCreditRecorder } from './infrastructure/credit-cards/drizzle-card-credit-recorder';
 export { createStatementPaymentRecorder } from './infrastructure/credit-cards/drizzle-statement-payment-recorder';
 export { createAutomaticDebitRecorder } from './infrastructure/credit-cards/drizzle-automatic-debit-recorder';
 export { createRecurringExpenseRecorder } from './infrastructure/recurring/drizzle-recurring-expense-recorder';

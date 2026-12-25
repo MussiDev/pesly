@@ -295,6 +295,13 @@
       "when": 1793539459811,
       "tag": "0042_card_category_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798175128836,
+      "tag": "0043_movement_card_statements",
+      "breakpoints": true
     }
   ]
 }

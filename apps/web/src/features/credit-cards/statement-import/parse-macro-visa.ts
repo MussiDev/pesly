@@ -1,6 +1,7 @@
 import { lineText, type PdfLine, type PdfTextItem } from './pdf-lines';
 import {
   StatementParseError,
+  creditKind,
   type ParsedStatement,
   type ParsedStatementLine,
   type StatementCurrency,
@@ -151,7 +152,7 @@ function parseRow(line: PdfLine, columns: Columns): ParsedStatementLine | null {
   }
 
   const kind: StatementLineKind = amount.minor.startsWith('-')
-    ? 'payment'
+    ? creditKind(description)
     : voucherWord === null && FEE.test(description)
       ? 'fee'
       : 'purchase';
@@ -160,8 +161,8 @@ function parseRow(line: PdfLine, columns: Columns): ParsedStatementLine | null {
     date,
     description,
     voucher: voucherWord,
-    installmentNumber: kind === 'payment' ? null : number,
-    installmentCount: kind === 'payment' ? null : count,
+    installmentNumber: kind === 'payment' || kind === 'refund' ? null : number,
+    installmentCount: kind === 'payment' || kind === 'refund' ? null : count,
     currency: amount.currency,
     amount: amount.minor,
     kind,

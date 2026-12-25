@@ -13,6 +13,7 @@ import {
 import { parseStatementRows } from '../src/features/credit-cards/statement-import/parse-statement-rows';
 import { syntheticStatementRows } from '../src/features/credit-cards/statement-import/statement-fixture';
 import {
+  creditKind,
   StatementParseError,
   type ParsedStatement,
   type StatementParser,
@@ -25,6 +26,7 @@ const { es, en } = CATALOGS;
 const ID = '3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10';
 const CARD_PATH = `/credit-cards/${ID}`;
 const POST = `POST ${CARD_PATH}/statement-imports`;
+const CHECK = `${POST}/check`;
 const COMIDA_ID = uuid(11);
 
 const card: CreditCardResponse = {
@@ -40,7 +42,14 @@ const card: CreditCardResponse = {
   createdAt: '2026-10-01T12:00:00.000Z',
 };
 
-const RESULT = { created: 8, skipped: 1, createdExpenses: 6, createdInstallmentPurchases: 2 };
+const RESULT = {
+  created: 8,
+  skipped: 1,
+  createdExpenses: 6,
+  createdInstallmentPurchases: 2,
+  createdRefunds: 0,
+  linked: 0,
+};
 
 function routes(overrides: Record<string, Parameters<typeof stubApi>[0][string]> = {}) {
   return {
@@ -49,6 +58,7 @@ function routes(overrides: Record<string, Parameters<typeof stubApi>[0][string]>
       category({ id: COMIDA_ID, kind: 'expense', name: 'Comida' }),
       category({ id: uuid(13), kind: 'expense', name: 'Vieja', archived: true }),
     ]),
+    [CHECK]: { status: 200, body: { lines: [] } },
     [POST]: { status: 201, body: RESULT },
     ...overrides,
   };
@@ -65,7 +75,8 @@ function parserOf(result: ParsedStatement | Error): StatementParser {
   };
 }
 
-const posts = (calls: ApiCall[]) => calls.filter((call) => call.method === 'POST');
+const posts = (calls: ApiCall[]) =>
+  calls.filter((call) => call.method === 'POST' && !call.path.endsWith('/check'));
 const FILE = new File(['x'], 'statement.xlsx');
 
 async function open(parser: StatementParser, answers = routes(), locale: 'es' | 'en' = 'es') {
@@ -435,5 +446,111 @@ describe('buildStatementImportRequest with line categories', () => {
     expect(request.lines.filter((item) => item.categoryId === COMIDA_ID)).toHaveLength(
       statement().lines[1]?.kind === 'purchase' ? 1 : 0,
     );
+  });
+});
+
+describe('what a file brings that is already on the card', () => {
+  const MATCH = uuid(77);
+  /** One answer per line asked about, in order; `new` for the ones not given. */
+  const answers = (...lines: object[]) => ({
+    status: 200,
+    body: {
+      lines: Array.from({ length: 9 }, (_, i) => lines[i] ?? { state: 'new', match: null }),
+    },
+  });
+  const duplicate = {
+    state: 'possible_duplicate',
+    match: { id: MATCH, date: '2026-09-02', note: 'Súper' },
+  };
+
+  it('takes a possible duplicate as the same purchase and sends its match without a category', async () => {
+    const { input, calls } = await open(
+      parserOf(statement()),
+      routes({
+        [CHECK]: answers({ state: 'imported', match: null }, duplicate),
+        [POST]: { status: 201, body: { ...RESULT, linked: 1, createdRefunds: 1 } },
+      }),
+    );
+    const user = userEvent.setup();
+    await user.upload(input, FILE);
+
+    expect(await screen.findByText(/Súper/)).toBeTruthy();
+    expect(screen.getByText(t.status.imported)).toBeTruthy();
+    expect(screen.getByText(t.status.same)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText(t.category.label), COMIDA_ID);
+    await user.click(screen.getByRole('button', { name: /Importar 8 líneas/ }));
+    await screen.findByText(t.result.title);
+
+    const { lines } = posts(calls)[0]?.body as { lines: { matchId?: string }[] };
+    expect(lines).toHaveLength(9);
+    expect(lines[1]).toMatchObject({ matchId: MATCH });
+    expect(lines[1]).not.toHaveProperty('categoryId');
+    expect(screen.getByText(/1 línea ya estaba cargada.*1 devolución/)).toBeTruthy();
+  });
+
+  it('adds it as another purchase when the person says so', async () => {
+    const { input, calls } = await open(
+      parserOf(statement()),
+      routes({ [CHECK]: answers(duplicate) }),
+    );
+    const user = userEvent.setup();
+    await user.upload(input, FILE);
+    await user.selectOptions(
+      await screen.findByDisplayValue(t.duplicates.same),
+      t.duplicates.other,
+    );
+    await user.selectOptions(screen.getByLabelText(t.category.label), COMIDA_ID);
+    await user.click(screen.getByRole('button', { name: /Importar 9 líneas/ }));
+    await screen.findByText(t.result.title);
+    expect(JSON.stringify(posts(calls)[0]?.body)).not.toContain('matchId');
+  });
+
+  it('says that everything is imported and has nothing to send', async () => {
+    const all = Array.from({ length: 9 }, () => ({ state: 'imported', match: null }));
+    const { input } = await open(parserOf(statement()), routes({ [CHECK]: answers(...all) }));
+    await userEvent.upload(input, FILE);
+    expect(await screen.findByText(t.allImported)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Importar 0/ }).disabled).toBe(
+      true,
+    );
+  });
+
+  it('says that duplicates could not be looked for and still imports (sad path)', async () => {
+    const { input } = await open(parserOf(statement()), routes({ [CHECK]: 'network-error' }));
+    await userEvent.upload(input, FILE);
+    expect(await screen.findByText(t.duplicates.unknown)).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Importar 9/ }).disabled).toBe(
+      false,
+    );
+  });
+
+  it('sends a refund positive and without a category, and subtracts it from the sum', () => {
+    const base = statement();
+    const refund = {
+      ...base.lines[0],
+      description: 'DEVOLUCION TIENDA',
+      kind: 'refund',
+      amount: '-4000',
+    } as ParsedStatement['lines'][number];
+    const parsed = { ...base, lines: [refund] };
+    const request = buildStatementImportRequest(parsed, {
+      includeFees: true,
+      categoryId: '',
+      lineCategories: new Map([[0, COMIDA_ID]]),
+    });
+    expect(request.lines).toHaveLength(1);
+    expect(request.lines[0]).toMatchObject({ kind: 'refund', amount: '4000' });
+    expect(request.lines[0]).not.toHaveProperty('categoryId');
+    expect(reconcile(parsed, true)[0]?.sum).toBe(-4000n);
+  });
+
+  it.each([
+    ['SU PAGO EN PESOS', 'payment'],
+    ['Pago de tarjeta', 'payment'],
+    ['DEBITO AUTOMATICO BANCO', 'payment'],
+    ['MERCADOPAGO*TIENDA', 'refund'],
+    ['DEVOLUCION IVA', 'refund'],
+  ])('reads the negative line %s as a %s', (description, kind) => {
+    expect(creditKind(description)).toBe(kind);
   });
 });

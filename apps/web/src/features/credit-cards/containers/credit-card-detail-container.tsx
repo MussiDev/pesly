@@ -30,6 +30,7 @@ import { DebitAccountsForm } from '../components/debit-accounts-form';
 import { InstallmentPurchaseList } from '../components/installment-purchase-list';
 import type { StatementDatesValues } from '../components/statement-dates-form';
 import { StatementList } from '../components/statement-list';
+import { RestartCardContainer } from './restart-card-container';
 import { buildCardUpdate, parseReminderDays } from '../card-reminder-request';
 import { parseDay } from '../credit-card-form-errors';
 import { buildDebitAccountsRequest, debitCandidates } from '../debit-accounts-request';
@@ -50,10 +51,20 @@ type PageState =
     };
 
 /** A full catalog path: API errors live in `errors`, the card page ones in `creditCards.detail`. */
-type Notice = `errors.${ApiFailure['messageKey']}` | 'creditCards.detail.datesInvalid';
+type Notice =
+  | `errors.${ApiFailure['messageKey']}`
+  | 'creditCards.detail.datesInvalid'
+  | 'creditCards.detail.debitNotSaved';
 
 /** The card page: default days, statements and deletion (FR-05 to FR-08). */
-export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
+export function CreditCardDetailContainer({
+  cardId,
+  debitFailed = false,
+}: {
+  cardId: string;
+  /** The card was just created, but its automatic debit could not be saved. */
+  debitFailed?: boolean;
+}) {
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations();
@@ -66,7 +77,11 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
   >({});
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingPurchaseId, setConfirmingPurchaseId] = useState<string | undefined>();
-  const [notice, setNotice] = useState<Notice | undefined>();
+  const [notice, setNotice] = useState<Notice | undefined>(
+    debitFailed ? 'creditCards.detail.debitNotSaved' : undefined,
+  );
+  const [settlingId, setSettlingId] = useState<string | undefined>();
+  const [restarted, setRestarted] = useState(false);
   const [debitError, setDebitError] = useState<string | undefined>();
 
   useEffect(() => {
@@ -157,6 +172,17 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
       // The purchase stays listed: nothing was removed.
       setNotice(`errors.${result.messageKey}`);
     }
+  }
+
+  async function settle(id: string) {
+    setPending(true);
+    setNotice(undefined);
+    const result = await api.settleStatement(cardId, id);
+    setPending(false);
+    setSettlingId(undefined);
+    // What was paid beyond this statement moves to others, so all of them are read again.
+    if (result.ok) await reloadStatements();
+    else if (!handleShared(result)) setNotice(`errors.${result.messageKey}`);
   }
 
   async function saveStatement(id: string, values: StatementDatesValues) {
@@ -282,6 +308,11 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
     );
   }
 
+  const { card, accounts } = state;
+  const debitNames = [card.debitArsAccountId, card.debitUsdAccountId].flatMap(
+    (id) => accounts.find((account) => account.id === id)?.name ?? [],
+  );
+
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -308,6 +339,19 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
           {back}
         </div>
       </div>
+      {restarted ? (
+        <Alert role="status">
+          <AlertDescription className="flex flex-wrap items-center gap-x-3">
+            {t('creditCards.restart.done')}
+            <Link
+              href={`/cards/${cardId}/import`}
+              className={buttonVariants({ variant: 'link', size: 'sm' })}
+            >
+              {t('creditCards.detail.importStatement')}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : null}
       {notice ? (
         <Alert variant="destructive">
           <AlertDescription>{t(notice)}</AlertDescription>
@@ -334,8 +378,14 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
           </span>
         </div>
         <StatementList
+          cardId={cardId}
           statements={state.statements}
           editingId={editingId}
+          settlingId={settlingId}
+          onAskSettle={setSettlingId}
+          onSettle={(id) => {
+            void settle(id);
+          }}
           pending={pending}
           onEdit={(id) => {
             setNotice(undefined);
@@ -366,6 +416,26 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
         />
       </section>
       <FoldSection
+        title={t('creditCards.detail.debitTitle')}
+        hint={
+          debitNames.length === 0
+            ? t('creditCards.detail.debitOff')
+            : t('creditCards.detail.debitOn', { accounts: debitNames.join(', ') })
+        }
+      >
+        <DebitAccountsForm
+          key={`${state.card.debitArsAccountId ?? ''}-${state.card.debitUsdAccountId ?? ''}`}
+          saved={state.card}
+          arsOptions={debitOptions(state.accounts, 'ARS', state.card)}
+          usdOptions={debitOptions(state.accounts, 'USD', state.card)}
+          pending={pending}
+          error={debitError}
+          onSave={(values) => {
+            void saveDebitAccounts(values);
+          }}
+        />
+      </FoldSection>
+      <FoldSection
         title={t('creditCards.detail.settings')}
         hint={t('creditCards.detail.settingsHint')}
       >
@@ -378,17 +448,6 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
             void saveDays(values);
           }}
         />
-        <DebitAccountsForm
-          key={`${state.card.debitArsAccountId ?? ''}-${state.card.debitUsdAccountId ?? ''}`}
-          saved={state.card}
-          arsOptions={debitOptions(state.accounts, 'ARS', state.card)}
-          usdOptions={debitOptions(state.accounts, 'USD', state.card)}
-          pending={pending}
-          error={debitError}
-          onSave={(values) => {
-            void saveDebitAccounts(values);
-          }}
-        />
         <Link
           href="/accounts"
           className={buttonVariants({
@@ -399,7 +458,22 @@ export function CreditCardDetailContainer({ cardId }: { cardId: string }) {
         >
           {t('creditCards.detail.manageAccounts')}
         </Link>
-        <section className="grid gap-3 px-4">
+        <section className="grid gap-3 px-4 py-3">
+          <RestartCardContainer
+            cardId={cardId}
+            statements={state.statements}
+            onRestarted={() => {
+              setNotice(undefined);
+              setRestarted(true);
+              void reloadPurchases();
+              window.scrollTo({ top: 0 });
+            }}
+            onFailure={(failure) => {
+              if (!handleShared(failure)) setNotice(`errors.${failure.messageKey}`);
+            }}
+          />
+        </section>
+        <section className="grid gap-3 px-4 pt-3">
           {confirmingDelete ? (
             <div className="grid gap-3 rounded-card border border-destructive/40 p-4">
               <p>{t('creditCards.detail.confirmDelete', { name: state.card.name })}</p>

@@ -265,3 +265,29 @@ describe('card purchases in the reports, by the month their statement is due', (
     expect(await totalOf(w, OCTOBER)).toBe('3000000');
   });
 });
+
+describe('purchases a bank file billed on a statement', () => {
+  const bill = (w: World, period: string, cardId = w.cardId) =>
+    connection.pool.query(
+      `insert into movement_card_statements (movement_id, owner_id, card_id, period, kind)
+       select id, owner_id, $2, $3, 'purchase' from movements where owner_id = $1`,
+      [w.ana, cardId, period],
+    );
+
+  it('counts in the month that statement is due, whatever its day is', async () => {
+    const w = await world();
+    await spend(w, { amount: 700n, occurredAt: '2026-09-20T15:00:00Z' });
+    await bill(w, '2026-10');
+
+    expect(await totalOf(w, OCTOBER)).toBe('0');
+    expect(await totalOf(w, { from: '2026-11-01', to: '2026-11-30' })).toBe('700');
+  });
+
+  it('goes by its day when the statement is of another card (error path)', async () => {
+    const w = await world();
+    await spend(w, { amount: 700n, occurredAt: '2026-09-20T15:00:00Z' });
+    await bill(w, '2026-10', '7c1f6a40-0000-4000-8000-00000000dead');
+
+    expect(await totalOf(w, OCTOBER)).toBe('700');
+  });
+});

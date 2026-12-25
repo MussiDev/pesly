@@ -19,6 +19,8 @@ import {
 import {
   createAccountMovements,
   createCardPayments,
+  createCardCreditRecorder,
+  createCardExpenses,
   createCardPurchases,
   createCategoryUsage,
   createExpenseCategoryGuard,
@@ -83,6 +85,8 @@ async function setup() {
         activity: createAccountMovements(connection.db),
         expenses: createExpenseRecorder(connection.db, logger, { clock }),
         purchases: createCardPurchases(connection.db),
+        cardExpenses: createCardExpenses(connection.db),
+        credits: createCardCreditRecorder(connection.db),
         cardPayments: createCardPayments(connection.db),
         paymentRecorder: createStatementPaymentRecorder(connection.db, logger, { clock }),
         categories: createExpenseCategoryGuard(connection.db),
@@ -198,6 +202,8 @@ describe('POST /credit-cards/:id/statement-imports', () => {
       skipped: 0,
       createdExpenses: 3,
       createdInstallmentPurchases: 1,
+      createdRefunds: 0,
+      linked: 0,
     });
     expect(await count('movements', s.anaId)).toBe(3);
     const purchases = listInstallmentPurchasesResponseSchema.parse(
@@ -245,6 +251,8 @@ describe('POST /credit-cards/:id/statement-imports', () => {
       skipped: 2,
       createdExpenses: 0,
       createdInstallmentPurchases: 0,
+      createdRefunds: 0,
+      linked: 0,
     });
     expect(await count('movements', s.anaId)).toBe(1);
     expect(await count('installment_purchases', s.anaId)).toBe(1);

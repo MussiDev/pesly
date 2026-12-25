@@ -1,19 +1,19 @@
 import { dateInTimeZone } from '@pesly/shared';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import type { CardPurchases } from '../../../credit-cards/application/ports/card-purchases';
 import type { CreditCard } from '../../../credit-cards/domain/credit-card';
 import type { DailyPurchase } from '../../../credit-cards/domain/statement-assignment';
 import type { AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
-import { movements } from '../db/schema';
+import { movementCardStatements, movements } from '../db/schema';
 
 /** Every UTC offset in use is a multiple of 15 minutes, so a local day starts on a bucket edge. */
 const BUCKET_SECONDS = 900;
 
 /**
- * Purchases are the expenses on the card's two linked accounts, summed per account and per local
- * day. Scoped in the same statement: a scope that is not the owner's matches no rows.
+ * Purchases are the expenses on the card's two linked accounts less the refunds a bank file put on a
+ * statement, summed per account, billing statement (when known) and local day. Scoped in the same statement: a scope that is not the owner's matches no rows.
  *
  * The local day is worked out here and not with `at time zone` in SQL: the zone name is validated
  * by the runtime's tz database, and a database built on a different one (a deployment image
@@ -35,27 +35,45 @@ class DrizzleCardPurchases implements CardPurchases {
       .select({
         accountId: movements.accountId,
         bucket,
+        period: movementCardStatements.period,
         // `sum(bigint)` is numeric: cast to text so the exact value reaches BigInt.
-        total: sql<string>`sum(${movements.amount})::text`,
+        total: sql<string>`sum(case ${movements.type} when 'expense' then ${movements.amount} else -${movements.amount} end)::text`,
       })
       .from(movements)
+      .leftJoin(
+        movementCardStatements,
+        and(
+          eq(movementCardStatements.movementId, movements.id),
+          eq(movementCardStatements.cardId, card.id),
+        ),
+      )
       .where(
         and(
           scopedTo(scope, { owner: movements.ownerId }),
-          eq(movements.type, 'expense'),
+          or(
+            eq(movements.type, 'expense'),
+            and(eq(movements.type, 'adjustment'), eq(movementCardStatements.kind, 'refund')),
+          ),
           inArray(movements.accountId, [card.arsAccountId, card.usdAccountId]),
         ),
       )
       // By position: the bucket expression would otherwise be repeated in GROUP BY.
-      .groupBy(sql`1, 2`);
+      .groupBy(sql`1, 2, 3`);
     const perDay = new Map<string, DailyPurchase>();
     for (const row of rows) {
       const day = dateInTimeZone(new Date(row.bucket), timeZone);
       const currency = row.accountId === card.arsAccountId ? 'ARS' : 'USD';
-      const key = `${day}|${currency}`;
+      const key = `${day}|${currency}|${row.period ?? ''}`;
       const sum = perDay.get(key);
       if (sum) sum.amount += BigInt(row.total);
-      else perDay.set(key, { day, currency, amount: BigInt(row.total) });
+      else {
+        perDay.set(key, {
+          day,
+          currency,
+          amount: BigInt(row.total),
+          ...(row.period === null ? {} : { period: row.period }),
+        });
+      }
     }
     return [...perDay.values()];
   }

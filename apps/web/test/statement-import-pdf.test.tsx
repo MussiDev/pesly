@@ -100,7 +100,9 @@ describe('StatementImportContainer with a PDF statement', () => {
     expect(within(table).getByText('5 de 18')).toBeTruthy();
     expect(within(table).getByText('IMPUESTO DE SELLOS')).toBeTruthy();
     expect(within(table).getAllByText(t.status.ignored)).toHaveLength(1);
-    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+    expect(
+      calls.filter((call) => call.method === 'POST' && !call.path.endsWith('/check')),
+    ).toHaveLength(0);
   });
 
   it('shows the unrecognized-format error for another layout and sends nothing', async () => {
@@ -109,7 +111,9 @@ describe('StatementImportContainer with a PDF statement', () => {
     await userEvent.upload(input, PDF);
     expect(await screen.findByText(t.errors.unrecognizedFormat)).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+    expect(
+      calls.filter((call) => call.method === 'POST' && !call.path.endsWith('/check')),
+    ).toHaveLength(0);
   });
 
   it('shows the no-text-layer error for a scanned PDF', async () => {
@@ -176,7 +180,9 @@ describe('StatementImportContainer with a PDF statement', () => {
       await screen.findByLabelText(t.password.label);
       await userEvent.click(screen.getByRole('button', { name: t.password.cancel }));
       expect(screen.queryByLabelText(t.password.label)).toBeNull();
-      expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+      expect(
+        calls.filter((call) => call.method === 'POST' && !call.path.endsWith('/check')),
+      ).toHaveLength(0);
     });
   });
 });

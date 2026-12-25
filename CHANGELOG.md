@@ -480,9 +480,19 @@ All notable changes to this project are documented in this file. The format foll
   own share of group expenses, recurring payments and budgets of the current month plus the last 1,
   3, 6 or 12 months (`GET /data-export`, read-only and scoped to the user; no email or credential in
   the file). Spanish and English, no migration and no new dependency.
+- Credit cards: "Restart card" deletes what was loaded from a chosen statement on, or everything, payments
+  included, after showing what goes and how each account ends. Earlier statements, purchases that started
+  earlier and expenses shared with a group stay.
+- Credit cards: before importing, the lines that may already be on the card are pointed out; each one is
+  placed on the statement or added as another purchase, as the person decides.
+- Credit cards: a closed statement can be marked as already paid, without taking money from any account.
 
 ### Changed
 
+- Credit cards: the automatic debit has its own section on the card page, which says whether it is on and
+  from which account, and it can be set while creating the card.
+- Credit cards: a payment names the statement it pays (`statementId`); what is left of it, and the payments
+  recorded before, still cover the oldest debt first.
 - Groups redesign: each group in the list says how much you owe or are owed and who is in it; a group opens on
   your balance and the payments that settle it, with its expenses, month and settings in three tabs. People
   and groups have coloured initials, and the balances and expenses screens are shorter.
@@ -541,6 +551,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Credit cards: an imported statement takes the closing and due dates of the file and holds every line of it,
+  whatever day the purchase was made; totals, reports and budgets agree with the bank (migration 0043).
+- Credit cards: refunds of a statement are imported and lower its total. They do not lower the spending of a
+  category.
+- Credit cards: the balance of a card, and the net worth of the reports, include the installments its closed
+  statements charged, so paying a statement no longer leaves a credit that does not exist.
 - UX review: dates on goals and groups follow the time zone of the profile everywhere; a goal entry saved
   late in the evening no longer shows the next day.
 - UX review: the home and the reports give the same share for a category, budgets over their limit say by

@@ -96,7 +96,27 @@ export function automaticDebitMovementId(
   period: string,
   currency: Currency,
 ): string {
-  const bytes = sha256(`pesly:automatic-debit:${cardId}:${period}:${currency}`).slice(0, 16);
+  return movementIdOf(`pesly:automatic-debit:${cardId}:${period}:${currency}`);
+}
+
+/**
+ * The id of the credit that marks a statement as already paid. The amounts are part of it, so a
+ * repeated request stores one credit, and marking it again after the total grew stores another.
+ */
+export function settledMovementId(
+  cardId: string,
+  period: string,
+  currency: Currency,
+  amounts: { total: bigint; paid: bigint },
+): string {
+  return movementIdOf(
+    `pesly:settled:${cardId}:${period}:${currency}:${String(amounts.total)}:${String(amounts.paid)}`,
+  );
+}
+
+/** A SHA-256 of the key shaped as a UUID (version nibble 8, variant 10). */
+function movementIdOf(key: string): string {
+  const bytes = sha256(key).slice(0, 16);
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x80;
   bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');

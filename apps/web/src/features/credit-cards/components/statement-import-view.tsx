@@ -1,6 +1,10 @@
 'use client';
 
-import type { CategorySuggestion, StatementImportResponse } from '@pesly/shared';
+import type {
+  CategorySuggestion,
+  CheckedStatementLine,
+  StatementImportResponse,
+} from '@pesly/shared';
 import { CircleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -47,6 +51,13 @@ export interface StatementImportViewProps {
   lineCategories: ReadonlyMap<number, string>;
   /** What Pesly suggested for each line, by index, to say where a pre-filled category came from. */
   suggestions: ReadonlyMap<number, CategorySuggestion>;
+  /** What the card already has of each line, by index. */
+  checked: ReadonlyMap<number, CheckedStatementLine>;
+  /** The card could not be asked for duplicates. */
+  checkFailed: boolean;
+  /** The possible duplicates kept as a different purchase. */
+  distinct: ReadonlySet<number>;
+  onDuplicate: (index: number, same: boolean) => void;
   onLineCategory: (index: number, categoryId: string) => void;
   pending: boolean;
   tooMany: boolean;
@@ -62,7 +73,14 @@ export interface StatementImportViewProps {
   onPasswordCancel: () => void;
 }
 
-function statusKey(line: ParsedStatementLine, chosen: boolean): string {
+function statusKey(
+  line: ParsedStatementLine,
+  chosen: boolean,
+  imported: boolean,
+  same: boolean,
+): string {
+  if (chosen && imported) return 'imported';
+  if (chosen && same) return 'same';
   if (chosen) return line.kind;
   return line.kind === 'fee' ? 'skippedFee' : 'ignored';
 }
@@ -126,6 +144,11 @@ export function StatementImportView(props: StatementImportViewProps) {
                 purchases: result.createdInstallmentPurchases,
               })}
             </p>
+            {result.linked + result.createdRefunds > 0 ? (
+              <p className="text-small text-muted-foreground">
+                {t('result.extra', { linked: result.linked, refunds: result.createdRefunds })}
+              </p>
+            ) : null}
             <Link
               href={`/cards/${props.cardId}`}
               className={buttonVariants({ variant: 'default' })}
@@ -208,6 +231,15 @@ function Preview({
   const chosen = new Set(selectedLines(statement, props.includeFees));
   const checks = reconcile(statement, props.includeFees);
   const differs = checks.some((check) => !check.matches);
+  const isImported = (index: number) => props.checked.get(index)?.state === 'imported';
+  const isSame = (index: number) =>
+    (props.checked.get(index)?.match ?? null) !== null && !props.distinct.has(index);
+  const pendingLines = statement.lines.filter(
+    (line, index) => chosen.has(line) && !isImported(index),
+  ).length;
+  const duplicates = statement.lines.filter(
+    (line, index) => chosen.has(line) && (props.checked.get(index)?.match ?? null) !== null,
+  ).length;
 
   return (
     <Card>
@@ -230,6 +262,19 @@ function Preview({
             <AlertDescription>
               {tAll(props.alert.path, { seconds: props.alert.seconds ?? 0 })}
             </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {props.checkFailed ? (
+          <Alert>
+            <CircleAlert aria-hidden />
+            <AlertDescription>{t('duplicates.unknown')}</AlertDescription>
+          </Alert>
+        ) : null}
+        {duplicates > 0 ? (
+          <Alert>
+            <CircleAlert aria-hidden />
+            <AlertDescription>{t('duplicates.found', { count: duplicates })}</AlertDescription>
           </Alert>
         ) : null}
 
@@ -264,6 +309,17 @@ function Preview({
                   <td className="p-2 whitespace-nowrap">{formatCalendarDate(line.date, locale)}</td>
                   <td className="p-2">
                     <LineDescription description={line.description} />
+                    {chosen.has(line) ? (
+                      <DuplicateChoice
+                        description={line.description}
+                        match={props.checked.get(index)?.match ?? null}
+                        same={isSame(index)}
+                        disabled={props.pending}
+                        onChange={(same) => {
+                          props.onDuplicate(index, same);
+                        }}
+                      />
+                    ) : null}
                   </td>
                   <td className="p-2 whitespace-nowrap tabular-nums">
                     {line.installmentCount === null
@@ -277,12 +333,14 @@ function Preview({
                     {formatMoney(BigInt(line.amount), line.currency, locale)}
                   </td>
                   <td className="p-2">
-                    <Badge variant={chosen.has(line) ? 'success' : 'outline'}>
-                      {t(`status.${statusKey(line, chosen.has(line))}`)}
+                    <Badge variant={chosen.has(line) && !isImported(index) ? 'success' : 'outline'}>
+                      {t(
+                        `status.${statusKey(line, chosen.has(line), isImported(index), isSame(index))}`,
+                      )}
                     </Badge>
                   </td>
                   <td className="min-w-48 p-2">
-                    {chosen.has(line) ? (
+                    {chosen.has(line) && line.kind !== 'refund' && !isSame(index) ? (
                       <LineCategory
                         description={line.description}
                         value={props.lineCategories.get(index) ?? ''}
@@ -364,14 +422,60 @@ function Preview({
           </Alert>
         ) : null}
 
+        {chosen.size > 0 && pendingLines === 0 ? (
+          <p role="status" className="text-small">
+            {t('allImported')}
+          </p>
+        ) : null}
+
         <Button
-          disabled={props.pending || props.tooMany || chosen.size === 0}
+          disabled={props.pending || props.tooMany || pendingLines === 0}
           onClick={props.onImport}
         >
-          {props.pending ? t('importing') : t('submit', { count: chosen.size })}
+          {props.pending ? t('importing') : t('submit', { count: pendingLines })}
         </Button>
       </CardContent>
     </Card>
+  );
+}
+
+/** What a line may already be on the card, and the person's answer. */
+function DuplicateChoice({
+  description,
+  match,
+  same,
+  disabled,
+  onChange,
+}: {
+  description: string;
+  match: CheckedStatementLine['match'];
+  same: boolean;
+  disabled: boolean;
+  onChange: (same: boolean) => void;
+}) {
+  const t = useTranslations('creditCards.import.duplicates');
+  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
+  if (match === null) return null;
+  return (
+    <div className="mt-2 grid min-w-48 gap-1">
+      <span className="text-caption text-muted-foreground">
+        {t('match', {
+          date: formatCalendarDate(match.date, locale),
+          note: match.note ?? t('noNote'),
+        })}
+      </span>
+      <Select
+        aria-label={t('choice', { description })}
+        value={same ? 'same' : 'other'}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.currentTarget.value === 'same');
+        }}
+      >
+        <option value="same">{t('same')}</option>
+        <option value="other">{t('other')}</option>
+      </Select>
+    </div>
   );
 }
 

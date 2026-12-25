@@ -3,30 +3,41 @@
 import type { StatementResponse } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
+import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { formatMoney } from '@/lib/format-amount';
 import { formatCalendarDate, formatPeriod } from '../format-dates';
+import { unpaidRemainders } from '../statement-remainder';
 import { StatementDatesForm, type StatementDatesValues } from './statement-dates-form';
 
 interface StatementListProps {
+  cardId: string;
   statements: readonly StatementResponse[];
   editingId: string | undefined;
+  /** The statement the person is confirming as already paid. */
+  settlingId: string | undefined;
   pending: boolean;
   onEdit: (id: string) => void;
   onCancel: () => void;
   onSave: (id: string, values: StatementDatesValues) => void;
+  onAskSettle: (id: string | undefined) => void;
+  onSettle: (id: string) => void;
 }
 
 /** Newest first; only open statements can have their dates edited (FR-05, FR-07). */
 export function StatementList({
+  cardId,
   statements,
   editingId,
+  settlingId,
   pending,
   onEdit,
   onCancel,
   onSave,
+  onAskSettle,
+  onSettle,
 }: StatementListProps) {
   const t = useTranslations('creditCards.detail');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
@@ -36,6 +47,7 @@ export function StatementList({
       {statements.map((statement) => {
         const label = formatPeriod(statement.period, locale);
         const open = statement.status === 'open';
+        const owed = unpaidRemainders(statement).length > 0;
         return (
           <li key={statement.id} aria-label={label}>
             <ListRow
@@ -128,6 +140,52 @@ export function StatementList({
                 </span>
               }
             />
+            {owed && settlingId !== statement.id ? (
+              <div className="flex flex-wrap gap-2 pb-3">
+                <Link
+                  href={`/cards/${cardId}/payments/new?statement=${statement.id}`}
+                  aria-label={t('payLabel', { period: label })}
+                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                  {t('pay')}
+                </Link>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-label={t('settleLabel', { period: label })}
+                  onClick={() => {
+                    onAskSettle(statement.id);
+                  }}
+                >
+                  {t('settle')}
+                </Button>
+              </div>
+            ) : null}
+            {owed && settlingId === statement.id ? (
+              <div className="mb-3 grid gap-3 rounded-card border p-4">
+                <p className="text-small">{t('settleConfirm', { period: label })}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    disabled={pending}
+                    onClick={() => {
+                      onSettle(statement.id);
+                    }}
+                  >
+                    {t('settleSubmit')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      onAskSettle(undefined);
+                    }}
+                  >
+                    {t('cancel')}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             {editingId === statement.id ? (
               <StatementDatesForm
                 statement={statement}

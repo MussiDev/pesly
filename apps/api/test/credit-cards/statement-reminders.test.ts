@@ -19,6 +19,7 @@ import {
 } from '../../src/credit-cards/domain/statement-reminder';
 import {
   FakeActivity,
+  FakeCardExpenses,
   FakeCardPurchases,
   FakeClock,
   FakeExpenseRecorder,
@@ -54,6 +55,7 @@ function setup(zone = 'America/Argentina/Buenos_Aires', pageSize?: number) {
     timeZones,
     clock,
     purchases: new FakeCardPurchases(expenses),
+    cardExpenses: new FakeCardExpenses(expenses),
     expenses,
     ...fakes,
   };

@@ -8,8 +8,11 @@ export const STATEMENT_IMPORT_MAX_LINES = 300;
 export const STATEMENT_IMPORT_DESCRIPTION_MAX_LENGTH = 200;
 export const STATEMENT_IMPORT_VOUCHER_MAX_LENGTH = 40;
 
-/** What an imported line becomes: `payment` lines of a statement are never imported. */
-export const STATEMENT_IMPORT_LINE_KINDS = ['purchase', 'fee'] as const;
+/**
+ * What an imported line becomes: a `refund` lowers the statement total and the card's debt, and its
+ * amount travels positive. `payment` lines of a statement are never imported.
+ */
+export const STATEMENT_IMPORT_LINE_KINDS = ['purchase', 'fee', 'refund'] as const;
 
 export const statementImportLineSchema = z
   .strictObject({
@@ -24,6 +27,11 @@ export const statementImportLineSchema = z
     kind: z.enum(STATEMENT_IMPORT_LINE_KINDS),
     /** This line's own category (FEAT-016); the import's category when absent. */
     categoryId: z.uuid().optional(),
+    /**
+     * The expense or installment purchase already on the card that this line is: it is placed on the
+     * imported statement instead of creating a second one.
+     */
+    matchId: z.uuid().optional(),
   })
   .refine((line) => (line.installmentNumber === null) === (line.installmentCount === null), {
     path: ['installmentCount'],
@@ -38,9 +46,18 @@ export const statementImportLineSchema = z
   .refine((line) => line.kind === 'purchase' || line.installmentCount === null, {
     path: ['kind'],
     message: 'Only a purchase can be paid in installments',
+  })
+  .refine((line) => line.kind !== 'refund' || line.matchId === undefined, {
+    path: ['matchId'],
+    message: 'A refund matches no purchase',
   });
 
 export type StatementImportLine = z.infer<typeof statementImportLineSchema>;
+
+/** Whether importing the line stores an expense, which is what needs a category. */
+export function lineNeedsCategory(line: { kind: string; matchId?: string | undefined }): boolean {
+  return line.kind !== 'refund' && line.matchId === undefined;
+}
 
 /**
  * `POST /credit-cards/:id/statement-imports`: the lines of one statement. Each line takes its own
@@ -50,7 +67,7 @@ export const createStatementImportRequestSchema = z
   .strictObject({
     /** The closing date of the imported statement: it picks the statement the lines land on. */
     closingDate: calendarDateSchema,
-    /** Its due date; when the card has no such statement yet, it is created with both dates. */
+    /** Its due date; the statement of the card takes both dates of the file. */
     dueDate: calendarDateSchema.optional(),
     /** The category of the lines that carry none; required only when such a line exists. */
     categoryId: z.uuid().optional(),
@@ -58,7 +75,8 @@ export const createStatementImportRequestSchema = z
   })
   .refine(
     (body) =>
-      body.categoryId !== undefined || body.lines.every((line) => line.categoryId !== undefined),
+      body.categoryId !== undefined ||
+      body.lines.every((line) => line.categoryId !== undefined || !lineNeedsCategory(line)),
     { path: ['categoryId'], message: 'A line without a category needs the import category' },
   )
   .refine((body) => body.dueDate === undefined || body.dueDate > body.closingDate, {
@@ -73,6 +91,36 @@ export const statementImportResponseSchema = z.object({
   skipped: z.number().int().nonnegative(),
   createdExpenses: z.number().int().nonnegative(),
   createdInstallmentPurchases: z.number().int().nonnegative(),
+  createdRefunds: z.number().int().nonnegative(),
+  /** Lines that were already on the card and are now on this statement. */
+  linked: z.number().int().nonnegative(),
 });
 
 export type StatementImportResponse = z.infer<typeof statementImportResponseSchema>;
+
+/** `POST /credit-cards/:id/statement-imports/check`: the lines of a file before importing them. */
+export const checkStatementImportRequestSchema = z.strictObject({
+  closingDate: calendarDateSchema,
+  lines: z.array(statementImportLineSchema).min(1).max(STATEMENT_IMPORT_MAX_LINES),
+});
+
+export type CheckStatementImportRequest = z.infer<typeof checkStatementImportRequestSchema>;
+
+export const STATEMENT_IMPORT_LINE_STATES = ['new', 'imported', 'possible_duplicate'] as const;
+
+export const checkedStatementLineSchema = z.object({
+  state: z.enum(STATEMENT_IMPORT_LINE_STATES),
+  /** What the line may already be on the card; set only for a possible duplicate. */
+  match: z
+    .object({ id: z.string(), date: calendarDateSchema, note: z.string().nullable() })
+    .nullable(),
+});
+
+export type CheckedStatementLine = z.infer<typeof checkedStatementLineSchema>;
+
+/** One entry per line of the request, in its order. */
+export const checkStatementImportResponseSchema = z.object({
+  lines: z.array(checkedStatementLineSchema),
+});
+
+export type CheckStatementImportResponse = z.infer<typeof checkStatementImportResponseSchema>;

@@ -2,6 +2,7 @@ import { parseStatementAmount, parseStatementDate } from './parse-statement-rows
 import { lineText, type PdfLine, type PdfTextItem } from './pdf-lines';
 import {
   StatementParseError,
+  creditKind,
   type ParsedStatement,
   type ParsedStatementLine,
   type StatementCurrency,
@@ -225,14 +226,15 @@ export function parseSantanderVisaLines(lines: readonly PdfLine[]): ParsedStatem
     previous = null;
     for (const amount of amounts) {
       if (BigInt(amount.minor) === 0n) continue;
-      const kind: StatementLineKind =
-        section === 'payment' || amount.minor.startsWith('-') ? 'payment' : KIND_OF[section];
+      const kind: StatementLineKind = amount.minor.startsWith('-')
+        ? creditKind(description)
+        : KIND_OF[section];
       const row: ParsedStatementLine = {
         date: rowDate,
         description,
         voucher: voucher === '' ? null : voucher,
-        installmentNumber: kind === 'payment' ? null : installmentNumber,
-        installmentCount: kind === 'payment' ? null : installmentCount,
+        installmentNumber: kind === 'payment' || kind === 'refund' ? null : installmentNumber,
+        installmentCount: kind === 'payment' || kind === 'refund' ? null : installmentCount,
         currency: amount.currency,
         amount: amount.minor,
         kind,

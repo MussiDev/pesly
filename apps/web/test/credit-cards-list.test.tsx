@@ -164,7 +164,7 @@ describe('CreateCreditCardContainer', () => {
 
     expect(await screen.findByText(en.creditCards.errors.dayInvalid)).toBeDefined();
     expect(screen.getByText(en.accounts.errors.nameRequired)).toBeDefined();
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((call) => call.method !== 'GET')).toHaveLength(0);
   });
 
   it('shows the name message on 409 ACCOUNT_NAME_TAKEN (sad path)', async () => {

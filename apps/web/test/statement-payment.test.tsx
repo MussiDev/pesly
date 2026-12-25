@@ -18,6 +18,7 @@ const CARD = `GET ${CARD_PATH}`;
 const PROFILE = 'GET /profile';
 const ACCOUNTS = 'GET /accounts?archived=false&limit=100';
 const POST = `POST ${CARD_PATH}/payments`;
+const STATEMENTS = `GET ${CARD_PATH}/statements`;
 const BANK_ID = '00000000-0000-4000-8000-000000000031';
 const USD_BANK_ID = '00000000-0000-4000-8000-000000000032';
 /** Testing Library collapses whitespace (the non-breaking space included) in text matches. */
@@ -92,6 +93,7 @@ function formRoutes(overrides: Record<string, Parameters<typeof stubApi>[0][stri
       account({ id: card.arsAccountId, name: 'Visa ARS', type: 'credit_card' }),
       account({ id: '44444444-4444-4444-8444-444444444444', name: 'Vieja', archived: true }),
     ]),
+    [STATEMENTS]: { status: 200, body: { items: [] } },
     [POST]: {
       status: 201,
       body: {
@@ -295,7 +297,6 @@ describe('StatementPaymentContainer', () => {
   });
 });
 
-const STATEMENTS = `GET ${CARD_PATH}/statements`;
 const PURCHASES = `GET ${CARD_PATH}/installment-purchases`;
 
 function statement(overrides: Partial<StatementResponse>): StatementResponse {
@@ -408,3 +409,70 @@ describe('statements with payments', () => {
     expect(link.getAttribute('href')).toBe(`/en/cards/${ID}/payments/new`);
   });
 });
+
+describe('the statement a payment pays', () => {
+  const statement = (id: string, period: string, paid: string): StatementResponse => ({
+    id,
+    cardId: ID,
+    period,
+    closingDate: `${period}-24`,
+    dueDate: `${period}-28`,
+    status: 'closed',
+    totals: { ARS: '1000000', USD: '0' },
+    installments: [],
+    payments: {
+      ARS: { paid, status: paid === '0' ? 'unpaid' : 'paid' },
+      USD: { paid: '0', status: 'paid' },
+    },
+  });
+  const AUGUST = uuidOf('8');
+  const SEPTEMBER = uuidOf('9');
+  const withStatements = formRoutes({
+    [STATEMENTS]: {
+      status: 200,
+      body: {
+        items: [
+          statement(SEPTEMBER, '2026-09', '0'),
+          statement(AUGUST, '2026-08', '0'),
+          statement(uuidOf('7'), '2026-07', '1000000'),
+        ],
+      },
+    },
+  });
+
+  it('offers the unpaid ones, oldest first, and sends the one it was opened for', async () => {
+    const { calls } = stubApi(withStatements);
+    renderApp(<StatementPaymentContainer cardId={ID} statementId={SEPTEMBER} />);
+    const select = await screen.findByLabelText<HTMLSelectElement>(
+      es.creditCards.payments.fields.statement,
+    );
+    expect([...select.options].map((option) => option.value)).toEqual([AUGUST, SEPTEMBER, '']);
+    expect(select.value).toBe(SEPTEMBER);
+
+    const user = userEvent.setup();
+    await user.selectOptions(
+      screen.getByLabelText(es.creditCards.payments.fields.sourceAccount),
+      BANK_ID,
+    );
+    await user.type(screen.getByLabelText(es.creditCards.payments.fields.amount), '10000');
+    await user.click(screen.getByRole('button', { name: es.creditCards.payments.submit }));
+    await waitFor(() => {
+      expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+        statementId: SEPTEMBER,
+      });
+    });
+  });
+
+  it('starts on the oldest unpaid one when it was opened for none', async () => {
+    stubApi(withStatements);
+    renderApp(<StatementPaymentContainer cardId={ID} />);
+    const select = await screen.findByLabelText<HTMLSelectElement>(
+      es.creditCards.payments.fields.statement,
+    );
+    expect(select.value).toBe(AUGUST);
+  });
+});
+
+function uuidOf(digit: string): string {
+  return `${digit.repeat(8)}-${digit.repeat(4)}-4${digit.repeat(3)}-8${digit.repeat(3)}-${digit.repeat(12)}`;
+}

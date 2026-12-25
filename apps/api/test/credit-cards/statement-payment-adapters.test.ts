@@ -90,7 +90,7 @@ describe('createCardPayments.receivedByCard', () => {
       card,
     );
 
-    expect(received).toEqual({ ARS: 6_000_500n, USD: 2_010n });
+    expect(received).toEqual({ unassigned: { ARS: 6_000_500n, USD: 2_010n }, byPeriod: new Map() });
   });
 
   it('ignores an exchange out of the card USD account and one into its ARS account (D2)', async () => {
@@ -120,7 +120,7 @@ describe('createCardPayments.receivedByCard', () => {
       card,
     );
 
-    expect(received).toEqual({ ARS: 0n, USD: 0n });
+    expect(received).toEqual({ unassigned: { ARS: 0n, USD: 0n }, byPeriod: new Map() });
   });
 
   it('sums the USD received by exchanges exactly beyond 2^53 (error path of float handling)', async () => {
@@ -151,7 +151,7 @@ describe('createCardPayments.receivedByCard', () => {
       card,
     );
 
-    expect(received.USD).toBe(1_999_999_999_999_999n);
+    expect(received.unassigned.USD).toBe(1_999_999_999_999_999n);
   });
 
   it('sums exactly beyond 2^53, where a float would round (error path of float handling)', async () => {
@@ -178,7 +178,7 @@ describe('createCardPayments.receivedByCard', () => {
       card,
     );
 
-    expect(received.ARS).toBe(9_999_999_999_999_991n);
+    expect(received.unassigned.ARS).toBe(9_999_999_999_999_991n);
   });
 
   it('answers zero for another user scope and for a card with no transfers (sad path)', async () => {
@@ -195,14 +195,14 @@ describe('createCardPayments.receivedByCard', () => {
     const payments = createCardPayments(connection.db);
 
     expect(await payments.receivedByCard(await readScope(otherId), card)).toEqual({
-      ARS: 0n,
-      USD: 0n,
+      unassigned: { ARS: 0n, USD: 0n },
+      byPeriod: new Map(),
     });
     const emptyOwner = await newUserId(connection.db);
     const emptyCard = await newCard(emptyOwner);
     expect(await payments.receivedByCard(await readScope(emptyOwner), emptyCard)).toEqual({
-      ARS: 0n,
-      USD: 0n,
+      unassigned: { ARS: 0n, USD: 0n },
+      byPeriod: new Map(),
     });
   });
 });

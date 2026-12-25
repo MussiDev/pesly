@@ -13,6 +13,8 @@ export interface StatementPaymentInput {
   rate?: bigint;
   occurredAt: Date;
   note?: string;
+  /** The statement it pays; without it the payment covers the oldest debt first. */
+  statementId?: string;
 }
 
 export interface RecordedStatementPayment {
@@ -53,6 +55,14 @@ export class RecordStatementPayment {
     input: StatementPaymentInput,
   ): Promise<RecordedStatementPayment> {
     const card = notFoundUnlessAllowed(await this.deps.cards.findById(scope, cardId));
+    const statement =
+      input.statementId === undefined
+        ? undefined
+        : notFoundUnlessAllowed(
+            (await this.deps.cards.listStatements(scope, cardId)).find(
+              (candidate) => candidate.id === input.statementId,
+            ),
+          );
     const pesos = pesosDebited(input);
     const accountId = input.currency === 'ARS' ? card.arsAccountId : card.usdAccountId;
     const recorded = await this.deps.paymentRecorder.record(scope, {
@@ -62,6 +72,9 @@ export class RecordStatementPayment {
       ...(pesos === undefined ? {} : { pesosDebited: pesos }),
       occurredAt: input.occurredAt,
       ...(input.note === undefined ? {} : { note: input.note }),
+      ...(statement === undefined
+        ? {}
+        : { statement: { cardId: card.id, period: statement.period } }),
     });
     return {
       movementId: recorded.id,

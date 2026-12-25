@@ -1,17 +1,20 @@
 import {
+  lineNeedsCategory,
   merchantKey,
   nextPeriod,
+  previousPeriod,
   statementDatesFor,
   zonedLocalToInstant,
   type AccountCurrency,
   type CardCategoryRule,
 } from '@pesly/shared';
-import { notFoundUnlessAllowed, type AccessScope } from '../../shared/access';
-import type { CreditCard, StatementDraft } from '../domain/credit-card';
+import { notFoundUnlessAllowed, ResourceNotFound, type AccessScope } from '../../shared/access';
+import type { CreditCard, Statement, StatementDraft } from '../domain/credit-card';
 import {
   firstPeriodOfInstallment,
   isSamePurchase,
   noteFromDescription,
+  periodOfClosing,
 } from '../domain/statement-import';
 import type { InstallmentPurchase } from '../domain/installment';
 import type { CreateInstallmentPurchase } from './create-installment-purchase';
@@ -26,12 +29,15 @@ export interface StatementImportLineInput {
   description: string;
   voucher: string | null;
   currency: AccountCurrency;
-  /** Minor units of this statement's installment (or of the whole purchase). */
+  kind: 'purchase' | 'fee' | 'refund';
+  /** Minor units of this statement's installment (or of the whole purchase); a refund's too. */
   amount: bigint;
   installmentNumber: number | null;
   installmentCount: number | null;
   /** This line's own category (FEAT-016); the import's category when absent. */
   categoryId?: string;
+  /** The expense or purchase of the card this line already is. */
+  matchId?: string;
 }
 
 export interface StatementImportInput {
@@ -48,16 +54,22 @@ export interface StatementImportResult {
   skipped: number;
   createdExpenses: number;
   createdInstallmentPurchases: number;
+  createdRefunds: number;
+  linked: number;
 }
 
-/** The most cycles an import may add before the first stored statement. */
-const MAX_BACKFILLED_STATEMENTS = 36;
+/** The most cycles an import may add around the stored statements. */
+const MAX_ADDED_STATEMENTS = 36;
 
 /**
  * Imports the lines of a parsed card statement, each with its own category or the import's one.
  *
  * - A missing or foreign card is `ResourceNotFound` and every category used is checked, both
  *   before anything is stored.
+ * - The statement takes the dates of the file, and every line lands on it whatever its day is: a
+ *   bank bills some purchases a cycle late (`periodOfClosing` tells which cycle the file is).
+ * - A line the person recognised as something already on the card (`matchId`) moves it to this
+ *   statement and creates nothing. A refund lowers the statement total.
  * - Each line that carries its own category teaches the merchant rule of its description
  *   (FEAT-016), once every line was created or skipped.
  * - The whole request spends ONE unit of the creation limit, not one per line (up to 300 lines).
@@ -81,6 +93,8 @@ export class ImportCardStatement {
       | 'timeZones'
       | 'clock'
       | 'expenses'
+      | 'cardExpenses'
+      | 'credits'
       | 'categories'
       | 'writeLimit'
       | 'statementImports'
@@ -114,7 +128,7 @@ export class ImportCardStatement {
       if (categoryId === undefined) throw new RangeError('A statement line has no category');
       return categoryId;
     };
-    for (const categoryId of new Set(input.lines.map(categoryOf))) {
+    for (const categoryId of new Set(input.lines.filter(lineNeedsCategory).map(categoryOf))) {
       await this.deps.categories.assertOpenExpenseCategory(scope, categoryId);
     }
 
@@ -124,13 +138,14 @@ export class ImportCardStatement {
       skipped: 0,
       createdExpenses: 0,
       createdInstallmentPurchases: 0,
+      createdRefunds: 0,
+      linked: 0,
     };
     try {
       const { timeZone, today } = await zoneAndToday(this.deps, scope.userId);
-      await this.ensureImportedStatement(scope, card, input, today);
+      const period = await this.ensureImportedStatement(scope, card, input, today);
 
-      const fingerprints = fingerprintLines(input.lines);
-      const period = input.closingDate.slice(0, 7);
+      const fingerprints = fingerprintLines(input.lines.map(identityOf));
       // Read before the loop, so purchases this file creates never absorb its own later lines.
       const known: InstallmentPurchase[] = await this.deps.installments.listPurchases(
         scope,
@@ -139,11 +154,14 @@ export class ImportCardStatement {
       for (const [index, line] of input.lines.entries()) {
         const fingerprint = fingerprints[index];
         if (fingerprint === undefined) continue;
-        if (!(await this.deps.statementImports.claim(scope, card.id, fingerprint))) {
+        if (!(await this.deps.statementImports.claim(scope, card.id, fingerprint, period))) {
           result.skipped += 1;
           continue;
         }
-        const existing = known.findIndex((purchase) => isSamePurchase(purchase, line, period));
+        const existing =
+          line.matchId === undefined
+            ? known.findIndex((purchase) => isSamePurchase(purchase, line, period))
+            : -1;
         if (existing !== -1) {
           known.splice(existing, 1);
           result.skipped += 1;
@@ -151,7 +169,23 @@ export class ImportCardStatement {
         }
         try {
           const note = noteFromDescription(line.description);
-          if (line.installmentCount !== null && line.installmentNumber !== null) {
+          const occurredAt = occurredAtOf(line.date, today, timeZone, this.deps.clock.now());
+          if (line.matchId !== undefined) {
+            await this.placeMatch(scope, card, line, line.matchId, known, period);
+            result.linked += 1;
+            continue;
+          }
+          if (line.kind === 'refund') {
+            await this.deps.credits.record(scope, {
+              accountId: line.currency === 'ARS' ? card.arsAccountId : card.usdAccountId,
+              amount: line.amount,
+              occurredAt,
+              ...(note === undefined ? {} : { note }),
+              statement: { cardId: card.id, period },
+              kind: 'refund',
+            });
+            result.createdRefunds += 1;
+          } else if (line.installmentCount !== null && line.installmentNumber !== null) {
             await this.createPurchase.createUnmetered(scope, card.id, {
               categoryId: categoryOf(line),
               currency: line.currency,
@@ -167,7 +201,8 @@ export class ImportCardStatement {
               currency: line.currency,
               categoryId: categoryOf(line),
               amount: line.amount,
-              occurredAt: occurredAtOf(line.date, today, timeZone, this.deps.clock.now()),
+              occurredAt,
+              period,
               rate: { source: 'automatic' },
               ...(note === undefined ? {} : { note }),
             });
@@ -183,39 +218,100 @@ export class ImportCardStatement {
       return result;
     } catch (error) {
       // Lines already created keep their unit: only an import that created nothing is refunded.
-      if (result.created === 0) await unit.release();
+      if (result.created + result.linked === 0) await unit.release();
       throw error;
     }
   }
 
+  /** The person said the line is already on the card: nothing is created, it is only placed. */
+  private async placeMatch(
+    scope: AccessScope<'write'>,
+    card: CreditCard,
+    line: StatementImportLineInput,
+    matchId: string,
+    known: InstallmentPurchase[],
+    period: string,
+  ): Promise<void> {
+    if (line.installmentCount !== null) {
+      // The installments of a purchase already name their statements.
+      const index = known.findIndex((purchase) => purchase.id === matchId);
+      if (index === -1) throw new ResourceNotFound();
+      known.splice(index, 1);
+      return;
+    }
+    const expense = { id: matchId, currency: line.currency };
+    if (!(await this.deps.cardExpenses.bill(scope, card, expense, period))) {
+      throw new ResourceNotFound();
+    }
+  }
+
   /**
-   * Makes sure the imported statement's cycle exists, so its lines are not assigned to a later
-   * cycle just because the card has no earlier one: when the file's cycle is older than the card's
-   * first stored statement, the cycles from it up to that one are created (the file's own dates
-   * for the imported cycle, the card's default days for the ones between).
+   * Makes sure the statement of the file exists with the dates of the file, and returns its period.
+   * The cycles between it and the stored ones are created with the card's default days. Dates that
+   * would break the order of the statements are left as they were: the lines name their statement,
+   * so its total does not depend on them.
    */
   private async ensureImportedStatement(
     scope: AccessScope<'write'>,
     card: CreditCard,
     input: StatementImportInput,
     today: string,
-  ): Promise<void> {
+  ): Promise<string> {
     const statements = await ensureStatements(this.deps.cards, scope, card, today);
-    const earliest = statements[0];
-    const period = input.closingDate.slice(0, 7);
-    if (earliest === undefined || period >= earliest.period) return;
+    const period = periodOfClosing(input.closingDate, statements, card);
+    const first = statements[0];
+    const last = statements.at(-1);
+    if (first === undefined || last === undefined) return period;
+
+    const dates =
+      input.dueDate === undefined
+        ? undefined
+        : { closingDate: input.closingDate, dueDate: input.dueDate };
+    const stored = statements.findIndex((statement) => statement.period === period);
+    if (stored !== -1) {
+      if (dates !== undefined) await this.takeDates(scope, card, statements, stored, dates);
+      return period;
+    }
 
     const drafts: StatementDraft[] = [];
-    for (let next = period; next < earliest.period; next = nextPeriod(next)) {
-      if (drafts.length >= MAX_BACKFILLED_STATEMENTS) return;
-      const dates =
-        next === period && input.dueDate !== undefined
-          ? { closingDate: input.closingDate, dueDate: input.dueDate }
-          : statementDatesFor(next, card.closingDay, card.dueDay);
-      drafts.push({ period: next, ...dates });
+    const [from, to] =
+      period < first.period
+        ? [period, previousPeriod(first.period)]
+        : [nextPeriod(last.period), period];
+    for (let next = from; next <= to; next = nextPeriod(next)) {
+      if (drafts.length >= MAX_ADDED_STATEMENTS) return period;
+      drafts.push({
+        period: next,
+        ...(next === period && dates !== undefined
+          ? dates
+          : statementDatesFor(next, card.closingDay, card.dueDay)),
+      });
     }
     await this.deps.cards.insertStatements(scope, card.id, drafts);
+    return period;
   }
+
+  private async takeDates(
+    scope: AccessScope<'write'>,
+    card: CreditCard,
+    statements: readonly Statement[],
+    index: number,
+    dates: { closingDate: string; dueDate: string },
+  ): Promise<void> {
+    const statement = statements[index];
+    if (statement === undefined) return;
+    if (statement.closingDate === dates.closingDate && statement.dueDate === dates.dueDate) return;
+    const previous = statements[index - 1]?.closingDate;
+    const next = statements[index + 1]?.closingDate;
+    if (previous !== undefined && dates.closingDate <= previous) return;
+    if (next !== undefined && dates.closingDate >= next) return;
+    await this.deps.cards.updateStatement(scope, card.id, statement.id, dates);
+  }
+}
+
+/** A refund is told from a purchase of the same amount by its sign, as in the file. */
+export function identityOf<T extends { kind: string; amount: bigint }>(line: T): T {
+  return line.kind === 'refund' ? { ...line, amount: -line.amount } : line;
 }
 
 /** One rule per merchant of the lines with their own category; the last line of a merchant wins. */

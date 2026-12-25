@@ -1,6 +1,10 @@
 import {
   cardCategoryRulesResponseSchema,
+  cardContentsQuerySchema,
+  cardContentsResponseSchema,
   cardExpenseResponseSchema,
+  checkStatementImportRequestSchema,
+  checkStatementImportResponseSchema,
   createCardExpenseRequestSchema,
   createCreditCardRequestSchema,
   createInstallmentPurchaseRequestSchema,
@@ -16,6 +20,7 @@ import {
   listInstallmentPurchasesResponseSchema,
   listStatementsResponseSchema,
   setDebitAccountsRequestSchema,
+  settleStatementRequestSchema,
   statementImportResponseSchema,
   statementParamsSchema,
   statementPaymentResponseSchema,
@@ -23,6 +28,7 @@ import {
   updateCreditCardRequestSchema,
   updateInstallmentPurchaseRequestSchema,
   updateStatementRequestSchema,
+  type StatementImportLine,
 } from '@pesly/shared';
 import { Router } from 'express';
 import type { RouterFactory } from '../../../app';
@@ -39,6 +45,7 @@ import { HttpError } from '../../../shared/http/error-handler';
 import { requireVerifiedEmail } from '../../../shared/http/require-verified-email';
 import { validate } from '../../../shared/http/validate';
 import type { Logger } from '../../../shared/logging/logger';
+import { CheckStatementImport } from '../../application/check-statement-import';
 import { CreateCreditCard } from '../../application/create-credit-card';
 import { CreateInstallmentPurchase } from '../../application/create-installment-purchase';
 import { DeleteCreditCard } from '../../application/delete-credit-card';
@@ -53,18 +60,22 @@ import { ListCreditCards } from '../../application/list-credit-cards';
 import { ListStatements } from '../../application/list-statements';
 import type { AccountActivity } from '../../application/ports/account-activity';
 import type { CardPayments } from '../../application/ports/card-payments';
-import type { CardPurchases } from '../../application/ports/card-purchases';
+import type { CardCreditRecorder } from '../../application/ports/card-credit-recorder';
+import type { CardExpenses, CardPurchases } from '../../application/ports/card-purchases';
 import type { Clock } from '../../application/ports/clock';
 import type { ExpenseCategoryGuard } from '../../application/ports/expense-category-guard';
 import type { ExpenseRecorder } from '../../application/ports/expense-recorder';
 import type { InstallmentWriteLimit } from '../../application/ports/installment-write-limit';
 import type { StatementPaymentRecorder } from '../../application/ports/statement-payment-recorder';
 import { RecordCardExpense } from '../../application/record-card-expense';
+import { RestartCard } from '../../application/restart-card';
 import { SetCardDebitAccounts } from '../../application/set-card-debit-accounts';
 import { RecordStatementPayment } from '../../application/record-statement-payment';
+import { SettleStatement } from '../../application/settle-statement';
 import { UpdateCreditCardDays } from '../../application/update-credit-card-days';
 import { UpdateInstallmentPurchase } from '../../application/update-installment-purchase';
 import { UpdateStatementDates } from '../../application/update-statement-dates';
+import { DrizzleCardContents } from '../db/drizzle-card-contents';
 import { DrizzleCreditCardRepository } from '../db/drizzle-credit-card-repository';
 import { DrizzleDebitAccounts } from '../db/drizzle-debit-accounts';
 import { DrizzleInstallmentRepository } from '../db/drizzle-installment-repository';
@@ -92,6 +103,10 @@ export interface CreditCardRoutesOptions {
   expenses: ExpenseRecorder;
   /** Daily purchase sums behind the statement totals; the movements module provides it. */
   purchases: CardPurchases;
+  /** The card's expenses one by one, to recognise the lines of a file; the movements module provides it. */
+  cardExpenses: CardExpenses;
+  /** Records refunds and statements already paid; the movements module provides it. */
+  credits: CardCreditRecorder;
   /** The category rules of a new expense; the movements module provides it (spec D7). */
   categories: ExpenseCategoryGuard;
   /** The per-user creation limit shared with the movements routes; the movements module provides it. */
@@ -114,6 +129,13 @@ function scopeOf<A extends AccessAction>(
   return policy.scopeFor(auth, action);
 }
 
+const toLineInput = ({ categoryId, matchId, ...line }: StatementImportLine) => ({
+  ...line,
+  amount: BigInt(line.amount),
+  ...(categoryId === undefined ? {} : { categoryId }),
+  ...(matchId === undefined ? {} : { matchId }),
+});
+
 /** `/credit-cards`: requireSession, requireVerifiedEmail, then scoped use cases. */
 export function createCreditCardRoutes({
   db,
@@ -121,6 +143,8 @@ export function createCreditCardRoutes({
   activity,
   expenses,
   purchases,
+  cardExpenses,
+  credits,
   categories,
   writeLimit,
   cardPayments,
@@ -134,6 +158,9 @@ export function createCreditCardRoutes({
     activity,
     expenses,
     purchases,
+    cardExpenses,
+    credits,
+    contents: new DrizzleCardContents(db),
     categories,
     writeLimit,
     cardPayments,
@@ -156,6 +183,9 @@ export function createCreditCardRoutes({
   const recordPayment = new RecordStatementPayment(deps);
   const createPurchase = new CreateInstallmentPurchase(deps);
   const importStatement = new ImportCardStatement(deps, createPurchase);
+  const checkImport = new CheckStatementImport(deps);
+  const settleStatement = new SettleStatement(deps);
+  const restartCard = new RestartCard(deps);
   const listCategoryRules = new ListCardCategoryRules(deps);
   const listPurchases = new ListInstallmentPurchases(deps);
   const getPurchase = new GetInstallmentPurchase(deps);
@@ -364,11 +394,91 @@ export function createCreditCardRoutes({
             closingDate: body.closingDate,
             ...(body.dueDate === undefined ? {} : { dueDate: body.dueDate }),
             ...(body.categoryId === undefined ? {} : { categoryId: body.categoryId }),
-            lines: body.lines.map((line) => ({ ...line, amount: BigInt(line.amount) })),
+            lines: body.lines.map(toLineInput),
           });
           // Counts and ids only: never a description, an amount or a voucher.
           audit('card statement imported', requestId, auth, { cardId: params.id, ...outcome });
           res.status(201).json(outcome);
+        },
+      ),
+    );
+
+    // A read sent as a POST because the lines do not fit in a query.
+    router.post(
+      '/credit-cards/:id/statement-imports/check',
+      validate(
+        {
+          params: creditCardIdParamsSchema,
+          body: checkStatementImportRequestSchema,
+          response: checkStatementImportResponseSchema,
+        },
+        async ({ params, body }, { res, auth }) => {
+          const scope = await scopeOf(policy, auth, 'read');
+          const lines = await checkImport.execute(scope, params.id, {
+            closingDate: body.closingDate,
+            lines: body.lines.map(toLineInput),
+          });
+          res.json({ lines });
+        },
+      ),
+    );
+
+    router.post(
+      '/credit-cards/:id/statements/:statementId/settle',
+      validate(
+        {
+          params: statementParamsSchema,
+          body: settleStatementRequestSchema,
+          response: statementResponseSchema,
+        },
+        async ({ params, body }, { res, auth, requestId }) => {
+          const scope = await scopeOf(policy, auth, 'write');
+          const statement = await settleStatement.execute(
+            scope,
+            params.id,
+            params.statementId,
+            body.note,
+          );
+          audit('statement marked as paid', requestId, auth, {
+            cardId: params.id,
+            statementId: statement.id,
+          });
+          res.json(presentStatement(statement));
+        },
+      ),
+    );
+
+    router.get(
+      '/credit-cards/:id/contents',
+      validate(
+        {
+          params: creditCardIdParamsSchema,
+          query: cardContentsQuerySchema,
+          response: cardContentsResponseSchema,
+        },
+        async ({ params, query }, { res, auth }) => {
+          const scope = await scopeOf(policy, auth, 'read');
+          const summary = await restartCard.preview(scope, params.id, query.from);
+          res.json({
+            ...summary,
+            accounts: summary.accounts.map((account) => ({
+              ...account,
+              change: account.change.toString(),
+            })),
+          });
+        },
+      ),
+    );
+
+    router.delete(
+      '/credit-cards/:id/contents',
+      validate(
+        { params: creditCardIdParamsSchema, query: cardContentsQuerySchema },
+        async ({ params, query }, { res, auth, requestId }) => {
+          const scope = await scopeOf(policy, auth, 'write');
+          await restartCard.execute(scope, params.id, query.from);
+          audit('credit card restarted', requestId, auth, { cardId: params.id, from: query.from });
+          res.sendStatus(204);
         },
       ),
     );
@@ -391,6 +501,7 @@ export function createCreditCardRoutes({
             ...(body.rate === undefined ? {} : { rate: BigInt(body.rate) }),
             occurredAt: new Date(body.occurredAt),
             ...(body.note === undefined ? {} : { note: body.note }),
+            ...(body.statementId === undefined ? {} : { statementId: body.statementId }),
           });
           // Ids only: never the amount or the note.
           audit('statement payment recorded', requestId, auth, {

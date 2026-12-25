@@ -232,7 +232,7 @@ describe('automatic debit section of the card page', () => {
 
     expect(await screen.findByLabelText(es.creditCards.detail.debitArs)).toBeDefined();
     expect(screen.getByLabelText(es.creditCards.detail.debitUsd)).toBeDefined();
-    expect(screen.getByRole('heading', { name: es.creditCards.detail.debitTitle })).toBeDefined();
+    expect(screen.getByRole('form', { name: es.creditCards.detail.debitTitle })).toBeDefined();
     expect(screen.getByText(es.creditCards.detail.debitNote)).toBeDefined();
   });
 
@@ -247,7 +247,7 @@ describe('automatic debit section of the card page', () => {
     const ars = await arsSelect();
     expect(ars.tagName).toBe('SELECT');
     expect((await usdSelect()).tagName).toBe('SELECT');
-    expect(screen.getByRole('heading', { name: en.creditCards.detail.debitTitle })).toBeDefined();
+    expect(screen.getByRole('form', { name: en.creditCards.detail.debitTitle })).toBeDefined();
     expect(screen.getByText(en.creditCards.detail.debitNote)).toBeDefined();
     await user.click(saveButton());
 

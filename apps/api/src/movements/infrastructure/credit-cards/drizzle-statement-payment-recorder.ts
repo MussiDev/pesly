@@ -39,7 +39,12 @@ class MovementsStatementPaymentRecorder implements StatementPaymentRecorder {
     const destination = notFoundUnlessAllowed(
       await this.accounts.find(scope, payment.destinationAccountId),
     );
-    const note = payment.note === undefined ? {} : { note: payment.note };
+    const extras = {
+      ...(payment.note === undefined ? {} : { note: payment.note }),
+      ...(payment.statement === undefined
+        ? {}
+        : { cardStatement: { ...payment.statement, kind: 'payment' as const } }),
+    };
     const crossCurrency = source.currency === 'ARS' && destination.currency === 'USD';
 
     if (payment.pesosDebited !== undefined && !crossCurrency) {
@@ -56,7 +61,7 @@ class MovementsStatementPaymentRecorder implements StatementPaymentRecorder {
         amount: payment.pesosDebited,
         destinationAmount: payment.amount,
         occurredAt: payment.occurredAt,
-        ...note,
+        ...extras,
       });
       if (movement.type !== 'exchange') throw new Error('An exchange was expected');
       return {
@@ -72,7 +77,7 @@ class MovementsStatementPaymentRecorder implements StatementPaymentRecorder {
       destinationAccountId: payment.destinationAccountId,
       amount: payment.amount,
       occurredAt: payment.occurredAt,
-      ...note,
+      ...extras,
     });
     return { id: movement.id, occurredAt: movement.occurredAt, exchange: null };
   }

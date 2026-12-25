@@ -6,8 +6,10 @@ export interface DailyPurchase {
   /** Calendar day in the user's time zone, `YYYY-MM-DD`. */
   day: string;
   currency: 'ARS' | 'USD';
-  /** Sum of the day's purchases, in minor units. */
+  /** Sum of the day's purchases less refunds, in minor units. */
   amount: bigint;
+  /** The statement that billed them, `YYYY-MM`; absent when only the day places them. */
+  period?: string;
 }
 
 export interface StatementTotals {
@@ -17,10 +19,14 @@ export interface StatementTotals {
 
 interface Closing {
   id: string;
+  period: string;
   closingDate: string;
 }
 
-/** Purchases added up per statement id and currency; days without a statement are ignored. */
+/**
+ * Purchases added up per statement id and currency. The statement that billed a purchase wins over
+ * its day (banks post some purchases a cycle late); days without a statement are ignored.
+ */
 export function statementTotals(
   statements: readonly Closing[],
   dailyPurchases: readonly DailyPurchase[],
@@ -28,8 +34,10 @@ export function statementTotals(
   const totals = new Map<string, StatementTotals>(
     statements.map((statement) => [statement.id, { ARS: 0n, USD: 0n }]),
   );
+  const byPeriod = new Map(statements.map((statement) => [statement.period, statement]));
   for (const purchase of dailyPurchases) {
-    const statement = assignStatement(purchase.day, statements);
+    const billed = purchase.period === undefined ? undefined : byPeriod.get(purchase.period);
+    const statement = billed ?? assignStatement(purchase.day, statements);
     const total = statement && totals.get(statement.id);
     if (total) total[purchase.currency] += purchase.amount;
   }

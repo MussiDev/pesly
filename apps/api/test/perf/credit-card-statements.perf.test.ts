@@ -9,6 +9,8 @@ import { DrizzleInstallmentRepository } from '../../src/credit-cards/infrastruct
 import {
   createAccountMovements,
   createCardPayments,
+  createCardCreditRecorder,
+  createCardExpenses,
   createCardPurchases,
   createExpenseCategoryGuard,
   createExpenseRecorder,
@@ -80,6 +82,8 @@ describe('statement view latency with installments (NFR-02)', () => {
           activity: createAccountMovements(connection.db),
           expenses: createExpenseRecorder(connection.db, logger),
           purchases: createCardPurchases(connection.db),
+          cardExpenses: createCardExpenses(connection.db),
+          credits: createCardCreditRecorder(connection.db),
           cardPayments: createCardPayments(connection.db),
           paymentRecorder: createStatementPaymentRecorder(connection.db, logger),
           categories: createExpenseCategoryGuard(connection.db),

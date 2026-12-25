@@ -5,6 +5,7 @@ import {
   categories,
   creditCardStatements,
   creditCards,
+  movementCardStatements,
   movements,
 } from './foreign-relations';
 
@@ -31,7 +32,7 @@ export function cardPurchaseSource(timeZone: string) {
   // month depend on the range that is asked for.
   return {
     day: sql`to_char(${day}, 'YYYY-MM-DD')`,
-    period: sql`coalesce(stmt.period, greatest(${dayCycle}, ${afterLastStored}))`,
+    period: sql`coalesce(stmt.period, ${movementCardStatements.period}, greatest(${dayCycle}, ${afterLastStored}))`,
     dueDate: sql`to_char(stmt.due_date, 'YYYY-MM-DD')`,
     from: sql`${movements}
         inner join ${accounts}
@@ -42,12 +43,17 @@ export function cardPurchaseSource(timeZone: string) {
             or ${creditCards.usdAccountId} = ${movements.accountId})
         inner join ${categories}
           on ${categories.id} = ${movements.categoryId} and ${categories.ownerId} = ${movements.ownerId}
+        left join ${movementCardStatements}
+          on ${movementCardStatements.movementId} = ${movements.id}
+          and ${movementCardStatements.cardId} = ${creditCards.id}
         left join lateral (
           select ${creditCardStatements.period} as period, ${creditCardStatements.dueDate} as due_date
           from ${creditCardStatements}
           where ${creditCardStatements.cardId} = ${creditCards.id}
             and ${creditCardStatements.ownerId} = ${creditCards.ownerId}
-            and ${creditCardStatements.closingDate} >= ${day}
+            and (case when ${movementCardStatements.period} is null
+              then ${creditCardStatements.closingDate} >= ${day}
+              else ${creditCardStatements.period} = ${movementCardStatements.period} end)
           order by ${creditCardStatements.closingDate} asc, ${creditCardStatements.period} asc
           limit 1
         ) stmt on true`,

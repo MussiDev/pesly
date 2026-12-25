@@ -179,6 +179,7 @@ describe('0036_budget_alert_marks migration', () => {
       [userId],
     );
     // 0037 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
     await client.query(await fileOf('rollback/0040_balance_adjustments.down.sql'));
@@ -201,8 +202,8 @@ describe('0036_budget_alert_marks migration', () => {
 
     expect(await tableExists('budget_alert_marks')).toBe(true);
     expect(await kindCheckDefinition()).toContain('budget_alert');
-    // runMigrations also re-applies 0037 to 0042, which were rolled back first.
-    expect(await appliedMigrations()).toBe(countBefore + 5);
+    // runMigrations also re-applies 0037 to 0043, which were rolled back first.
+    expect(await appliedMigrations()).toBe(countBefore + 6);
   });
 
   it('has a rollback script that forgets exactly the journal when of its migration', async () => {

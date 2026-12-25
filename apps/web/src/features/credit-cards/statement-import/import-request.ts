@@ -1,21 +1,23 @@
 import {
+  lineNeedsCategory,
   STATEMENT_IMPORT_MAX_LINES,
   suggestCategory,
   type CardCategoryRule,
   type CategorySuggestion,
+  type CheckStatementImportRequest,
   type CreateStatementImportRequest,
   type StatementImportLine,
   type SuggestableCategory,
 } from '@pesly/shared';
 import type { ParsedStatement, ParsedStatementLine, StatementCurrency } from './statement-types';
 
-/** The lines the import would upload: purchases always, fees when asked, payments never. */
+/** The lines the import would upload: purchases and refunds always, fees when asked, payments never. */
 export function selectedLines(
   statement: ParsedStatement,
   includeFees: boolean,
 ): ParsedStatementLine[] {
   return statement.lines.filter(
-    (line) => line.kind === 'purchase' || (line.kind === 'fee' && includeFees),
+    (line) => line.kind !== 'payment' && (line.kind !== 'fee' || includeFees),
   );
 }
 
@@ -58,52 +60,90 @@ export function suggestLineCategories(
   const byMerchant = new Map(rules.map((rule) => [rule.merchantKey, rule.categoryId]));
   const suggestions = new Map<number, CategorySuggestion>();
   statement.lines.forEach((line, index) => {
-    const suggestion = suggestCategory(line, byMerchant, categories);
+    if (line.kind === 'refund') return;
+    const suggestion = suggestCategory(
+      { description: line.description, kind: line.kind },
+      byMerchant,
+      categories,
+    );
     if (suggestion !== null) suggestions.set(index, suggestion);
   });
   return suggestions;
 }
 
-/** Whether a selected line has no category of its own, so the general category is needed. */
+/** The expense or purchase already on the card each line is, by the line's index. */
+export type LineMatches = ReadonlyMap<number, string>;
+
+/** Whether a selected line that needs a category has none, so the general category is needed. */
 export function needsGeneralCategory(
   statement: ParsedStatement,
   includeFees: boolean,
   lineCategories: LineCategories,
+  matches: LineMatches = new Map(),
 ): boolean {
   const selected = new Set(selectedLines(statement, includeFees));
-  return statement.lines.some((line, index) => selected.has(line) && !lineCategories.has(index));
+  return statement.lines.some(
+    (line, index) =>
+      selected.has(line) &&
+      lineNeedsCategory({ kind: line.kind, matchId: matches.get(index) }) &&
+      !lineCategories.has(index),
+  );
 }
 
 /**
  * The request for the selected lines: each line with its own category when it has one, and the
- * general category (when chosen) for the rest.
+ * general category (when chosen) for the rest. A line recognised as something already on the card
+ * travels with its match and no category: importing it creates nothing.
  */
 export function buildStatementImportRequest(
   statement: ParsedStatement,
-  options: { includeFees: boolean; categoryId: string; lineCategories?: LineCategories },
+  options: {
+    includeFees: boolean;
+    categoryId: string;
+    lineCategories?: LineCategories;
+    matches?: LineMatches;
+  },
 ): CreateStatementImportRequest {
   const selected = new Set(selectedLines(statement, options.includeFees));
-  const lineCategories = options.lineCategories ?? new Map<number, string>();
   return {
     closingDate: statement.closingDate,
     dueDate: statement.dueDate,
     ...(options.categoryId === '' ? {} : { categoryId: options.categoryId }),
     lines: statement.lines.flatMap((line, index): StatementImportLine[] => {
       if (!selected.has(line)) return [];
-      const categoryId = lineCategories.get(index);
+      const base = toRequestLine(line);
+      const matchId = options.matches?.get(index);
+      if (matchId !== undefined) return [{ ...base, matchId }];
+      const categoryId = options.lineCategories?.get(index);
       return [
-        {
-          date: line.date,
-          description: line.description,
-          voucher: line.voucher,
-          currency: line.currency,
-          amount: line.amount,
-          installmentNumber: line.installmentNumber,
-          installmentCount: line.installmentCount,
-          kind: line.kind === 'fee' ? 'fee' : 'purchase',
-          ...(categoryId === undefined ? {} : { categoryId }),
-        },
+        categoryId === undefined || !lineNeedsCategory(base) ? base : { ...base, categoryId },
       ];
     }),
+  };
+}
+
+function toRequestLine(line: ParsedStatementLine): StatementImportLine {
+  return {
+    date: line.date,
+    description: line.description,
+    voucher: line.voucher,
+    currency: line.currency,
+    amount: line.kind === 'refund' ? line.amount.replace(/^-/, '') : line.amount,
+    installmentNumber: line.installmentNumber,
+    installmentCount: line.installmentCount,
+    kind: line.kind === 'payment' ? 'purchase' : line.kind,
+  };
+}
+
+/** The question "is any of this already on the card?", with the index of each line asked about. */
+export function buildCheckRequest(statement: ParsedStatement): {
+  indexes: number[];
+  request: CheckStatementImportRequest;
+} {
+  const selected = new Set(selectedLines(statement, true));
+  const indexes = statement.lines.flatMap((line, index) => (selected.has(line) ? [index] : []));
+  return {
+    indexes,
+    request: { closingDate: statement.closingDate, lines: [...selected].map(toRequestLine) },
   };
 }

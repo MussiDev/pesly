@@ -149,6 +149,39 @@ export const movements = pgTable(
   ],
 );
 
+export const CARD_STATEMENT_LINK_KINDS = ['purchase', 'refund', 'payment'] as const;
+
+/**
+ * The card statement a movement belongs to, when it is known: the one a bank file billed it on, or
+ * the one a payment pays. A movement without a row is placed by its day (a purchase) or covers the
+ * oldest debt (a payment). `card_id` has no foreign key on purpose: the row goes with its movement,
+ * and a card cannot be deleted while it has movements.
+ */
+export const movementCardStatements = pgTable(
+  'movement_card_statements',
+  {
+    movementId: uuid('movement_id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    cardId: uuid('card_id').notNull(),
+    /** The statement's month, `YYYY-MM`. */
+    period: text('period').notNull(),
+    kind: text('kind', { enum: CARD_STATEMENT_LINK_KINDS }).notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'movement_card_statements_movement_owner_fk',
+      columns: [table.movementId, table.ownerId],
+      foreignColumns: [movements.id, movements.ownerId],
+    }).onDelete('cascade'),
+    check(
+      'movement_card_statements_period_check',
+      sql`${table.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`,
+    ),
+    check('movement_card_statements_kind_check', oneOf(table.kind, CARD_STATEMENT_LINK_KINDS)),
+    index('movement_card_statements_owner_card_idx').on(table.ownerId, table.cardId),
+  ],
+);
+
 /**
  * Fixed-window counters of creations per user and bucket (manual, or carrying a device id); at most
  * two rows per user and bucket (D8). A row written before buckets existed reads as `manual`.

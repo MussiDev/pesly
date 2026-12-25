@@ -74,8 +74,12 @@ export function DebitAccountsForm({
   );
 
   return (
-    <form noValidate onSubmit={submit} className="grid gap-4 px-4">
-      <h2 className="text-heading">{t('debitTitle')}</h2>
+    <form
+      noValidate
+      onSubmit={submit}
+      aria-label={t('debitTitle')}
+      className="grid gap-4 px-4 pb-2"
+    >
       {error ? (
         <Alert variant="destructive">
           <CircleAlert aria-hidden />

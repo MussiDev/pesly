@@ -6,9 +6,9 @@ import {
 } from '../../src/credit-cards/domain/statement-assignment';
 
 const statements = [
-  { id: 'sep', closingDate: '2026-09-24' },
-  { id: 'oct', closingDate: '2026-10-24' },
-  { id: 'nov', closingDate: '2026-11-24' },
+  { id: 'sep', period: '2026-09', closingDate: '2026-09-24' },
+  { id: 'oct', period: '2026-10', closingDate: '2026-10-24' },
+  { id: 'nov', period: '2026-11', closingDate: '2026-11-24' },
 ];
 
 describe('assignStatement', () => {
@@ -26,9 +26,9 @@ describe('assignStatement', () => {
 
   it('moving a closing date reassigns by construction (AC-04)', () => {
     const moved = [
-      { id: 'sep', closingDate: '2026-09-24' },
-      { id: 'oct', closingDate: '2026-10-26' },
-      { id: 'nov', closingDate: '2026-11-24' },
+      { id: 'sep', period: '2026-09', closingDate: '2026-09-24' },
+      { id: 'oct', period: '2026-10', closingDate: '2026-10-26' },
+      { id: 'nov', period: '2026-11', closingDate: '2026-11-24' },
     ];
     expect(assignStatement('2026-10-25', moved)?.id).toBe('oct');
     expect(assignStatement('2026-10-26', moved)?.id).toBe('oct');
