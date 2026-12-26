@@ -3,10 +3,16 @@
 import { Bell, ChevronLeft, CloudUpload, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { HideAmountsButton } from '@/components/hide-amounts-button';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
-import { backButtonVisibility, parentRoute, type ParentRoute } from '../nav-items';
+import {
+  backButtonVisibility,
+  offersHideAmounts,
+  parentRoute,
+  type ParentRoute,
+} from '../nav-items';
 
 export interface TopBarProps {
   online: boolean;
@@ -77,6 +83,7 @@ export function TopBar({ online, pending, currentPath, notices }: TopBarProps) {
           {!online ? t('offline') : t('pending', { count: pending })}
         </p>
       )}
+      {offersHideAmounts(currentPath) ? <HideAmountsButton className="bg-card" /> : null}
       {notices ?? (
         <button
           type="button"

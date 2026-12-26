@@ -9,7 +9,8 @@ import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import type { Locale } from '@/i18n/routing';
-import { formatDateTime, formatMoney } from '@/lib/format-amount';
+import { formatDateTime } from '@/lib/format-amount';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface GoalEntriesListProps {
   entries: ReadonlyArray<GoalEntryResponse>;
@@ -30,6 +31,7 @@ export function GoalEntriesList({
   moreError,
   onLoadMore,
 }: GoalEntriesListProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('goals.detail.entries');
   const tErrors = useTranslations('errors');
   const tApp = useTranslations('app');

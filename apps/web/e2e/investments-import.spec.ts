@@ -113,7 +113,7 @@ test('a Balanz file is previewed, cancelled, then imported with the chosen curre
     ).toBeVisible();
     await expect(holdingRows(page)).toHaveCount(2);
     await expect(holdingRows(page).filter({ hasText: 'IBIT' })).toHaveCount(1);
-    await expect(holdingRows(page).filter({ hasText: 'SPY' })).toContainText('USD');
+    await expect(holdingRows(page).filter({ hasText: 'SPY' })).toContainText('US$');
     await expect(holdingRows(page).filter({ hasText: 'AAPL' })).toHaveCount(0);
   });
 

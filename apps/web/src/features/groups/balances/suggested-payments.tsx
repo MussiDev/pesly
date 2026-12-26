@@ -1,10 +1,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { AccountCurrency } from '@pesly/shared';
 import { Button } from '@/components/ui/button';
-import { formatMoney } from '@/lib/format-amount';
 import { MemberAvatarStack } from '../components/member-avatar';
 import type { PaymentRow } from '../settlements/balance-view';
 import { PaymentText } from './payment-text';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface SuggestedPaymentsProps {
   currency: AccountCurrency;
@@ -37,6 +37,7 @@ export function SuggestedPayments({
   showTitle = true,
   recordLabel,
 }: SuggestedPaymentsProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.balances');
   const tDetail = useTranslations('groups.detail');
   const language = useLocale() === 'en' ? 'en' : 'es';

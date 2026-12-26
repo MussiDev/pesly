@@ -4,8 +4,8 @@ import { CircleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { ApiFailure } from '@/lib/api-client';
-import { formatMoney } from '@/lib/format-amount';
 import { failurePath } from '../group-failure';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const CURRENCIES = ['ARS', 'USD'] as const;
 
@@ -15,6 +15,7 @@ const CURRENCIES = ['ARS', 'USD'] as const;
  * own message.
  */
 export function GroupIssue({ failure }: { failure: ApiFailure }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.detail.balance');
   const tAll = useTranslations();
   const language = useLocale() === 'en' ? 'en' : 'es';

@@ -2,15 +2,15 @@
 
 import { ArrowLeft, ChevronDown, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { formatMoney } from '@pesly/shared';
-import { Amount } from '@/components/ui/amount';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { CategoryPie, type CategoryPieSegment } from '@/components/ui/category-pie';
+import { HeroCard } from '@/components/ui/hero-card';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/i18n/routing';
 import type { MovementSummaryView, SummaryMoney } from '../movement-summary-view';
+import { useMoneyFormatter, type MoneyFormatter } from '@/lib/hidden-amounts';
 
 /** How many categories the legend lists before "show all". */
 const VISIBLE_CATEGORIES = 5;
@@ -29,6 +29,8 @@ export interface MovementSummaryProps {
   /** Switches the breakdown (and the list) between expenses and income. */
   onBreakdownChange?: ((kind: 'expense' | 'income') => void) | undefined;
   onRetry: () => void;
+  /** The period control, drawn on the navy card. */
+  periodBar?: ReactNode;
 }
 
 /** A share in basis points as a whole percent; a sliver above zero reads "<1%". */
@@ -38,42 +40,20 @@ function percentText(basisPoints: number, locale: Locale): string {
   return `${formatter.format(Math.round(basisPoints / 100))}%`;
 }
 
-function Figures({
-  amounts,
-  kind,
-  locale,
-  label,
-}: {
-  amounts: readonly SummaryMoney[];
-  kind: 'expense' | 'income';
-  locale: Locale;
-  label: string;
-}) {
-  // Nothing in a currency is still a figure: zero pesos, never an empty box.
+/** Nothing in a currency is still a figure: zero pesos, never an empty box. */
+function figuresOf(
+  amounts: readonly SummaryMoney[],
+  locale: Locale,
+  formatMoney: MoneyFormatter,
+): string[] {
   const shown = amounts.length === 0 ? [{ currency: 'ARS', amount: 0n }] : amounts;
-  return (
-    <div className="grid min-w-0 content-start gap-0.5">
-      <dt className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-        {label}
-      </dt>
-      {shown.map((entry) => (
-        <dd key={entry.currency} className="min-w-0">
-          <Amount
-            value={entry.amount}
-            currency={entry.currency}
-            locale={locale}
-            kind={kind}
-            directionLabel={label}
-            wrap
-            className="text-heading font-bold"
-          />
-        </dd>
-      ))}
-    </div>
-  );
+  return shown.map((entry) => formatMoney(entry.amount, entry.currency, locale));
 }
 
-/** What the filtered movements add up to and, on a ring, where they went; never fetches. */
+/**
+ * What the filtered movements add up to, on the navy card under the month in view, and where they
+ * went on a ring below it; never fetches.
+ */
 export function MovementSummary({
   locale,
   state,
@@ -82,27 +62,69 @@ export function MovementSummary({
   onClearCategory,
   onBreakdownChange,
   onRetry,
+  periodBar,
 }: MovementSummaryProps) {
   const t = useTranslations('movements.summary');
+  const formatMoney = useMoneyFormatter();
   const [expanded, setExpanded] = useState(false);
+  const figures = state.kind === 'ready' ? heroFigures(state.view) : {};
 
+  function heroFigures(view: MovementSummaryView) {
+    const amounts = (values: readonly SummaryMoney[]) => figuresOf(values, locale, formatMoney);
+    if (selectedCategory === undefined) {
+      return {
+        title: t('spent'),
+        figures: amounts(view.expense),
+        rows: [{ label: t('earned'), values: amounts(view.income) }],
+      };
+    }
+    const count = view.categories.reduce((sum, category) => sum + category.count, 0);
+    return {
+      title: t('categoryTotal'),
+      figures: amounts(view.breakdown === 'income' ? view.income : view.expense),
+      rows: [{ label: t('movementCount'), values: [String(count)] }],
+    };
+  }
+
+  // One card in every state: the period control stays mounted, so it keeps the focus while the
+  // figures of the month just chosen load.
   return (
-    <section aria-label={t('title')} className="grid gap-4 rounded-card bg-card p-4">
-      {state.kind === 'loading' ? (
-        <div role="status" aria-busy="true">
-          <span className="sr-only">{t('loading')}</span>
-          <MovementSummarySkeleton />
+    <div className="grid min-w-0 gap-4">
+      {selectedCategory === undefined || state.kind !== 'ready' ? null : (
+        <div className="grid min-w-0 gap-2">
+          {onClearCategory === undefined ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-ml-2 justify-self-start"
+              onClick={onClearCategory}
+            >
+              <ArrowLeft aria-hidden />
+              {t('allCategories')}
+            </Button>
+          )}
+          <h2 className="text-title break-words">{selectedCategory.label}</h2>
         </div>
-      ) : state.kind === 'failed' ? (
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-small text-muted-foreground">{t('failed')}</p>
-          <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-            <RotateCw aria-hidden />
-            {t('retry')}
-          </Button>
-        </div>
-      ) : (
-        <SummaryBody
+      )}
+      <HeroCard label={t('title')} header={periodBar} {...figures}>
+        {state.kind === 'loading' ? (
+          <div role="status" aria-busy="true">
+            <span className="sr-only">{t('loading')}</span>
+            <FigureSkeletons />
+          </div>
+        ) : state.kind === 'failed' ? (
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-small text-hero-muted">{t('failed')}</p>
+            <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+              <RotateCw aria-hidden />
+              {t('retry')}
+            </Button>
+          </div>
+        ) : null}
+      </HeroCard>
+      {state.kind === 'ready' ? (
+        <SummaryBreakdown
           locale={locale}
           view={state.view}
           selectedCategory={selectedCategory}
@@ -111,36 +133,40 @@ export function MovementSummary({
             setExpanded((value) => !value);
           }}
           onSelectCategory={onSelectCategory}
-          onClearCategory={onClearCategory}
           onBreakdownChange={onBreakdownChange}
         />
-      )}
-    </section>
-  );
-}
-
-/** The blocks of the loaded summary (figures, tabs, folded breakdown), so the list keeps its place. */
-export function MovementSummarySkeleton() {
-  return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-2 gap-3">
-        <Skeleton className="h-12" />
-        <Skeleton className="h-12" />
-      </div>
-      <Skeleton className="h-11 w-1/2 justify-self-center rounded-pill" />
-      <Skeleton className="h-11" />
+      ) : null}
     </div>
   );
 }
 
-function SummaryBody({
+function FigureSkeletons() {
+  return (
+    <div className="grid gap-3">
+      <Skeleton className="h-15 w-2/3 bg-hero-foreground/10" />
+      <Skeleton className="h-8 bg-hero-foreground/10" />
+    </div>
+  );
+}
+
+/** The navy card with room for its two figures, so the list keeps its place while they load. */
+export function MovementSummarySkeleton() {
+  return (
+    <div className="grid gap-3 rounded-card bg-hero px-5 pt-4.5 pb-5">
+      <Skeleton className="h-11 bg-hero-foreground/10" />
+      <FigureSkeletons />
+    </div>
+  );
+}
+
+/** Where the money went, on a ring that opens on demand. */
+function SummaryBreakdown({
   locale,
   view,
   selectedCategory,
   expanded,
   onToggleExpanded,
   onSelectCategory,
-  onClearCategory,
   onBreakdownChange,
 }: {
   locale: Locale;
@@ -149,9 +175,9 @@ function SummaryBody({
   expanded: boolean;
   onToggleExpanded: () => void;
   onSelectCategory: (id: string) => void;
-  onClearCategory: (() => void) | undefined;
   onBreakdownChange: ((kind: 'expense' | 'income') => void) | undefined;
 }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('movements.summary');
   const spentLabel = view.breakdown === 'income' ? t('earned') : t('spent');
   const segments: CategoryPieSegment[] = view.categories.map((category) => {
@@ -174,45 +200,6 @@ function SummaryBody({
 
   return (
     <>
-      {selectedCategory === undefined ? (
-        <dl className="grid grid-cols-2 gap-3">
-          <Figures amounts={view.expense} kind="expense" locale={locale} label={t('spent')} />
-          <Figures amounts={view.income} kind="income" locale={locale} label={t('earned')} />
-        </dl>
-      ) : (
-        <div className="grid gap-2">
-          {onClearCategory === undefined ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="-ml-2 justify-self-start"
-              onClick={onClearCategory}
-            >
-              <ArrowLeft aria-hidden />
-              {t('allCategories')}
-            </Button>
-          )}
-          <h2 className="text-title break-words">{selectedCategory.label}</h2>
-          <dl className="grid grid-cols-2 gap-3">
-            <Figures
-              amounts={view.breakdown === 'income' ? view.income : view.expense}
-              kind={view.breakdown}
-              locale={locale}
-              label={t('categoryTotal')}
-            />
-            <div className="grid min-w-0 content-start gap-0.5">
-              <dt className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-                {t('movementCount')}
-              </dt>
-              <dd className="text-heading font-bold tabular-nums">
-                {view.categories.reduce((sum, category) => sum + category.count, 0)}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      )}
-
       {onBreakdownChange === undefined ? null : (
         <PillTabs
           label={t('breakdownKind')}
@@ -227,10 +214,13 @@ function SummaryBody({
       )}
 
       {view.categories.length === 0 ? (
-        <p className="text-small text-muted-foreground">{t('empty')}</p>
+        <p className="px-1 text-small text-muted-foreground">{t('empty')}</p>
       ) : (
         // Folded until asked for, so the list stays near the top; a chosen category keeps it open.
-        <details open={selectedCategory !== undefined} className="group">
+        <details
+          open={selectedCategory !== undefined}
+          className="group rounded-card bg-card px-4 py-1 open:pb-4"
+        >
           <summary className="-mx-1 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <h2 className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
               {selectedCategory !== undefined

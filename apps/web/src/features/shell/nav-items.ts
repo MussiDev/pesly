@@ -138,6 +138,31 @@ export function isTaskPath(currentPath: string | undefined): boolean {
   return last !== undefined && TASK_SEGMENTS.has(last);
 }
 
+/** The sections whose pages show amounts. */
+const AMOUNT_SECTIONS = new Set([
+  'movements',
+  'money',
+  'accounts',
+  'cards',
+  'groups',
+  'investments',
+  'budgets',
+  'goals',
+  'recurring',
+  'reports',
+]);
+
+/**
+ * Where the top bar offers to hide the amounts: every page that lists them. The home has the eye on
+ * its balance, and a form keeps its amounts in sight, so there is nothing to hide there.
+ */
+export function offersHideAmounts(currentPath: string | undefined): boolean {
+  if (currentPath === undefined || isTaskPath(currentPath)) return false;
+  if (currentPath === '/categories/spending') return true;
+  const section = currentPath.split('/').find(Boolean);
+  return section !== undefined && AMOUNT_SECTIONS.has(section);
+}
+
 /** The pages the bottom bar reaches directly: on a phone nothing sits "above" them to go back to. */
 const BOTTOM_ROOTS: readonly string[] = ['/', '/movements', '/money', '/more'];
 

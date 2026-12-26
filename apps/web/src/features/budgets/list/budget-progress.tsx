@@ -1,16 +1,17 @@
 'use client';
 
-import { formatMoney } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import type { Locale } from '@/i18n/routing';
 import type { BudgetView } from '../helpers/budget-view';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 /** Only rescales 0-100 to the 0-1 fraction the locale percent formatter expects (display, not money). */
 const asFraction = (percent: number) => percent / 100;
 
 /** The bar with its threshold markers, the over-budget state and the figures, as the API returned them. */
 export function BudgetProgress({ view }: { view: BudgetView }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('budgets.card');
   const locale = useLocale() as Locale;
   const money = (amount: bigint) => formatMoney(amount, view.currency, locale);

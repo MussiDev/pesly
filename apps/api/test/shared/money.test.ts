@@ -122,13 +122,13 @@ describe('formatMoney', () => {
     expect(formatMoney(9007199254740993n, 'USD', 'en')).toContain('90,071,992,547,409.93');
   });
 
-  it('always shows the ISO code after the amount, joined by a non-breaking space', () => {
-    expect(formatMoney(120000n, 'USD', 'es')).toBe('1.200,00\u00a0USD');
-    expect(formatMoney(120000n, 'USD', 'en-US')).toBe('1,200.00\u00a0USD');
+  it('leads with the currency symbol, joined by a non-breaking space, and drops zero cents', () => {
+    expect(formatMoney(120000n, 'USD', 'es')).toBe('US$\u00a01.200');
+    expect(formatMoney(120000n, 'USD', 'en-US')).toBe('US$\u00a01,200');
   });
 
   it('groups four-digit amounts in Spanish too', () => {
-    expect(formatMoney(150000n, 'ARS', 'es-AR')).toBe('1.500,00\u00a0ARS');
+    expect(formatMoney(150000n, 'ARS', 'es-AR')).toBe('$\u00a01.500');
   });
 
   it('keeps the sign for negatives smaller than one unit', () => {

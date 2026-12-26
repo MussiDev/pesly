@@ -296,7 +296,7 @@ test.describe('the signed-in home at 360 px (AC-40, AC-41, NFR-07)', () => {
     await signedIn(page);
     await page.goto('/es');
     await expect(
-      page.getByRole('link', { name: es.dashboard.netWorth.viewReport }).first(),
+      page.getByRole('link', { name: new RegExp(es.dashboard.hero.detail.total) }).first(),
     ).toBeAttached();
 
     const stops: string[] = [];

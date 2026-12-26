@@ -283,8 +283,7 @@ describe('ReportPeriod and ReportFootnote', () => {
   });
 
   it('a USD figure formats as USD without mixing currencies (AC-36)', () => {
-    expect(formatMoney(123456n, 'USD', 'en')).toContain('USD');
-    expect(formatMoney(123456n, 'USD', 'en')).not.toContain('ARS');
+    expect(formatMoney(123456n, 'USD', 'en')).toBe('US$\u00a01,234.56');
   });
 });
 

@@ -42,7 +42,6 @@ const { en, es } = CATALOGS;
 
 const OUT_OF_DATE = new RegExp(`^${es.dashboard.states.outOfDate.split('{date}')[0] ?? ''}`);
 const DASHBOARD = 'GET /dashboard';
-const SERIES = 'GET /reports/net-worth';
 const BUDGET_ID = '3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10';
 const PAYMENT_ID = '9b1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
 
@@ -59,6 +58,9 @@ function dashboardBody(patch: Record<string, unknown> = {}) {
     currency: 'ARS',
     today: '2026-10-12',
     available: { ars: '60000000', usd: '50000', total: '67000000', reason: null },
+    dueSoon: { ars: '4500000', usd: '0', total: '4500000', reason: null },
+    investments: { ars: '0', usd: '20000', total: '2800000', reason: null },
+    rate: { type: 'blue', value: '14000000' },
     netWorth: {
       ars: '100000000',
       usd: '100000',
@@ -105,10 +107,19 @@ function dashboardBody(patch: Record<string, unknown> = {}) {
         name: 'Rent',
         currency: 'ARS',
         amount: '4500000',
+        fromAvailable: true,
+        automatic: false,
       },
     ],
     actions: [
-      { kind: 'pending_occurrence', dueDate: '2026-10-12', name: 'Gym', occurrenceId: PAYMENT_ID },
+      {
+        kind: 'pending_occurrence',
+        dueDate: '2026-10-12',
+        name: 'Gym',
+        occurrenceId: PAYMENT_ID,
+        owed: { ars: '2500000', usd: '0' },
+        fromAvailable: true,
+      },
     ],
     groups: { owedToYou: { ars: '3000000', usd: '0' }, youOwe: { ars: '0', usd: '5000' } },
     insight: {
@@ -124,35 +135,8 @@ function dashboardBody(patch: Record<string, unknown> = {}) {
   };
 }
 
-function seriesBody() {
-  return {
-    currency: 'ARS',
-    from: '2025-11-01',
-    to: '2026-10-12',
-    points: [
-      {
-        date: '2026-09-30',
-        ars: '90000000',
-        usd: '90000',
-        total: '130000000',
-        reason: null,
-        investmentsIncomplete: false,
-      },
-      {
-        date: '2026-10-12',
-        ars: '100000000',
-        usd: '100000',
-        total: '142000000',
-        reason: null,
-        investmentsIncomplete: false,
-      },
-    ],
-  };
-}
-
 const OK = {
   [DASHBOARD]: { status: 200, body: dashboardBody() },
-  [SERIES]: { status: 200, body: seriesBody() },
 };
 
 function setPointer(userId: string | null) {
@@ -210,46 +194,47 @@ afterEach(() => {
 });
 
 describe('DashboardContainer loading and requests', () => {
-  it('shows a skeleton with no amount while the requests are pending (AC-02)', async () => {
+  it('shows a skeleton with no amount while the request is pending (AC-02)', async () => {
     const { calls, pending } = controlledApi();
     renderApp(<DashboardContainer />);
 
     expect(screen.getByRole('status', { name: es.dashboard.states.loading })).toBeDefined();
     expect(document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
-    // Both requests leave in the same tick, before either one answers.
-    expect([...calls].sort()).toEqual(['/dashboard', '/reports/net-worth']);
-    expect(pending).toHaveLength(2);
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect([...calls].sort()).toEqual(['/dashboard']);
+    expect(pending).toHaveLength(1);
     for (const request of pending) request.release(500);
     await screen.findByText(es.dashboard.states.error);
   });
 
-  it('sends exactly the dashboard and net worth requests and nothing else (AC-37, NFR-05)', async () => {
+  it('sends exactly one request and nothing else (AC-37, NFR-05)', async () => {
     const { calls } = stubApi(OK);
     renderApp(<DashboardContainer />);
-    await screen.findAllByText(money(142000000n, 'ARS', 'es'));
-    expect(calls.map((call) => call.path).sort()).toEqual(['/dashboard', '/reports/net-worth']);
+    await screen.findAllByText(money(67000000n, 'ARS', 'es'));
+    expect(calls.map((call) => call.path).sort()).toEqual(['/dashboard']);
   });
 });
 
 describe('DashboardContainer available money (FEAT-011)', () => {
-  it('shows the available money beside the net worth with its parts, with no extra request (AC-18, AC-25)', async () => {
+  it('shows the available money and, one tab away, its parts, with no extra request (AC-18, AC-25)', async () => {
     const { calls } = stubApi(OK);
     renderApp(<DashboardContainer />, { locale: 'en' });
-    const tile = await screen.findByRole('group', { name: en.dashboard.available.label });
-    expect(within(tile).getByText(money(67000000n, 'ARS', 'en'))).toBeDefined();
-    expect(within(tile).getByText(money(60000000n, 'ARS', 'en'))).toBeDefined();
-    expect(within(tile).getByText(money(50000n, 'USD', 'en'))).toBeDefined();
-    expect(calls.map((call) => call.path).sort()).toEqual(['/dashboard', '/reports/net-worth']);
+    const card = await screen.findByRole('region', { name: en.dashboard.hero.tabs.label });
+    expect(within(card).getByText(money(67000000n, 'ARS', 'en'))).toBeDefined();
+    fireEvent.click(within(card).getByRole('tab', { name: en.dashboard.hero.tabs.ars }));
+    expect(within(card).getByText(money(60000000n, 'ARS', 'en'))).toBeDefined();
+    fireEvent.click(within(card).getByRole('tab', { name: en.dashboard.hero.tabs.usd }));
+    expect(within(card).getByText(money(50000n, 'USD', 'en'))).toBeDefined();
+    expect(calls.map((call) => call.path)).toEqual(['/dashboard']);
   });
 
   it('shows the failure state when the response has no available section', async () => {
     const body: Record<string, unknown> = dashboardBody();
     delete body.available;
-    stubApi({ [DASHBOARD]: { status: 200, body }, [SERIES]: { status: 200, body: seriesBody() } });
+    stubApi({ [DASHBOARD]: { status: 200, body } });
     renderApp(<DashboardContainer />, { locale: 'en' });
     await screen.findByText(en.dashboard.states.error);
-    expect(screen.queryByRole('group', { name: en.dashboard.available.label })).toBeNull();
+    expect(screen.queryByRole('region', { name: en.dashboard.hero.tabs.label })).toBeNull();
   });
 });
 
@@ -258,18 +243,16 @@ describe('DashboardContainer ready screen', () => {
     stubApi(OK);
     renderApp(<DashboardContainer />);
 
-    const card = await screen.findByRole('region', { name: es.dashboard.available.label });
-    expect(within(card).getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
+    const card = await screen.findByRole('region', { name: es.dashboard.hero.tabs.label });
     expect(within(card).getAllByText(money(67000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(es.dashboard.title);
-    expect(screen.getByText(es.dashboard.hero.spent, { exact: false })).toBeDefined();
-    expect(screen.getByText(es.dashboard.categories.title)).toBeDefined();
+    expect(screen.getByText(es.dashboard.spending.title)).toBeDefined();
+    expect(screen.getByText(money(24000000n, 'ARS', 'es'))).toBeDefined();
     expect(screen.getByText(es.dashboard.budgets.title)).toBeDefined();
-    expect(screen.getByText(es.dashboard.upcoming.title)).toBeDefined();
+    expect(screen.getByText(es.dashboard.toPay.title)).toBeDefined();
     expect(screen.getByText(es.dashboard.groups.title)).toBeDefined();
-    expect(screen.getByText(es.dashboard.attention.title)).toBeDefined();
-    // Recording a movement lives in the bar's add action, not in a second set of buttons.
-    expect(screen.queryByRole('list', { name: es.home.quickActions.label })).toBeNull();
+    // The balance card carries the ways to record a movement: no second set of buttons.
+    expect(screen.getAllByRole('list', { name: es.home.quickActions.label })).toHaveLength(1);
   });
 
   it('shows the pending card amount and its due date beside the month (FEAT-015 AC-02, AC-03)', async () => {
@@ -285,57 +268,64 @@ describe('DashboardContainer ready screen', () => {
     renderApp(<DashboardContainer />);
 
     const note = await screen.findByText(es.dashboard.month.pendingCard.label, { exact: false });
-    expect(note.textContent).toContain(money(15000000n, 'ARS', 'es'));
+    expect(note.textContent.replace(/\s+/g, ' ')).toContain(money(15000000n, 'ARS', 'es'));
     expect(screen.getByText(es.dashboard.month.pendingCard.reason)).toBeDefined();
-    expect(screen.getByText(es.cardPurchasesNote.paidText)).toBeDefined();
   });
 
   it('shows no pending card line when nothing is pending (FEAT-015 AC-08)', async () => {
     stubApi(OK);
     renderApp(<DashboardContainer />);
 
-    await screen.findByText(es.dashboard.hero.spent, { exact: false });
+    await screen.findByText(es.dashboard.spending.title);
     expect(screen.queryByText(es.dashboard.month.pendingCard.reason)).toBeNull();
+    expect(screen.getByText(es.cardPurchasesNote.paidText)).toBeDefined();
   });
 
   it('renders in English with English amounts (AC-47)', async () => {
     stubApi(OK);
     renderApp(<DashboardContainer />, { locale: 'en' });
-    const card = await screen.findByRole('region', { name: en.dashboard.available.label });
-    expect(within(card).getAllByText(money(142000000n, 'ARS', 'en')).length).toBeGreaterThan(0);
+    const card = await screen.findByRole('region', { name: en.dashboard.hero.tabs.label });
+    expect(within(card).getAllByText(money(67000000n, 'ARS', 'en')).length).toBeGreaterThan(0);
     expect(screen.getByText(en.dashboard.budgets.title)).toBeDefined();
   });
 
-  it('puts the device-queue items after the server ones in "Do these first" (AC-24)', async () => {
+  it('puts the device-queue items in the list of what to pay (AC-24)', async () => {
     readQueueCounts.mockResolvedValue({ pending: 0, failed: 2 });
     stubApi(OK);
     renderApp(<DashboardContainer />);
-    await screen.findByText(es.dashboard.attention.title);
+    await screen.findByText(es.dashboard.toPay.title);
     const queueLink = await screen.findByRole('link', { name: /2 movimientos/ });
     expect(queueLink.getAttribute('href')).toBe('/es/movements');
   });
 
   it('keeps the retry and links as 44 px targets in a logical keyboard order (NFR-08)', async () => {
-    stubApi({ ...OK, [SERIES]: { status: 500 } });
-    renderApp(<DashboardContainer />);
-    const retry = await screen.findByRole('button', { name: es.dashboard.chart.retry });
-    expect(retry.className).toMatch(/h-(9|10|11)|min-h-11|size-11/);
+    stubApi(OK);
+    const ready = renderApp(<DashboardContainer />);
+    await screen.findByText(es.dashboard.spending.title);
     for (const link of screen.getAllByRole('link')) {
       expect(link.hasAttribute('tabindex') && link.getAttribute('tabindex') !== '0').toBe(false);
     }
+    for (const link of ready.container.querySelectorAll('a')) {
+      expect(link.className, link.textContent).toMatch(/h-(9|10|11|14)|min-h-1[14]|size-11/);
+    }
+    ready.unmount();
+    stubApi({ [DASHBOARD]: { status: 500 } });
+    renderApp(<DashboardContainer />);
+    const retry = await screen.findByRole('button', { name: es.dashboard.states.retry });
+    expect(retry.className).toMatch(/h-(9|10|11)|min-h-11|size-11/);
   });
 });
 
 describe('DashboardContainer errors (AC-03, AC-49)', () => {
-  it('shows the error state with no amount and a retry that re-sends both requests once', async () => {
+  it('shows the error state with no amount and a retry that re-sends the request once', async () => {
     const { calls, pending } = controlledApi();
     renderApp(<DashboardContainer />);
     for (const request of pending.splice(0)) request.release(500);
 
     const retry = await screen.findByRole('button', { name: es.dashboard.states.retry });
     expect(screen.getByText(es.dashboard.states.error)).toBeDefined();
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
-    expect(screen.queryByRole('region', { name: es.dashboard.netWorth.label })).toBeNull();
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect(screen.queryByRole('region', { name: es.dashboard.hero.tabs.label })).toBeNull();
     const before = calls.length;
 
     fireEvent.click(retry);
@@ -345,9 +335,9 @@ describe('DashboardContainer errors (AC-03, AC-49)', () => {
     fireEvent.click(inFlight);
 
     await waitFor(() => {
-      expect(calls.length - before).toBe(2);
+      expect(calls.length - before).toBe(1);
     });
-    expect(calls.slice(before).sort()).toEqual(['/dashboard', '/reports/net-worth']);
+    expect(calls.slice(before).sort()).toEqual(['/dashboard']);
     for (const request of pending.splice(0)) request.release(500);
     await waitFor(() => {
       expect(
@@ -359,16 +349,15 @@ describe('DashboardContainer errors (AC-03, AC-49)', () => {
   it('recovers when the retry succeeds', async () => {
     stubApi({
       [DASHBOARD]: [{ status: 500 }, OK[DASHBOARD]],
-      [SERIES]: [{ status: 500 }, OK[SERIES]],
     });
     renderApp(<DashboardContainer />);
     fireEvent.click(await screen.findByRole('button', { name: es.dashboard.states.retry }));
-    expect((await screen.findAllByText(money(142000000n, 'ARS', 'es'))).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(money(67000000n, 'ARS', 'es'))).length).toBeGreaterThan(0);
     expect(screen.queryByText(es.dashboard.states.error)).toBeNull();
   });
 
-  it('is the error state with no partial section when both requests answer 500 (AC-49)', async () => {
-    stubApi({ [DASHBOARD]: { status: 500 }, [SERIES]: { status: 500 } });
+  it('is the error state with no partial section when the request answers 500 (AC-49)', async () => {
+    stubApi({ [DASHBOARD]: { status: 500 } });
     renderApp(<DashboardContainer />);
     await screen.findByText(es.dashboard.states.error);
     expect(screen.queryByText(es.dashboard.budgets.title)).toBeNull();
@@ -378,24 +367,22 @@ describe('DashboardContainer errors (AC-03, AC-49)', () => {
   it('redirects to sign-in on a 401 and shows no amount', async () => {
     stubApi({
       [DASHBOARD]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
-      [SERIES]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
       'POST /auth/refresh': { status: 401, body: { code: 'UNAUTHENTICATED' } },
     });
     const { router } = renderApp(<DashboardContainer />);
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/es/sign-in');
     });
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
     expect(screen.queryByText(es.dashboard.states.error)).toBeNull();
   });
 
   it('forgets the remembered answers when the session has expired', async () => {
     setPointer('u1');
     // Only the identity of the entry matters here, not the shape of the answers.
-    rememberDashboard('u1', { dashboard: {} as never, series: null });
+    rememberDashboard('u1', {} as never);
     stubApi({
       [DASHBOARD]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
-      [SERIES]: { status: 401, body: { code: 'UNAUTHENTICATED' } },
       'POST /auth/refresh': { status: 401, body: { code: 'UNAUTHENTICATED' } },
     });
     const { router } = renderApp(<DashboardContainer />);
@@ -406,31 +393,9 @@ describe('DashboardContainer errors (AC-03, AC-49)', () => {
   });
 
   it('shows the error state when the dashboard body does not match its parser', async () => {
-    stubApi({ [DASHBOARD]: { status: 200, body: { currency: 'ARS' } }, [SERIES]: OK[SERIES] });
+    stubApi({ [DASHBOARD]: { status: 200, body: { currency: 'ARS' } } });
     renderApp(<DashboardContainer />);
     expect(await screen.findByText(es.dashboard.states.error)).toBeDefined();
-  });
-});
-
-describe('DashboardContainer chart failure (AC-34)', () => {
-  it('keeps every other widget and retries only the series request', async () => {
-    const { calls } = stubApi({
-      [DASHBOARD]: OK[DASHBOARD],
-      [SERIES]: [{ status: 500 }, OK[SERIES]],
-    });
-    renderApp(<DashboardContainer />);
-
-    const retry = await screen.findByRole('button', { name: es.dashboard.chart.retry });
-    expect(screen.getByText(es.dashboard.budgets.title)).toBeDefined();
-    expect(screen.getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
-    expect(screen.queryByText(es.dashboard.states.error)).toBeNull();
-
-    const before = calls.length;
-    fireEvent.click(retry);
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: es.dashboard.chart.retry })).toBeNull();
-    });
-    expect(calls.slice(before).map((call) => call.path)).toEqual(['/reports/net-worth']);
   });
 });
 
@@ -439,16 +404,15 @@ describe('DashboardContainer offline (AC-35, AC-36)', () => {
     setPointer('user-1');
     stubApi({
       [DASHBOARD]: [OK[DASHBOARD], 'network-error'],
-      [SERIES]: [OK[SERIES], 'network-error'],
     });
     const first = renderApp(<DashboardContainer />);
-    await first.findAllByText(money(142000000n, 'ARS', 'es'));
+    await first.findAllByText(money(67000000n, 'ARS', 'es'));
     first.unmount();
 
     setOffline(true);
     renderApp(<DashboardContainer />);
     expect(await screen.findByText(OUT_OF_DATE)).toBeDefined();
-    expect(screen.getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money(67000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
     expect(screen.queryByText(es.dashboard.states.error)).toBeNull();
   });
 
@@ -456,76 +420,72 @@ describe('DashboardContainer offline (AC-35, AC-36)', () => {
     setPointer('user-1');
     stubApi({
       [DASHBOARD]: [OK[DASHBOARD], 'network-error'],
-      [SERIES]: [OK[SERIES], 'network-error'],
     });
     const first = renderApp(<DashboardContainer />);
-    await first.findAllByText(money(142000000n, 'ARS', 'es'));
+    await first.findAllByText(money(67000000n, 'ARS', 'es'));
     first.unmount();
     clearDashboardMemory();
 
     setOffline(true);
     renderApp(<DashboardContainer />);
     expect((await screen.findByText(OUT_OF_DATE)).textContent).toContain('2 oct 2026');
-    expect(screen.getAllByText(money(142000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(money(67000000n, 'ARS', 'es')).length).toBeGreaterThan(0);
   });
 
   it('shows the offline message and a retry, no amount, when there is no earlier data', async () => {
     setPointer('user-1');
     setOffline(true);
-    stubApi({ [DASHBOARD]: 'network-error', [SERIES]: 'network-error' });
+    stubApi({ [DASHBOARD]: 'network-error' });
     renderApp(<DashboardContainer />);
     expect(await screen.findByText(es.dashboard.states.offline)).toBeDefined();
     expect(screen.getByRole('button', { name: es.dashboard.states.retry })).toBeDefined();
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
   });
 
   it('never shows the data of another user id', async () => {
     setPointer('user-1');
     stubApi({
       [DASHBOARD]: [OK[DASHBOARD], 'network-error'],
-      [SERIES]: [OK[SERIES], 'network-error'],
     });
     const first = renderApp(<DashboardContainer />);
-    await first.findAllByText(money(142000000n, 'ARS', 'es'));
+    await first.findAllByText(money(67000000n, 'ARS', 'es'));
     first.unmount();
 
     setPointer('user-2');
     setOffline(true);
     renderApp(<DashboardContainer />);
     expect(await screen.findByText(es.dashboard.states.offline)).toBeDefined();
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
   });
 
   it('never reads the memory after the pointer is gone', async () => {
     setPointer('user-1');
     stubApi({
       [DASHBOARD]: [OK[DASHBOARD], 'network-error'],
-      [SERIES]: [OK[SERIES], 'network-error'],
     });
     const first = renderApp(<DashboardContainer />);
-    await first.findAllByText(money(142000000n, 'ARS', 'es'));
+    await first.findAllByText(money(67000000n, 'ARS', 'es'));
     first.unmount();
 
     setPointer(null);
     setOffline(true);
     renderApp(<DashboardContainer />);
     expect(await screen.findByText(es.dashboard.states.offline)).toBeDefined();
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
   });
 
   it('shows the generic error, not the memory, when the failure happens online', async () => {
     setPointer('user-1');
     stubApi({
       [DASHBOARD]: [OK[DASHBOARD], 'network-error'],
-      [SERIES]: [OK[SERIES], 'network-error'],
     });
     const first = renderApp(<DashboardContainer />);
-    await first.findAllByText(money(142000000n, 'ARS', 'es'));
+    await first.findAllByText(money(67000000n, 'ARS', 'es'));
     first.unmount();
 
     renderApp(<DashboardContainer />);
     expect(await screen.findByText(es.dashboard.states.error)).toBeDefined();
-    expect(screen.queryAllByText(money(142000000n, 'ARS', 'es'))).toHaveLength(0);
+    expect(screen.queryAllByText(money(67000000n, 'ARS', 'es'))).toHaveLength(0);
   });
 
   it('writes nothing to localStorage (besides the pointer) or sessionStorage', async () => {
@@ -533,14 +493,14 @@ describe('DashboardContainer offline (AC-35, AC-36)', () => {
     const local = vi.spyOn(Storage.prototype, 'setItem');
     stubApi(OK);
     renderApp(<DashboardContainer />);
-    await screen.findAllByText(money(142000000n, 'ARS', 'es'));
+    await screen.findAllByText(money(67000000n, 'ARS', 'es'));
     expect(local.mock.calls.filter(([key]) => key !== 'pesly-theme')).toEqual([]);
     expect(window.sessionStorage.length).toBe(0);
   });
 });
 
 describe('first steps layout (AC-29, AC-30)', () => {
-  it('replaces the net worth card and KPIs, hides the other cards and keeps "Do these first"', async () => {
+  it('replaces the balance card, hides the other cards and keeps what the device queue needs', async () => {
     readGroupQueueCounts.mockResolvedValue({ pending: 0, failed: 0, conflict: 1 });
     stubApi({
       [DASHBOARD]: {
@@ -554,7 +514,6 @@ describe('first steps layout (AC-29, AC-30)', () => {
           insight: null,
         }),
       },
-      [SERIES]: { status: 200, body: { ...seriesBody(), points: [] } },
     });
     renderApp(<DashboardContainer />);
 
@@ -564,15 +523,36 @@ describe('first steps layout (AC-29, AC-30)', () => {
         .getByRole('link', { name: es.dashboard.firstSteps.createAccount })
         .getAttribute('href'),
     ).toBe('/es/accounts/new');
-    expect(screen.queryByRole('region', { name: es.dashboard.available.label })).toBeNull();
-    expect(screen.queryByText(es.dashboard.hero.spent, { exact: false })).toBeNull();
+    expect(screen.queryByRole('region', { name: es.dashboard.hero.tabs.label })).toBeNull();
+    expect(screen.queryByText(es.dashboard.spending.title)).toBeNull();
     expect(screen.queryByText(es.dashboard.budgets.title)).toBeNull();
     expect(screen.queryByText(es.dashboard.groups.title)).toBeNull();
-    expect(await screen.findByText(es.dashboard.attention.title)).toBeDefined();
+    expect(await screen.findByText(es.dashboard.toPay.title)).toBeDefined();
     expect(screen.getByRole('link', { name: /1 conflicto/ }).getAttribute('href')).toBe(
       '/es/groups',
     );
   });
+});
+
+describe('insight card', () => {
+  it.each([
+    [40, 1],
+    [null, 0],
+  ])(
+    'with a change of %s it shows %i time(s): the shares alone are already on screen',
+    async (changePercent, times) => {
+      const base = dashboardBody();
+      stubApi({
+        [DASHBOARD]: {
+          status: 200,
+          body: { ...base, insight: { ...base.insight, changePercent } },
+        },
+      });
+      const { container } = renderApp(<DashboardContainer />);
+      await screen.findByText(es.dashboard.spending.title);
+      expect(container.querySelectorAll('[data-dashboard-slot="insight"]')).toHaveLength(times);
+    },
+  );
 });
 
 describe('groups card', () => {
@@ -603,23 +583,22 @@ describe('skeleton and screen share one layout (AC-33)', () => {
       <DashboardScreen
         locale="es"
         view={view}
-        series={{ kind: 'ready', currency: 'ARS', points: [] }}
-        attention={[
-          { source: 'queue', key: 'q', href: '/movements', kind: 'failedMovements', count: 1 },
-        ]}
+        queue={[{ kind: 'failedMovements', href: '/movements', count: 1 }]}
       />,
     );
     const slots = (root: ParentNode) =>
       Array.from(root.querySelectorAll('[data-dashboard-slot]')).map(
         (node) => `${node.getAttribute('data-dashboard-slot')}|${node.className}`,
       );
-    const loadedSlots = slots(loaded.container);
+    // The skeleton announces only the cards that always show.
+    const optional = /^(budgets|groups|insight)\|/;
+    const loadedSlots = slots(loaded.container).filter((slot) => !optional.test(slot));
     loaded.unmount();
     const skeleton = renderApp(<DashboardSkeleton />);
     const skeletonSlots = slots(skeleton.container);
 
-    expect(loadedSlots.length).toBeGreaterThanOrEqual(8);
-    expect(skeletonSlots).toEqual(loadedSlots);
+    expect(loadedSlots).toHaveLength(3);
+    expect(skeletonSlots.filter((slot) => !optional.test(slot))).toEqual(loadedSlots);
   });
 });
 

@@ -466,24 +466,21 @@ function detailRoutes(
 const money = (text: string) => text.replaceAll(NBSP, ' ');
 
 describe('the installments on the card page', () => {
-  it('shows a pending debt of 110,000.00 ARS in English (AC-08)', async () => {
+  it('shows a pending debt of $ 110,000 in English (AC-08)', async () => {
     stubApi(detailRoutes([purchase()]));
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
 
-    const label = en.creditCards.installments.pendingDebtLabel.replace(
-      '{amount}',
-      `110,000.00 ARS`,
-    );
+    const label = en.creditCards.installments.pendingDebtLabel.replace('{amount}', `$ 110,000`);
     const debt = await screen.findByLabelText((name) => money(name) === label);
-    expect(money(debt.textContent)).toContain('110,000.00 ARS');
+    expect(money(debt.textContent)).toContain('$ 110,000');
   });
 
-  it('shows a pending debt of 110.000,00 ARS in Spanish (AC-08)', async () => {
+  it('shows a pending debt of $ 110.000 in Spanish (AC-08)', async () => {
     stubApi(detailRoutes([purchase()]));
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'es' });
 
-    const debt = await screen.findByLabelText((name) => money(name).includes('110.000,00 ARS'));
-    expect(money(debt.textContent)).toContain('110.000,00 ARS');
+    const debt = await screen.findByLabelText((name) => money(name).includes('$ 110.000'));
+    expect(money(debt.textContent)).toContain('$ 110.000');
   });
 
   it('lists the installment inside its statement with the totals of both currencies (AC-07)', async () => {
@@ -491,12 +488,12 @@ describe('the installments on the card page', () => {
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
 
     const october = await screen.findByRole('listitem', { name: 'October 2026' });
-    expect(money(within(october).getByLabelText(/Total in ARS/).textContent)).toBe('60,000.00 ARS');
-    expect(money(within(october).getByLabelText(/Total in USD/).textContent)).toBe('20.00 USD');
+    expect(money(within(october).getByLabelText(/Total in ARS/).textContent)).toBe('$ 60,000');
+    expect(money(within(october).getByLabelText(/Total in USD/).textContent)).toBe('US$ 20');
     const line = en.creditCards.detail.installmentLine
       .replace('{number}', '1')
       .replace('{count}', '12')
-      .replace('{amount}', '10,000.00 ARS');
+      .replace('{amount}', '$ 10,000');
     expect(within(october).getByText((text) => money(text) === line)).toBeDefined();
   });
 

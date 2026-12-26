@@ -549,6 +549,20 @@ All notable changes to this project are documented in this file. The format foll
   balance adjustment. The net-worth history no longer moves when a balance is corrected, because the
   correction is a dated entry. Adjustments are never offered by the new-movement form and cannot be
   edited, created through `POST /movements` or sent to a group.
+- Redesign: every screen opens with one navy card that says its key figure: the home (total, pesos,
+  dollars and investments on tabs, with expense, income and transfer one tap away), movements, my
+  money, groups, shares, investments, budgets, goals, recurring payments, the category detail and the
+  three reports. The rest sits on plain cards below, in the light and dark themes.
+- Redesign: an eye hides every amount on the screens that show money, and the device remembers it.
+- Redesign: money reads `$ 1.234,56` and `US$ 1,234.56` instead of a trailing `ARS` or `USD`, and
+  drops cents that are zero.
+- Redesign: the home lists what is due soon with one action each and says what is left of the
+  available money after paying it. The net worth total and its 12-month chart live only in the
+  net worth report, so the home makes one figure request instead of two.
+- Redesign: accounts are grouped in pesos and dollars with their subtotals, movement types are
+  filtered with chips, and a card with a balance owed offers "I paid the statement" from the list.
+- `GET /dashboard` adds `dueSoon`, `investments` and `rate`, and says whether each upcoming payment
+  leaves the available money and whether it is automatic.
 
 ### Fixed
 
@@ -574,6 +588,8 @@ All notable changes to this project are documented in this file. The format foll
 - Security: `sharp` is overridden to 0.35.5 or later (GHSA-wq5f-xc86-pv6w, CVE-2026-96889, a
   vulnerability in its librsvg dependency, reached through `next`), which clears the high advisory
   reported by `pnpm audit --prod --audit-level high`.
+- At 320 px the month control of the movements and the statement rows of a card no longer make the page
+  scroll sideways.
 - FIX-001 A refresh that races a sign-out, sign-out-all or password reset is rejected without
   being logged as refresh token reuse or revoking the session family.
 - FIX-001 A rate-limited sign-in answers 429 even when refunding its reserved attempts fails.

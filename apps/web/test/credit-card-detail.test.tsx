@@ -104,19 +104,19 @@ describe('CreditCardDetailContainer', () => {
     expect(within(september).getByText(en.creditCards.detail.closed)).toBeDefined();
   });
 
-  it('shows both totals of a statement with 50,000.00 ARS and 20.00 USD in English (AC-05)', async () => {
+  it('shows both totals of a statement with $ 50,000 and US$ 20 in English (AC-05)', async () => {
     stubApi(loaded([statement({ totals: { ARS: '5000000', USD: '2000' } })]));
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
 
     const october = await screen.findByRole('listitem', { name: month('2026-10') });
     const ars = within(october).getByLabelText(
-      label(en.creditCards.detail.totalArs, `50,000.00${NBSP}ARS`),
+      label(en.creditCards.detail.totalArs, `$${NBSP}50,000`),
     );
-    expect(ars.textContent).toBe(`50,000.00${NBSP}ARS`);
+    expect(ars.textContent).toBe(`$${NBSP}50,000`);
     const usd = within(october).getByLabelText(
-      label(en.creditCards.detail.totalUsd, `20.00${NBSP}USD`),
+      label(en.creditCards.detail.totalUsd, `US$${NBSP}20`),
     );
-    expect(usd.textContent).toBe(`20.00${NBSP}USD`);
+    expect(usd.textContent).toBe(`US$${NBSP}20`);
   });
 
   it('shows both totals in Spanish with the Spanish separators (AC-05)', async () => {
@@ -124,18 +124,17 @@ describe('CreditCardDetailContainer', () => {
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'es' });
 
     const items = await screen.findAllByRole('listitem');
-    const row = items.find((item) => item.textContent.includes('50.000,00'));
+    const row = items.find((item) => item.textContent.includes('50.000'));
     expect(row).toBeDefined();
     if (!row) return;
     const { es } = CATALOGS;
     expect(
-      within(row).getByLabelText(label(es.creditCards.detail.totalArs, `50.000,00${NBSP}ARS`))
+      within(row).getByLabelText(label(es.creditCards.detail.totalArs, `$${NBSP}50.000`))
         .textContent,
-    ).toBe(`50.000,00${NBSP}ARS`);
+    ).toBe(`$${NBSP}50.000`);
     expect(
-      within(row).getByLabelText(label(es.creditCards.detail.totalUsd, `20,00${NBSP}USD`))
-        .textContent,
-    ).toBe(`20,00${NBSP}USD`);
+      within(row).getByLabelText(label(es.creditCards.detail.totalUsd, `US$${NBSP}20`)).textContent,
+    ).toBe(`US$${NBSP}20`);
   });
 
   it('shows zero in both currencies for a statement with no purchases (FR-03)', async () => {
@@ -144,13 +143,13 @@ describe('CreditCardDetailContainer', () => {
 
     const october = await screen.findByRole('listitem', { name: month('2026-10') });
     expect(
-      within(october).getByLabelText(label(en.creditCards.detail.totalArs, `0.00${NBSP}ARS`))
+      within(october).getByLabelText(label(en.creditCards.detail.totalArs, `$${NBSP}0`))
         .textContent,
-    ).toBe(`0.00${NBSP}ARS`);
+    ).toBe(`$${NBSP}0`);
     expect(
-      within(october).getByLabelText(label(en.creditCards.detail.totalUsd, `0.00${NBSP}USD`))
+      within(october).getByLabelText(label(en.creditCards.detail.totalUsd, `US$${NBSP}0`))
         .textContent,
-    ).toBe(`0.00${NBSP}USD`);
+    ).toBe(`US$${NBSP}0`);
   });
 
   it('links the card page to the unified purchase screen of the card (FR-01)', async () => {

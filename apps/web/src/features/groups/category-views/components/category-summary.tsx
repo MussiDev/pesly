@@ -1,9 +1,9 @@
 import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatMoney } from '@/lib/format-amount';
 import { formatShare } from '../format';
 import type { SummaryLine, SummaryView } from '../types';
 import { CategoryChip } from './category-chip';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 function SummaryBar({ basisPoints }: { basisPoints: number }) {
   return (
@@ -29,6 +29,7 @@ export function CategorySummary({
   /** The categories the list is filtered by; a line is pressed when it stands for one of them. */
   selectedCategoryIds?: readonly string[];
 }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.categoryViews.summary');
   const language = useLocale() === 'en' ? 'en' : 'es';
   const selected = new Set(selectedCategoryIds);

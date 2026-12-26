@@ -39,6 +39,7 @@ export class ListUpcoming {
         accountId: payment.accountId,
         categoryId: payment.categoryId,
         occurrenceId: occurrence.id,
+        automatic: payment.mode === 'automatic',
       });
     }
 
@@ -57,6 +58,7 @@ export class ListUpcoming {
           accountId: payment.accountId,
           categoryId: payment.categoryId,
           occurrenceId: null,
+          automatic: payment.mode === 'automatic',
         });
       }
     }

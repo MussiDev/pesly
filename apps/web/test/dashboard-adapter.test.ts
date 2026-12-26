@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dashboardResponseSchema } from '@pesly/shared';
-import {
-  toDashboardView,
-  toSeriesView,
-} from '../src/features/dashboard/contract/dashboard-adapter';
+import { toDashboardView } from '../src/features/dashboard/contract/dashboard-adapter';
 import { formatCount, formatWholePercent } from '../src/features/dashboard/format';
 
 const ID = '3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10';
@@ -23,6 +20,9 @@ function body(patch: Record<string, unknown> = {}) {
     currency: 'ARS',
     today: '2026-10-12',
     available: { ars: '60000000', usd: '50000', total: '67000000', reason: null },
+    dueSoon: { ars: '4500000', usd: '0', total: '4500000', reason: null },
+    investments: { ars: '0', usd: '20000', total: '2800000', reason: null },
+    rate: { type: 'blue', value: '14000000' },
     netWorth: {
       ars: '100000000',
       usd: '100000',
@@ -64,10 +64,15 @@ describe('toDashboardView', () => {
   it('turns amount strings into bigint and keeps the currency, ARS and USD (AC-01, AC-50)', () => {
     const result = view();
     expect(result.currency).toBe('ARS');
-    expect(result.netWorth.total).toBe(142000000n);
-    expect(result.netWorth.ars).toBe(100000000n);
-    expect(result.netWorth.usd).toBe(100000n);
-    expect(result.netWorth.holdingsWithoutPrice).toBe(2);
+    expect(result.today).toBe('2026-10-12');
+    expect(result.dueSoon).toEqual({ total: 4500000n, ars: 4500000n, usd: 0n });
+    expect(result.investments).toEqual({
+      total: 2800000n,
+      ars: 0n,
+      usd: 20000n,
+      holdingsWithoutPrice: 2,
+    });
+    expect(result.rate).toEqual({ type: 'blue', value: 14000000n });
     expect(result.month.net.value).toBe(-5600n);
     expect(result.month.leftOutCount).toBe(3);
     expect(result.month.pendingCard).toEqual({
@@ -81,7 +86,6 @@ describe('toDashboardView', () => {
   it('maps the available money into bigint with its parts (AC-18, AC-20)', () => {
     expect(view().available).toEqual({
       total: 67000000n,
-      reason: null,
       ars: 60000000n,
       usd: 50000n,
     });
@@ -89,21 +93,18 @@ describe('toDashboardView', () => {
 
   it('keeps both available parts and no total on no_rate (AC-21)', () => {
     const result = view({ available: { ars: '5', usd: '7', total: null, reason: 'no_rate' } });
-    expect(result.available).toEqual({ total: null, reason: 'no_rate', ars: 5n, usd: 7n });
+    expect(result.available).toEqual({ total: null, ars: 5n, usd: 7n });
   });
 
-  it('keeps both parts and no total on no_rate, and a null change null (AC-05, AC-09)', () => {
+  it('keeps both parts and no total on no_rate, no rate, and a null change null (AC-05, AC-09)', () => {
     const result = view({
-      netWorth: {
-        ars: '5',
-        usd: '7',
-        total: null,
-        reason: 'no_rate',
-        holdingsWithoutPrice: 0,
-        parts: PARTS,
-      },
+      investments: { ars: '5', usd: '7', total: null, reason: 'no_rate' },
+      dueSoon: { ars: '1', usd: '2', total: null, reason: 'no_rate' },
+      rate: null,
     });
-    expect(result.netWorth).toMatchObject({ total: null, reason: 'no_rate', ars: 5n, usd: 7n });
+    expect(result.investments).toMatchObject({ total: null, ars: 5n, usd: 7n });
+    expect(result.dueSoon).toEqual({ total: null, ars: 1n, usd: 2n });
+    expect(result.rate).toBeNull();
     expect(result.month.income.change).toBeNull();
     expect(result.month.expenses.change).toBe(20);
   });
@@ -145,8 +146,8 @@ describe('toDashboardView', () => {
     expect(en[0]?.href).toBeUndefined();
   });
 
-  it('builds links from the real ids of each union member (AC-21)', () => {
-    const result = view({
+  it('puts what is due in one list, overdue first, with real links and its action (AC-19, AC-21)', () => {
+    const { toPay } = view({
       upcoming: [
         {
           kind: 'recurring_payment',
@@ -155,53 +156,104 @@ describe('toDashboardView', () => {
           name: 'Rent',
           currency: 'ARS',
           amount: '100',
+          fromAvailable: true,
+          automatic: true,
+        },
+        {
+          kind: 'recurring_payment',
+          paymentId: ID2,
+          date: '2026-10-16',
+          name: 'Course',
+          currency: 'USD',
+          amount: '70',
+          fromAvailable: false,
+          automatic: false,
         },
         {
           kind: 'card_statement',
           cardId: ID2,
           statementId: ID,
-          date: '2026-10-18',
+          date: '2026-10-14',
+          name: 'Visa',
+          currency: 'ARS',
+          amount: '50',
+          fromAvailable: true,
+        },
+        {
+          kind: 'card_statement',
+          cardId: ID2,
+          statementId: ID,
+          date: '2026-10-14',
           name: 'Visa',
           currency: 'USD',
-          amount: '50',
+          amount: '9',
+          fromAvailable: true,
         },
       ],
       actions: [
-        { kind: 'overdue_occurrence', dueDate: '2026-10-01', name: 'Gym', occurrenceId: ID },
-        { kind: 'pending_occurrence', dueDate: '2026-10-12', name: 'Rent', occurrenceId: ID2 },
+        {
+          kind: 'pending_occurrence',
+          dueDate: '2026-10-12',
+          name: 'Gym',
+          occurrenceId: ID2,
+          owed: { ars: '30', usd: '0' },
+          fromAvailable: true,
+        },
+        {
+          kind: 'overdue_occurrence',
+          dueDate: '2026-10-01',
+          name: 'Phone',
+          occurrenceId: ID,
+          owed: { ars: '20', usd: '0' },
+          fromAvailable: true,
+        },
         {
           kind: 'unpaid_statement',
           dueDate: '2026-10-05',
-          name: 'Visa',
-          statementId: ID,
-          cardId: ID2,
-        },
-        {
-          kind: 'unpaid_statement',
-          dueDate: '2026-10-12',
           name: 'Master',
-          statementId: ID,
-          cardId: ID2,
+          statementId: ID2,
+          cardId: ID,
+          owed: { ars: '10', usd: '5' },
+          fromAvailable: true,
         },
       ],
     });
-    // The web has no statement route and no occurrence route: cards go to the card, occurrences
-    // to the recurring list.
-    expect(result.upcoming.map((u) => u.href)).toEqual([`/recurring/${ID}`, `/cards/${ID2}`]);
-    expect(result.upcoming[0]).toMatchObject({ name: 'Rent', amount: 100n, currency: 'ARS' });
-    expect(result.upcoming[1]).toMatchObject({
-      kind: 'card_statement',
-      amount: 50n,
-      currency: 'USD',
-    });
-    expect(result.actions.map((a) => a.href)).toEqual([
-      '/recurring',
-      '/recurring',
-      `/cards/${ID2}`,
-      `/cards/${ID2}`,
+
+    expect(toPay.map((item) => item.name)).toEqual([
+      'Phone',
+      'Master',
+      'Gym',
+      'Visa',
+      'Rent',
+      'Course',
     ]);
-    expect(result.actions[0]).toMatchObject({ date: '2026-10-01', amount: null, currency: null });
-    expect(result.actions.map((a) => a.overdue)).toEqual([true, false, true, false]);
+    expect(toPay.map((item) => item.overdue)).toEqual([true, true, false, false, false, false]);
+    // The web has no occurrence route: they open the recurring list. A statement opens its card.
+    expect(toPay.map((item) => item.href)).toEqual([
+      '/recurring',
+      `/cards/${ID}`,
+      '/recurring',
+      `/cards/${ID2}`,
+      `/recurring/${ID}`,
+      `/recurring/${ID2}`,
+    ]);
+    expect(toPay.map((item) => item.action)).toEqual([
+      'confirm',
+      'record',
+      'confirm',
+      'record',
+      'automatic',
+      'none',
+    ]);
+    expect(toPay[1]?.actionHref).toBe(`/cards/${ID}/payments/new?statement=${ID2}`);
+    expect(toPay[5]?.actionHref).toBeNull();
+    expect(toPay[5]?.fromAvailable).toBe(false);
+    // One statement is one row, with what it asks in each currency; a zero is left out.
+    expect(toPay[3]?.amounts).toEqual([
+      { currency: 'ARS', value: 50n },
+      { currency: 'USD', value: 9n },
+    ]);
+    expect(toPay[0]?.amounts).toEqual([{ currency: 'ARS', value: 20n }]);
   });
 
   it('rejects a non-UUID id in an entry and an unknown kind at the parser', () => {
@@ -211,7 +263,10 @@ describe('toDashboardView', () => {
       name: 'x',
       currency: 'ARS',
       amount: '1',
+      fromAvailable: true,
+      automatic: false,
     };
+    expect(() => raw({ upcoming: [{ ...upcoming, paymentId: ID }] })).not.toThrow();
     expect(() => raw({ upcoming: [{ ...upcoming, paymentId: '../x' }] })).toThrow();
     expect(() => raw({ upcoming: [{ ...upcoming, kind: 'weird', paymentId: ID }] })).toThrow();
   });
@@ -232,44 +287,6 @@ describe('toDashboardView', () => {
     expect(result.insight).toEqual({ label: 'Food', share: 32, change: 40 });
     expect(result.firstSteps).toEqual({ hasAccount: true, hasMovement: false, show: false });
     expect(view().insight).toBeNull();
-  });
-});
-
-describe('toSeriesView', () => {
-  it('maps points to bigint and keeps null totals with their reason (AC-10, AC-12)', () => {
-    const points = toSeriesView({
-      currency: 'ARS',
-      from: '2026-01-31',
-      to: '2026-02-28',
-      points: [
-        {
-          date: '2026-01-31',
-          ars: '1',
-          usd: '2',
-          total: '3',
-          reason: null,
-          investmentsIncomplete: false,
-        },
-        {
-          date: '2026-02-28',
-          ars: '4',
-          usd: '5',
-          total: null,
-          reason: 'no_rate',
-          investmentsIncomplete: false,
-        },
-      ],
-    });
-    expect(points.points).toEqual([
-      { date: '2026-01-31', ars: 1n, usd: 2n, total: 3n, reason: null },
-      { date: '2026-02-28', ars: 4n, usd: 5n, total: null, reason: 'no_rate' },
-    ]);
-  });
-
-  it('keeps the currency the series was requested in', () => {
-    const base = { from: '2026-01-31', to: '2026-01-31', points: [] };
-    expect(toSeriesView({ ...base, currency: 'USD' }).currency).toBe('USD');
-    expect(toSeriesView({ ...base, currency: 'ARS' }).currency).toBe('ARS');
   });
 });
 

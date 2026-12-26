@@ -12,7 +12,6 @@ import {
   Landmark,
   Pencil,
   PiggyBank,
-  Settings2,
   Smartphone,
   Trash2,
   type LucideIcon,
@@ -20,7 +19,6 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type ReactNode, type SubmitEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { IconAction } from '@/components/ui/icon-action';
@@ -115,9 +113,9 @@ function RenameForm({ account, pending, error, onSubmit, onCancel }: RenameFormP
 }
 
 /**
- * One account as a card: its type icon, name and currency on top, the balance on its own line so a
- * large figure has the full width and wraps instead of running into the badge, then the
- * include-in-available setting and the row actions.
+ * One account as a row: its type icon, name and currency, and the balance in its own column so a large
+ * figure wraps instead of running into the badge. A tap unfolds the include-in-available setting and
+ * the row actions.
  */
 export function AccountRow(props: AccountRowProps) {
   const { account, pending, editing, balanceDialog, confirmingDelete, blockedDelete, renameError } =
@@ -133,37 +131,38 @@ export function AccountRow(props: AccountRowProps) {
   // Cards are debt with statements and an archived account takes no new records: the API refuses both.
   const canSetBalance = hasSetting;
 
-  return (
-    <li
-      aria-label={account.name}
-      className="grid min-w-0 content-start gap-2 rounded-card bg-card px-4 pt-4 pb-1 text-card-foreground shadow-xs"
-    >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground [&_svg]:size-5"
-        >
-          <TypeIcon />
+  const header = (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span
+        aria-hidden
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground [&_svg]:size-5"
+      >
+        <TypeIcon />
+      </span>
+      <div className="grid min-w-0 flex-1 gap-0.5">
+        <span id={nameId} className="truncate text-body font-semibold">
+          {account.name}
         </span>
-        <div className="grid min-w-0 flex-1 gap-0.5">
-          <span id={nameId} className="truncate text-body font-semibold">
-            {account.name}
-          </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
-            <span className="truncate">{t(`types.${account.type}`)}</span>
-            <Badge variant="outline" className="shrink-0 py-0">
-              {account.currency}
-            </Badge>
-          </span>
-        </div>
-        <MinorAmount
-          value={account.balance}
-          currency={account.currency}
-          locale={locale}
-          wrap
-          className="max-w-1/2 text-right text-body font-bold"
-        />
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
+          <span className="truncate">{t(`types.${account.type}`)}</span>
+          {hasSetting && !account.includeInAvailable ? (
+            <span className="basis-full">{t('list.outOfAvailable')}</span>
+          ) : null}
+        </span>
       </div>
+      <MinorAmount
+        value={account.balance}
+        currency={account.currency}
+        locale={locale}
+        wrap
+        className="max-w-1/2 text-right text-body font-bold"
+      />
+    </div>
+  );
+
+  return (
+    <li aria-label={account.name} className="grid min-w-0 content-start gap-2 py-1">
+      {editing || confirmingDelete ? <div className="pt-3">{header}</div> : null}
       {editing ? (
         <RenameForm
           account={account}
@@ -218,17 +217,14 @@ export function AccountRow(props: AccountRowProps) {
               </AlertDescription>
             </Alert>
           ) : null}
-          {/* Settings and actions fold away so the list reads as names and balances. */}
-          <details data-slot="account-options" className="group/options border-t border-border/70">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-small font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-              <Settings2 aria-hidden className="size-4 shrink-0" />
-              <span className="min-w-0 flex-1">
-                {t('actions.options')}
-                <span className="sr-only"> {account.name}</span>
-              </span>
+          {/* The row opens its settings and actions, so the list reads as names and balances. */}
+          <details data-slot="account-options" className="group/options">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-lg py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              {header}
+              <span className="sr-only">{t('actions.options')}</span>
               <ChevronDown
                 aria-hidden
-                className="size-4 shrink-0 transition-transform group-open/options:rotate-180 motion-reduce:transition-none"
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open/options:rotate-180 motion-reduce:transition-none"
               />
             </summary>
             <div className="flex flex-wrap items-center gap-1 pb-1">

@@ -12,7 +12,7 @@ const { es, en } = CATALOGS;
 const copy = es.groupConflict;
 
 const MINE: ConflictSide = {
-  amount: '120,00 ARS',
+  amount: '$ 120',
   occurredAt: '2 oct 2026, 12:30',
   category: 'Comida',
   description: 'Cena',
@@ -27,7 +27,7 @@ const MINE: ConflictSide = {
 
 const SERVER: ConflictSide = {
   ...MINE,
-  amount: '150,00 ARS',
+  amount: '$ 150',
   description: 'Cena con postre',
 };
 
@@ -57,8 +57,8 @@ describe('GroupConflictView (DISC-001-04e Block 8)', () => {
 
     const mine = within(column(copy.mine));
     const server = within(column(copy.server));
-    expect(mine.getByText('120,00 ARS')).toBeTruthy();
-    expect(server.getByText('150,00 ARS')).toBeTruthy();
+    expect(mine.getByText('$ 120')).toBeTruthy();
+    expect(server.getByText('$ 150')).toBeTruthy();
     expect(mine.getByText('Cena')).toBeTruthy();
     expect(server.getByText('Cena con postre')).toBeTruthy();
     expect(mine.getByText('Comida')).toBeTruthy();
@@ -72,7 +72,7 @@ describe('GroupConflictView (DISC-001-04e Block 8)', () => {
 
     const mine = within(column(copy.mine));
     const server = within(column(copy.server));
-    expect(mine.getByText('120,00 ARS').closest('[data-differs]')).not.toBeNull();
+    expect(mine.getByText('$ 120').closest('[data-differs]')).not.toBeNull();
     expect(server.getByText('Cena con postre').closest('[data-differs]')).not.toBeNull();
     expect(mine.getByText('Comida').closest('[data-differs]')).toBeNull();
     expect(mine.getByText('2 oct 2026, 12:30').closest('[data-differs]')).toBeNull();
@@ -87,18 +87,18 @@ describe('GroupConflictView (DISC-001-04e Block 8)', () => {
   it('shows only amount and date for a settlement', () => {
     renderView({
       kind: 'settlement',
-      mine: { amount: '25,00 ARS', occurredAt: '3 oct 2026, 07:00' },
-      server: { amount: '30,00 ARS', occurredAt: '3 oct 2026, 07:00' },
+      mine: { amount: '$ 25', occurredAt: '3 oct 2026, 07:00' },
+      server: { amount: '$ 30', occurredAt: '3 oct 2026, 07:00' },
     });
 
     const mine = within(column(copy.mine));
-    expect(mine.getByText('25,00 ARS')).toBeTruthy();
+    expect(mine.getByText('$ 25')).toBeTruthy();
     expect(mine.queryByText(copy.fields.category)).toBeNull();
     expect(mine.queryByText(copy.fields.split)).toBeNull();
   });
 
   it('shows a local deletion in the mine column', () => {
-    renderView({ mine: { deleted: true, amount: '120,00 ARS', occurredAt: 'x' } });
+    renderView({ mine: { deleted: true, amount: '$ 120', occurredAt: 'x' } });
 
     expect(within(column(copy.mine)).getByText(copy.deleted)).toBeTruthy();
   });
@@ -127,8 +127,8 @@ describe('GroupConflictView (DISC-001-04e Block 8)', () => {
     renderView({ failed: true });
 
     expect(screen.getByRole('alert').textContent).toContain(copy.error);
-    expect(within(column(copy.mine)).getByText('120,00 ARS')).toBeTruthy();
-    expect(within(column(copy.server)).getByText('150,00 ARS')).toBeTruthy();
+    expect(within(column(copy.mine)).getByText('$ 120')).toBeTruthy();
+    expect(within(column(copy.server)).getByText('$ 150')).toBeTruthy();
   });
 
   it('renders in English', () => {

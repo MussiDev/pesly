@@ -154,7 +154,7 @@ describe('SendToGroupContainer', () => {
     open();
     expect(await radio('Casa')).toBeTruthy();
     expect(await radio('Viaje')).toBeTruthy();
-    expect(screen.getByText(/10,000\.00.ARS/)).toBeTruthy();
+    expect(screen.getByText(/\$.10,000/)).toBeTruthy();
     expect(screen.getByText(/2026/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: t.title })).toBeTruthy();
   });
@@ -261,7 +261,7 @@ describe('SendToGroupContainer', () => {
     const user = userEvent.setup();
     open();
     await user.click(await radio('Casa'));
-    expect(await screen.findByText('Equal among 4 members: 2,500.00 ARS each')).toBeTruthy();
+    expect(await screen.findByText('Equal among 4 members: $ 2,500 each')).toBeTruthy();
     await user.click(await confirm());
     await waitFor(() => {
       expect(calls.some((c) => c.method === 'POST')).toBe(true);

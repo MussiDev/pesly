@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import type { Locale } from '@/i18n/routing';
 import { formatMonth } from '@/lib/format-month';
+import { cn } from '@/lib/utils';
 import type { ChosenPeriod, MovementPeriod } from '../movement-period';
 
 export interface MovementPeriodPickerProps {
@@ -13,6 +14,20 @@ export interface MovementPeriodPickerProps {
   /** The user's current month (`YYYY-MM`): where the stepper starts and how far it goes. */
   currentMonth: string;
   onPeriodChange: (period: ChosenPeriod) => void;
+  /** Drawn on the navy card, in its colours and with no surface of its own. */
+  onHero?: boolean;
+}
+
+const HERO_BUTTON =
+  'hover:bg-hero-foreground/10 hover:text-hero-foreground active:bg-hero-foreground/15 active:text-hero-foreground';
+
+function chipClass(onHero: boolean, pressed: boolean): string | undefined {
+  if (!onHero) return undefined;
+  return cn(
+    HERO_BUTTON,
+    'border-transparent',
+    pressed ? 'bg-hero-foreground/15 text-hero-foreground' : 'bg-transparent text-hero-muted',
+  );
 }
 
 /**
@@ -24,6 +39,7 @@ export function MovementPeriodPicker({
   period,
   currentMonth,
   onPeriodChange,
+  onHero = false,
 }: MovementPeriodPickerProps) {
   const t = useTranslations('movements.summary');
   const shown = period.kind === 'month' ? period.month : currentMonth;
@@ -33,12 +49,16 @@ export function MovementPeriodPicker({
     <div
       role="group"
       aria-label={t('period')}
-      className="flex items-center gap-1 rounded-card bg-card p-1.5 shadow-xs"
+      className={cn(
+        'flex items-center gap-1',
+        onHero ? '-mx-2 text-hero-foreground' : 'rounded-card bg-card p-1.5 shadow-xs',
+      )}
     >
       <Button
         type="button"
         variant="ghost"
         size="icon"
+        className={onHero ? HERO_BUTTON : undefined}
         aria-label={t('periods.previous')}
         onClick={() => {
           onPeriodChange({ kind: 'month', month: addMonths(shown, -1) });
@@ -48,7 +68,7 @@ export function MovementPeriodPicker({
       </Button>
       <Chip
         pressed={period.kind === 'month'}
-        className="min-w-0 flex-1 px-3"
+        className={cn('min-w-0 flex-1 px-3', chipClass(onHero, period.kind === 'month'))}
         onClick={() => {
           onPeriodChange({ kind: 'month', month: shown });
         }}
@@ -62,6 +82,7 @@ export function MovementPeriodPicker({
         type="button"
         variant="ghost"
         size="icon"
+        className={onHero ? HERO_BUTTON : undefined}
         aria-label={t('periods.next')}
         disabled={atLatest}
         onClick={() => {
@@ -71,13 +92,13 @@ export function MovementPeriodPicker({
         <ChevronRight aria-hidden />
       </Button>
       {period.kind === 'custom' ? (
-        <Chip pressed disabled className="shrink-0 px-3">
+        <Chip pressed disabled className={cn('shrink-0 px-3', chipClass(onHero, true))}>
           {t('periods.custom')}
         </Chip>
       ) : (
         <Chip
           pressed={period.kind === 'all'}
-          className="shrink-0 px-3"
+          className={cn('shrink-0 px-3', chipClass(onHero, period.kind === 'all'))}
           onClick={() => {
             onPeriodChange({ kind: 'all' });
           }}

@@ -42,7 +42,7 @@ function catchError(action: () => unknown): AppError {
 }
 
 describe('splitEqual', () => {
-  it('gives 10,000.00 each when 40,000.00 ARS is split among 4 (AC-07)', () => {
+  it('gives 10,000.00 each when $ 40,000 is split among 4 (AC-07)', () => {
     const result = splitEqual(4_000_000n, ids(4));
     expect([...result.values()]).toEqual([1_000_000n, 1_000_000n, 1_000_000n, 1_000_000n]);
   });
@@ -79,7 +79,7 @@ describe('splitEqual', () => {
 });
 
 describe('splitByBasisPoints', () => {
-  it('gives 60,000.00 and 40,000.00 for 100,000.00 ARS at 60% / 40% (AC-08)', () => {
+  it('gives 60,000.00 and 40,000.00 for $ 100,000 at 60% / 40% (AC-08)', () => {
     const result = splitByBasisPoints(10_000_000n, [
       { memberId: 'a', basisPoints: 6_000 },
       { memberId: 'b', basisPoints: 4_000 },

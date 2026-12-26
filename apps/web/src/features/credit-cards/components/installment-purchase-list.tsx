@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { formatCalendarDate } from '../format-dates';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface InstallmentPurchaseListProps {
   purchases: readonly InstallmentPurchaseResponse[];
@@ -29,6 +29,7 @@ export function InstallmentPurchaseList({
   onCancelDelete,
   onDelete,
 }: InstallmentPurchaseListProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.installments');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const debt = formatMoney(BigInt(pendingDebt.ARS), 'ARS', locale);

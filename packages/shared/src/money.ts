@@ -70,15 +70,23 @@ export function sumExact(values: readonly bigint[]): bigint {
 
 const NBSP = '\u00a0';
 
+const CURRENCY_SYMBOLS: Readonly<Record<string, string>> = { ARS: '$', USD: 'US$' };
+
 /**
- * Formats minor units for display as `<amount> <currency code>`, e.g. `1.234,56 ARS` or
- * `1,234.56 USD`, joined by a non-breaking space so the code never wraps away from the number.
- * Always groups thousands and always shows the ISO code (never `US$` or `$`), so the same money
- * reads the same on every screen. String arithmetic only: no float is created.
+ * Formats minor units for display with the currency symbol first, e.g. `$ 1.234,56` for pesos or
+ * `US$ 1,234.56` for dollars, joined by a non-breaking space so the symbol never leaves its number.
+ * Dollars always say `US$`, in both languages, so the two currencies are never confused. Whole
+ * amounts drop their zero cents. A code without a symbol follows the number (`1.234 XXX`). String
+ * arithmetic only: no float is created.
  */
 export function formatMoney(value: bigint, currency: string, locale: string): string {
   const language = locale.toLowerCase().startsWith('en') ? 'en' : 'es';
-  return `${formatMinorUnits(value, language)}${NBSP}${currency}`;
+  const number = formatMinorUnits(value < 0n ? -value : value, language).replace(/[.,]00$/, '');
+  const sign = value < 0n ? '-' : '';
+  const symbol = CURRENCY_SYMBOLS[currency];
+  return symbol === undefined
+    ? `${sign}${number}${NBSP}${currency}`
+    : `${sign}${symbol}${NBSP}${number}`;
 }
 
 function escapeRegExp(text: string): string {

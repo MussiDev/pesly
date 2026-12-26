@@ -39,7 +39,7 @@ const item = (n: number, description = `Expense ${n}`): ExpenseListItem => ({
     known: true,
   },
   payer: 'Ana',
-  amount: '15,000.50 ARS',
+  amount: '$ 15,000.50',
   date: 'Oct 5, 2026',
   share: undefined,
 });
@@ -79,8 +79,8 @@ describe('GroupSuggestedPaymentsSection', () => {
     renderPayments();
 
     expect(screen.getByRole('heading', { name: en.groups.detail.suggestedTitle })).toBeTruthy();
-    expect(screen.getByText(spokenText('Bruno pays Ana 15,000.00 ARS'))).toBeTruthy();
-    expect(screen.getByText(spokenText('Bruno pays Ana 25.00 USD'))).toBeTruthy();
+    expect(screen.getByText(spokenText('Bruno pays Ana $ 15,000'))).toBeTruthy();
+    expect(screen.getByText(spokenText('Bruno pays Ana US$ 25'))).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: /Record payment from Bruno to Ana/ }),
     ).toHaveLength(2);

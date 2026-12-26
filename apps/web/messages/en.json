@@ -144,6 +144,10 @@
       "description": "This screen needs a connection. You can still record a movement: it is saved on this device and sent when you are back online.",
       "record": "Record a movement",
       "home": "Go to home"
+    },
+    "amounts": {
+      "hide": "Hide amounts",
+      "show": "Show amounts"
     }
   },
   "auth": {
@@ -357,7 +361,8 @@
         "available": "Available",
         "netWorth": "Net worth"
       }
-    }
+    },
+    "hiddenAmount": "Hidden amount"
   },
   "errors": {
     "invalidCredentials": "Invalid email or password",
@@ -488,8 +493,6 @@
       "back": "Back to accounts"
     },
     "list": {
-      "availableSection": "Count as available",
-      "savingsSection": "Savings, outside available",
       "activeTitle": "Active accounts",
       "archivedTitle": "Archived accounts",
       "newAccount": "New account",
@@ -497,7 +500,12 @@
       "empty": "You have no accounts yet. Create one to get started.",
       "emptyArchived": "You have no archived accounts.",
       "showArchived": "Show archived accounts",
-      "showActive": "Show active accounts"
+      "showActive": "Show active accounts",
+      "sections": {
+        "ARS": "Pesos",
+        "USD": "Dollars"
+      },
+      "outOfAvailable": "Not counted as available"
     },
     "actions": {
       "rename": "Rename",
@@ -657,7 +665,9 @@
       "label": "Your credit cards",
       "days": "Closes on day {closing} · due on day {due}",
       "emptyTitle": "No credit cards yet",
-      "emptyDescription": "Add a card to follow its statements."
+      "emptyDescription": "Add a card to follow its statements.",
+      "payStatement": "I paid the statement",
+      "payStatementFor": "I paid the statement of {name}"
     },
     "form": {
       "title": "New credit card",
@@ -915,7 +925,13 @@
       "activeCount": "{count, plural, one {# active filter} other {# active filters}}",
       "rangeBetween": "{from} to {to}",
       "rangeFrom": "From {from}",
-      "rangeTo": "Until {to}"
+      "rangeTo": "Until {to}",
+      "types": {
+        "expense": "Expenses",
+        "income": "Income",
+        "transfer": "Transfers",
+        "exchange": "Exchanges"
+      }
     },
     "summary": {
       "title": "Summary",
@@ -934,8 +950,8 @@
         "next": "Next month",
         "byMonth": "By month"
       },
-      "spent": "Spent",
-      "earned": "Earned",
+      "spent": "You spent",
+      "earned": "You got",
       "byCategory": "Where your money went",
       "byCategoryIncome": "Where it came from",
       "count": "{count, plural, one {# movement} other {# movements}}",
@@ -1561,6 +1577,10 @@
       "notPositive": "The number must be greater than zero.",
       "quantityInvalid": "Enter a valid quantity.",
       "amountInvalid": "Enter an amount within the allowed range."
+    },
+    "hero": {
+      "label": "Total of your investments",
+      "total": "You have invested"
     }
   },
   "notices": {
@@ -1993,6 +2013,11 @@
         "nameTooLong": "The name is too long.",
         "nameInvalid": "That name is not valid.",
         "rateTypeRequired": "Choose an exchange rate."
+      },
+      "hero": {
+        "label": "Your balance in the groups",
+        "owed": "You are owed",
+        "owes": "You owe"
       }
     },
     "join": {
@@ -2389,6 +2414,11 @@
       "endBeforeStart": "The end date cannot be before the start date.",
       "modeRequired": "Choose how it is recorded.",
       "reminderDaysInvalid": "Enter a whole number of days from 0 to 30."
+    },
+    "hero": {
+      "label": "Total of your recurring payments",
+      "total": "To pay in the next 30 days",
+      "toConfirm": "To confirm"
     }
   },
   "groupConflict": {
@@ -2428,7 +2458,13 @@
         "action": "Create a goal"
       },
       "retry": "Try again",
-      "error": "We could not load your goals. Check your connection and try again."
+      "error": "We could not load your goals. Check your connection and try again.",
+      "hero": {
+        "label": "Total of your goals",
+        "saved": "You have saved",
+        "reached": "Goals reached",
+        "reachedOf": "{reached} of {total}"
+      }
     },
     "card": {
       "progressOfTarget": "{saved} of {target}",
@@ -2517,6 +2553,13 @@
         "previous": "Previous month",
         "next": "Next month",
         "current": "Current month"
+      },
+      "hero": {
+        "label": "Summary of your budgets",
+        "title": "How you are doing",
+        "onTrack": "None over",
+        "over": "{count, plural, one {# over} other {# over}}",
+        "total": "Budgets this month"
       }
     },
     "card": {
@@ -2589,25 +2632,7 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "available": {
-      "label": "Available to spend"
-    },
-    "netWorth": {
-      "label": "Your total, investments and debts included",
-      "ars": "In pesos",
-      "usd": "In dollars",
-      "conversionUnavailable": "Conversion unavailable: there is no exchange rate for some of your balances.",
-      "holdingsWithoutPrice": "{count, plural, one {# holding has no price and is not counted.} other {# holdings have no price and are not counted.}}",
-      "lastPointNote": "The last point of the chart may differ slightly from the figure above.",
-      "viewReport": "View report",
-      "showChart": "See how it changed this year"
-    },
     "month": {
-      "title": "This month",
-      "expenses": "Expenses",
-      "income": "Income",
-      "net": "Net result",
-      "comparison": "Compared with the same period of the previous month",
       "leftOut": "{count, plural, one {# share or installment is left out.} other {# shares or installments are left out.}}",
       "leftOutReason": "They are in another currency and have no frozen exchange rate.",
       "pendingCard": {
@@ -2623,56 +2648,21 @@
       "more": "{percent} more than at this point last month",
       "less": "{percent} less than at this point last month"
     },
-    "chart": {
-      "name": "Net worth over the last 12 months",
-      "tooltip": "{date}: {value}",
-      "pointsCaption": "Net worth by date",
-      "dateHeading": "Date",
-      "valueHeading": "Net worth",
-      "arsHeading": "Pesos",
-      "usdHeading": "Dollars",
-      "singlePoint": "Only one point so far: {value}",
-      "noConvertedPoint": "No point could be converted to your display currency.",
-      "failed": "The chart could not be loaded.",
-      "retry": "Retry chart"
-    },
     "categories": {
-      "title": "Where did the money go?",
-      "open": "See the expenses of {name}",
-      "total": "This month",
-      "empty": "No spending this month.",
-      "other": "Other",
-      "viewReport": "View report"
+      "other": "Other"
     },
     "budgets": {
       "title": "Budgets",
       "onTrack": "On track",
       "close": "Close",
       "over": "Over",
-      "create": "Create a budget",
       "used": "{percent} used"
-    },
-    "upcoming": {
-      "title": "Next 7 days",
-      "empty": "Nothing is due in the next 7 days.",
-      "payment": "Payment",
-      "statement": "Card statement"
     },
     "groups": {
       "title": "Groups",
       "owedToYou": "Owed to you",
-      "youOwe": "You owe"
-    },
-    "attention": {
-      "title": "To do now",
-      "overdue": "Overdue",
-      "pendingOccurrence": "Confirm payment",
-      "overdueOccurrence": "Overdue payment",
-      "statementDue": "Pay card statement",
-      "unknown": "Needs your attention",
-      "failedMovements": "{count, plural, one {# movement failed to sync} other {# movements failed to sync}}",
-      "failedGroupChanges": "{count, plural, one {# group change failed to sync} other {# group changes failed to sync}}",
-      "groupConflicts": "{count, plural, one {# group conflict to resolve} other {# group conflicts to resolve}}"
+      "youOwe": "You owe",
+      "open": "See groups"
     },
     "insight": {
       "above": "{category} is {share} of your spending, {change} above the average of the previous 3 months.",
@@ -2693,9 +2683,78 @@
       "outOfDate": "You are offline. Last updated: {date}",
       "retry": "Try again"
     },
+    "queue": {
+      "failedMovements": "{count, plural, one {# movement failed to sync} other {# movements failed to sync}}",
+      "failedGroupChanges": "{count, plural, one {# group change failed to sync} other {# group changes failed to sync}}",
+      "groupConflicts": "{count, plural, one {# group conflict to resolve} other {# group conflicts to resolve}}"
+    },
     "hero": {
-      "spent": "This month you spent",
-      "income": "You got"
+      "tabs": {
+        "label": "Your money",
+        "total": "Total",
+        "ars": "Pesos",
+        "usd": "Dollars",
+        "investments": "Investments"
+      },
+      "label": {
+        "total": "Available to spend",
+        "ars": "Available in pesos",
+        "usd": "Available in dollars",
+        "investments": "You have invested"
+      },
+      "detail": {
+        "total": "See how your total changed",
+        "money": "See your accounts and cards",
+        "investments": "See your investments"
+      },
+      "left": "Left after paying what is due this week",
+      "short": "Missing to pay what is due this week",
+      "inPesos": "In pesos, at today's rate",
+      "withAvailable": "Adding what you have available",
+      "rate": "{type} rate: {value} per dollar. Change",
+      "conversionUnavailable": "Conversion unavailable: there is no exchange rate for some of your balances.",
+      "holdingsWithoutPrice": "{count, plural, one {# holding has no price and is not counted.} other {# holdings have no price and are not counted.}}",
+      "actions": {
+        "label": "Quick actions",
+        "expense": "Expense",
+        "income": "Income",
+        "transfer": "Transfer",
+        "exchange": "Exchange",
+        "investments": "Go to my investments"
+      },
+      "rateTypes": {
+        "oficial": "Official",
+        "blue": "Blue",
+        "mep": "MEP",
+        "ccl": "CCL",
+        "mayorista": "Wholesale",
+        "cripto": "Crypto",
+        "tarjeta": "Card"
+      }
+    },
+    "toPay": {
+      "title": "To pay this week",
+      "total": "Taken from what you have available: {amount}",
+      "empty": "Nothing is due in the next 7 days.",
+      "payment": "Payment",
+      "statement": "Card statement",
+      "overdue": "Was due on {date}",
+      "today": "Due today",
+      "due": "Due on {date}",
+      "notFromAvailable": "Not taken from what you have available",
+      "automatic": "Automatic",
+      "record": "I paid it",
+      "recordLabel": "I paid it: {name}",
+      "confirm": "Confirm",
+      "confirmLabel": "Confirm {name}",
+      "showAll": "See all {count} payments"
+    },
+    "spending": {
+      "title": "This month you spent",
+      "empty": "No spending this month yet.",
+      "topLabel": "Where most of the money went",
+      "open": "See the expenses of {name}",
+      "viewReport": "View report"
     }
   },
   "cardPurchasesNote": {

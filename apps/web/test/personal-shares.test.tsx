@@ -134,15 +134,15 @@ describe('PersonalSharesContainer', () => {
     open();
 
     await ready();
-    expect(listed(`1,000.00${NBSP}ARS`)).toBeTruthy();
-    expect(listed(`500.50${NBSP}ARS`)).toBeTruthy();
-    expect(listed(`12.34${NBSP}USD`)).toBeTruthy();
+    expect(listed(`$${NBSP}1,000`)).toBeTruthy();
+    expect(listed(`$${NBSP}500.50`)).toBeTruthy();
+    expect(listed(`US$${NBSP}12.34`)).toBeTruthy();
 
     const totals = screen.getByRole('region', { name: en.groups.shares.totals.title });
-    expect(within(totals).getByText(`1,500.50${NBSP}ARS`)).toBeTruthy();
-    expect(within(totals).getByText(`12.34${NBSP}USD`)).toBeTruthy();
+    expect(totals.textContent.replace(/\s/g, ' ')).toContain(`$${NBSP}1,500.50`);
+    expect(totals.textContent.replace(/\s/g, ' ')).toContain(`US$${NBSP}12.34`);
     // Two currencies, two totals: nothing is summed across them.
-    expect(within(totals).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(totals).getAllByRole('definition')).toHaveLength(2);
 
     const url = pathsOf(calls)[0];
     expect(url?.searchParams.get('from')).toBe(BOUNDS.from);
@@ -154,12 +154,12 @@ describe('PersonalSharesContainer', () => {
     open();
     await ready();
 
-    const paid = rowOf(`1,000.00${NBSP}ARS`);
+    const paid = rowOf(`$${NBSP}1,000`);
     expect(within(paid).getByText(en.groups.shares.receivable)).toBeTruthy();
-    expect(within(paid).getByText(`2,000.00${NBSP}ARS`)).toBeTruthy();
-    expect(within(rowOf(`12.34${NBSP}USD`)).queryByText(en.groups.shares.receivable)).toBeNull();
+    expect(within(paid).getByText(`$${NBSP}2,000`)).toBeTruthy();
+    expect(within(rowOf(`US$${NBSP}12.34`)).queryByText(en.groups.shares.receivable)).toBeNull();
     expect(screen.getAllByText(en.groups.shares.receivable)).toHaveLength(1);
-    expect(within(rowOf(`500.50${NBSP}ARS`)).queryByText(en.groups.shares.receivable)).toBeNull();
+    expect(within(rowOf(`$${NBSP}500.50`)).queryByText(en.groups.shares.receivable)).toBeNull();
   });
 
   it('sends no request for a start after the end and shows a field error (AC-16)', async () => {
@@ -211,9 +211,9 @@ describe('PersonalSharesContainer', () => {
     await userEvent.click(screen.getByRole('button', { name: en.groups.shares.apply }));
 
     await waitFor(() => {
-      expect(listed(`7.77${NBSP}ARS`)).toBeTruthy();
+      expect(listed(`$${NBSP}7.77`)).toBeTruthy();
     });
-    expect(within(list()).queryByText(`500.50${NBSP}ARS`)).toBeNull();
+    expect(within(list()).queryByText(`$${NBSP}500.50`)).toBeNull();
     expect(calls.map((call) => call.path)).toContain(sharesPath(nextBounds).replace('GET ', ''));
   });
 
@@ -231,7 +231,7 @@ describe('PersonalSharesContainer', () => {
     await userEvent.click(await screen.findByRole('button', { name: en.app.retry }));
 
     await ready();
-    expect(listed(`1,000.00${NBSP}ARS`)).toBeTruthy();
+    expect(listed(`$${NBSP}1,000`)).toBeTruthy();
     expect(calls).toHaveLength(2);
   });
 
@@ -247,14 +247,14 @@ describe('PersonalSharesContainer', () => {
     await userEvent.click(screen.getByRole('button', { name: en.groups.shares.loadMore }));
 
     await waitFor(() => {
-      expect(listed(`12.34${NBSP}USD`)).toBeTruthy();
+      expect(listed(`US$${NBSP}12.34`)).toBeTruthy();
     });
     expect(calls).toHaveLength(2);
-    expect(listed(`1,000.00${NBSP}ARS`)).toBeTruthy();
+    expect(listed(`$${NBSP}1,000`)).toBeTruthy();
     // The totals follow what is listed: the USD total appears only once it is loaded.
     const totals = screen.getByRole('region', { name: en.groups.shares.totals.title });
-    expect(within(totals).getByText(`1,000.00${NBSP}ARS`)).toBeTruthy();
-    expect(within(totals).getByText(`12.34${NBSP}USD`)).toBeTruthy();
+    expect(totals.textContent.replace(/\s/g, ' ')).toContain(`$${NBSP}1,000`);
+    expect(totals.textContent.replace(/\s/g, ' ')).toContain(`US$${NBSP}12.34`);
     expect(screen.queryByRole('button', { name: en.groups.shares.loadMore })).toBeNull();
   });
 
@@ -270,7 +270,7 @@ describe('PersonalSharesContainer', () => {
 
     await userEvent.click(screen.getByRole('button', { name: en.groups.shares.loadMore }));
     await waitFor(() => {
-      expect(listed(`12.34${NBSP}USD`)).toBeTruthy();
+      expect(listed(`US$${NBSP}12.34`)).toBeTruthy();
     });
     expect(screen.queryByText(en.groups.shares.totals.partial)).toBeNull();
   });
@@ -303,15 +303,15 @@ describe('PersonalSharesContainer', () => {
     fireEvent.change(screen.getByLabelText(en.groups.shares.to), { target: { value: next.to } });
     await userEvent.click(screen.getByRole('button', { name: en.groups.shares.apply }));
     await waitFor(() => {
-      expect(listed(`7.77${NBSP}ARS`)).toBeTruthy();
+      expect(listed(`$${NBSP}7.77`)).toBeTruthy();
     });
 
     release();
     await new Promise((resolve) => setTimeout(resolve, 20));
 
-    expect(within(list()).queryByText(`12.34${NBSP}USD`)).toBeNull();
-    expect(within(list()).queryByText(`1,000.00${NBSP}ARS`)).toBeNull();
-    expect(listed(`7.77${NBSP}ARS`)).toBeTruthy();
+    expect(within(list()).queryByText(`US$${NBSP}12.34`)).toBeNull();
+    expect(within(list()).queryByText(`$${NBSP}1,000`)).toBeNull();
+    expect(listed(`$${NBSP}7.77`)).toBeTruthy();
   });
 
   it('renders Spanish and English strings (AC-17)', async () => {

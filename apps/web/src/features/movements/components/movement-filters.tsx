@@ -118,7 +118,6 @@ export function MovementFilters({
   // stays where they left it, so an active filter no longer locks it open.
   const [userOpen, setUserOpen] = useState<boolean | undefined>(undefined);
   const panelCount = [
-    filters.type,
     filters.accountId,
     filters.categoryId,
     rangeShownElsewhere ? undefined : (filters.from ?? filters.to),
@@ -143,15 +142,6 @@ export function MovementFilters({
           : undefined;
   // What is on, in view while the panel is folded: each one is a chip that takes it off.
   const activeChips: { key: string; label: string; without: MovementFilterValues }[] = [
-    ...(filters.type === undefined
-      ? []
-      : [
-          {
-            key: 'type',
-            label: t(`types.${filters.type}`),
-            without: withValue(filters, 'type', ''),
-          },
-        ]),
     ...(filters.categoryId === undefined
       ? []
       : [
@@ -203,6 +193,35 @@ export function MovementFilters({
       }}
     >
       <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0">
+        {/* The kind of movement is the filter people reach for: one tap, always in view. */}
+        <div
+          role="group"
+          aria-label={t('filters.type')}
+          className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0"
+        >
+          {[undefined, ...CREATABLE_MOVEMENT_TYPES].map((type) => {
+            const pressed = filters.type === type;
+            return (
+              <button
+                key={type ?? 'all'}
+                type="button"
+                disabled={disabled}
+                aria-pressed={pressed}
+                className={cn(
+                  'inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 text-small font-semibold whitespace-nowrap transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                  pressed
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-card text-foreground hover:bg-surface',
+                )}
+                onClick={() => {
+                  onChange(withValue(filters, 'type', type ?? ''));
+                }}
+              >
+                {type === undefined ? t('filters.all') : t(`filters.types.${type}`)}
+              </button>
+            );
+          })}
+        </div>
         {activeChips.length === 0 ? null : (
           <ul role="list" aria-label={t('filters.active')} className="flex flex-wrap gap-2">
             {activeChips.map((chip) => (
@@ -261,30 +280,6 @@ export function MovementFilters({
             />
           </summary>
           <div className="mt-2 grid gap-3">
-            <div role="group" aria-label={t('filters.type')} className="flex flex-wrap gap-2">
-              {[undefined, ...CREATABLE_MOVEMENT_TYPES].map((type) => {
-                const pressed = filters.type === type;
-                return (
-                  <button
-                    key={type ?? 'all'}
-                    type="button"
-                    disabled={disabled}
-                    aria-pressed={pressed}
-                    className={cn(
-                      'inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 text-small font-semibold whitespace-nowrap transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
-                      pressed
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-foreground hover:bg-surface',
-                    )}
-                    onClick={() => {
-                      onChange(withValue(filters, 'type', type ?? ''));
-                    }}
-                  >
-                    {type === undefined ? t('filters.all') : t(`types.${type}`)}
-                  </button>
-                );
-              })}
-            </div>
             <div className="grid gap-2">
               <Label htmlFor={`${id}-account`}>{t('filters.account')}</Label>
               <Select

@@ -34,11 +34,11 @@ export async function buildAgenda(
     owedStatements,
   ]);
   const accountIds = [...new Set(recurring.map((entry) => entry.accountId))];
-  const currencies = await deps.currencies.currenciesOf(scope, accountIds);
+  const accounts = await deps.currencies.accountsOf(scope, accountIds);
 
   const entries: AgendaRecurringEntry[] = recurring.map((entry) => {
-    const currency = currencies.get(entry.accountId);
-    if (currency === undefined) {
+    const account = accounts.get(entry.accountId);
+    if (account === undefined) {
       throw new Error(`The account of recurring payment ${entry.paymentId} was not found`);
     }
     return {
@@ -47,7 +47,9 @@ export async function buildAgenda(
       paymentId: entry.paymentId,
       name: entry.name,
       amount: entry.amount,
-      currency,
+      currency: account.currency,
+      fromAvailable: account.inAvailable,
+      automatic: entry.automatic,
       occurrenceId: entry.occurrenceId,
     };
   });

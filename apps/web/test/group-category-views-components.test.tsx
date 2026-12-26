@@ -201,7 +201,7 @@ describe('CategorySummary', () => {
     expect(lists).toHaveLength(2);
     const first = within(lists[0] as HTMLElement).getAllByRole('listitem')[0] as HTMLElement;
     expect(first.textContent).toContain('Food');
-    expect(first.textContent).toContain('750.00');
+    expect(first.textContent).toContain('750');
     expect(first.textContent).toContain('75%');
     const bar = first.querySelector('[data-slot="summary-bar"]') as HTMLElement;
     expect(bar.getAttribute('aria-hidden')).toBe('true');
@@ -210,8 +210,8 @@ describe('CategorySummary', () => {
 
   it('shows each currency total apart and keeps currencies separate', () => {
     renderApp(<CategorySummary view={VIEW} />, { locale: 'en' });
-    expect(screen.getByText('1,000.00 ARS')).toBeTruthy();
-    expect(screen.getAllByText('50.00 USD')).toHaveLength(2);
+    expect(screen.getByText('$ 1,000')).toBeTruthy();
+    expect(screen.getAllByText('US$ 50')).toHaveLength(2);
     const lists = screen.getAllByRole('list');
     expect(within(lists[0] as HTMLElement).queryByText(/USD/)).toBeNull();
     expect(within(lists[1] as HTMLElement).queryByText(/ARS/)).toBeNull();

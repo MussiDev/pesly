@@ -185,8 +185,8 @@ test('the author edits and deletes; a plain member has no actions; the activity 
       .filter({ hasText: t.activity.actions.expense_updated });
     await expect(edit.first()).toContainText(ANA);
     await expect(edit.first()).toContainText('Cena grande');
-    await expect(edit.first()).toContainText(formatMinorUnits(1000000n, 'es'));
-    await expect(edit.first()).toContainText(formatMinorUnits(12000n, 'es'));
+    await expect(edit.first()).toContainText(ars(1000000n));
+    await expect(edit.first()).toContainText(ars(12000n));
     // The group, the first page, and at most one category lookup (D6).
     expect(
       activity.stop().filter((entry) => !entry.endsWith('/categories')).length,

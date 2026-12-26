@@ -3,7 +3,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { ChartFigure } from '../components/figures-list';
 import { ReportFootnote, ReportPeriod } from '../components/report-meta';
@@ -21,7 +20,8 @@ import type { ReportState } from '../use-report';
 import { IncomeExpensesSkeleton } from './income-expenses-skeleton';
 import { MAX_DRAWN_MONTHS, MonthBars, MonthBarsLegend } from './month-bars';
 import { signedMoney } from './signed-money';
-import { MoneyText } from '@/components/ui/money-text';
+import { HeroCard } from '@/components/ui/hero-card';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export interface IncomeExpensesScreenProps {
   locale: Locale;
@@ -35,34 +35,6 @@ export interface IncomeExpensesScreenProps {
   onClearFilters: () => void;
 }
 
-/** One tile of the totals grid, as NorteAR's report figures. */
-function Figure({
-  label,
-  tone,
-  className,
-  children,
-}: {
-  label: string;
-  tone?: 'income' | 'expense' | undefined;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={cn('grid min-w-0 content-start gap-1 p-4', className)}>
-      <dt className="text-caption text-muted-foreground">{label}</dt>
-      <dd
-        className={cn(
-          'text-body font-bold wrap-anywhere tabular-nums',
-          tone === 'income' && 'text-income',
-          tone === 'expense' && 'text-expense',
-        )}
-      >
-        {children}
-      </dd>
-    </div>
-  );
-}
-
 /** Presentational: every state of the report, drawn from what it is given. */
 export function IncomeExpensesScreen({
   locale,
@@ -73,6 +45,7 @@ export function IncomeExpensesScreen({
   onWiden,
   onClearFilters,
 }: IncomeExpensesScreenProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports');
   const format = useFormatter();
   const day = (value: string) =>
@@ -123,32 +96,31 @@ export function IncomeExpensesScreen({
           <>
             <ReportPeriod from={view.from} to={view.to} currency={view.currency} />
             {notices}
-            <dl className="grid grid-cols-2 overflow-hidden rounded-card bg-card text-card-foreground">
-              <Figure label={t('incomeExpenses.income')}>
-                <MoneyText text={formatMoney(income, view.currency, locale)} />
-              </Figure>
-              <Figure label={t('incomeExpenses.expenses')} className="border-l border-border">
-                <MoneyText text={formatMoney(expenses, view.currency, locale)} />
-              </Figure>
-              <Figure
-                label={t('incomeExpenses.net')}
-                className="border-t border-border"
-                tone={net > 0n ? 'income' : net < 0n ? 'expense' : undefined}
-              >
-                <MoneyText text={signedMoney(net, view.currency, locale)} />
-              </Figure>
-              <Figure
-                label={t('incomeExpenses.savings')}
-                className="border-t border-l border-border"
-                tone={net > 0n ? 'income' : net < 0n ? 'expense' : undefined}
-              >
-                {income > 0n
-                  ? t('incomeExpenses.savingsPercent', {
-                      percent: format.number((net * 100n) / income),
-                    })
-                  : t('incomeExpenses.savingsNone')}
-              </Figure>
-            </dl>
+            <HeroCard
+              label={t('incomeExpenses.title')}
+              title={t('incomeExpenses.net')}
+              figures={[signedMoney(net, view.currency, locale, formatMoney)]}
+              rows={[
+                {
+                  label: t('incomeExpenses.income'),
+                  values: [formatMoney(income, view.currency, locale)],
+                },
+                {
+                  label: t('incomeExpenses.expenses'),
+                  values: [formatMoney(expenses, view.currency, locale)],
+                },
+                {
+                  label: t('incomeExpenses.savings'),
+                  values: [
+                    income > 0n
+                      ? t('incomeExpenses.savingsPercent', {
+                          percent: format.number((net * 100n) / income),
+                        })
+                      : t('incomeExpenses.savingsNone'),
+                  ],
+                },
+              ]}
+            />
             <section aria-labelledby="income-expenses-chart" className="grid gap-2">
               <h3
                 id="income-expenses-chart"
@@ -198,7 +170,7 @@ export function IncomeExpensesScreen({
                           month.net < 0n && 'text-expense',
                         )}
                       >
-                        {signedMoney(month.net, view.currency, locale)}
+                        {signedMoney(month.net, view.currency, locale, formatMoney)}
                       </span>
                     </span>
                     <span className="text-caption text-muted-foreground tabular-nums">

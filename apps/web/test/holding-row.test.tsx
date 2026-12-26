@@ -64,7 +64,7 @@ describe('HoldingRow logos and gain markers (AC-24, AC-25, AC-33)', () => {
 
     expect(container.querySelector('[data-gain="up"]')).not.toBeNull();
     expect(container.querySelector('[data-gain="down"]')).toBeNull();
-    expect(container.textContent.replace(/\s/g, ' ')).toContain('Gain +35,000.00 ARS');
+    expect(container.textContent.replace(/\s/g, ' ')).toContain('Gain +$ 35,000');
   });
 
   it('marks a loss with a down arrow and a minus sign', () => {
@@ -81,7 +81,7 @@ describe('HoldingRow logos and gain markers (AC-24, AC-25, AC-33)', () => {
 
     expect(container.querySelector('[data-gain="down"]')).not.toBeNull();
     expect(container.querySelector('[data-gain="up"]')).toBeNull();
-    expect(container.textContent.replace(/\s/g, ' ')).toContain('Loss -5,000.00 ARS');
+    expect(container.textContent.replace(/\s/g, ' ')).toContain('Loss -$ 5,000');
   });
 
   it('error: a holding without a gain shows no arrow', () => {
@@ -106,13 +106,13 @@ describe('HoldingRow', () => {
     expect(screen.queryByText(en.investments.instrumentTypes.cedear)).toBeNull();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Show details for AAPL' }));
     expect(screen.getByText(en.investments.instrumentTypes.cedear)).toBeTruthy();
-    expect(screen.getByText('185,000.00 ARS')).toBeTruthy();
+    expect(screen.getByText('$ 185,000')).toBeTruthy();
   });
 
   it('AC-10: formats the value with Spanish separators in Spanish', async () => {
     renderRow({}, 'es');
 
-    expect(screen.getByText('185.000,00 ARS')).toBeTruthy();
+    expect(screen.getByText('$ 185.000')).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Ver detalle de AAPL' }));
     expect(screen.getByText(es.investments.instrumentTypes.cedear)).toBeTruthy();
   });
@@ -130,14 +130,14 @@ describe('HoldingRow', () => {
     const text = (row?.textContent ?? '').replace(/\s/g, ' ');
     expect(text).toContain('AAPL');
     expect(text).toContain('Quantity: 10');
-    expect(text).toContain('185,000.00 ARS');
-    expect(text).toContain('Gain +35,000.00 ARS (+23.33%)');
+    expect(text).toContain('$ 185,000');
+    expect(text).toContain('Gain +$ 35,000 (+23.33%)');
   });
 
   it('class-string contract (AC-11): the gain keeps its label and sign and takes the income token', () => {
     renderRow();
 
-    const gain = screen.getByText('Gain +35,000.00 ARS (+23.33%)');
+    const gain = screen.getByText('Gain +$ 35,000 (+23.33%)');
     expect(gain.className).toContain('text-income');
     expect(gain.className).not.toContain('text-destructive');
   });
@@ -145,13 +145,13 @@ describe('HoldingRow', () => {
   it('AC-11: shows the gain in Spanish', () => {
     renderRow({}, 'es');
 
-    expect(screen.getByText('Ganancia +35.000,00 ARS (+23,33%)')).toBeTruthy();
+    expect(screen.getByText('Ganancia +$ 35.000 (+23,33%)')).toBeTruthy();
   });
 
   it('class-string contract (AC-11): the loss keeps its label and minus sign and takes the destructive token', () => {
     renderRow({ gain: { amount: '-1000000', basisPoints: '-500' } });
 
-    const loss = screen.getByText('Loss -10,000.00 ARS (-5.00%)');
+    const loss = screen.getByText('Loss -$ 10,000 (-5.00%)');
     expect(loss.className).toContain('text-destructive');
     expect(screen.queryByText(/^Gain/)).toBeNull();
   });
@@ -159,7 +159,7 @@ describe('HoldingRow', () => {
   it('AC-12: shows no gain when there is no total cost', () => {
     renderRow({ totalCost: null, gain: null });
 
-    expect(screen.getByText('185,000.00 ARS')).toBeTruthy();
+    expect(screen.getByText('$ 185,000')).toBeTruthy();
     expect(screen.queryByText(/%/)).toBeNull();
     expect(screen.queryByText(/^Gain/)).toBeNull();
   });
@@ -201,7 +201,7 @@ describe('HoldingRow', () => {
     expect(document.getElementById(panelId ?? '')).not.toBeNull();
     expect(screen.getByText(en.investments.priceSources.manual)).toBeTruthy();
     expect(screen.getByText(formatDateTime(PRICED_AT, 'UTC', 'en'))).toBeTruthy();
-    expect(screen.getByText('18,500.00 ARS')).toBeTruthy();
+    expect(screen.getByText('$ 18,500')).toBeTruthy();
   });
 
   it('AC-09: collapsing the details again hides them', async () => {
@@ -327,7 +327,7 @@ describe('HoldingRow manual price warning (DISC-001-07b)', () => {
 
     expect(
       screen.getByText(
-        "This price is manual, but the market price changed: today it's worth 20,500.00 ARS",
+        "This price is manual, but the market price changed: today it's worth $ 20,500",
       ),
     ).toBeTruthy();
   });
@@ -336,14 +336,14 @@ describe('HoldingRow manual price warning (DISC-001-07b)', () => {
     renderWarned(WARNED, { locale: 'es' });
 
     expect(
-      screen.getByText('Este precio es manual, pero el de mercado cambió: hoy vale 20.500,00 ARS'),
+      screen.getByText('Este precio es manual, pero el de mercado cambió: hoy vale $ 20.500'),
     ).toBeTruthy();
   });
 
   it('AC-08: formats a USD market price with its currency', () => {
     renderWarned({ ...WARNED, valuationCurrency: 'USD', marketUnitPrice: '123456' });
 
-    expect(screen.getByText(/today it's worth 1,234.56 USD$/)).toBeTruthy();
+    expect(screen.getByText(/today it's worth US\$ 1,234.56$/)).toBeTruthy();
   });
 
   it('AC-11: an older market price says "on <date>" in the user time zone and never "today"', () => {
@@ -353,7 +353,7 @@ describe('HoldingRow manual price warning (DISC-001-07b)', () => {
     expect(date).not.toBe(formatDateTime(MARKET_AT, 'UTC', 'en'));
     expect(
       screen.getByText(
-        `This price is manual, but the market price changed: on ${date} it was worth 20,500.00 ARS`,
+        `This price is manual, but the market price changed: on ${date} it was worth $ 20,500`,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/today/)).toBeNull();
@@ -365,7 +365,7 @@ describe('HoldingRow manual price warning (DISC-001-07b)', () => {
     const date = formatDateTime(MARKET_AT, BUENOS_AIRES, 'es');
     expect(
       screen.getByText(
-        `Este precio es manual, pero el de mercado cambió: al ${date} valía 20.500,00 ARS`,
+        `Este precio es manual, pero el de mercado cambió: al ${date} valía $ 20.500`,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/hoy/)).toBeNull();
@@ -376,7 +376,7 @@ describe('HoldingRow manual price warning (DISC-001-07b)', () => {
     renderWarned({ ...WARNED, marketPricedAt: old, marketPriceRecent: false });
 
     const date = formatDateTime(old, 'UTC', 'en');
-    expect(screen.getByText(new RegExp(`on ${date} it was worth 20,500.00 ARS$`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`on ${date} it was worth \\$ 20,500$`))).toBeTruthy();
     expect(screen.queryByText(/today/)).toBeNull();
   });
 

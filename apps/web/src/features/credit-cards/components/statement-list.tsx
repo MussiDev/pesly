@@ -7,10 +7,10 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { formatCalendarDate, formatPeriod } from '../format-dates';
 import { unpaidRemainders } from '../statement-remainder';
 import { StatementDatesForm, type StatementDatesValues } from './statement-dates-form';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface StatementListProps {
   cardId: string;
@@ -39,6 +39,7 @@ export function StatementList({
   onAskSettle,
   onSettle,
 }: StatementListProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.detail');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
 
@@ -122,7 +123,7 @@ export function StatementList({
                 </>
               }
               trailing={
-                <span className="flex items-center gap-2">
+                <span className="flex flex-col items-end gap-2 sm:flex-row sm:items-center">
                   <Badge variant={open ? 'info' : 'default'}>
                     {open ? t('open') : t('closed')}
                   </Badge>

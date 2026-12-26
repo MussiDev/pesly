@@ -3,7 +3,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { addMonths } from '@pesly/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
-import { formatMoney } from '@/lib/format-amount';
 import { formatMonth } from '@/lib/format-month';
 import type {
   GroupMonthView,
@@ -13,6 +12,7 @@ import type {
 import { CategoryChip } from '../category-views/components/category-chip';
 import { MemberAvatar } from './member-avatar';
 import { GroupSectionState, type SectionStatus } from './group-section-state';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface GroupMonthCardProps {
   groupId: string;
@@ -32,6 +32,7 @@ function widthOf(basisPoints: number): string {
 }
 
 function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language: 'en' | 'es' }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.detail.month');
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -121,6 +122,7 @@ export function GroupMonthCard({
   view,
   onRetry,
 }: GroupMonthCardProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.detail.month');
   const language = useLocale() === 'en' ? 'en' : 'es';
   const expensesHref = `/groups/${encodeURIComponent(groupId)}/expenses`;

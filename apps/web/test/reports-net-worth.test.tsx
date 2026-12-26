@@ -286,7 +286,7 @@ describe('NetWorthContainer', () => {
     const { calls } = stubApi({ 'GET /reports/net-worth': { status: 200, body } });
     renderApp(<NetWorthContainer />, { locale: 'en', pathname: '/en/reports/net-worth' });
     // One month with a total: its figure heads the report and no one-dot chart is drawn.
-    expect(await screen.findByText('1,500,000.00 ARS', { selector: 'p' })).toBeDefined();
+    expect(await screen.findByText('$ 1,500,000', { selector: 'dd' })).toBeDefined();
     expect(screen.queryByRole('slider')).toBeNull();
     expect(calls.filter((call) => call.path.startsWith('/reports/net-worth'))).toHaveLength(1);
   });

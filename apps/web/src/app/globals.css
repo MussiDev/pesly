@@ -64,6 +64,9 @@
     linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
   --hero-foreground: oklch(0.985 0.004 265);
   --hero-muted: oklch(0.82 0.04 262);
+  /* The main action on the navy card. */
+  --hero-action: oklch(0.88 0.07 277);
+  --hero-action-foreground: oklch(0.27 0.065 255);
 
   /* The disc behind a logo: light in both themes so a brand colour is always legible on it. */
   --logo-surface: oklch(1 0 0);
@@ -139,6 +142,8 @@
     linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
   --hero-foreground: oklch(0.985 0.004 265);
   --hero-muted: oklch(0.86 0.04 265);
+  --hero-action: oklch(0.86 0.08 277);
+  --hero-action-foreground: oklch(0.25 0.06 258);
 
   --logo-surface: oklch(0.96 0.005 265);
 
@@ -252,6 +257,8 @@
   --color-hero-glow: var(--hero-glow);
   --color-hero-foreground: var(--hero-foreground);
   --color-hero-muted: var(--hero-muted);
+  --color-hero-action: var(--hero-action);
+  --color-hero-action-foreground: var(--hero-action-foreground);
   --color-logo-surface: var(--logo-surface);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -327,4 +334,32 @@
 /* A sticky action row: its own bottom padding plus the home indicator's inset. */
 @utility pb-safe-3 {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+/*
+ * The active tab of the navy card: a quarter circle cut out at each side of its foot, so the tab
+ * flows into the card instead of standing on it.
+ */
+@utility hero-tab-left {
+  &::before {
+    content: '';
+    position: absolute;
+    right: 100%;
+    bottom: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: radial-gradient(circle at 0 0, transparent 0.8125rem, var(--hero-from) 0.875rem);
+  }
+}
+
+@utility hero-tab-right {
+  &::after {
+    content: '';
+    position: absolute;
+    left: 100%;
+    bottom: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: radial-gradient(circle at 100% 0, transparent 0.8125rem, var(--hero-from) 0.875rem);
+  }
 }

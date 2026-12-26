@@ -74,6 +74,9 @@ describe('routes', () => {
         body: {
           currency: 'ARS',
           today: '2026-10-12',
+          dueSoon: { ars: '0', usd: '0', total: '0', reason: null },
+          investments: { ars: '0', usd: '0', total: '0', reason: null },
+          rate: null,
           available: { ars: '0', usd: '0', total: '0', reason: null },
           netWorth: {
             ars: '0',
@@ -108,10 +111,6 @@ describe('routes', () => {
           firstSteps: { hasAccount: false, hasMovement: false, show: true },
         },
       },
-      'GET /reports/net-worth': {
-        status: 200,
-        body: { currency: 'ARS', from: '2025-11-01', to: '2026-10-12', points: [] },
-      },
     });
     renderApp(
       <AppLayout>
@@ -128,7 +127,7 @@ describe('routes', () => {
     ).toBeDefined();
     expect(calls[0]?.path).toBe('/auth/session');
     expect(withoutNotices(calls).map((call) => call.path)).toEqual(
-      expect.arrayContaining(['/dashboard', '/reports/net-worth']),
+      expect.arrayContaining(['/dashboard']),
     );
   });
 

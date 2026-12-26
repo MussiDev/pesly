@@ -1,8 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { CardPurchasesNote } from '@/components/card-purchases-note';
 import { CreateLink } from '@/components/ui/create-link';
+import { HeroCard } from '@/components/ui/hero-card';
 import { PageHeader } from '@/components/ui/page-header';
 import type { BudgetView } from '../helpers/budget-view';
 import { BudgetCard } from './budget-card';
@@ -20,6 +22,35 @@ export function BudgetsHeader() {
       />
       <CardPurchasesNote />
     </div>
+  );
+}
+
+/**
+ * How the month is going: the navy card counts budgets instead of adding their money, because two
+ * budgets may share a category and a sum would count that spending twice.
+ */
+export function BudgetsHero({
+  budgets,
+  header,
+}: {
+  /** Undefined while they load or when they could not be read. */
+  budgets: readonly BudgetView[] | undefined;
+  header: ReactNode;
+}) {
+  const t = useTranslations('budgets.list.hero');
+  // The same card with no figures, so the month control keeps the focus while the next month loads.
+  if (budgets === undefined || budgets.length === 0) {
+    return <HeroCard label={t('label')} header={header} />;
+  }
+  const over = budgets.filter((budget) => budget.overBudget).length;
+  return (
+    <HeroCard
+      label={t('label')}
+      header={header}
+      title={t('title')}
+      figures={[over === 0 ? t('onTrack') : t('over', { count: over })]}
+      rows={[{ label: t('total'), values: [String(budgets.length)] }]}
+    />
   );
 }
 

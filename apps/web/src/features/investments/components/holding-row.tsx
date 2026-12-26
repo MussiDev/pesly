@@ -7,9 +7,10 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import type { Locale } from '@/i18n/routing';
-import { formatDateTime, formatMoney, formatPercentage, formatQuantity } from '@/lib/format-amount';
+import { formatDateTime, formatPercentage, formatQuantity } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { AssetAvatar } from './asset-avatar';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export interface HoldingRowProps {
   holding: HoldingResponse;
@@ -40,6 +41,7 @@ export function HoldingRow({
   onDelete,
   onUseAutomaticPrice,
 }: HoldingRowProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('investments');
   const [open, setOpen] = useState(false);
   const detailsId = useId();

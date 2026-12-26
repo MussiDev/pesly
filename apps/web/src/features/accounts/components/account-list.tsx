@@ -1,6 +1,12 @@
 'use client';
 
-import { ACCOUNT_CURRENCIES, type AccountResponse } from '@pesly/shared';
+import {
+  ACCOUNT_CURRENCIES,
+  addExact,
+  exactIntegerStringSchema,
+  type AccountCurrency,
+  type AccountResponse,
+} from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -52,25 +58,47 @@ export interface AccountListProps {
 }
 
 function RowList({ children }: { children: ReactNode }) {
-  return <ul className="grid gap-3 md:grid-cols-2">{children}</ul>;
+  return (
+    <ul className="grid divide-y divide-border/70 rounded-card bg-card px-4 shadow-xs">
+      {children}
+    </ul>
+  );
 }
 
 interface AccountGroupProps {
-  title: string;
+  currency: AccountCurrency;
   accounts: readonly AccountResponse[];
   renderRow: (account: AccountResponse) => ReactNode;
 }
 
-/** A titled block of accounts; with none in it nothing is drawn. */
-function AccountGroup({ title, accounts, renderRow }: AccountGroupProps) {
+/** The sum of the balances shown, or null when one of them is not an exact integer. */
+function subtotalOf(accounts: readonly AccountResponse[]): string | null {
+  let sum = 0n;
+  for (const account of accounts) {
+    const parsed = exactIntegerStringSchema.safeParse(account.balance);
+    if (!parsed.success) return null;
+    sum = addExact(sum, BigInt(parsed.data));
+  }
+  return sum.toString();
+}
+
+/** The accounts of one currency on one card, with what they add up to; with none nothing is drawn. */
+function AccountGroup({ currency, accounts, renderRow }: AccountGroupProps) {
+  const t = useTranslations('accounts');
+  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const titleId = useId();
   if (accounts.length === 0) return null;
+  const subtotal = subtotalOf(accounts);
 
   return (
     <section aria-labelledby={titleId} className="grid gap-2">
-      <h3 id={titleId} className="px-1 text-small font-semibold text-muted-foreground">
-        {title}
-      </h3>
+      <div className="flex items-baseline justify-between gap-3 px-1 text-small font-semibold text-muted-foreground">
+        <h3 id={titleId}>{t(`list.sections.${currency}`)}</h3>
+        {/* One account already says its balance on the row. */}
+        {accounts.length > 1 && subtotal !== null ? (
+          <MinorAmount value={subtotal} currency={currency} locale={locale} />
+        ) : null}
+      </div>
       <RowList>{accounts.map(renderRow)}</RowList>
     </section>
   );
@@ -175,6 +203,9 @@ export function AccountList(props: AccountListProps) {
 
   return (
     <section className="grid gap-4">
+      {showArchived ? null : (
+        <AccountsHeadline availableTotals={availableTotals} netWorthTotals={netWorthTotals} />
+      )}
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-heading">
           {showArchived ? t('list.archivedTitle') : t('list.activeTitle')}
@@ -184,9 +215,6 @@ export function AccountList(props: AccountListProps) {
         )}
       </div>
       <FormAlert error={actionError} />
-      {showArchived ? null : (
-        <AccountsHeadline availableTotals={availableTotals} netWorthTotals={netWorthTotals} />
-      )}
       {isEmpty ? (
         showArchived ? (
           <EmptyState headingAs="h3" title={t('list.emptyArchived')} />
@@ -205,16 +233,14 @@ export function AccountList(props: AccountListProps) {
         )
       ) : (
         <>
-          <AccountGroup
-            title={t('list.availableSection')}
-            accounts={others.filter((account) => account.includeInAvailable)}
-            renderRow={renderRow}
-          />
-          <AccountGroup
-            title={t('list.savingsSection')}
-            accounts={others.filter((account) => !account.includeInAvailable)}
-            renderRow={renderRow}
-          />
+          {ACCOUNT_CURRENCIES.map((currency) => (
+            <AccountGroup
+              key={currency}
+              currency={currency}
+              accounts={others.filter((account) => account.currency === currency)}
+              renderRow={renderRow}
+            />
+          ))}
         </>
       )}
       {showDebt ? (

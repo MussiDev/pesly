@@ -2,16 +2,7 @@ import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DashboardFrame, DashboardLayout, type SlotName } from './dashboard-screen';
 
-const SLOT_NAMES: SlotName[] = [
-  'netWorth',
-  'kpis',
-  'attention',
-  'upcoming',
-  'groups',
-  'categories',
-  'budgets',
-  'insight',
-];
+const SLOT_NAMES: SlotName[] = ['hero', 'toPay', 'spending'];
 
 /** The same slots, order and heights as the loaded screen; the balance comes first. */
 export function DashboardSkeleton() {

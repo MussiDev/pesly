@@ -172,7 +172,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     open();
 
     expect(await screen.findByRole('button', { name: RECORD_BUTTON })).toBeTruthy();
-    expect(screen.getByText(spokenText('Bruno pays you 1,500.00 ARS'))).toBeTruthy();
+    expect(screen.getByText(spokenText('Bruno pays you $ 1,500'))).toBeTruthy();
     expect(await screen.findByText('Expense 2')).toBeTruthy();
     expect(screen.getByText('Expense 1')).toBeTruthy();
     expect(screen.getByRole('link', { name: en.groups.detail.seeAll }).getAttribute('href')).toBe(
@@ -197,7 +197,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     const amount = await screen.findByLabelText(en.groups.settlement.fields.amount);
     expect((amount as HTMLInputElement).value).toContain('1500');
     // The direction line of the form names the payer, the payee, the amount and its currency.
-    expect(screen.getByText('Bruno pays you 1,500.00 ARS', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('Bruno pays you $ 1,500', { selector: 'p' })).toBeTruthy();
   });
 
   it('closes the form and reloads only the balances after a payment is recorded', async () => {
@@ -212,7 +212,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     );
     open();
     await screen.findByText('Expense 2');
-    expect(await screen.findByText('You are owed 1,500.00 ARS')).toBeTruthy();
+    expect(await screen.findByText('You are owed $ 1,500')).toBeTruthy();
 
     await userEvent.click(await screen.findByRole('button', { name: RECORD_BUTTON }));
     await userEvent.click(await screen.findByRole('button', { name: en.groups.settlement.submit }));
@@ -222,7 +222,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     });
     expect(screen.queryByLabelText(en.groups.settlement.fields.amount)).toBeNull();
     // The own-balance summary follows the reloaded balances (AC-04).
-    expect(screen.queryByText('You are owed 1,500.00 ARS')).toBeNull();
+    expect(screen.queryByText('You are owed $ 1,500')).toBeNull();
     const after = calls.slice(calls.findIndex((call) => call.method === 'POST') + 1);
     expect(after.map((call) => `${call.method} ${call.path}`)).toEqual([GET_BALANCES]);
   });
@@ -349,7 +349,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     await userEvent.click(await within(section).findByRole('button', { name: en.app.retry }));
 
     expect(await screen.findByRole('button', { name: RECORD_BUTTON })).toBeTruthy();
-    expect(screen.getByText('You are owed 1,500.00 ARS')).toBeTruthy();
+    expect(screen.getByText('You are owed $ 1,500')).toBeTruthy();
     expect(calls.filter((call) => call.path === GET_RECENT.slice(4))).toHaveLength(1);
   });
 
@@ -406,7 +406,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     expect(await screen.findByRole('heading', { name: es.groups.detail.recentTitle })).toBeTruthy();
     expect(screen.getByRole('link', { name: es.groups.detail.seeAll })).toBeTruthy();
     // Amounts and dates use the Spanish format: dot for thousands, comma for decimals, day first.
-    expect(await screen.findByText(spokenText(/Bruno te paga 1\.500,00/))).toBeTruthy();
+    expect(await screen.findByText(spokenText(/Bruno te paga \$ 1\.500/))).toBeTruthy();
     expect(screen.getAllByText(/15\.000,50/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/5 oct/).length).toBeGreaterThan(0);
   });

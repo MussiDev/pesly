@@ -253,14 +253,14 @@ describe('impliedRatePreview (AC-05, AC-14, AC-15)', () => {
     ...overrides,
   });
 
-  it('shows 1,557.3000 for 1,557,300.00 ARS and 1,000.00 USD', () => {
+  it('shows 1,557.3000 for $ 1,557,300 and US$ 1,000', () => {
     expect(impliedRatePreview(input(), accounts, 'en')).toEqual({
       kind: 'rate',
       text: '1,557.3000',
     });
   });
 
-  it('shows 666.6667 for 2,000.00 ARS and 3.00 USD', () => {
+  it('shows 666.6667 for $ 2,000 and US$ 3', () => {
     expect(
       impliedRatePreview(input({ amount: '2,000.00', destinationAmount: '3.00' }), accounts, 'en'),
     ).toEqual({ kind: 'rate', text: '666.6667' });

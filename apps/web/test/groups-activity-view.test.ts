@@ -109,14 +109,14 @@ describe('buildActivityView', () => {
     const en = buildActivityView([e], names, categories, ctx('en')).at(0) ?? never();
     expect(en.details.map((d) => d.field).sort()).toEqual(['amount', 'category']);
     const amount = en.details.find((d) => d.field === 'amount') ?? never();
-    expect(amount.before).toBe(`1,000.00${NBSP}ARS`);
-    expect(amount.after).toBe(`1,234.56${NBSP}ARS`);
+    expect(amount.before).toBe(`$${NBSP}1,000`);
+    expect(amount.after).toBe(`$${NBSP}1,234.56`);
     expect(en.details.find((d) => d.field === 'category')).toMatchObject({
       before: 'Food',
       after: 'Home',
     });
     const es = buildActivityView([e], names, categories, ctx('es')).at(0) ?? never();
-    expect(es.details.find((d) => d.field === 'amount')?.after).toBe(`1.234,56${NBSP}ARS`);
+    expect(es.details.find((d) => d.field === 'amount')?.after).toBe(`$${NBSP}1.234,56`);
   });
 
   it('formats dates in the user time zone and shares as text', () => {
@@ -136,7 +136,7 @@ describe('buildActivityView', () => {
     expect(row.details.map((d) => d.field).sort()).toEqual(['date', 'shares', 'splitMode']);
     expect(row.details.find((d) => d.field === 'date')?.after).toContain('Oct 9, 2026');
     expect(row.details.find((d) => d.field === 'shares')?.after).toBe(
-      `Ana: 700.00${NBSP}ARS, Unnamed member: 300.00${NBSP}ARS`,
+      `Ana: $${NBSP}700, Unnamed member: $${NBSP}300`,
     );
     expect(row.details.find((d) => d.field === 'splitMode')?.after).toBe('exact');
   });
@@ -184,7 +184,7 @@ describe('buildActivityView', () => {
         ctx(),
       ).at(0) ?? never();
     expect(row.details).toEqual([
-      { field: 'amount', before: `10.00${NBSP}USD`, after: `25.00${NBSP}USD` },
+      { field: 'amount', before: `US$${NBSP}10`, after: `US$${NBSP}25` },
     ]);
   });
 

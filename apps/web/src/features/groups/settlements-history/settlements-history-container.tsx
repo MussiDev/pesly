@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { useApiClient } from '@/lib/api-client-provider';
-import { formatDateTime, formatMoney } from '@/lib/format-amount';
+import { formatDateTime } from '@/lib/format-amount';
 import { onSyncFinished } from '@/lib/sync/sync-events';
 import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-load-state';
 import { canEditRecord, isConsolidatedSettlement, selfRole } from '../edit/permissions';
@@ -21,6 +21,7 @@ import type { SettlementRowData } from './settlement-row';
 import { SettlementsEmptyState } from './settlements-empty-state';
 import { SettlementsList } from './settlements-list';
 import { SettlementsTotals, type SettlementTotalView } from './settlements-totals';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const PAGE_SIZE = 50;
 
@@ -54,6 +55,7 @@ function appendPage(shown: SettlementResponse[], page: SettlementResponse[]): Se
  * the names, and the first page; "load more" follows the cursor of the previous answer.
  */
 export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
+  const formatMoney = useMoneyFormatter();
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations('groups.settlements');

@@ -13,7 +13,7 @@ import { formatCalendarDate } from '@/features/credit-cards/format-dates';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
-import { formatAmount, formatMoney } from '@/lib/format-amount';
+import { formatAmount } from '@/lib/format-amount';
 import type { Locale } from '@/i18n/routing';
 import {
   RecurringLoadStateView,
@@ -35,6 +35,7 @@ import {
   lookupsOf,
   type RecurringReferenceData,
 } from '../reference-data';
+import { HIDDEN_AMOUNT, useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
 
 type ScreenState =
   | RecurringLoadState
@@ -65,6 +66,8 @@ function valuesOf(payment: RecurringPaymentResponse, locale: Locale): RecurringP
 
 /** One recurring payment: its schedule, edit, pause and resume, and deletion (FR-09 to FR-11). */
 export function PaymentDetailContainer({ paymentId }: { paymentId: string }) {
+  const formatMoney = useMoneyFormatter();
+  const hidden = useAmountsHidden();
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations('recurring');
@@ -210,7 +213,9 @@ export function PaymentDetailContainer({ paymentId }: { paymentId: string }) {
   const currency = lookups.accounts[payment.accountId]?.currency;
   const amount =
     currency === undefined
-      ? formatAmount(BigInt(payment.amount), display)
+      ? hidden
+        ? HIDDEN_AMOUNT
+        : formatAmount(BigInt(payment.amount), display)
       : formatMoney(BigInt(payment.amount), currency, display);
   const day = payment.dayOfMonth === null ? '' : String(payment.dayOfMonth);
   const schedule =

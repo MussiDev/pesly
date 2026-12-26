@@ -17,6 +17,7 @@ import { isGroupId } from '../group-id';
 import type { ActivityEntryData } from './activity-entry';
 import { ActivityList } from './activity-list';
 import { buildActivityView, mergeActivityPages } from './activity-view';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const PAGE_SIZE = 50;
 
@@ -41,6 +42,7 @@ const NO_CATEGORIES: Categories = [];
  * has a category value (D6).
  */
 export function GroupActivityContainer({ groupId }: { groupId: string }) {
+  const formatMoney = useMoneyFormatter();
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations('groups.activity');
@@ -115,6 +117,7 @@ export function GroupActivityContainer({ groupId }: { groupId: string }) {
       { members: readyGroup.members, formerMembers: readyGroup.formerMembers },
       categories,
       {
+        formatMoney,
         language,
         timeZone,
         unnamed,
@@ -123,6 +126,7 @@ export function GroupActivityContainer({ groupId }: { groupId: string }) {
       },
     );
   }, [
+    formatMoney,
     readyGroup,
     readyEntries,
     categories,

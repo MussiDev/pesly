@@ -32,7 +32,7 @@ import { createAccount } from './support/offline-visit';
 import { formatMoney } from '../src/lib/format-amount';
 
 // Spec DISC-001-09c, Block 8. `GET /dashboard` (slice 09b) is not on this branch yet, so it is
-// served by `stubDashboard`; accounts, movements and `GET /reports/net-worth` are real.
+// served by `stubDashboard`; accounts and movements are real.
 // TODO(09b): replace `stubDashboard` with real seeds once 09b merges (see support/dashboard.ts).
 
 test.use({ locale: 'es-AR', timezoneId: 'America/Cordoba' });
@@ -86,9 +86,9 @@ async function signedIn(
   return { stub, figures };
 }
 
-/** The hero's sentence with this month's spending and income. */
-function heroMonth(page: Page): Locator {
-  return page.locator('[data-slot="hero-month"]');
+/** The card with this month's spending. */
+function spendingCard(page: Page): Locator {
+  return page.locator('[data-dashboard-slot="spending"]');
 }
 
 function themeGroup(page: Page): Locator {
@@ -108,20 +108,18 @@ for (const width of [360, 1280]) {
       await expect(page.locator('html')).toHaveClass(
         theme === 'dark' ? /\bdark\b/ : /^(?!.*\bdark\b)/,
       );
-      await expectWithinWidth(page.getByRole('region', { name: t.available.label }), width);
-      await expectWithinWidth(heroMonth(page), width);
-      await expectWithinWidth(page.getByRole('heading', { name: t.attention.title }), width);
+      await expectWithinWidth(page.getByRole('region', { name: t.hero.tabs.label }), width);
+      await expectWithinWidth(spendingCard(page), width);
+      await expectWithinWidth(page.getByRole('heading', { name: t.toPay.title }), width);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
   }
 }
 
-test('the home sends exactly one request to each of the two figure paths and none to any other (FR-18, AC-37, NFR-05)', async ({
-  page,
-}) => {
+test('the home sends exactly one figure request (FR-18, AC-37, NFR-05)', async ({ page }) => {
   test.skip(!PRODUCTION_BUILD, 'next dev runs effects twice; run with E2E_PRODUCTION_BUILD=1');
   const { figures } = await signedIn(page);
-  // Signing in lands on the home, whose own figure requests may still be in flight: let them
+  // Signing in lands on the home, whose own figure request may still be in flight: let them
   // finish before counting, or they leak into the count of the load under test.
   await expectReady(page);
   await page.waitForLoadState('networkidle');
@@ -132,7 +130,6 @@ test('the home sends exactly one request to each of the two figure paths and non
   await page.waitForLoadState('networkidle');
 
   expect(figures.count('/dashboard')).toBe(1);
-  expect(figures.count('/reports/net-worth')).toBe(1);
   expect(figures.others()).toEqual([]);
 });
 
@@ -252,15 +249,14 @@ test.describe('the theme control (AC-41, AC-43, AC-44, AC-46)', () => {
 test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
   test.use({ viewport: PHONE });
 
-  test('a new user sees the first-steps guide and no chart; after creating an account the movement step remains (AC-29, AC-30)', async ({
+  test('a new user sees the first-steps guide and no balance; after creating an account the movement step remains (AC-29, AC-30)', async ({
     page,
   }) => {
     const { stub } = await signedIn(page, { who: newcomer, overrides: FIRST_STEPS_DASHBOARD });
 
     await expect(page.getByRole('heading', { name: t.firstSteps.title })).toBeVisible();
     await expect(page.getByRole('link', { name: t.firstSteps.createAccount })).toBeVisible();
-    await expect(page.getByRole('region', { name: t.available.label })).toHaveCount(0);
-    await expect(page.getByRole('slider', { name: t.chart.name })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: t.hero.tabs.label })).toHaveCount(0);
 
     await createAccount(page, 'Caja nueva');
     stub.show({
@@ -273,10 +269,9 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await expect(page.getByText(t.firstSteps.done, { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: t.firstSteps.recordMovement })).toBeVisible();
     await expect(page.getByRole('link', { name: t.firstSteps.createAccount })).toHaveCount(0);
-    await expect(page.getByRole('slider', { name: t.chart.name })).toHaveCount(0);
   });
 
-  test('with the stored rates removed the net worth card shows both parts and the unavailable message (AC-05)', async ({
+  test('with the stored rates removed the balance card says so and keeps each currency on its tab (AC-05)', async ({
     page,
   }) => {
     await withoutStoredRates(async () => {
@@ -284,37 +279,13 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
       await page.goto('/es');
       await expectReady(page);
 
-      const card = page.getByRole('region', { name: t.available.label });
-      // The screen-reader points table repeats the message per row; the first match is the card's.
-      await expect(card.getByText(t.netWorth.conversionUnavailable).first()).toBeVisible();
-      // The pesos and dollars parts are shown once, under the available money.
-      await expect(card.getByText(t.netWorth.ars, { exact: true })).toHaveCount(1);
-      await expect(card.getByText(t.netWorth.usd, { exact: true })).toHaveCount(1);
-      const available = card.getByRole('group', { name: t.available.label, exact: true });
-      await expect(available.getByText(t.netWorth.conversionUnavailable)).toBeVisible();
-      await expect(available.getByText(t.netWorth.ars, { exact: true })).toBeVisible();
-      await expect(available.getByText(t.netWorth.usd, { exact: true })).toBeVisible();
+      const card = page.getByRole('region', { name: t.hero.tabs.label });
+      await expect(card.getByText(t.hero.conversionUnavailable)).toBeVisible();
+      await card.getByRole('tab', { name: t.hero.tabs.ars }).click();
+      await expect(card).toContainText(formatMoney(60000000n, 'ARS', 'es'));
+      await card.getByRole('tab', { name: t.hero.tabs.usd }).click();
+      await expect(card).toContainText(formatMoney(50000n, 'USD', 'es'));
     });
-  });
-
-  test('a failed series shows the chart retry and the other cards stay (AC-34)', async ({
-    page,
-  }) => {
-    const { figures } = await signedIn(page);
-    figures.failSeries(true);
-    await page.goto('/es');
-    await expectReady(page);
-
-    const card = page.getByRole('region', { name: t.available.label });
-    await expect(card.getByText(t.chart.failed)).toBeVisible();
-    await expect(card.getByRole('button', { name: t.chart.retry })).toBeVisible();
-    await expect(heroMonth(page)).toBeVisible();
-    await expect(page.getByRole('heading', { name: t.attention.title })).toBeVisible();
-
-    figures.failSeries(false);
-    await card.getByRole('button', { name: t.chart.retry }).click();
-    await expect(card.getByText(t.chart.failed)).toHaveCount(0);
-    await expect(heroMonth(page)).toBeVisible();
   });
 
   test('a failed dashboard shows the error state, and its retry works (AC-03)', async ({
@@ -325,7 +296,7 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await page.goto('/es');
 
     await expect(page.getByText(t.states.error)).toBeVisible();
-    await expect(page.getByRole('region', { name: t.available.label })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: t.hero.tabs.label })).toHaveCount(0);
 
     stub.show();
     await page.getByRole('button', { name: t.states.retry, exact: true }).click();
@@ -346,10 +317,10 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
 
     await expect(page.getByText(t.states.outOfDate.replace('{date}', ''))).toBeVisible();
     await expectReady(page);
-    await expect(heroMonth(page)).toBeVisible();
+    await expect(spendingCard(page)).toBeVisible();
   });
 
-  test('a failed change waiting on the device is listed under "do these first" (FR-12)', async ({
+  test('a failed change waiting on the device is listed with what is due (FR-12)', async ({
     page,
   }) => {
     await signedIn(page);
@@ -363,20 +334,16 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await expect(link).toHaveAttribute('href', '/es/movements');
   });
 
-  test('the home leaves adding to the bar and shows no balance summary (AC-49)', async ({
+  test('the home records a movement from the balance card and shows no second set of actions (AC-49)', async ({
     page,
   }) => {
     await signedIn(page);
     await expectReady(page);
 
-    await expect(page.getByRole('list', { name: es.home.quickActions.label })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: es.app.nav.addMovement }).first()).toBeVisible();
-    // The only "Available" on the home is the hero's (FEAT-011), not the accounts balance summary.
-    await expect(
-      page
-        .getByRole('region', { name: t.available.label })
-        .getByRole('group', { name: t.available.label, exact: true }),
-    ).toHaveCount(1);
+    const actions = page.getByRole('list', { name: t.hero.actions.label });
+    await expect(actions).toHaveCount(1);
+    await actions.getByRole('link', { name: t.hero.actions.expense }).click();
+    await expect(page).toHaveURL(/\/es\/movements\/new\?type=expense$/);
   });
 });
 
@@ -393,6 +360,13 @@ for (const width of [360, 1280]) {
 
     expect(await undersizedTargets(page)).toEqual([]);
     expect(await unreachableByKeyboard(page)).toEqual([]);
+
+    // The tabs of the balance card are one stop, and the arrows go through all of them.
+    await page.getByRole('tab', { name: t.hero.tabs.total }).focus();
+    for (const label of [t.hero.tabs.ars, t.hero.tabs.usd, t.hero.tabs.investments]) {
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('tab', { name: label })).toBeFocused();
+    }
   });
 }
 
@@ -400,18 +374,18 @@ test.describe('the contrast probe (NFR-03)', () => {
   test.use({ viewport: PHONE });
 
   for (const theme of THEMES) {
-    test(`passes on the ready, first-steps, no-rate, chart-error, error and offline states in the ${theme} theme`, async ({
+    test(`passes on the ready, first-steps, no-rate, error and offline states in the ${theme} theme`, async ({
       page,
     }) => {
       test.setTimeout(120_000);
       await installOfflineSwitch(page);
-      const { stub, figures } = await signedIn(page, { theme });
+      const { stub } = await signedIn(page, { theme });
       const name = (state: string) => `${state} (${theme})`;
 
       stub.show();
       await page.goto('/es');
       await expectReady(page);
-      await expect(page.getByRole('heading', { name: t.attention.title })).toBeVisible();
+      await expect(page.getByRole('heading', { name: t.toPay.title })).toBeVisible();
       await probeContrast(page, name('ready'));
 
       stub.show(FIRST_STEPS_DASHBOARD);
@@ -421,15 +395,8 @@ test.describe('the contrast probe (NFR-03)', () => {
 
       stub.show(NO_RATE_DASHBOARD);
       await page.goto('/es');
-      await expect(page.getByText(t.netWorth.conversionUnavailable).first()).toBeVisible();
+      await expect(page.getByText(t.hero.conversionUnavailable).first()).toBeVisible();
       await probeContrast(page, name('no-rate'));
-
-      stub.show();
-      figures.failSeries(true);
-      await page.goto('/es');
-      await expect(page.getByText(t.chart.failed)).toBeVisible();
-      await probeContrast(page, name('chart-error'));
-      figures.failSeries(false);
 
       stub.respondWith({ kind: 'status', status: 500 });
       await page.goto('/es');
@@ -448,49 +415,46 @@ test.describe('the contrast probe (NFR-03)', () => {
   }
 });
 
-test.describe('the available tile (FEAT-011 AC-18, AC-26)', () => {
-  // The fixture answers an available of 600,000.00 ARS and 500.00 USD.
-  const AVAILABLE_ARS = 60000000n;
-  const AVAILABLE_USD = 50000n;
-
+test.describe('the balance card (FEAT-011 AC-18, AC-26)', () => {
+  // The fixture answers an available of $ 600.000 and US$ 500, $ 670.000 in all.
   for (const [locale, copy] of [
-    ['es', catalogs.es.dashboard],
-    ['en', catalogs.en.dashboard],
+    ['es', catalogs.es.dashboard.hero],
+    ['en', catalogs.en.dashboard.hero],
   ] as const) {
-    test(`the home shows the available tile with its pesos and dollars parts in ${locale}`, async ({
+    test(`shows the total, then the pesos and the dollars on their tabs, in ${locale}`, async ({
       page,
     }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
       await signedIn(page);
       await page.goto(`/${locale}`);
-      await expect(page.getByRole('region', { name: copy.available.label })).toBeVisible();
-
-      const tile = page.getByRole('group', { name: copy.available.label, exact: true });
-      await expect(tile).toBeVisible();
-      await expect(tile.getByText(copy.netWorth.ars, { exact: true })).toBeVisible();
-      await expect(tile.getByText(copy.netWorth.usd, { exact: true })).toBeVisible();
-      await expect(tile).toContainText(formatMoney(AVAILABLE_ARS, 'ARS', locale));
-      await expect(tile).toContainText(formatMoney(AVAILABLE_USD, 'USD', locale));
+      const card = page.getByRole('region', { name: copy.tabs.label });
+      await expect(card).toContainText(formatMoney(67000000n, 'ARS', locale));
+      await card.getByRole('tab', { name: copy.tabs.ars }).click();
+      await expect(card).toContainText(formatMoney(60000000n, 'ARS', locale));
+      await card.getByRole('tab', { name: copy.tabs.usd }).click();
+      await expect(card).toContainText(formatMoney(50000n, 'USD', locale));
+      await expectWithinWidth(card, 360);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
   }
 
-  test('at 360 by 740 the page has no horizontal scroll and the net worth and available figures are visible', async ({
+  test('the eye hides the amounts, here and on the other screens, until it is pressed again', async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
     await signedIn(page);
-    await page.goto('/es');
     await expectReady(page);
+    const total = formatMoney(67000000n, 'ARS', 'es');
+    const card = page.getByRole('region', { name: t.hero.tabs.label });
+    await expect(card).toContainText(total);
+    await card.getByRole('button', { name: es.app.amounts.hide }).click();
+    await expect(card).not.toContainText(total);
+    await page.reload();
+    await expectReady(page);
+    await expect(card).not.toContainText(total);
 
-    const netWorth = page.getByRole('region', { name: t.available.label });
-    const available = page.getByRole('group', { name: t.available.label, exact: true });
-    await expect(netWorth).toContainText(formatMoney(142000000n, 'ARS', 'es'));
-    await expect(available).toBeVisible();
-    await expect(available).toContainText(formatMoney(67000000n, 'ARS', 'es'));
-    await expectWithinWidth(available, 360);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
+    await page.goto('/es/money');
+    await page.getByRole('button', { name: es.app.amounts.show }).click();
+    await page.goto('/es');
+    await expect(card).toContainText(total);
   });
 });

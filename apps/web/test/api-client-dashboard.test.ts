@@ -24,6 +24,9 @@ const dashboard = {
     holdingsWithoutPrice: 0,
     parts: PARTS,
   },
+  dueSoon: { ars: '35000000', usd: '0', total: '35000000', reason: null },
+  investments: { ars: '0', usd: '0', total: '0', reason: null },
+  rate: { type: 'blue', value: '14000000' },
   month: {
     from: '2026-10-01',
     to: '2026-10-12',
@@ -57,9 +60,20 @@ const dashboard = {
       name: 'Rent',
       currency: 'ARS',
       amount: '35000000',
+      fromAvailable: true,
+      automatic: false,
     },
   ],
-  actions: [{ kind: 'overdue_occurrence', dueDate: '2026-10-01', name: 'Gym', occurrenceId: ID }],
+  actions: [
+    {
+      kind: 'overdue_occurrence',
+      dueDate: '2026-10-01',
+      name: 'Gym',
+      occurrenceId: ID,
+      owed: { ars: '100', usd: '0' },
+      fromAvailable: true,
+    },
+  ],
   groups: { owedToYou: { ars: '3000000', usd: '0' }, youOwe: { ars: '0', usd: '5000' } },
   insight: {
     categoryId: null,

@@ -653,10 +653,7 @@ export function MovementsContainer() {
     // The period, summary and filters come above the list: their room is kept from the start.
     return (
       <div className="grid gap-4">
-        <Skeleton className="h-14 rounded-card" />
-        <div className="rounded-card bg-card p-4">
-          <MovementSummarySkeleton />
-        </div>
+        <MovementSummarySkeleton />
         <Skeleton className="h-11 rounded-pill" />
         {loadState}
       </div>
@@ -747,27 +744,29 @@ export function MovementsContainer() {
   const showSummary = online && !viewingCopy && !rangeInvalid;
 
   const period = periodOf(filters);
+  // On the navy card with the totals; on its own when there are none to show.
+  const periodPicker = (
+    <MovementPeriodPicker
+      locale={language}
+      period={period}
+      currentMonth={today.slice(0, 7)}
+      onHero={showSummary}
+      onPeriodChange={(next) => {
+        applyFilters({ ...filters, ...periodRange(next) });
+      }}
+    />
+  );
 
   return (
     <MovementList
       focusId={focusId}
-      periodBar={
-        viewingCopy || rangeInvalid ? undefined : (
-          <MovementPeriodPicker
-            locale={language}
-            period={period}
-            currentMonth={today.slice(0, 7)}
-            onPeriodChange={(next) => {
-              applyFilters({ ...filters, ...periodRange(next) });
-            }}
-          />
-        )
-      }
+      periodBar={viewingCopy || rangeInvalid || showSummary ? undefined : periodPicker}
       summary={
         showSummary ? (
           <MovementSummary
             locale={language}
             state={summaryState}
+            periodBar={periodPicker}
             selectedCategory={selectedCategory}
             onSelectCategory={(categoryId) => {
               // A category of the breakdown narrows the list to the same kind of movement.

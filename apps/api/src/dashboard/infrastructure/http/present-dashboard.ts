@@ -1,9 +1,26 @@
-import type { DashboardResponse } from '@pesly/shared';
+import type { DashboardConvertedAmounts, DashboardResponse } from '@pesly/shared';
 import type { DashboardSections } from '../../application/get-dashboard';
 import type { PerCurrency } from '../../domain/group-totals';
+import { convertAmount } from '../../../reports';
 
 function amounts(value: PerCurrency): { ars: string; usd: string } {
   return { ars: value.ARS.toString(), usd: value.USD.toString() };
+}
+
+/** Both currencies and their sum in the display currency, with the rate of the net worth. */
+function converted(
+  value: PerCurrency,
+  { context, netWorth }: Pick<DashboardSections, 'context' | 'netWorth'>,
+): DashboardConvertedAmounts {
+  const target = context.preferences.displayCurrency;
+  const other = target === 'ARS' ? 'USD' : 'ARS';
+  // Nothing in the other currency needs no rate.
+  const part = value[other] === 0n ? 0n : convertAmount(value[other], other, target, netWorth.rate);
+  return {
+    ...amounts(value),
+    total: part === null ? null : (value[target] + part).toString(),
+    reason: part === null ? 'no_rate' : null,
+  };
 }
 
 /** The only place where `bigint` becomes a string; the route validates the result. */
@@ -53,7 +70,13 @@ export function presentDashboard(sections: DashboardSections): DashboardResponse
       spent: budget.spent.toString(),
     })),
     upcoming: agenda.upcoming.map((item) => ({ ...item, amount: item.amount.toString() })),
-    actions: agenda.actions,
+    actions: agenda.actions.map((item) => ({ ...item, owed: amounts(item.owed) })),
+    dueSoon: converted(agenda.due, sections),
+    investments: converted(netWorth.parts.investments, sections),
+    rate:
+      netWorth.rate === null
+        ? null
+        : { type: context.preferences.defaultRateType, value: netWorth.rate.toString() },
     groups: { owedToYou: amounts(groups.owedToYou), youOwe: amounts(groups.youOwe) },
     insight: month.insight ? { ...month.insight, amount: month.insight.amount.toString() } : null,
     firstSteps,

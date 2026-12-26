@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildAgenda } from '../../src/dashboard/application/build-agenda';
 import type { DashboardContext } from '../../src/dashboard/application/dashboard-context';
-import type { AccountCurrencyReader } from '../../src/dashboard/application/ports/account-currency-reader';
+import type {
+  AccountCurrencyReader,
+  AgendaAccount,
+} from '../../src/dashboard/application/ports/account-currency-reader';
 import type { CardStatementSource } from '../../src/dashboard/application/ports/card-statement-source';
 import type { DueStatement } from '../../src/dashboard/domain/agenda';
 import type { UpcomingEntry } from '../../src/recurring';
@@ -38,6 +41,7 @@ function entry(n: number, overrides: Partial<UpcomingEntry> = {}): UpcomingEntry
     accountId: ACCOUNT_ARS,
     categoryId: uuid(500),
     occurrenceId: null,
+    automatic: false,
     ...overrides,
   };
 }
@@ -46,13 +50,13 @@ class FakeCurrencies implements AccountCurrencyReader {
   calls: string[][] = [];
 
   constructor(
-    private readonly map = new Map<string, 'ARS' | 'USD'>([
-      [ACCOUNT_ARS, 'ARS'],
-      [ACCOUNT_USD, 'USD'],
+    private readonly map = new Map<string, AgendaAccount>([
+      [ACCOUNT_ARS, { currency: 'ARS', inAvailable: true }],
+      [ACCOUNT_USD, { currency: 'USD', inAvailable: false }],
     ]),
   ) {}
 
-  currenciesOf(_scope: AccessScope, ids: readonly string[]) {
+  accountsOf(_scope: AccessScope, ids: readonly string[]) {
     this.calls.push([...ids]);
     return Promise.resolve(this.map);
   }

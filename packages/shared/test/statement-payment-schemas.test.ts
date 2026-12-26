@@ -24,7 +24,7 @@ const STATEMENT = {
 };
 
 describe('createStatementPaymentRequestSchema', () => {
-  it('accepts a payment of 60,000.00 ARS from a UUID account (AC-01)', () => {
+  it('accepts a payment of $ 60,000 from a UUID account (AC-01)', () => {
     expect(createStatementPaymentRequestSchema.safeParse(VALID).success).toBe(true);
     expect(
       createStatementPaymentRequestSchema.safeParse({ ...VALID, currency: 'USD', note: 'May' })

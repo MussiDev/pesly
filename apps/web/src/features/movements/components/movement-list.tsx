@@ -4,7 +4,7 @@ import type { MovementResponse } from '@pesly/shared';
 import { Plus, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
-import { exactIntegerStringSchema, formatMoney } from '@pesly/shared';
+import { exactIntegerStringSchema, formatMoney as formatPlainMoney } from '@pesly/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormAlert } from '@/features/auth/components/form-alert';
@@ -13,6 +13,7 @@ import { Link } from '@/i18n/navigation';
 import type { SyncFailure, SyncState } from '../sync-overlay';
 import { dayKey, formatDay, MovementRow, type MovementGroupAction } from './movement-row';
 import { MovementsLoadStateView, type MovementsLoadState } from './movements-load-state';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 /** One movement with the names of the account and category already resolved. */
 export interface MovementListItem {
@@ -99,7 +100,11 @@ function groupByDay(items: readonly MovementListItem[], timeZone: string): DayGr
  * The day's net figure (income minus expenses) in the currency every one of those movements
  * shares; transfers and exchanges are not spending, and mixed currencies are never added up.
  */
-export function dayTotal(items: readonly MovementListItem[], locale: string): string | undefined {
+export function dayTotal(
+  items: readonly MovementListItem[],
+  locale: string,
+  format: (value: bigint, currency: string, locale: string) => string = formatPlainMoney,
+): string | undefined {
   const counted = items.filter(
     (item) => item.movement.type === 'income' || item.movement.type === 'expense',
   );
@@ -115,7 +120,7 @@ export function dayTotal(items: readonly MovementListItem[], locale: string): st
     const amount = BigInt(parsed.data);
     total += item.movement.type === 'income' ? amount : -amount;
   }
-  return formatMoney(total, currency, locale);
+  return format(total, currency, locale);
 }
 
 /** Whether a loaded movement matches what was typed in the search box. */
@@ -151,6 +156,7 @@ export function MovementList({
   loadState,
   onRetry,
 }: MovementListProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('movements.list');
   const tFilters = useTranslations('movements.filters');
   const locale = useLocale();
@@ -223,7 +229,7 @@ export function MovementList({
                 </h2>
                 {/* A day with one movement already shows its amount on the row: no repeated figure. */}
                 {group.items.length > 1 ? (
-                  <span className="tabular-nums">{dayTotal(group.items, locale)}</span>
+                  <span className="tabular-nums">{dayTotal(group.items, locale, formatMoney)}</span>
                 ) : null}
               </div>
               {/* An explicit role: list-style reset classes can drop the implicit one in Safari. */}

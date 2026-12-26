@@ -118,8 +118,8 @@ describe('GroupsListContainer', () => {
     stubApi(glanceRoutes({ status: 200, body: balancesOf('-12000', '500') }));
     renderApp(<GroupsListContainer />, { locale: 'en' });
     const card = await screen.findByRole('link', { name: /Flatmates/ });
-    expect(await within(card).findByText(/You owe 120\.00\s?ARS/)).toBeTruthy();
-    expect(within(card).getByText(/You are owed 5\.00\s?USD/)).toBeTruthy();
+    expect(await within(card).findByText(/You owe \$\s?120/)).toBeTruthy();
+    expect(within(card).getByText(/You are owed US\$\s?5/)).toBeTruthy();
   });
 
   it('says the person is settled up when both currencies are at zero', async () => {

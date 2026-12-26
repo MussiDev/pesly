@@ -1,8 +1,8 @@
 import { useTranslations } from 'next-intl';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import type { NetWorthPointView, ReportCurrency } from '../report-view';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export interface NetWorthDetailProps {
   locale: Locale;
@@ -12,6 +12,7 @@ export interface NetWorthDetailProps {
 
 /** The selected point: the converted total next to the ARS and USD parts, each in its own currency. */
 export function NetWorthDetail({ locale, currency, point }: NetWorthDetailProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports.netWorth');
   const heading = t('selectedPoint', { date: formatCalendarDate(point.date, locale) });
   const rows: { key: string; label: string; value: string }[] = [

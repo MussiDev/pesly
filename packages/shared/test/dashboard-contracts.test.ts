@@ -63,11 +63,13 @@ function base() {
     upcoming: [
       {
         kind: 'recurring_payment',
+        automatic: false,
         paymentId: ID,
         date: '2026-10-15',
         name: 'Rent',
         currency: 'ARS',
         amount: '100',
+        fromAvailable: true,
       },
       {
         kind: 'card_statement',
@@ -77,18 +79,31 @@ function base() {
         name: 'Visa',
         currency: 'USD',
         amount: '100',
+        fromAvailable: true,
       },
     ],
     actions: [
-      { kind: 'overdue_occurrence', dueDate: '2026-10-10', name: 'Rent', occurrenceId: ID },
+      {
+        kind: 'overdue_occurrence',
+        dueDate: '2026-10-10',
+        name: 'Rent',
+        occurrenceId: ID,
+        owed: { ...pair },
+        fromAvailable: true,
+      },
       {
         kind: 'unpaid_statement',
         dueDate: '2026-10-14',
         name: 'Visa',
         statementId: ID,
         cardId: ID,
+        owed: { ...pair },
+        fromAvailable: true,
       },
     ],
+    dueSoon: { ...pair, total: '7600' as string | null, reason: null as string | null },
+    investments: { ...pair, total: '7600', reason: null },
+    rate: { type: 'mep', value: '15000000' } as { type: string; value: string } | null,
     groups: { owedToYou: { ...pair }, youOwe: { ...pair } },
     insight: {
       categoryId: ID,
@@ -185,6 +200,16 @@ describe('dashboard contracts', () => {
         expect(valid(data), `${label}.${field}`).toBe(true);
       }
     }
+  });
+
+  it('accepts no stored rate and rejects an unknown rate type or a due total with a reason', () => {
+    expect(valid({ ...base(), rate: null })).toBe(true);
+    expect(valid({ ...base(), rate: { type: 'street', value: '1' } })).toBe(false);
+    const value = base();
+    value.dueSoon.reason = 'no_rate';
+    expect(valid(value)).toBe(false);
+    value.dueSoon.total = null;
+    expect(valid(value)).toBe(true);
   });
 
   it('requires exactly one of total and reason (AC-09)', () => {

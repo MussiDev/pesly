@@ -93,6 +93,8 @@ const SEMANTIC_TOKENS = [
   'hero-glow',
   'hero-foreground',
   'hero-muted',
+  'hero-action',
+  'hero-action-foreground',
   'logo-surface',
   ...CHART_TOKENS,
 ];
@@ -146,6 +148,7 @@ const TEXT_PAIRS: [string, string][] = [
   // The navy balance card: both ends of its gradient carry its text.
   ['hero-foreground', 'hero-from'],
   ['hero-foreground', 'hero-to'],
+  ['hero-action-foreground', 'hero-action'],
   ['hero-muted', 'hero-from'],
   ['hero-muted', 'hero-to'],
   ['hero-foreground', 'hero-glow'],

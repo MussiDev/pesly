@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
+import { HeroCard } from '@/components/ui/hero-card';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { ReportFootnote, ReportPeriod } from '../components/report-meta';
 import { ReportFilters } from '../components/report-filters';
 import {
@@ -21,6 +21,7 @@ import type { ReportState } from '../use-report';
 import { NetWorthAreaChart } from './net-worth-area-chart';
 import { NetWorthDetail } from './net-worth-detail';
 import { NetWorthSkeleton } from './net-worth-skeleton';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 /** A series longer than this draws its last months only. */
 const MAX_POINTS = 24;
@@ -37,6 +38,7 @@ export interface NetWorthScreenProps {
 }
 
 function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports.netWorth');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const points = data.points.slice(-MAX_POINTS);
@@ -53,36 +55,19 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
           <AlertDescription>{t('conversionUnavailable')}</AlertDescription>
         </Alert>
       ) : (
-        <section
-          aria-label={t('latest', { date: formatCalendarDate(latest.date, locale) })}
-          className="grid gap-3 rounded-card bg-card p-4"
+        <HeroCard
+          label={t('latest', { date: formatCalendarDate(latest.date, locale) })}
+          title={t('latest', { date: formatCalendarDate(latest.date, locale) })}
+          figures={[formatMoney(latest.total, data.currency, locale)]}
+          rows={[
+            { label: t('ars'), values: [formatMoney(latest.ars, 'ARS', locale)] },
+            { label: t('usd'), values: [formatMoney(latest.usd, 'USD', locale)] },
+          ]}
         >
-          <div className="grid gap-0.5">
-            <p className="text-caption text-muted-foreground">
-              {t('latest', { date: formatCalendarDate(latest.date, locale) })}
-            </p>
-            <p className="text-display font-bold wrap-anywhere tabular-nums">
-              {formatMoney(latest.total, data.currency, locale)}
-            </p>
-          </div>
-          <dl className="grid grid-cols-2 gap-3">
-            <div className="grid min-w-0 gap-0.5">
-              <dt className="text-caption text-muted-foreground">{t('ars')}</dt>
-              <dd className="text-small font-semibold wrap-anywhere tabular-nums">
-                {formatMoney(latest.ars, 'ARS', locale)}
-              </dd>
-            </div>
-            <div className="grid min-w-0 gap-0.5">
-              <dt className="text-caption text-muted-foreground">{t('usd')}</dt>
-              <dd className="text-small font-semibold wrap-anywhere tabular-nums">
-                {formatMoney(latest.usd, 'USD', locale)}
-              </dd>
-            </div>
-          </dl>
           {latest.incomplete ? (
-            <p className="text-caption text-muted-foreground">{t('investmentsIncomplete')}</p>
+            <p className="text-caption text-hero-muted">{t('investmentsIncomplete')}</p>
           ) : null}
-        </section>
+        </HeroCard>
       )}
       {/* One month with a total is a dot, not a line: the chart waits for two. */}
       {withTotal.length >= 2 ? (

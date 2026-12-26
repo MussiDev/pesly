@@ -1,6 +1,6 @@
 'use client';
 
-import { exactIntegerStringSchema, formatMoney, type MovementResponse } from '@pesly/shared';
+import { exactIntegerStringSchema, type MovementResponse } from '@pesly/shared';
 import { Pencil, RotateCw, Tag, Trash2, Undo2, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
@@ -14,6 +14,7 @@ import type { Locale } from '@/i18n/routing';
 import { formatRate } from '../format-rate';
 import { failureMessageKey } from '../sync-failure';
 import type { SyncFailure, SyncState } from '../sync-overlay';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 /** What a row offers to do with its movement; absent, the row only shows it. */
 export interface MovementRowActions {
@@ -143,6 +144,7 @@ export function MovementRow({
   groupAction,
   highlighted = false,
 }: MovementRowProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('movements.list');
   const tSync = useTranslations('movements.sync');
   const tErrors = useTranslations('errors');

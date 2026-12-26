@@ -20,6 +20,7 @@ import {
   RecurringLoadStateView,
   type RecurringLoadState,
 } from '../components/recurring-load-state';
+import { RecurringHero } from '../components/recurring-hero';
 import { RecurringPaymentList } from '../components/recurring-payment-list';
 import { UpcomingList } from '../components/upcoming-list';
 import { failurePath } from '../recurring-failure';
@@ -168,6 +169,7 @@ export function UpcomingContainer() {
   const { lookups } = state;
   return (
     <div className="grid gap-6">
+      <RecurringHero items={state.upcoming} lookups={lookups} />
       <h2 className="text-heading">{t('nav.upcoming')}</h2>
       <UpcomingList
         items={state.upcoming}

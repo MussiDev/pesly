@@ -1,0 +1,144 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { CardPurchasesNote } from '@/components/card-purchases-note';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatShortDate } from '@/features/credit-cards/format-dates';
+import { Link } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import type { CategoryView, Currency, MonthView } from '../dashboard-view';
+import { formatWholePercent } from '../format';
+import { DeltaChip } from './delta-chip';
+import { MonthNotice } from './month-notice';
+
+const TOP_CATEGORIES = 3;
+
+/** The month's spending, how it compares, and the three categories that took the most. */
+export function SpendingCard({
+  locale,
+  currency,
+  month,
+  categories,
+}: {
+  locale: Locale;
+  currency: Currency;
+  month: MonthView;
+  categories: CategoryView[];
+}) {
+  const t = useTranslations('dashboard');
+  const formatMoney = useMoneyFormatter();
+  const pending = month.pendingCard;
+  return (
+    <Card className="min-w-0 gap-4">
+      <CardHeader>
+        <CardTitle as="h2">{t('spending.title')}</CardTitle>
+        <p className="text-title font-bold wrap-anywhere tabular-nums">
+          {formatMoney(month.expenses.value, currency, locale)}
+        </p>
+        {/* Without a previous month there is nothing to compare: no chip rather than a dash. */}
+        {month.expenses.change === null ? null : (
+          <div>
+            <DeltaChip change={month.expenses.change} kind="expense" locale={locale} />
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="grid min-w-0 gap-4">
+        {categories.length === 0 ? (
+          <p className="text-small text-muted-foreground">{t('spending.empty')}</p>
+        ) : (
+          <ul aria-label={t('spending.topLabel')} className="grid min-w-0 gap-1">
+            {categories.slice(0, TOP_CATEGORIES).map((category) => (
+              <li key={category.key} className="min-w-0">
+                <CategoryLine locale={locale} currency={currency} category={category} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {pending.value > 0n || pending.leftOutCount > 0 ? (
+          <div
+            role="note"
+            data-slot="pending-card-note"
+            className="grid min-w-0 gap-0.5 rounded-lg bg-muted px-3 py-2.5 text-small text-muted-foreground"
+          >
+            <p className="font-medium text-foreground">
+              {t('month.pendingCard.label')}{' '}
+              <span className="font-semibold tabular-nums">
+                {formatMoney(pending.value, currency, locale)}
+              </span>
+            </p>
+            {pending.nextDueDate === null ? null : (
+              <p>
+                {t('month.pendingCard.due', {
+                  date: formatShortDate(pending.nextDueDate, locale),
+                })}
+              </p>
+            )}
+            {pending.leftOutCount > 0 ? (
+              <p>{t('month.pendingCard.leftOut', { count: pending.leftOutCount })}</p>
+            ) : null}
+            <p>{t('month.pendingCard.reason')}</p>
+          </div>
+        ) : (
+          <CardPurchasesNote rule="paid" />
+        )}
+        <MonthNotice count={month.leftOutCount} />
+        <Link
+          href="/reports/categories"
+          className="inline-flex min-h-11 items-center justify-self-start text-small font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('spending.viewReport')}
+        </Link>
+      </CardContent>
+    </Card>
+  );
+}
+
+function CategoryLine({
+  locale,
+  currency,
+  category,
+}: {
+  locale: Locale;
+  currency: Currency;
+  category: CategoryView;
+}) {
+  const t = useTranslations('dashboard');
+  const formatMoney = useMoneyFormatter();
+  const label = category.label === '' ? t('categories.other') : category.label;
+  const line = (
+    <>
+      <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-small">
+        <span className="min-w-0 font-medium wrap-anywhere">{label}</span>
+        <span className="text-muted-foreground tabular-nums">
+          <span>{formatMoney(category.amount, currency, locale)}</span>
+          {' · '}
+          <span>
+            {category.underOne === true
+              ? `<${formatWholePercent(1, locale)}`
+              : formatWholePercent(category.share, locale)}
+          </span>
+        </span>
+      </span>
+      <span aria-hidden="true" className="h-2 overflow-hidden rounded-pill bg-muted">
+        <span
+          data-slot="share-bar"
+          className="block h-full rounded-pill bg-primary"
+          style={{ width: `${Math.min(100, Math.max(1, category.share))}%` }}
+        />
+      </span>
+    </>
+  );
+  const className = 'grid min-h-11 min-w-0 content-center gap-1.5 py-1';
+  return category.href === undefined ? (
+    <span className={className}>{line}</span>
+  ) : (
+    <Link
+      href={category.href}
+      className={`${className} rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+    >
+      <span className="sr-only">{t('spending.open', { name: label })}</span>
+      {line}
+    </Link>
+  );
+}

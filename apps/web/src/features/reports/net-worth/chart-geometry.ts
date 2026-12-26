@@ -1,4 +1,4 @@
-import type { SeriesPointView } from '../dashboard-view';
+import type { NetWorthPointView } from '../report-view';
 
 /**
  * A drawn point: `x` and `y` are integers from 0 to 1000 (y grows with the value). `segment`
@@ -29,7 +29,9 @@ function dayNumber(date: string): number {
  * without a total leaves a visible gap and starts a new segment instead of being bridged. Money
  * never meets a float: the permille is a bigint division and only that whole number is converted.
  */
-export function drawnPoints(points: readonly SeriesPointView[]): ChartPoint[] {
+export function drawnPoints(
+  points: readonly Pick<NetWorthPointView, 'date' | 'total'>[],
+): ChartPoint[] {
   const drawn = points.flatMap((point, position) =>
     point.total === null ? [] : [{ date: point.date, value: point.total, position }],
   );
@@ -60,13 +62,6 @@ export function drawnPoints(points: readonly SeriesPointView[]): ChartPoint[] {
 export function clampIndex(index: number, count: number): number {
   if (count <= 0) return 0;
   return Math.min(count - 1, Math.max(0, index));
-}
-
-/** The nearest point for a pointer offset inside the plot; null when the pointer is outside. */
-export function indexFromPosition(offset: number, width: number, count: number): number | null {
-  if (width <= 0 || count <= 0 || offset < 0 || offset > width) return null;
-  if (count === 1) return 0;
-  return clampIndex(Math.round((offset * (count - 1)) / width), count);
 }
 
 /** The drawn point nearest by x to a pointer offset inside the plot; null when it is outside. */

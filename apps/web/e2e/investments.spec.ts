@@ -12,12 +12,12 @@ const t = es.investments;
 
 // Literal oracles, independent of the app's formatter; the screen puts a no-break space before the currency.
 const NBSP = String.fromCharCode(0xa0);
-const VALUE = `185.000,00${NBSP}ARS`;
-const GAIN_AMOUNT = `+35.000,00${NBSP}ARS`;
+const VALUE = `$${NBSP}185.000`;
+const GAIN_AMOUNT = `+$${NBSP}35.000`;
 const GAIN_PERCENT = '+23,33%';
 // The fake price provider answers 67,890.12 USD for BTC (apps/api fake-price-provider).
-const BTC_MARKET_PRICE = `67.890,12${NBSP}USD`;
-const BTC_MANUAL_VALUE = `1,00${NBSP}USD`;
+const BTC_MARKET_PRICE = `US$${NBSP}67.890,12`;
+const BTC_MANUAL_VALUE = `US$${NBSP}1`;
 
 async function signedInUser(page: Page, label: string): Promise<void> {
   const email = uniqueEmail(label);
@@ -30,6 +30,11 @@ function card(page: Page, name: string): Locator {
   return page.locator('section', {
     has: page.getByRole('heading', { name, exact: true, level: 2 }),
   });
+}
+
+/** With one portfolio its totals are the screen's own, on the card at the top. */
+function hero(page: Page): Locator {
+  return page.getByRole('region', { name: t.hero.label });
 }
 
 async function createPortfolio(page: Page, name: string): Promise<void> {
@@ -165,7 +170,7 @@ test('a portfolio goes from an unpriced holding to a valued, merged and deleted 
     await expect(rows.first()).toContainText(t.holding.priceNeeded);
     await expect(rows.first()).toContainText(t.holding.quantity.replace('{quantity}', '10'));
     expect(oneWithoutPrice).not.toBe('');
-    await expect(card(page, PORTFOLIO)).toContainText(oneWithoutPrice);
+    await expect(hero(page)).toContainText(oneWithoutPrice);
   });
 
   await test.step('AC-07, AC-10, AC-11 set a price and see value and gain', async () => {
@@ -184,11 +189,9 @@ test('a portfolio goes from an unpriced holding to a valued, merged and deleted 
     await expect(rows.first()).toContainText(VALUE);
     await expect(rows.first()).toContainText(gain);
     await expect(rows.first()).not.toContainText(t.holding.priceNeeded);
-    await expect(
-      card(page, PORTFOLIO).getByRole('list', { name: t.portfolio.totalsLabel }),
-    ).toContainText(VALUE);
+    await expect(hero(page)).toContainText(VALUE);
     expect(oneWithoutPrice).not.toBe('');
-    await expect(card(page, PORTFOLIO)).not.toContainText(oneWithoutPrice);
+    await expect(hero(page)).not.toContainText(oneWithoutPrice);
   });
 
   await test.step('AC-23 the same ticker merges', async () => {

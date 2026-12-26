@@ -354,7 +354,7 @@ describe('GroupExpensesContainer edit actions (DISC-001-05h Block 7)', () => {
     open();
     const row = within(await rowOf('Expense 1'));
     expect(await row.findByText(common.sync.pending)).toBeTruthy();
-    expect(row.getByText(/20,000\.00/)).toBeTruthy();
+    expect(row.getByText(/20,000/)).toBeTruthy();
     expect(row.queryByText(/15,000\.50/)).toBeNull();
   });
 
@@ -462,7 +462,7 @@ describe('GroupExpensesContainer edit actions (DISC-001-05h Block 7)', () => {
       expect(screen.queryByText(common.sync.pending)).toBeNull();
     });
     await waitFor(async () => {
-      expect(within(await rowOf('Expense 1')).getByText(/20,000\.00/)).toBeTruthy();
+      expect(within(await rowOf('Expense 1')).getByText(/20,000/)).toBeTruthy();
     });
   });
 
@@ -767,7 +767,7 @@ describe('GroupExpensesContainer category views (DISC-001-05j Block 7)', () => {
     await screen.findByText('Expense 1');
     const region = screen.getByLabelText(view.list.filteredTotal.label);
     expect(within(region).getByText(/15,000\.50/)).toBeTruthy();
-    expect(within(region).getByText(/10\.00/)).toBeTruthy();
+    expect(within(region).getByText(/10/)).toBeTruthy();
     expect(within(region).getByText(/2 expenses/)).toBeTruthy();
   });
 

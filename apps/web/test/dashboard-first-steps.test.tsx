@@ -15,8 +15,8 @@ describe('FirstSteps', () => {
     expect(create.getAttribute('href')).toBe('/en/accounts/new');
     expect(screen.queryByRole('link', { name: en.dashboard.firstSteps.recordMovement })).toBeNull();
     expect(screen.queryByText(en.dashboard.firstSteps.done)).toBeNull();
-    expect(screen.queryByText(en.dashboard.netWorth.label)).toBeNull();
-    expect(screen.queryByText(en.dashboard.month.title)).toBeNull();
+    expect(screen.queryByText(en.dashboard.hero.label.total)).toBeNull();
+    expect(screen.queryByText(en.dashboard.spending.title)).toBeNull();
   });
 
   it('marks the account step done and links to record a movement (AC-30)', () => {

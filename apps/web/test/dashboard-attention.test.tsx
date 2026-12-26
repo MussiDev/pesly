@@ -2,50 +2,35 @@
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  buildAttentionItems,
+  buildQueueItems,
   type QueueAttention,
 } from '../src/features/dashboard/attention/attention-items';
 import { useQueueAttention } from '../src/features/dashboard/attention/use-queue-attention';
-import { DoTheseFirst } from '../src/features/dashboard/components/do-these-first';
 import { InsightCard } from '../src/features/dashboard/components/insight-card';
-import type { ActionView } from '../src/features/dashboard/dashboard-view';
-import { CATALOGS, renderApp, stubApi } from './support/render-app';
+import { ToPayCard } from '../src/features/dashboard/components/to-pay-card';
+import { dashboardView } from './support/dashboard-view';
+import { renderApp, stubApi } from './support/render-app';
 
 const readQueueCounts = vi.hoisted(() => vi.fn());
 const readGroupQueueCounts = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/local-store/device-copy', () => ({ readQueueCounts }));
 vi.mock('../src/lib/sync/group-queue-counts', () => ({ readGroupQueueCounts }));
 
-const { en, es } = CATALOGS;
 const NONE: QueueAttention = { failedMovements: 0, failedGroupChanges: 0, groupConflicts: 0 };
 
-function action(overrides: Partial<ActionView>): ActionView {
-  return {
-    kind: 'pending_occurrence',
-    href: '/recurring/p-1',
-    overdue: false,
-    name: 'Rent',
-    date: '2026-10-05',
-    amount: 3500000n,
-    currency: 'ARS',
-    ...overrides,
-  };
+function QueueCard({ queue, locale }: { queue: QueueAttention; locale: 'es' | 'en' }) {
+  const view = dashboardView();
+  return (
+    <ToPayCard
+      locale={locale}
+      currency="ARS"
+      today={view.today}
+      dueSoon={view.dueSoon}
+      items={[]}
+      queue={buildQueueItems(queue)}
+    />
+  );
 }
-
-const OVERDUE = action({
-  kind: 'overdue_occurrence',
-  overdue: true,
-  name: 'Gym',
-  href: '/recurring/p-2',
-  date: '2026-09-20',
-});
-const PENDING = action({});
-const STATEMENT = action({
-  kind: 'statement',
-  name: 'Visa',
-  href: '/cards/c-1',
-  date: '2026-10-18',
-});
 
 beforeEach(() => {
   readQueueCounts.mockReset();
@@ -54,107 +39,43 @@ beforeEach(() => {
   readGroupQueueCounts.mockResolvedValue({ pending: 0, failed: 0, conflict: 0 });
 });
 
-describe('buildAttentionItems', () => {
-  it('keeps the server order and appends one item per non-zero queue count', () => {
-    const items = buildAttentionItems([OVERDUE, PENDING], {
-      failedMovements: 2,
-      failedGroupChanges: 0,
-      groupConflicts: 1,
-    });
-    expect(items.map((item) => item.href)).toEqual([
-      '/recurring/p-2',
-      '/recurring/p-1',
-      '/movements',
-      '/groups',
+describe('buildQueueItems', () => {
+  it('gives one item per non-zero count, each with where it is resolved', () => {
+    expect(
+      buildQueueItems({ failedMovements: 2, failedGroupChanges: 3, groupConflicts: 1 }),
+    ).toEqual([
+      { kind: 'failedMovements', href: '/movements', count: 2 },
+      { kind: 'failedGroupChanges', href: '/groups', count: 3 },
+      { kind: 'groupConflicts', href: '/groups', count: 1 },
     ]);
   });
 
-  it('returns nothing for no action and an empty queue', () => {
-    expect(buildAttentionItems([], NONE)).toEqual([]);
-  });
-
-  it('adds at most three queue items', () => {
-    const items = buildAttentionItems([], {
-      failedMovements: 1,
-      failedGroupChanges: 1,
-      groupConflicts: 1,
-    });
-    expect(items).toHaveLength(3);
+  it('gives nothing for an empty queue', () => {
+    expect(buildQueueItems(NONE)).toEqual([]);
   });
 });
 
-describe('DoTheseFirst', () => {
-  it('lists the overdue item first, each linking where it is resolved (AC-21)', () => {
-    const items = buildAttentionItems([OVERDUE, PENDING, STATEMENT], NONE);
-    renderApp(<DoTheseFirst locale="en" items={items} />, { locale: 'en' });
-    expect(screen.getByText(en.dashboard.attention.title)).toBeDefined();
-    const links = screen.getAllByRole('link');
-    expect(links).toHaveLength(3);
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/en/recurring/p-2',
-      '/en/recurring/p-1',
-      '/en/cards/c-1',
-    ]);
-    expect(links[0]?.textContent).toContain(en.dashboard.attention.overdueOccurrence);
-    expect(links[0]?.textContent).toContain('Gym');
-    expect(links[0]?.textContent).toContain(en.dashboard.attention.overdue);
-    expect(links[2]?.textContent).toContain(en.dashboard.attention.statementDue);
-  });
-
-  it('renders no title and no list for an empty list (AC-22)', () => {
-    const { container } = renderApp(<DoTheseFirst locale="en" items={[]} />, { locale: 'en' });
-    expect(container.textContent).toBe('');
-    expect(screen.queryByRole('list')).toBeNull();
-  });
-
+describe('the device queue on the home', () => {
   it('lists 2 failed movements and 1 group conflict with their links (AC-23)', () => {
-    const items = buildAttentionItems([], {
-      failedMovements: 2,
-      failedGroupChanges: 0,
-      groupConflicts: 1,
-    });
-    renderApp(<DoTheseFirst locale="en" items={items} />, { locale: 'en' });
+    renderApp(
+      <QueueCard locale="en" queue={{ ...NONE, failedMovements: 2, groupConflicts: 1 }} />,
+      { locale: 'en' },
+    );
     const links = screen.getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/en/movements', '/en/groups']);
     expect(links[0]?.textContent).toBe('2 movements failed to sync');
     expect(links[1]?.textContent).toBe('1 group conflict to resolve');
+    for (const link of links) expect(link.className).toContain('min-h-11');
   });
 
-  it('uses the generic label and a link for an unknown action kind', () => {
-    const items = buildAttentionItems(
-      [
-        action({
-          kind: 'weird-new-kind',
-          href: '/recurring',
-          name: null,
-          date: null,
-          amount: null,
-        }),
-      ],
-      NONE,
-    );
-    renderApp(<DoTheseFirst locale="en" items={items} />, { locale: 'en' });
-    const link = screen.getByRole('link', { name: new RegExp(en.dashboard.attention.unknown) });
-    expect(link.getAttribute('href')).toBe('/en/recurring');
+  it('shows no link for an empty queue (AC-22)', () => {
+    renderApp(<QueueCard locale="en" queue={NONE} />, { locale: 'en' });
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('gives every item a 44 px target class and an accessible name', () => {
-    const items = buildAttentionItems([PENDING], { ...NONE, failedMovements: 1 });
-    renderApp(<DoTheseFirst locale="en" items={items} />, { locale: 'en' });
-    for (const link of screen.getAllByRole('link')) {
-      expect(link.className).toContain('min-h-11');
-      expect(link.textContent.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('renders Spanish labels, dates and amounts', () => {
-    const items = buildAttentionItems([PENDING], { ...NONE, failedGroupChanges: 3 });
-    renderApp(<DoTheseFirst locale="es" items={items} />, { locale: 'es' });
-    expect(screen.getByText(es.dashboard.attention.title)).toBeDefined();
-    const links = screen.getAllByRole('link');
-    expect(links[0]?.textContent).toContain(es.dashboard.attention.pendingOccurrence);
-    expect(links[0]?.textContent).toContain('35.000,00');
-    expect(links[1]?.textContent).toContain('3 cambios de grupo');
+  it('renders in Spanish', () => {
+    renderApp(<QueueCard locale="es" queue={{ ...NONE, failedGroupChanges: 3 }} />);
+    expect(screen.getByRole('link').textContent).toContain('3 cambios de grupo');
   });
 });
 
@@ -212,7 +133,7 @@ describe('useQueueAttention', () => {
     const { fetch } = stubApi({});
     function Harness() {
       const { queue } = useQueueAttention();
-      return <DoTheseFirst locale="en" items={buildAttentionItems([], queue)} />;
+      return <QueueCard locale="en" queue={queue} />;
     }
     renderApp(<Harness />, { locale: 'en' });
     expect(await screen.findByText('2 movements failed to sync')).toBeDefined();

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { convertMinorUnits } from '../src/money/convert-minor-units';
 
 describe('convertMinorUnits', () => {
-  it('converts 50,000.00 ARS at 1,000.0000 to 50.00 USD and back (AC-11)', () => {
+  it('converts $ 50,000 at 1,000.0000 to US$ 50 and back (AC-11)', () => {
     expect(convertMinorUnits(5_000_000n, 'ARS', 10_000_000n)).toBe(5_000n);
     expect(convertMinorUnits(5_000n, 'USD', 10_000_000n)).toBe(5_000_000n);
   });

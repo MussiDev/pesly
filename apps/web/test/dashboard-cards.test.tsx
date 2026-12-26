@@ -2,16 +2,19 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from '../src/lib/format-amount';
-import { formatCalendarDate } from '../src/features/credit-cards/format-dates';
+import { formatShortDate } from '../src/features/credit-cards/format-dates';
 import { BudgetsCard } from '../src/features/dashboard/components/budgets-card';
-import { CategoriesCard } from '../src/features/dashboard/components/categories-card';
 import { GroupsCard } from '../src/features/dashboard/components/groups-card';
-import { UpcomingCard } from '../src/features/dashboard/components/upcoming-card';
+import { SpendingCard } from '../src/features/dashboard/components/spending-card';
+import { ToPayCard } from '../src/features/dashboard/components/to-pay-card';
 import type {
   BudgetView,
   CategoryView,
-  UpcomingView,
+  ConvertedView,
+  DueItemView,
+  MonthView,
 } from '../src/features/dashboard/dashboard-view';
+import { dashboardView } from './support/dashboard-view';
 import { CATALOGS, renderApp } from './support/render-app';
 
 const { es, en } = CATALOGS;
@@ -49,84 +52,84 @@ function budget(over: Partial<BudgetView> & { id: string }): BudgetView {
   };
 }
 
-describe('CategoriesCard', () => {
+function spending(
+  categories: CategoryView[],
+  over: Partial<MonthView> = {},
+  locale: 'es' | 'en' = 'en',
+  currency: 'ARS' | 'USD' = 'ARS',
+) {
+  return renderApp(
+    <SpendingCard
+      locale={locale}
+      currency={currency}
+      month={{ ...dashboardView().month, ...over }}
+      categories={categories}
+    />,
+    { locale },
+  );
+}
+
+describe('SpendingCard', () => {
+  it('says what was spent this month and how it compares (AC-06, AC-08)', () => {
+    const { container } = spending([FOOD]);
+    expect(screen.getByRole('heading', { name: en.dashboard.spending.title })).toBeDefined();
+    expect(norm(container.textContent)).toContain(money(24000000n, 'ARS', 'en'));
+    expect(container.querySelector('[data-slot="badge"]')?.textContent).toContain('20%');
+  });
+
+  it('shows no comparison without a previous month, and the display currency (AC-09, AC-50)', () => {
+    const { container } = spending([], { expenses: { value: 0n, change: null } }, 'es', 'USD');
+    expect(container.querySelector('[data-slot="badge"]')).toBeNull();
+    expect(norm(container.textContent)).toContain(money(0n, 'USD', 'es'));
+    expect(container.textContent).not.toContain('NaN');
+  });
+
   it('lists name, amount and whole share as text for each row (AC-15)', () => {
-    renderApp(<CategoriesCard locale="en" currency="ARS" categories={[FOOD, TRANSPORT]} />, {
-      locale: 'en',
-    });
-    const list = screen.getByRole('list', { name: en.dashboard.categories.title });
+    spending([FOOD, TRANSPORT]);
+    const list = screen.getByRole('list', { name: en.dashboard.spending.topLabel });
     const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     expect(norm(at(rows, 0).textContent)).toContain('Food');
     expect(norm(at(rows, 0).textContent)).toContain(money(12000000n, 'ARS', 'en'));
     expect(at(rows, 0).textContent).toContain('60%');
     expect(at(rows, 1).textContent).toContain('40%');
-    // The ring draws one arc per category with a share.
-    expect(document.querySelectorAll('circle[data-segment]')).toHaveLength(2);
+    expect(at(rows, 1).querySelector<HTMLElement>('[data-slot="share-bar"]')?.style.width).toBe(
+      '40%',
+    );
   });
 
-  it("links each category to that month's spending detail, from the row and the arc", () => {
-    const href = '/categories/spending?id=00000000-0000-4000-8000-000000000001&month=2026-10';
-    const { router } = renderApp(
-      <CategoriesCard
-        locale="en"
-        currency="ARS"
-        total={20000000n}
-        categories={[{ ...FOOD, href }, TRANSPORT]}
-      />,
-      { locale: 'en' },
-    );
-
-    const link = screen.getByRole('link', { name: 'See the expenses of Food' });
-    expect(link.getAttribute('href')).toBe(`/en${href}`);
-    // A row without a link (shares that match no category) only informs.
-    expect(screen.queryByRole('link', { name: /Transport/ })).toBeNull();
-    fireEvent.click(document.querySelector('circle[data-segment="food"]') as Element);
-    expect(router.push).toHaveBeenCalledWith(`/en${href}`);
-    expect(screen.getByText(en.dashboard.categories.total)).toBeDefined();
+  it('shows the three that took the most and links to the report for the rest', () => {
+    spending(['a', 'b', 'c', 'd'].map((key) => ({ ...FOOD, key, label: key })));
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(
-      screen.getByText(
-        (_, element) => norm(element?.textContent ?? '') === money(20000000n, 'ARS', 'en'),
-      ),
-    ).toBeDefined();
+      screen.getByRole('link', { name: en.dashboard.spending.viewReport }).getAttribute('href'),
+    ).toBe('/en/reports/categories');
+  });
+
+  it("links a category to that month's spending detail; one without a link only informs", () => {
+    const href = '/categories/spending?id=00000000-0000-4000-8000-000000000001&month=2026-10';
+    spending([{ ...FOOD, href }, TRANSPORT]);
+    const link = screen.getByRole('link', { name: /^See the expenses of Food/ });
+    expect(link.getAttribute('href')).toBe(`/en${href}`);
+    expect(link.className).toContain('min-h-11');
+    expect(screen.queryByRole('link', { name: /Transport/ })).toBeNull();
   });
 
   it('shows the no-spending message and no list for an empty list (AC-16)', () => {
-    renderApp(<CategoriesCard locale="en" currency="ARS" categories={[]} />, { locale: 'en' });
-    expect(screen.getByText(en.dashboard.categories.empty)).toBeDefined();
+    spending([]);
+    expect(screen.getByText(en.dashboard.spending.empty)).toBeDefined();
     expect(screen.queryByRole('list')).toBeNull();
   });
 
-  it('falls back to a non-empty label for a row with an empty label (AC-48)', () => {
-    renderApp(
-      <CategoriesCard
-        locale="en"
-        currency="ARS"
-        categories={[
-          { key: 'zzz', label: '', amount: 100n, share: 100 },
-          { key: 'custom', label: 'Pets', amount: 100n, share: 0 },
-        ]}
-      />,
-      { locale: 'en' },
-    );
+  it('falls back to a label and says under 1% instead of 0% (AC-48, invalid input)', () => {
+    spending([
+      { key: 'zzz', label: '', amount: 100n, share: 100 },
+      { key: 'custom', label: 'Pets '.repeat(30).trim(), amount: 100n, share: 0, underOne: true },
+    ]);
     const rows = screen.getAllByRole('listitem');
     expect(at(rows, 0).textContent).toContain(en.dashboard.categories.other);
-    expect(at(rows, 1).textContent).toContain('Pets');
-  });
-
-  it('wraps long names and keeps min-w-0 (invalid input)', () => {
-    const longName = 'Very long category name '.repeat(8).trim();
-    renderApp(
-      <CategoriesCard
-        locale="es"
-        currency="USD"
-        categories={[{ key: 'x', label: longName, amount: 1n, share: 100 }]}
-      />,
-    );
-    const row = screen.getByRole('listitem');
-    expect(row.textContent).toContain(longName);
-    expect(row.innerHTML).toContain('min-w-0');
-    expect(row.innerHTML).toContain('wrap-anywhere');
+    expect(at(rows, 1).textContent).toContain('<1%');
+    expect(at(rows, 1).innerHTML).toContain('wrap-anywhere');
   });
 });
 
@@ -164,13 +167,6 @@ describe('BudgetsCard', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
-  it('shows a link to create a budget when there are none (AC-18)', () => {
-    renderApp(<BudgetsCard locale="en" budgets={[]} />, { locale: 'en' });
-    const link = screen.getByRole('link', { name: en.dashboard.budgets.create });
-    expect(link.getAttribute('href')).toContain('/budgets/new');
-    expect(link.className).toContain('min-h-11');
-  });
-
   it('renders a budget over 100 percent with a bar clamped to the card and wrapped name', () => {
     renderApp(
       <BudgetsCard
@@ -186,70 +182,118 @@ describe('BudgetsCard', () => {
   });
 });
 
-describe('UpcomingCard', () => {
-  const PAYMENT: UpcomingView = {
-    kind: 'recurring_payment',
+describe('ToPayCard', () => {
+  const RENT: DueItemView = {
+    key: 'payment:p1',
+    kind: 'payment',
     href: '/recurring/p1',
+    action: 'none',
+    actionHref: null,
     overdue: false,
     name: 'Rent',
     date: '2026-10-15',
-    amount: 5000000n,
-    currency: 'ARS',
+    amounts: [{ currency: 'ARS', value: 5000000n }],
+    fromAvailable: true,
   };
-  const STATEMENT: UpcomingView = {
-    kind: 'statement_due',
-    href: '/cards/s1',
-    overdue: false,
+  const VISA: DueItemView = {
+    ...RENT,
+    key: 'statement:s1',
+    kind: 'statement',
+    href: '/cards/c1',
+    action: 'record',
+    actionHref: '/cards/c1/payments/new?statement=s1',
     name: 'Visa',
-    date: '2026-10-18',
-    amount: 12345n,
-    currency: 'USD',
+    amounts: [
+      { currency: 'ARS', value: 300n },
+      { currency: 'USD', value: 12345n },
+    ],
   };
+  function card(
+    items: DueItemView[],
+    locale: 'es' | 'en' = 'en',
+    dueSoon: ConvertedView = dashboardView().dueSoon,
+  ) {
+    return renderApp(
+      <ToPayCard
+        locale={locale}
+        currency="ARS"
+        today="2026-10-12"
+        dueSoon={dueSoon}
+        items={items}
+        queue={[]}
+      />,
+      { locale },
+    );
+  }
 
-  it('lists the entries in order with date, name and own-currency amount (AC-19)', () => {
-    renderApp(<UpcomingCard locale="en" upcoming={[PAYMENT, STATEMENT]} />, { locale: 'en' });
-    const list = screen.getByRole('list', { name: en.dashboard.upcoming.title });
-    const rows = within(list).getAllByRole('listitem');
-    expect(rows).toHaveLength(2);
+  it('lists what is due with its date, name and own-currency amounts (AC-19)', () => {
+    const { container } = card([RENT, VISA]);
+    const rows = screen.getAllByRole('listitem');
     const first = norm(at(rows, 0).textContent);
     expect(first).toContain('Rent');
-    expect(first).toContain(formatCalendarDate('2026-10-15', 'en'));
+    expect(first).toContain(norm(formatShortDate('2026-10-15', 'en')));
     expect(first).toContain(money(5000000n, 'ARS', 'en'));
-    const second = norm(at(rows, 1).textContent);
-    expect(second).toContain('Visa');
-    expect(second).toContain(money(12345n, 'USD', 'en'));
-    expect(within(at(rows, 0)).getByRole('link').getAttribute('href')).toContain('/recurring/p1');
-    expect(within(at(rows, 1)).getByRole('link').className).toContain('min-h-11');
+    expect(within(at(rows, 0)).getByRole('link').getAttribute('href')).toBe('/en/recurring/p1');
+    expect(norm(at(rows, 1).textContent)).toContain(
+      `${money(300n, 'ARS', 'en')} + ${money(12345n, 'USD', 'en')}`,
+    );
+    expect(norm(container.textContent)).toContain(money(4500000n, 'ARS', 'en'));
   });
 
-  it('shows the nothing-due message when empty (AC-20)', () => {
-    renderApp(<UpcomingCard locale="en" upcoming={[]} />, { locale: 'en' });
-    expect(screen.getByText(en.dashboard.upcoming.empty)).toBeDefined();
+  it('offers the one thing to do about each: record, confirm, or nothing', () => {
+    card([
+      VISA,
+      { ...RENT, key: 'o', name: 'Gym', action: 'confirm', actionHref: '/recurring' },
+      { ...RENT, key: 'a', action: 'automatic' },
+    ]);
+    expect(screen.getByRole('link', { name: 'I paid it: Visa' }).getAttribute('href')).toBe(
+      '/en/cards/c1/payments/new?statement=s1',
+    );
+    expect(screen.getByRole('link', { name: 'Confirm Gym' }).getAttribute('href')).toBe(
+      '/en/recurring',
+    );
+    expect(screen.getByText(en.dashboard.toPay.automatic)).toBeDefined();
+  });
+
+  it('says overdue, today, and what does not come out of the available money', () => {
+    card([
+      { ...RENT, key: '1', overdue: true, date: '2026-10-01' },
+      { ...RENT, key: '2', date: '2026-10-12', fromAvailable: false },
+    ]);
+    const rows = screen.getAllByRole('listitem');
+    expect(at(rows, 0).innerHTML).toContain('text-destructive');
+    expect(at(rows, 1).textContent).toContain(en.dashboard.toPay.today);
+    expect(at(rows, 1).textContent).toContain(en.dashboard.toPay.notFromAvailable);
+    expect(at(rows, 0).textContent).not.toContain(en.dashboard.toPay.notFromAvailable);
+  });
+
+  it('keeps the rest behind a button that shows them all', () => {
+    card(Array.from({ length: 7 }, (_, index) => ({ ...RENT, key: String(index) })));
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: /7/ }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('shows the nothing-due message, and no total without a rate (AC-20)', () => {
+    const { container } = card([], 'en', { total: null, ars: 1n, usd: 1n });
+    expect(screen.getByText(en.dashboard.toPay.empty)).toBeDefined();
     expect(screen.queryByRole('list')).toBeNull();
+    expect(container.textContent).not.toContain('$');
   });
 
-  it('falls back to the kind label and omits a missing amount (invalid input)', () => {
-    renderApp(
-      <UpcomingCard
-        locale="en"
-        upcoming={[
-          { ...PAYMENT, name: null, amount: null, currency: null },
-          { ...STATEMENT, name: '', amount: null, currency: null },
-        ]}
-      />,
-      { locale: 'en' },
+  it('falls back to the kind label for a missing name, in Spanish (invalid input, AC-47)', () => {
+    card(
+      [
+        { ...RENT, name: null },
+        { ...VISA, name: '' },
+      ],
+      'es',
     );
     const rows = screen.getAllByRole('listitem');
-    expect(at(rows, 0).textContent).toContain(en.dashboard.upcoming.payment);
-    expect(at(rows, 0).textContent).not.toContain('ARS');
-    expect(at(rows, 1).textContent).toContain(en.dashboard.upcoming.statement);
-  });
-
-  it('renders Spanish dates and amounts (AC-47)', () => {
-    renderApp(<UpcomingCard locale="es" upcoming={[PAYMENT]} />);
-    const row = norm(screen.getByRole('listitem').textContent);
-    expect(row).toContain(formatCalendarDate('2026-10-15', 'es'));
-    expect(row).toContain(money(5000000n, 'ARS', 'es'));
+    expect(at(rows, 0).textContent).toContain(es.dashboard.toPay.payment);
+    expect(at(rows, 1).textContent).toContain(es.dashboard.toPay.statement);
+    expect(norm(at(rows, 0).textContent)).toContain(money(5000000n, 'ARS', 'es'));
   });
 });
 
@@ -271,6 +315,9 @@ describe('GroupsCard', () => {
     expect(norm(owed.textContent)).not.toContain(money(0n, 'USD', 'en'));
     expect(norm(owe.textContent)).toContain(money(5000n, 'USD', 'en'));
     expect(norm(owe.textContent)).not.toContain(money(0n, 'ARS', 'en'));
+    expect(screen.getByRole('link', { name: en.dashboard.groups.open }).getAttribute('href')).toBe(
+      '/en/groups',
+    );
   });
 
   it('renders Spanish labels and separators (AC-47)', () => {
@@ -282,6 +329,6 @@ describe('GroupsCard', () => {
     );
     const owed = screen.getByRole('group', { name: es.dashboard.groups.owedToYou });
     expect(norm(owed.textContent)).toContain(money(3000000n, 'ARS', 'es'));
-    expect(money(0n, 'USD', 'es')).toContain('0,00');
+    expect(money(0n, 'USD', 'es')).toContain('0');
   });
 });

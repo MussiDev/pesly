@@ -2,9 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import type { Currency, GroupsView } from '../dashboard-view';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const CURRENCIES: Currency[] = ['ARS', 'USD'];
 
@@ -15,6 +16,7 @@ interface GroupsCardProps {
 
 /** What is owed either way, per currency, never summed or netted; a zero says nothing, so it is left out. */
 export function GroupsCard({ locale, groups }: GroupsCardProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('dashboard.groups');
   const sections = [
     { label: t('owedToYou'), amounts: groups.owedToYou },
@@ -44,6 +46,12 @@ export function GroupsCard({ locale, groups }: GroupsCardProps) {
             </ul>
           </div>
         ))}
+        <Link
+          href="/groups"
+          className="inline-flex min-h-11 items-center justify-self-start text-small font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('open')}
+        </Link>
       </CardContent>
     </Card>
   );

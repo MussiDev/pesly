@@ -125,8 +125,8 @@ describe('PortfolioCard', () => {
     renderCard();
 
     expect(screen.getByRole('heading', { name: 'Balanz' })).toBeTruthy();
-    expect(screen.getByText('200,000.00 ARS')).toBeTruthy();
-    expect(screen.getByText('500.00 USD')).toBeTruthy();
+    expect(screen.getByText('$ 200,000')).toBeTruthy();
+    expect(screen.getByText('US$ 500')).toBeTruthy();
   });
 
   it('FEAT-004: heads the portfolio with its totals as a labelled list, one entry per currency', () => {
@@ -140,8 +140,8 @@ describe('PortfolioCard', () => {
   it('AC-13/AC-20: formats the totals with Spanish separators in Spanish', () => {
     renderCard({}, 'es');
 
-    expect(screen.getByText('200.000,00 ARS')).toBeTruthy();
-    expect(screen.getByText('500,00 USD')).toBeTruthy();
+    expect(screen.getByText('$ 200.000')).toBeTruthy();
+    expect(screen.getByText('US$ 500')).toBeTruthy();
   });
 
   it('AC-21: shows "2 holdings without price" for 2', () => {

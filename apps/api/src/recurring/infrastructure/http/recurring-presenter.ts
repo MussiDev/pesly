@@ -27,7 +27,17 @@ export function presentRecurringPayment({
 
 export function presentUpcoming(entries: readonly UpcomingEntry[]): UpcomingResponse {
   return {
-    items: entries.map((entry) => ({ ...entry, amount: entry.amount.toString() })),
+    // Field by field: `automatic` is for the home screen and is not part of this response.
+    items: entries.map((entry) => ({
+      paymentId: entry.paymentId,
+      name: entry.name,
+      amount: entry.amount.toString(),
+      accountId: entry.accountId,
+      categoryId: entry.categoryId,
+      dueDate: entry.dueDate,
+      kind: entry.kind,
+      occurrenceId: entry.occurrenceId,
+    })),
   };
 }
 

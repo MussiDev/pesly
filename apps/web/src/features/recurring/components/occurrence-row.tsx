@@ -8,8 +8,9 @@ import { ListRow } from '@/components/ui/list-row';
 import { calendarDay, formatCalendarDate, shortMonth } from '@/features/credit-cards/format-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { formatAmount, formatMoney } from '@/lib/format-amount';
+import { formatAmount } from '@/lib/format-amount';
 import type { RecurringLookups } from './recurring-lookups';
+import { HIDDEN_AMOUNT, useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const BADGE_VARIANT = {
   overdue: 'destructive',
@@ -19,8 +20,11 @@ const BADGE_VARIANT = {
 
 /** The amount with its account's currency; an account that is not known shows the bare number. */
 export function useAmountText(amount: string, accountId: string, lookups: RecurringLookups) {
+  const formatMoney = useMoneyFormatter();
+  const hidden = useAmountsHidden();
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const currency = lookups.accounts[accountId]?.currency;
+  if (hidden) return HIDDEN_AMOUNT;
   return currency === undefined
     ? formatAmount(BigInt(amount), locale)
     : formatMoney(BigInt(amount), currency, locale);
