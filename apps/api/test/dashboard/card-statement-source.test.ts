@@ -169,19 +169,19 @@ describe('DrizzleCardStatementSource', () => {
 });
 
 describe('DrizzleAccountCurrencyReader', () => {
-  it("maps the caller's accounts to their currency and skips foreign ids", async () => {
+  it("maps the caller's accounts to their currency and whether they count as available, and skips foreign ids", async () => {
     const ownerId = await newUserId(connection.db);
     const other = await newUserId(connection.db);
     const ars = await newAccount(connection.pool, ownerId, false, 'ARS');
     const usd = await newAccount(connection.pool, ownerId, false, 'USD');
     const foreign = await newAccount(connection.pool, other, false, 'USD');
 
-    const map = await currencies.currenciesOf(await readScope(ownerId), [ars, usd, foreign]);
+    const map = await currencies.accountsOf(await readScope(ownerId), [ars, usd, foreign]);
 
     expect(map).toEqual(
       new Map([
-        [ars, 'ARS'],
-        [usd, 'USD'],
+        [ars, { currency: 'ARS', inAvailable: true }],
+        [usd, { currency: 'USD', inAvailable: true }],
       ]),
     );
   });
@@ -189,6 +189,6 @@ describe('DrizzleAccountCurrencyReader', () => {
   it('answers an empty map for no ids', async () => {
     const ownerId = await newUserId(connection.db);
 
-    expect((await currencies.currenciesOf(await readScope(ownerId), [])).size).toBe(0);
+    expect((await currencies.accountsOf(await readScope(ownerId), [])).size).toBe(0);
   });
 });

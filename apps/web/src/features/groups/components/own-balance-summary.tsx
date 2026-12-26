@@ -2,8 +2,8 @@ import { Plus, Scale } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { AccountCurrency } from '@pesly/shared';
 import { Link } from '@/i18n/navigation';
-import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export interface OwnBalanceLine {
   currency: AccountCurrency;
@@ -25,6 +25,7 @@ const ACTION_CLASS =
  * actions a member takes most. The actions stay while the balance loads or fails.
  */
 export function OwnBalanceSummary({ groupId, lines }: OwnBalanceSummaryProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.detail');
   const language = useLocale() === 'en' ? 'en' : 'es';
   // A currency at zero says nothing next to one that is not; with both at zero, one line says it.

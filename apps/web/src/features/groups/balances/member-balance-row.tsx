@@ -1,10 +1,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { AccountCurrency } from '@pesly/shared';
 import { ListRow } from '@/components/ui/list-row';
-import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { MemberAvatar } from '../components/member-avatar';
 import type { MemberBalanceRow } from '../settlements/balance-view';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const TONE = { owes: 'text-destructive', owed: 'text-success', even: 'text-muted-foreground' };
 
@@ -16,6 +16,7 @@ export function MemberBalanceItem({
   row: MemberBalanceRow;
   currency: AccountCurrency;
 }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.balances');
   const tDetail = useTranslations('groups.detail');
   const language = useLocale() === 'en' ? 'en' : 'es';

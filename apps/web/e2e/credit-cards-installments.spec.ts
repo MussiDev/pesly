@@ -75,7 +75,7 @@ const EXPENSE_CATEGORY = (() => {
   return defaultCategoryName(entry.key, 'es');
 })();
 
-/** 120,000.00 ARS in 12 installments of 10,000.00 ARS, as the app formats them. */
+/** $ 120,000 in 12 installments of $ 10,000, as the app formats them. */
 const TOTAL = formatMoney(12_000_000n, 'ARS', 'es');
 const EACH = formatMoney(1_000_000n, 'ARS', 'es');
 const ZERO = formatMoney(0n, 'ARS', 'es');

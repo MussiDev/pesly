@@ -17,11 +17,11 @@ const VALID = {
 };
 
 describe('splitInstallments', () => {
-  it('splits 100.00 ARS in 3 into 3334, 3333 and 3333 minor units (AC-04)', () => {
+  it('splits $ 100 in 3 into 3334, 3333 and 3333 minor units (AC-04)', () => {
     expect(splitInstallments(10000n, 3)).toEqual([3334n, 3333n, 3333n]);
   });
 
-  it('gives 12 equal parts for 120,000.00 ARS in 12 (AC-01)', () => {
+  it('gives 12 equal parts for $ 120,000 in 12 (AC-01)', () => {
     const parts = splitInstallments(12000000n, 12);
     expect(parts).toHaveLength(12);
     expect(new Set(parts)).toEqual(new Set([1000000n]));
@@ -58,7 +58,7 @@ describe('splitInstallments', () => {
 });
 
 describe('createInstallmentPurchaseRequestSchema', () => {
-  it('accepts 120,000.00 ARS in 12 installments (AC-01)', () => {
+  it('accepts $ 120,000 in 12 installments (AC-01)', () => {
     expect(createInstallmentPurchaseRequestSchema.parse(VALID)).toEqual(VALID);
   });
 

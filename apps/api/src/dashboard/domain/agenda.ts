@@ -18,6 +18,10 @@ export interface AgendaRecurringEntry {
   name: string;
   amount: bigint;
   currency: AccountCurrency;
+  /** Paid from an account that counts as available, not from savings or a credit card. */
+  fromAvailable: boolean;
+  /** It is recorded by itself on its day, with nothing to confirm. */
+  automatic: boolean;
   /** Set for pending and overdue entries. */
   occurrenceId: string | null;
 }
@@ -37,11 +41,13 @@ export interface DueStatement {
 export type AgendaUpcoming =
   | {
       kind: 'recurring_payment';
+      automatic: boolean;
       paymentId: string;
       date: string;
       name: string;
       currency: AccountCurrency;
       amount: bigint;
+      fromAvailable: boolean;
     }
   | {
       kind: 'card_statement';
@@ -51,9 +57,14 @@ export type AgendaUpcoming =
       name: string;
       currency: AccountCurrency;
       amount: bigint;
+      fromAvailable: boolean;
     };
 
-export type AgendaAction =
+export type AgendaAction = {
+  /** What is still to be paid, per currency. */
+  owed: { ARS: bigint; USD: bigint };
+  fromAvailable: boolean;
+} & (
   | { kind: 'overdue_occurrence'; dueDate: string; name: string; occurrenceId: string }
   | { kind: 'pending_occurrence'; dueDate: string; name: string; occurrenceId: string }
   | {
@@ -62,11 +73,17 @@ export type AgendaAction =
       name: string;
       statementId: string;
       cardId: string;
-    };
+    }
+);
 
 export interface Agenda {
   upcoming: AgendaUpcoming[];
   actions: AgendaAction[];
+  /**
+   * Everything of both lists that comes out of the available money, before the lists are cut: what
+   * is overdue, due today or due within the upcoming days.
+   */
+  due: { ARS: bigint; USD: bigint };
 }
 
 const CURRENCIES = ['ARS', 'USD'] as const;
@@ -107,11 +124,13 @@ export function routeAgenda(input: {
       if (entry.dueDate > today && entry.dueDate <= upcomingEnd) {
         upcoming.push({
           kind: 'recurring_payment',
+          automatic: entry.automatic,
           paymentId: entry.paymentId,
           date: entry.dueDate,
           name: entry.name,
           currency: entry.currency,
           amount: entry.amount,
+          fromAvailable: entry.fromAvailable,
         });
       }
       continue;
@@ -124,6 +143,8 @@ export function routeAgenda(input: {
       dueDate: entry.dueDate,
       name: entry.name,
       occurrenceId: entry.occurrenceId,
+      owed: { ARS: 0n, USD: 0n, [entry.currency]: entry.amount },
+      fromAvailable: entry.fromAvailable,
     });
   }
 
@@ -136,6 +157,8 @@ export function routeAgenda(input: {
         name: statement.cardName,
         statementId: statement.statementId,
         cardId: statement.cardId,
+        owed: { ...statement.owed },
+        fromAvailable: true,
       });
     } else if (statement.dueDate > today) {
       for (const currency of CURRENCIES) {
@@ -149,9 +172,20 @@ export function routeAgenda(input: {
           name: statement.cardName,
           currency,
           amount,
+          fromAvailable: true,
         });
       }
     }
+  }
+
+  const due = { ARS: 0n, USD: 0n };
+  for (const item of upcoming) {
+    if (item.fromAvailable) due[item.currency] += item.amount;
+  }
+  for (const { fromAvailable, owed } of actions) {
+    if (!fromAvailable) continue;
+    // A credit in one currency of a statement does not pay for the other.
+    for (const currency of CURRENCIES) if (owed[currency] > 0n) due[currency] += owed[currency];
   }
 
   upcoming.sort(
@@ -172,5 +206,6 @@ export function routeAgenda(input: {
   return {
     upcoming: upcoming.slice(0, DASHBOARD_MAX_UPCOMING),
     actions: actions.slice(0, DASHBOARD_MAX_ACTIONS),
+    due,
   };
 }

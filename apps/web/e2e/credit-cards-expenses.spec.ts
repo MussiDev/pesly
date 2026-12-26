@@ -2,7 +2,6 @@ import {
   DEFAULT_CATEGORIES,
   defaultCategoryName,
   firstOpenPeriod,
-  formatMinorUnits,
   formatMoney,
   todayInTimeZone,
 } from '@pesly/shared';
@@ -57,7 +56,7 @@ const EXPENSE_CATEGORY = (() => {
 })();
 
 /** The statement list shows an amount, a non-breaking space and the currency code. */
-const statementUsd = `${formatMinorUnits(1599n, 'es')}\u00a0USD`;
+const statementUsd = formatMoney(1599n, 'USD', 'es');
 
 test.beforeEach(async () => {
   await resetAttemptLimits();

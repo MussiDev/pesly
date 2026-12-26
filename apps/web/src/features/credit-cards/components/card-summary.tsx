@@ -4,9 +4,9 @@ import type { StatementResponse } from '@pesly/shared';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { userTimeZone } from '@/features/home/time-zone';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { cycleProgress, formatPeriod, formatShortDate } from '../format-dates';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface CardSummaryProps {
   cardName: string;
@@ -27,6 +27,7 @@ function todayInZone(timeZone: string): string {
 
 /** The card's open statement as the one saturated surface, with its cycle and two figures below. */
 export function CardSummary({ cardName, statements, pendingDebt }: CardSummaryProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.detail');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const timeZone = userTimeZone(useTimeZone());

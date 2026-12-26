@@ -157,6 +157,7 @@ describe('CreateRecurringPayment and ListUpcoming (AC-01)', () => {
         accountId: 'account-ana',
         categoryId: 'category-ana',
         occurrenceId: null,
+        automatic: false,
       },
     ]);
   });

@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../src/components/theme-provider';
 import { SecondFactorContainer } from '../src/features/auth/containers/second-factor-container';
 import { SignInContainer } from '../src/features/auth/containers/sign-in-container';
-import { CategoriesCard } from '../src/features/dashboard/components/categories-card';
-import { NetWorthCard } from '../src/features/dashboard/components/net-worth-card';
+import { HomeHero } from '../src/features/dashboard/components/home-hero';
+import { SpendingCard } from '../src/features/dashboard/components/spending-card';
 import { BottomNav } from '../src/features/shell/components/bottom-nav';
 import { MoreMenu } from '../src/features/shell/components/more-menu';
 import { TopNav } from '../src/features/shell/components/top-nav';
@@ -17,6 +17,7 @@ import {
   isActiveInBottomNav,
   MORE_ITEM,
 } from '../src/features/shell/nav-items';
+import { dashboardView } from './support/dashboard-view';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const { es, en } = CATALOGS;
@@ -90,33 +91,20 @@ describe('Reports navigation entry (AC-04, AC-05)', () => {
 });
 
 describe('Dashboard links to reports (AC-06, AC-07)', () => {
-  it('the categories card links to the categories report', () => {
+  it('the spending card links to the categories report', () => {
     renderApp(
-      <CategoriesCard
-        locale="en"
-        currency="ARS"
-        categories={[{ key: 'food', label: 'Food', amount: 100n, share: 100 }]}
-      />,
+      <SpendingCard locale="en" currency="ARS" month={dashboardView().month} categories={[]} />,
       { locale: 'en' },
     );
 
-    const link = screen.getByRole('link', { name: en.dashboard.categories.viewReport });
+    const link = screen.getByRole('link', { name: en.dashboard.spending.viewReport });
     expect(link.getAttribute('href')).toBe('/en/reports/categories');
   });
 
-  it('the net worth card links to the net worth report', () => {
-    renderApp(
-      <NetWorthCard
-        locale="es"
-        currency="ARS"
-        available={{ total: 90n, reason: null, ars: 90n, usd: 0n }}
-        netWorth={{ total: 100n, reason: null, ars: 100n, usd: 0n, holdingsWithoutPrice: 0 }}
-        series={{ kind: 'ready', currency: 'ARS', points: [] }}
-      />,
-      { locale: 'es' },
-    );
+  it('the total on the home links to the net worth report', () => {
+    renderApp(<HomeHero locale="es" view={dashboardView()} />, { locale: 'es' });
 
-    const link = screen.getByRole('link', { name: es.dashboard.netWorth.viewReport });
+    const link = screen.getByRole('link', { name: new RegExp(es.dashboard.hero.detail.total) });
     expect(link.getAttribute('href')).toBe('/es/reports/net-worth');
   });
 });

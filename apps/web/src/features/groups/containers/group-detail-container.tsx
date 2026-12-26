@@ -39,6 +39,7 @@ import {
 import { buildBalanceView } from '../settlements/balance-view';
 import { GroupGhostContainer } from './group-ghost-container';
 import { GroupInviteContainer } from './group-invite-container';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const GROUP_TABS = ['expenses', 'month', 'group'] as const;
 type GroupTab = (typeof GROUP_TABS)[number];
@@ -65,6 +66,7 @@ interface GroupDetailContainerProps {
 
 /** One group: members, admin actions, links and leaving. Online only: nothing is kept offline. */
 export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerProps) {
+  const formatMoney = useMoneyFormatter();
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations('groups.detail');
@@ -144,6 +146,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
             recent.state.expenses.slice(0, RECENT_EXPENSES_LIMIT),
             recent.state.options,
             {
+              formatMoney,
               language,
               timeZone,
               uncategorizedLabel: tExpenses('uncategorized'),
@@ -151,7 +154,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
             },
           )
         : [],
-    [recent.state, language, timeZone, tExpenses],
+    [recent.state, formatMoney, language, timeZone, tExpenses],
   );
 
   useEffect(() => {

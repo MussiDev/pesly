@@ -166,7 +166,7 @@ describe('dashboard scans: the touched files (NFR-06)', () => {
 
   it('finds the dashboard feature, the theme control and the shell files', () => {
     expect(names).toContain('src/features/dashboard/containers/dashboard-container.tsx');
-    expect(names).toContain('src/features/dashboard/components/net-worth-card.tsx');
+    expect(names).toContain('src/features/dashboard/components/home-hero.tsx');
     expect(names).toContain('src/features/dashboard/contract/dashboard-adapter.ts');
     expect(names).toContain('src/components/theme-toggle.tsx');
     expect(names).toContain('src/features/shell/components/more-menu.tsx');

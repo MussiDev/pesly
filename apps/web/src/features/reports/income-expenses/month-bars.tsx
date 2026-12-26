@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useId } from 'react';
 import type { Locale } from '@/i18n/routing';
 import type { MonthView, ReportCurrency } from '../report-view';
+import { useAmountsHidden } from '@/lib/hidden-amounts';
 
 /** Most months the drawing and the list carry (the answer is bounded by the 12-month limit). */
 export const MAX_DRAWN_MONTHS = 24;
@@ -75,6 +76,7 @@ function Stripes({ id }: { id: string }) {
 }
 
 export function MonthBars({ months, currency, locale }: MonthBarsProps) {
+  const hidden = useAmountsHidden();
   const format = useFormatter();
   const patternId = `stripes-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const drawn = months.slice(0, MAX_DRAWN_MONTHS);
@@ -122,7 +124,7 @@ export function MonthBars({ months, currency, locale }: MonthBarsProps) {
               data-tick=""
             >
               {/* Whole units of the currency: the scale is a rough guide, the list has the cents. */}
-              {compact.format(tick / 100n)}
+              {hidden ? '' : compact.format(tick / 100n)}
             </text>
           </g>
         );

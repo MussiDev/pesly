@@ -132,13 +132,14 @@ describe('CategorySpendingScreen', () => {
       .getAllByRole('term')
       .map((term) => term.textContent);
     expect(sources).toEqual([
+      es.categorySpending.total,
       es.categorySpending.sources.movement,
       es.categorySpending.sources.cardPurchase,
       es.categorySpending.sources.installment,
       es.categorySpending.sources.share,
     ]);
     // Movements: 150,000 + 2,800,000 converted.
-    expect(norm(within(summary).getAllByRole('definition')[0]?.textContent ?? '')).toBe(
+    expect(norm(within(summary).getAllByRole('definition')[1]?.textContent ?? '')).toBe(
       money(2950000n),
     );
     expect(summary.textContent).toContain(es.categorySpending.howCounted);
@@ -185,7 +186,8 @@ describe('CategorySpendingScreen', () => {
   it('says so when the month has nothing', () => {
     render({ status: 'ready', data: detail({ items: [], total: '0', unconvertedShareCount: 0 }) });
     expect(screen.getByText(es.categorySpending.empty)).toBeDefined();
-    expect(screen.queryByRole('term')).toBeNull();
+    // The total alone: no line per source.
+    expect(screen.getAllByRole('term')).toHaveLength(1);
   });
 
   it('shows the loading, failed, offline and not found states', () => {

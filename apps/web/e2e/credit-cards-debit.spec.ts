@@ -1,9 +1,4 @@
-import {
-  DEFAULT_CATEGORIES,
-  defaultCategoryName,
-  formatMinorUnits,
-  formatMoney,
-} from '@pesly/shared';
+import { DEFAULT_CATEGORIES, defaultCategoryName, formatMoney } from '@pesly/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
 import { catalogs } from './support/catalogs';
@@ -290,7 +285,7 @@ test('a card with no USD debit account records nothing in USD although it has a 
     t.detail.paymentLine
       .replace('{currency}', 'USD')
       .replace('{status}', t.detail.paymentStatus.unpaid)
-      .replace('{amount}', `${formatMinorUnits(0n, 'es')}${String.fromCharCode(160)}USD`),
+      .replace('{amount}', formatMoney(0n, 'USD', 'es')),
   );
   await page.goto('/es/accounts');
   await expect(page.getByRole('listitem', { name: 'Ahorro dólares', exact: true })).toContainText(

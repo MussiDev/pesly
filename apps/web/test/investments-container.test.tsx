@@ -73,7 +73,7 @@ function text(element: HTMLElement) {
 }
 
 function totals() {
-  return text(screen.getByRole('list', { name: inv.portfolio.totalsLabel }));
+  return text(screen.getByRole('region', { name: inv.hero.label }));
 }
 
 const OTHER_ID = '44444444-4444-4444-8444-444444444444';
@@ -186,7 +186,7 @@ describe('InvestmentsContainer', () => {
     renderApp(<InvestmentsContainer />);
 
     await openDetails('MSFT');
-    expect(totals()).toContain('285.000,00 ARS');
+    expect(totals()).toContain('$ 285.000');
     await userEvent
       .setup()
       .click(
@@ -196,7 +196,7 @@ describe('InvestmentsContainer', () => {
     await waitFor(() => {
       expect(screen.queryByText('MSFT')).toBeNull();
     });
-    expect(totals()).toContain('185.000,00 ARS');
+    expect(totals()).toContain('$ 185.000');
     expect(totals()).not.toContain('285.000,00');
     expect(screen.getByRole('status').textContent).toContain(inv.notices.deleted);
     expect(paths(calls)).toEqual([
@@ -385,7 +385,7 @@ describe('InvestmentsContainer', () => {
     await user.click(screen.getByRole('button', { name: inv.forms.price.submit }));
 
     await waitFor(() => {
-      expect(totals()).toContain('1.855,00 ARS');
+      expect(totals()).toContain('$ 1.855');
     });
     expect(screen.queryByLabelText(inv.forms.price.unitPrice)).toBeNull();
     expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ unitPrice: '18550' });
@@ -449,7 +449,7 @@ describe('InvestmentsContainer', () => {
     const heading = screen.getByRole('heading', { name: 'Balanz' });
     expect(alert.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('MSFT')).toBeDefined();
-    expect(totals()).toContain('285.000,00 ARS');
+    expect(totals()).toContain('$ 285.000');
     expect(paths(calls).filter((call) => call === LIST)).toHaveLength(1);
   });
 
@@ -988,7 +988,7 @@ describe('InvestmentsContainer manual price warning (DISC-001-07b)', () => {
   };
   const SWITCH = `POST /investments/holdings/${HOLDING.id}/automatic-price`;
   const switchName = inv.holding.useAutomaticPriceFor.replace('{ticker}', 'AAPL');
-  const warning = inv.holding.manualPriceDiffersToday.replace('{price}', '20.500,00 ARS');
+  const warning = inv.holding.manualPriceDiffersToday.replace('{price}', '$ 20.500');
 
   it('AC-12: pressing the button switches the holding to automatic and hides the warning', async () => {
     const switched: HoldingResponse = {

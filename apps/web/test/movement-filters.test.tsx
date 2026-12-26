@@ -142,10 +142,10 @@ describe('MovementFilters', () => {
         .map((chip) => chip.textContent),
     ).toEqual([
       es.movements.filters.all,
-      es.movements.types.expense,
-      es.movements.types.income,
-      es.movements.types.transfer,
-      es.movements.types.exchange,
+      es.movements.filters.types.expense,
+      es.movements.filters.types.income,
+      es.movements.filters.types.transfer,
+      es.movements.filters.types.exchange,
     ]);
     expect(screen.getByLabelText(es.movements.filters.from)).toBeDefined();
     expect(screen.getByLabelText(es.movements.filters.to)).toBeDefined();
@@ -170,19 +170,19 @@ describe('MovementFilters', () => {
     expect(onChange).toHaveBeenLastCalledWith({ tag: 'Viaje', accountId: CAJA });
     await user.click(
       within(screen.getByRole('group', { name: es.movements.filters.type })).getByRole('button', {
-        name: es.movements.types.income,
+        name: es.movements.filters.types.income,
       }),
     );
     expect(onChange).toHaveBeenLastCalledWith({ tag: 'Viaje', type: 'income' });
     await user.click(
       within(screen.getByRole('group', { name: es.movements.filters.type })).getByRole('button', {
-        name: es.movements.types.transfer,
+        name: es.movements.filters.types.transfer,
       }),
     );
     expect(onChange).toHaveBeenLastCalledWith({ tag: 'Viaje', type: 'transfer' });
     await user.click(
       within(screen.getByRole('group', { name: es.movements.filters.type })).getByRole('button', {
-        name: es.movements.types.exchange,
+        name: es.movements.filters.types.exchange,
       }),
     );
     expect(onChange).toHaveBeenLastCalledWith({ tag: 'Viaje', type: 'exchange' });
@@ -420,11 +420,15 @@ describe('MovementFilters: active filter chips', () => {
     expect(screen.getByRole('button', { name: 'Remove filter From Sep 10' })).toBeDefined();
   });
 
-  it('shows the chosen type as a chip that takes it off', async () => {
+  it('marks the chosen type on its own chips, with no second chip for it; "all" takes it off', async () => {
     const { onChange } = renderBar({ filters: { type: 'expense' } });
 
-    const chips = screen.getByRole('list', { name: es.movements.filters.active });
-    await userEvent.click(within(chips).getByRole('button', { name: /^Quitar filtro/ }));
+    const types = within(screen.getByRole('group', { name: es.movements.filters.type }));
+    expect(types.getByRole('button', { pressed: true }).textContent).toBe(
+      es.movements.filters.types.expense,
+    );
+    expect(screen.queryByRole('list', { name: es.movements.filters.active })).toBeNull();
+    await userEvent.click(types.getByRole('button', { name: es.movements.filters.all }));
     expect(onChange).toHaveBeenLastCalledWith({ type: undefined });
   });
 

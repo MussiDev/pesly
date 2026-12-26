@@ -227,7 +227,7 @@ test.describe('navigation (FR-01, FR-02, FR-03)', () => {
     await expectReady(page);
 
     await page
-      .locator('a[href$="/reports/categories"]', { hasText: es.dashboard.categories.viewReport })
+      .locator('a[href$="/reports/categories"]', { hasText: es.dashboard.spending.viewReport })
       .click();
     await expect(page).toHaveURL(/\/es\/reports\/categories$/);
     await expectReport(page, 'categories');
@@ -235,7 +235,7 @@ test.describe('navigation (FR-01, FR-02, FR-03)', () => {
     await page.goto('/es');
     await expectReady(page);
     await page
-      .locator('a[href$="/reports/net-worth"]', { hasText: es.dashboard.netWorth.viewReport })
+      .locator('a[href$="/reports/net-worth"]', { hasText: es.dashboard.hero.detail.total })
       .click();
     await expect(page).toHaveURL(/\/es\/reports\/net-worth$/);
     await expectReport(page, 'netWorth');
@@ -245,6 +245,12 @@ test.describe('navigation (FR-01, FR-02, FR-03)', () => {
 // ---------------------------------------------------------------------------------------------
 // The three screens with real seeded data
 // ---------------------------------------------------------------------------------------------
+
+/** A seeded amount as typed (`1.580,00`) the way the screens show it: `$ 1.580`. */
+function shownPesos(typed: string, whole = false): RegExp {
+  const text = typed.replace(/,00$/, '').replaceAll('.', '\\.');
+  return new RegExp(`${whole ? '^' : ''}\\$\\s${text}${whole ? '$' : '(?![\\d,.])'}`);
+}
 
 test.describe('real data', () => {
   test.use({ viewport: DESK });
@@ -257,9 +263,7 @@ test.describe('real data', () => {
     await expectReport(page, 'categories');
 
     // The total heads the card and sits again in the hole of the ring.
-    await expect(
-      page.getByText(new RegExp(`^${SEEDED_TOTAL.replace('.', '\\.')}\\sARS$`)).first(),
-    ).toBeVisible();
+    await expect(page.getByText(shownPesos(SEEDED_TOTAL, true)).first()).toBeVisible();
 
     const rows = figures(page, 'categories').getByRole('listitem');
     await expect(rows).toHaveCount(SEEDED_EXPENSES.length);
@@ -267,7 +271,7 @@ test.describe('real data', () => {
       const row = rows.nth(index);
       await expect(row).toContainText(SEEDED_CATEGORY_NAMES[index] ?? '');
       await expect(row).toContainText(percentText(SEEDED_SHARES[index] ?? 0));
-      await expect(row).toContainText(new RegExp(`${amount.replace('.', '\\.')}\\sARS`));
+      await expect(row).toContainText(shownPesos(amount));
     }
 
     const shownShares = SEEDED_SHARES.reduce<number>((sum, share) => sum + share, 0);

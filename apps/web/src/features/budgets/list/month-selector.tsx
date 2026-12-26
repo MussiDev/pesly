@@ -11,6 +11,9 @@ function capitalizeFirst(text: string, locale: string): string {
   return first.toLocaleUpperCase(locale) + rest.join('');
 }
 
+const HERO_BUTTON =
+  'hover:bg-hero-foreground/10 hover:text-hero-foreground active:bg-hero-foreground/15 active:text-hero-foreground';
+
 interface MonthSelectorProps {
   /** `YYYY-MM`, the month on screen. */
   month: string;
@@ -21,7 +24,7 @@ interface MonthSelectorProps {
   onNext: () => void;
 }
 
-/** Previous action, the month for the locale and, only on an earlier month, a next action (FR-04). */
+/** On the navy card: previous action, the month for the locale and, only on an earlier month, a next action (FR-04). */
 export function MonthSelector({
   month,
   isCurrent,
@@ -33,10 +36,15 @@ export function MonthSelector({
   const t = useTranslations('budgets.list.month');
   const locale = useLocale();
   return (
-    <div role="group" aria-label={t('label')} className="flex items-center justify-between gap-2">
+    <div
+      role="group"
+      aria-label={t('label')}
+      className="-mx-2 flex items-center justify-between gap-2"
+    >
       <Button
         variant="ghost"
         size="icon"
+        className={HERO_BUTTON}
         aria-label={t('previous')}
         disabled={!canPrevious}
         onClick={onPrevious}
@@ -47,12 +55,16 @@ export function MonthSelector({
         <span aria-live="polite" className="text-body font-medium">
           {capitalizeFirst(formatPeriod(month, locale), locale)}
         </span>
-        {isCurrent ? (
-          <span className="text-small text-muted-foreground">{t('current')}</span>
-        ) : null}
+        {isCurrent ? <span className="text-caption text-hero-muted">{t('current')}</span> : null}
       </div>
       {canNext ? (
-        <Button variant="ghost" size="icon" aria-label={t('next')} onClick={onNext}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={HERO_BUTTON}
+          aria-label={t('next')}
+          onClick={onNext}
+        >
           <ChevronRight aria-hidden="true" />
         </Button>
       ) : (

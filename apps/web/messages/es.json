@@ -144,6 +144,10 @@
       "description": "Esta pantalla necesita internet. Igual podés registrar un movimiento: se guarda en este dispositivo y se envía cuando vuelvas a tener conexión.",
       "record": "Registrar un movimiento",
       "home": "Ir al inicio"
+    },
+    "amounts": {
+      "hide": "Ocultar montos",
+      "show": "Mostrar montos"
     }
   },
   "auth": {
@@ -357,7 +361,8 @@
         "available": "Disponible",
         "netWorth": "Patrimonio"
       }
-    }
+    },
+    "hiddenAmount": "Monto oculto"
   },
   "errors": {
     "invalidCredentials": "Email o contraseña incorrectos",
@@ -488,8 +493,6 @@
       "back": "Volver a las cuentas"
     },
     "list": {
-      "availableSection": "Cuentan como disponible",
-      "savingsSection": "Ahorro, fuera del disponible",
       "activeTitle": "Cuentas activas",
       "archivedTitle": "Cuentas archivadas",
       "newAccount": "Nueva cuenta",
@@ -497,7 +500,12 @@
       "empty": "Todavía no tenés cuentas. Creá una para empezar.",
       "emptyArchived": "No tenés cuentas archivadas.",
       "showArchived": "Ver cuentas archivadas",
-      "showActive": "Ver cuentas activas"
+      "showActive": "Ver cuentas activas",
+      "sections": {
+        "ARS": "Pesos",
+        "USD": "Dólares"
+      },
+      "outOfAvailable": "No cuenta como disponible"
     },
     "actions": {
       "rename": "Renombrar",
@@ -657,7 +665,9 @@
       "label": "Tus tarjetas de crédito",
       "days": "Cierra el día {closing} · vence el día {due}",
       "emptyTitle": "Todavía no hay tarjetas",
-      "emptyDescription": "Agregá una tarjeta para seguir sus resúmenes."
+      "emptyDescription": "Agregá una tarjeta para seguir sus resúmenes.",
+      "payStatement": "Ya pagué el resumen",
+      "payStatementFor": "Ya pagué el resumen de {name}"
     },
     "form": {
       "title": "Nueva tarjeta de crédito",
@@ -915,7 +925,13 @@
       "activeCount": "{count, plural, one {# filtro activo} other {# filtros activos}}",
       "rangeBetween": "Del {from} al {to}",
       "rangeFrom": "Desde el {from}",
-      "rangeTo": "Hasta el {to}"
+      "rangeTo": "Hasta el {to}",
+      "types": {
+        "expense": "Gastos",
+        "income": "Ingresos",
+        "transfer": "Transferencias",
+        "exchange": "Cambios"
+      }
     },
     "summary": {
       "title": "Resumen",
@@ -934,8 +950,8 @@
         "next": "Mes siguiente",
         "byMonth": "Ver por mes"
       },
-      "spent": "Gastado",
-      "earned": "Ingresado",
+      "spent": "Gastaste",
+      "earned": "Te entró",
       "byCategory": "En qué gastaste",
       "byCategoryIncome": "De dónde vinieron",
       "count": "{count, plural, one {# movimiento} other {# movimientos}}",
@@ -1561,6 +1577,10 @@
       "notPositive": "El número debe ser mayor que cero.",
       "quantityInvalid": "Ingresá una cantidad válida.",
       "amountInvalid": "Ingresá un monto dentro del rango permitido."
+    },
+    "hero": {
+      "label": "Total de tus inversiones",
+      "total": "Tenés invertido"
     }
   },
   "notices": {
@@ -1993,6 +2013,11 @@
         "nameTooLong": "El nombre es demasiado largo.",
         "nameInvalid": "Ese nombre no es válido.",
         "rateTypeRequired": "Elegí una cotización."
+      },
+      "hero": {
+        "label": "Tu saldo en los grupos",
+        "owed": "Te deben",
+        "owes": "Debés"
       }
     },
     "join": {
@@ -2389,6 +2414,11 @@
       "endBeforeStart": "La fecha de fin no puede ser anterior a la de inicio.",
       "modeRequired": "Elegí cómo se registra.",
       "reminderDaysInvalid": "Ingresá un número entero de días entre 0 y 30."
+    },
+    "hero": {
+      "label": "Total de tus pagos recurrentes",
+      "total": "Por pagar en los próximos 30 días",
+      "toConfirm": "Por confirmar"
     }
   },
   "groupConflict": {
@@ -2428,7 +2458,13 @@
         "action": "Crear una meta"
       },
       "retry": "Reintentar",
-      "error": "No pudimos cargar tus metas. Revisá tu conexión e intentá de nuevo."
+      "error": "No pudimos cargar tus metas. Revisá tu conexión e intentá de nuevo.",
+      "hero": {
+        "label": "Total de tus metas",
+        "saved": "Llevás ahorrado",
+        "reached": "Metas alcanzadas",
+        "reachedOf": "{reached} de {total}"
+      }
     },
     "card": {
       "progressOfTarget": "{saved} de {target}",
@@ -2517,6 +2553,13 @@
         "previous": "Mes anterior",
         "next": "Mes siguiente",
         "current": "Mes actual"
+      },
+      "hero": {
+        "label": "Resumen de tus presupuestos",
+        "title": "Cómo venís",
+        "onTrack": "Ninguno excedido",
+        "over": "{count, plural, one {# excedido} other {# excedidos}}",
+        "total": "Presupuestos del mes"
       }
     },
     "card": {
@@ -2589,25 +2632,7 @@
   },
   "dashboard": {
     "title": "Inicio",
-    "available": {
-      "label": "Tenés disponible"
-    },
-    "netWorth": {
-      "label": "Tu total, con inversiones y deudas",
-      "ars": "En pesos",
-      "usd": "En dólares",
-      "conversionUnavailable": "Conversión no disponible: falta la cotización de algunos de tus saldos.",
-      "holdingsWithoutPrice": "{count, plural, one {# tenencia no tiene precio y no se cuenta.} other {# tenencias no tienen precio y no se cuentan.}}",
-      "lastPointNote": "El último punto del gráfico puede diferir levemente de la cifra de arriba.",
-      "viewReport": "Ver reporte",
-      "showChart": "Ver cómo cambió en el año"
-    },
     "month": {
-      "title": "Este mes",
-      "expenses": "Gastos",
-      "income": "Ingresos",
-      "net": "Resultado neto",
-      "comparison": "Comparado con el mismo período del mes anterior",
       "leftOut": "{count, plural, one {# parte o cuota queda afuera.} other {# partes o cuotas quedan afuera.}}",
       "leftOutReason": "Están en otra moneda y no tienen cotización congelada.",
       "pendingCard": {
@@ -2623,56 +2648,21 @@
       "more": "{percent} más que a esta altura del mes pasado",
       "less": "{percent} menos que a esta altura del mes pasado"
     },
-    "chart": {
-      "name": "Patrimonio neto de los últimos 12 meses",
-      "tooltip": "{date}: {value}",
-      "pointsCaption": "Patrimonio neto por fecha",
-      "dateHeading": "Fecha",
-      "valueHeading": "Patrimonio neto",
-      "arsHeading": "Pesos",
-      "usdHeading": "Dólares",
-      "singlePoint": "Por ahora hay un solo punto: {value}",
-      "noConvertedPoint": "Ningún punto se pudo convertir a tu moneda de visualización.",
-      "failed": "No se pudo cargar el gráfico.",
-      "retry": "Reintentar gráfico"
-    },
     "categories": {
-      "title": "¿En qué se fue la plata?",
-      "open": "Ver los gastos de {name}",
-      "total": "Este mes",
-      "empty": "No hay gastos este mes.",
-      "other": "Otra",
-      "viewReport": "Ver reporte"
+      "other": "Otra"
     },
     "budgets": {
       "title": "Presupuestos",
       "onTrack": "En camino",
       "close": "Cerca",
       "over": "Excedido",
-      "create": "Crear un presupuesto",
       "used": "{percent} usado"
-    },
-    "upcoming": {
-      "title": "Próximos 7 días",
-      "empty": "No vence nada en los próximos 7 días.",
-      "payment": "Pago",
-      "statement": "Resumen de tarjeta"
     },
     "groups": {
       "title": "Grupos",
       "owedToYou": "Te deben",
-      "youOwe": "Debés"
-    },
-    "attention": {
-      "title": "Para hacer ahora",
-      "overdue": "Vencido",
-      "pendingOccurrence": "Confirmar pago",
-      "overdueOccurrence": "Pago vencido",
-      "statementDue": "Pagar resumen de tarjeta",
-      "unknown": "Requiere tu atención",
-      "failedMovements": "{count, plural, one {# movimiento no se sincronizó} other {# movimientos no se sincronizaron}}",
-      "failedGroupChanges": "{count, plural, one {# cambio de grupo no se sincronizó} other {# cambios de grupo no se sincronizaron}}",
-      "groupConflicts": "{count, plural, one {# conflicto de grupo por resolver} other {# conflictos de grupo por resolver}}"
+      "youOwe": "Debés",
+      "open": "Ver grupos"
     },
     "insight": {
       "above": "{category} es el {share} de tus gastos, {change} por encima del promedio de los 3 meses anteriores.",
@@ -2693,9 +2683,78 @@
       "outOfDate": "Estás sin conexión. Última actualización: {date}",
       "retry": "Reintentar"
     },
+    "queue": {
+      "failedMovements": "{count, plural, one {# movimiento no se sincronizó} other {# movimientos no se sincronizaron}}",
+      "failedGroupChanges": "{count, plural, one {# cambio de grupo no se sincronizó} other {# cambios de grupo no se sincronizaron}}",
+      "groupConflicts": "{count, plural, one {# conflicto de grupo por resolver} other {# conflictos de grupo por resolver}}"
+    },
     "hero": {
-      "spent": "Este mes gastaste",
-      "income": "Te entró"
+      "tabs": {
+        "label": "Tu plata",
+        "total": "Total",
+        "ars": "Pesos",
+        "usd": "Dólares",
+        "investments": "Inversiones"
+      },
+      "label": {
+        "total": "Tenés disponible",
+        "ars": "Disponible en pesos",
+        "usd": "Disponible en dólares",
+        "investments": "Tenés invertido"
+      },
+      "detail": {
+        "total": "Ver cómo cambió tu total",
+        "money": "Ver tus cuentas y tarjetas",
+        "investments": "Ver tus inversiones"
+      },
+      "left": "Te queda después de pagar lo de la semana",
+      "short": "Te falta para pagar lo de la semana",
+      "inPesos": "En pesos, a la cotización de hoy",
+      "withAvailable": "Sumando lo que tenés disponible",
+      "rate": "Cotización {type}: {value} por dólar. Cambiar",
+      "conversionUnavailable": "Conversión no disponible: falta la cotización de algunos de tus saldos.",
+      "holdingsWithoutPrice": "{count, plural, one {# tenencia no tiene precio y no se cuenta.} other {# tenencias no tienen precio y no se cuentan.}}",
+      "actions": {
+        "label": "Acciones rápidas",
+        "expense": "Gasto",
+        "income": "Ingreso",
+        "transfer": "Transferir",
+        "exchange": "Cambiar",
+        "investments": "Ir a mis inversiones"
+      },
+      "rateTypes": {
+        "oficial": "Oficial",
+        "blue": "Blue",
+        "mep": "MEP",
+        "ccl": "CCL",
+        "mayorista": "Mayorista",
+        "cripto": "Cripto",
+        "tarjeta": "Tarjeta"
+      }
+    },
+    "toPay": {
+      "title": "Por pagar esta semana",
+      "total": "Sale de lo disponible: {amount}",
+      "empty": "No vence nada en los próximos 7 días.",
+      "payment": "Pago",
+      "statement": "Resumen de tarjeta",
+      "overdue": "Venció el {date}",
+      "today": "Vence hoy",
+      "due": "Vence el {date}",
+      "notFromAvailable": "No sale de lo disponible",
+      "automatic": "Automático",
+      "record": "Ya lo pagué",
+      "recordLabel": "Ya lo pagué: {name}",
+      "confirm": "Confirmar",
+      "confirmLabel": "Confirmar {name}",
+      "showAll": "Ver los {count} pagos"
+    },
+    "spending": {
+      "title": "Este mes gastaste",
+      "empty": "Todavía no hay gastos este mes.",
+      "topLabel": "En qué se fue más plata",
+      "open": "Ver los gastos de {name}",
+      "viewReport": "Ver reporte"
     }
   },
   "cardPurchasesNote": {

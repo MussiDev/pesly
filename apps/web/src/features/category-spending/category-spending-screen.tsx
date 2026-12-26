@@ -13,10 +13,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { categoryRowLabel } from '@/features/reports/category-names';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { addMonth, monthRange } from './category-spending-month';
-import { MoneyText } from '@/components/ui/money-text';
+import { HeroCard } from '@/components/ui/hero-card';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export type CategorySpendingState =
   | { status: 'loading' }
@@ -55,6 +55,7 @@ export function CategorySpendingScreen({
   state,
   onRetry,
 }: CategorySpendingScreenProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('categorySpending');
   const format = useFormatter();
   const day = (value: string) =>
@@ -108,34 +109,22 @@ export function CategorySpendingScreen({
       const unconverted = data.unconvertedInstallmentCount + data.unconvertedShareCount;
       body = (
         <>
-          <section aria-label={t('summary')} className="grid gap-3 rounded-card bg-card p-4">
-            <div className="grid gap-0.5">
-              <p className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-                {t('total')}
-              </p>
-              <p className="text-heading font-bold break-words tabular-nums">
-                <MoneyText text={formatMoney(BigInt(data.total), currency, locale)} />
-              </p>
-            </div>
-            {bySource.size > 0 ? (
-              <dl className="grid gap-1.5">
-                {SOURCES.filter((source) => bySource.has(source)).map((source) => (
-                  <div key={source} className="flex items-baseline justify-between gap-3">
-                    <dt className="text-small text-muted-foreground">{t(`sources.${source}`)}</dt>
-                    <dd className="text-small font-semibold tabular-nums">
-                      {formatMoney(bySource.get(source) ?? 0n, currency, locale)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
-            <p className="text-caption text-muted-foreground">{t('howCounted')}</p>
+          <HeroCard
+            label={t('summary')}
+            title={t('total')}
+            figures={[formatMoney(BigInt(data.total), currency, locale)]}
+            rows={SOURCES.filter((source) => bySource.has(source)).map((source) => ({
+              label: t(`sources.${source}`),
+              values: [formatMoney(bySource.get(source) ?? 0n, currency, locale)],
+            }))}
+          >
+            <p className="text-caption text-hero-muted">{t('howCounted')}</p>
             {unconverted > 0 ? (
-              <p className="text-caption text-muted-foreground">
+              <p className="text-caption text-hero-muted">
                 {t('unconverted', { count: unconverted })}
               </p>
             ) : null}
-          </section>
+          </HeroCard>
 
           <section aria-labelledby="category-spending-items" className="grid gap-2">
             <h2

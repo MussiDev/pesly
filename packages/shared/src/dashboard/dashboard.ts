@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ACCOUNT_CURRENCIES } from '../accounts/account';
 import { exactIntegerStringSchema } from '../money';
 import { localDateSchema } from '../movements/movement-filters';
+import { rateTypeSchema } from '../rate-types';
 
 const dashboardCurrencySchema = z.enum(ACCOUNT_CURRENCIES);
 
@@ -78,6 +79,8 @@ export const dashboardAvailableSchema = z
     message: 'Exactly one of total and reason must be set',
   });
 export type DashboardAvailable = z.infer<typeof dashboardAvailableSchema>;
+/** Amounts per currency with their total in the display currency, shaped like `available`. */
+export type DashboardConvertedAmounts = DashboardAvailable;
 
 export const dashboardMonthSchema = z.object({
   from: localDateSchema,
@@ -125,11 +128,15 @@ export type DashboardBudget = z.infer<typeof dashboardBudgetSchema>;
 export const dashboardUpcomingSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('recurring_payment'),
+    /** Recorded by itself on its day, with nothing to confirm. */
+    automatic: z.boolean(),
     paymentId: z.uuid(),
     date: localDateSchema,
     name: z.string(),
     currency: dashboardCurrencySchema,
     amount: exactIntegerStringSchema,
+    /** It takes from the available money: not a savings account nor a credit card. */
+    fromAvailable: z.boolean(),
   }),
   z.object({
     kind: z.literal('card_statement'),
@@ -139,9 +146,17 @@ export const dashboardUpcomingSchema = z.discriminatedUnion('kind', [
     name: z.string(),
     currency: dashboardCurrencySchema,
     amount: exactIntegerStringSchema,
+    /** It takes from the available money: not a savings account nor a credit card. */
+    fromAvailable: z.boolean(),
   }),
 ]);
 export type DashboardUpcoming = z.infer<typeof dashboardUpcomingSchema>;
+
+const actionAmountsShape = {
+  /** What is still to be paid, per currency. */
+  owed: currencyAmountsSchema,
+  fromAvailable: z.boolean(),
+};
 
 export const dashboardActionSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -149,12 +164,14 @@ export const dashboardActionSchema = z.discriminatedUnion('kind', [
     dueDate: localDateSchema,
     name: z.string(),
     occurrenceId: z.uuid(),
+    ...actionAmountsShape,
   }),
   z.object({
     kind: z.literal('pending_occurrence'),
     dueDate: localDateSchema,
     name: z.string(),
     occurrenceId: z.uuid(),
+    ...actionAmountsShape,
   }),
   z.object({
     kind: z.literal('unpaid_statement'),
@@ -162,6 +179,7 @@ export const dashboardActionSchema = z.discriminatedUnion('kind', [
     name: z.string(),
     statementId: z.uuid(),
     cardId: z.uuid(),
+    ...actionAmountsShape,
   }),
 ]);
 export type DashboardAction = z.infer<typeof dashboardActionSchema>;
@@ -193,6 +211,15 @@ export const dashboardResponseSchema = z.object({
   budgets: z.array(dashboardBudgetSchema).max(DASHBOARD_MAX_BUDGETS),
   upcoming: z.array(dashboardUpcomingSchema).max(DASHBOARD_MAX_UPCOMING),
   actions: z.array(dashboardActionSchema).max(DASHBOARD_MAX_ACTIONS),
+  /**
+   * What leaves the available money within 7 days: overdue and due payments and card statements,
+   * counted before the two lists are cut.
+   */
+  dueSoon: dashboardAvailableSchema,
+  /** The value of the portfolios today, already part of `netWorth`. */
+  investments: dashboardAvailableSchema,
+  /** The stored sell rate every conversion used, ARS per USD scaled by 10,000. */
+  rate: z.object({ type: rateTypeSchema, value: exactIntegerStringSchema }).nullable(),
   groups: z.object({
     owedToYou: currencyAmountsSchema,
     youOwe: currencyAmountsSchema,

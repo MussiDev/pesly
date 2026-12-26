@@ -5,12 +5,15 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { DonutChart } from '@/components/ui/donut-chart';
 import type { Locale } from '@/i18n/routing';
-import { formatMoney, formatPercentage } from '@/lib/format-amount';
+import { formatPercentage } from '@/lib/format-amount';
 import { composeByInstrumentType } from '../composition';
 import { HoldingRow } from './holding-row';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export interface PortfolioCardProps {
   portfolio: PortfolioResponse;
+  /** Off when the screen already says this portfolio's total above it. */
+  showTotals?: boolean;
   language: Locale;
   timeZone: string;
   pending?: boolean;
@@ -25,6 +28,7 @@ export interface PortfolioCardProps {
 
 export function PortfolioCard({
   portfolio,
+  showTotals = true,
   language,
   timeZone,
   pending,
@@ -36,6 +40,7 @@ export function PortfolioCard({
   onDeleteHolding,
   onUseAutomaticPrice,
 }: PortfolioCardProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('investments');
   const compositions = composeByInstrumentType(portfolio.holdings);
 
@@ -46,17 +51,17 @@ export function PortfolioCard({
   return (
     <div className="flex flex-col gap-4">
       <header className="grid gap-1">
-        <h2 className="text-small font-normal text-muted-foreground">{portfolio.name}</h2>
-        {portfolio.totals.length > 0 && (
+        <h2 className="text-heading break-words">{portfolio.name}</h2>
+        {showTotals && portfolio.totals.length > 0 && (
           <ul aria-label={t('portfolio.totalsLabel')} className="grid gap-0.5">
             {portfolio.totals.map((total) => (
-              <li key={total.currency} className="text-display tabular-nums">
+              <li key={total.currency} className="text-title tabular-nums">
                 {formatMoney(BigInt(total.value), total.currency, language)}
               </li>
             ))}
           </ul>
         )}
-        {portfolio.holdingsWithoutPrice > 0 && (
+        {showTotals && portfolio.holdingsWithoutPrice > 0 && (
           <p className="text-small text-muted-foreground">
             {t('portfolio.holdingsWithoutPrice', { count: portfolio.holdingsWithoutPrice })}
           </p>

@@ -8,8 +8,9 @@ import { ListRow } from '@/components/ui/list-row';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { formatAmount, formatMoney } from '@/lib/format-amount';
+import { formatAmount } from '@/lib/format-amount';
 import type { RecurringLookups } from './recurring-lookups';
+import { HIDDEN_AMOUNT, useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface RecurringPaymentListProps {
   payments: readonly RecurringPaymentResponse[];
@@ -18,6 +19,8 @@ interface RecurringPaymentListProps {
 
 /** Every recurring payment with its status and next date; each row opens the payment. */
 export function RecurringPaymentList({ payments, lookups }: RecurringPaymentListProps) {
+  const formatMoney = useMoneyFormatter();
+  const hidden = useAmountsHidden();
   const t = useTranslations('recurring');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
 
@@ -30,7 +33,9 @@ export function RecurringPaymentList({ payments, lookups }: RecurringPaymentList
         const currency = lookups.accounts[payment.accountId]?.currency;
         const amount =
           currency === undefined
-            ? formatAmount(BigInt(payment.amount), locale)
+            ? hidden
+              ? HIDDEN_AMOUNT
+              : formatAmount(BigInt(payment.amount), locale)
             : formatMoney(BigInt(payment.amount), currency, locale);
         return (
           <li key={payment.id} aria-label={payment.name}>

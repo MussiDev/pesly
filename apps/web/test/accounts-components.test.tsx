@@ -345,17 +345,18 @@ describe('accounts error copy', () => {
 });
 
 describe('AccountList soft-card shapes (AC-34)', () => {
-  it('draws each account as a rounded card without a border, with a circular type icon', () => {
+  it('draws the accounts of a currency on one rounded card, each with its type icon', () => {
     renderIntl(
       <AccountList
         {...listProps({ accounts: [account({ id: 'a1', name: 'Caja', currency: 'ARS' })] })}
       />,
     );
 
-    const card = screen.getByRole('listitem', { name: 'Caja' });
-    expect(card.className).toMatch(/rounded-card/);
-    expect(card.className).not.toMatch(/(^|\s)border(\s|$)/);
-    expect(card.querySelector('.rounded-pill')).not.toBeNull();
+    const row = screen.getByRole('listitem', { name: 'Caja' });
+    const card = row.parentElement;
+    expect(card?.className).toMatch(/rounded-card/);
+    expect(card?.className).not.toMatch(/(^|\s)border(\s|$)/);
+    expect(row.querySelector('.rounded-xl svg')).not.toBeNull();
   });
 });
 
@@ -1100,19 +1101,18 @@ describe('accounts screens built on the design system (FEAT-004 AC-17, AC-22)', 
     expect(within(empty).queryByRole('link')).toBeNull();
   });
 
-  it('renders each account as a card with its currency badge and an Amount balance in its own column', () => {
+  it('renders each account under its currency with an Amount balance in its own column', () => {
     renderIntl(<AccountList {...listProps()} />);
 
     const row = screen.getByRole('listitem', { name: 'Caja' });
-    const badge = row.querySelector('[data-slot="badge"]');
     // The balance comes first; the opening one waits inside the folded options.
     const amount = row.querySelector('[data-slot="amount"]');
-    expect(badge?.textContent).toBe('ARS');
-    // The balance may wrap before its currency code: a plain space instead of the formatter's NBSP.
-    expect(amount?.textContent).toBe(formatMoney(150000n, 'ARS', 'es').replace('\u00a0', ' '));
-    // A large balance never shares a column with the badge, so the two cannot overlap.
-    expect(amount?.contains(badge ?? null)).toBe(false);
-    expect(badge?.closest('.flex-1')?.contains(amount ?? null)).toBe(false);
+    expect(screen.getByRole('region', { name: es.accounts.list.sections.ARS }).contains(row)).toBe(
+      true,
+    );
+    expect(amount?.textContent).toBe(formatMoney(150000n, 'ARS', 'es'));
+    // A large balance never shares a column with the name, so the two cannot overlap.
+    expect(within(row).getByText('Caja').parentElement?.contains(amount)).toBe(false);
   });
 
   it('puts the totals in tabular Amount figures inside the headline card', () => {

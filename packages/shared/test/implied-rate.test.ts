@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { RATE_MAX_SCALED, impliedRate } from '../src';
 
 describe('impliedRate', () => {
-  it('computes 1,557.3000 for 1,557,300.00 ARS over 1,000.00 USD (AC-05)', () => {
+  it('computes 1,557.3000 for $ 1,557,300 over US$ 1,000 (AC-05)', () => {
     expect(impliedRate(155_730_000n, 100_000n)).toBe(15_573_000n);
   });
 
-  it('rounds half-up: 2,000.00 ARS for 3.00 USD is 6,666,667 (AC-14)', () => {
+  it('rounds half-up: $ 2,000 for US$ 3 is 6,666,667 (AC-14)', () => {
     expect(impliedRate(200_000n, 300n)).toBe(6_666_667n);
   });
 

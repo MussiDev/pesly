@@ -54,8 +54,8 @@ const PRESETS = ['thisMonth', 'last3', 'last12', 'last24'];
 
 const REQUIRED = [
   'app.nav.reports',
-  'dashboard.categories.viewReport',
-  'dashboard.netWorth.viewReport',
+  'dashboard.spending.viewReport',
+  'dashboard.hero.detail.total',
   'reports.title',
   'reports.tabs.label',
   'reports.tabs.categories',

@@ -198,8 +198,8 @@ describe('GroupDetailContainer', () => {
     );
 
     const alert = await within(rowOf('Bruno')).findByRole('alert');
-    expect(alert.textContent).toMatch(/Owes 120\.00\s?ARS/);
-    expect(alert.textContent).toMatch(/Is owed 5\.00\s?USD/);
+    expect(alert.textContent).toMatch(/Owes \$\s?120/);
+    expect(alert.textContent).toMatch(/Is owed US\$\s?5/);
     expect(rowOf('Bruno')).toBeTruthy();
     expect(calls.filter((call) => call.path === `/groups/${GROUP_ID}`)).toHaveLength(1);
   });
@@ -304,7 +304,7 @@ describe('GroupDetailContainer', () => {
       await screen.findByRole('button', { name: en.groups.detail.leave.action }),
     );
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toMatch(/Owes 120\.00\s?ARS/);
+    expect(alert.textContent).toMatch(/Owes \$\s?120/);
     expect(alert.textContent).not.toMatch(/USD/);
     expect(router.push).not.toHaveBeenCalled();
     expect(screen.getByText('Ana')).toBeTruthy();
@@ -376,8 +376,8 @@ describe('GroupDetailContainer balances', () => {
     });
     open();
     const summary = await screen.findByRole('region', { name: en.groups.detail.ownBalance.title });
-    expect(summary.textContent).toMatch(/You owe 120\.00\s?ARS/);
-    expect(summary.textContent).toMatch(/You are owed 5\.00\s?USD/);
+    expect(summary.textContent).toMatch(/You owe \$\s?120/);
+    expect(summary.textContent).toMatch(/You are owed US\$\s?5/);
   });
 
   it('leaves a settled currency out next to one that is not, and says so when both are', async () => {
@@ -387,7 +387,7 @@ describe('GroupDetailContainer balances', () => {
     });
     open();
     const summary = await screen.findByRole('region', { name: en.groups.detail.ownBalance.title });
-    expect(await within(summary).findByText(/You are owed 5\.00\s?USD/)).toBeTruthy();
+    expect(await within(summary).findByText(/You are owed US\$\s?5/)).toBeTruthy();
     expect(summary.textContent).not.toContain('ARS');
   });
 
@@ -422,7 +422,7 @@ describe('GroupDetailContainer balances', () => {
     });
     open('es');
     const summary = await screen.findByRole('region', { name: es.groups.detail.ownBalance.title });
-    expect(summary.textContent).toMatch(/Debés 120/);
+    expect(summary.textContent).toMatch(/Debés \$\s120/);
     expect(screen.getByRole('link', { name: es.groups.detail.balancesLink })).toBeTruthy();
   });
 });

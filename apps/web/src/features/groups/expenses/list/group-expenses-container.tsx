@@ -16,7 +16,7 @@ import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
-import { formatMoney, formatShortDate } from '@/lib/format-amount';
+import { formatShortDate } from '@/lib/format-amount';
 import { resolveCategory } from '../../category-views/resolve-category';
 import type { CategoryDisplay, FilteredTotal } from '../../category-views/types';
 import { GroupNotFoundView } from '../../components/group-not-found';
@@ -31,6 +31,7 @@ import {
   type ExpenseListItem,
   type FilteredTotalItem,
 } from './group-expenses-list';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const PAGE_SIZE = 50;
 
@@ -96,6 +97,7 @@ function GroupExpensesScreen({
   knownCategories,
   controls,
 }: GroupExpensesContainerProps) {
+  const formatMoney = useMoneyFormatter();
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations('groups.expenses');

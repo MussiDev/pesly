@@ -4,11 +4,10 @@ import {
   type DashboardAction,
   type DashboardResponse,
   type DashboardUpcoming,
-  type NetWorthResponse,
 } from '@pesly/shared';
 import { computeShares, type ShareView } from '@/features/reports/shares';
 import type { Locale } from '@/i18n/routing';
-import type { CategoryView, DashboardView, SeriesView, UpcomingView } from '../dashboard-view';
+import type { CategoryView, ConvertedView, DashboardView, DueItemView } from '../dashboard-view';
 
 // The only reader of raw 09b fields (spec D1). Every amount string was already proven to be an
 // integer string by the parser, so `BigInt(text)` cannot throw here.
@@ -31,33 +30,99 @@ function resolveLabel(
   return trimmed ? trimmed : otherLabel;
 }
 
+const CURRENCIES = ['ARS', 'USD'] as const;
+
+function owedAmounts(owed: { ars: string; usd: string }): DueItemView['amounts'] {
+  const values = { ARS: BigInt(owed.ars), USD: BigInt(owed.usd) };
+  return CURRENCIES.filter((currency) => values[currency] > 0n).map((currency) => ({
+    currency,
+    value: values[currency],
+  }));
+}
+
 // The web has no statement route and no occurrence route: a statement links to its card and an
 // occurrence to the recurring list; only a recurring payment has its own page.
-function toUpcomingView(entry: DashboardUpcoming): UpcomingView {
+function statementItem(
+  entry: { cardId: string; statementId: string; name: string; fromAvailable: boolean },
+  date: string,
+  today: string,
+  amounts: DueItemView['amounts'],
+): DueItemView {
   return {
-    kind: entry.kind,
-    href:
-      entry.kind === 'card_statement' ? `/cards/${entry.cardId}` : `/recurring/${entry.paymentId}`,
-    overdue: false,
+    key: `statement:${entry.statementId}`,
+    kind: 'statement',
+    href: `/cards/${entry.cardId}`,
+    action: 'record',
+    // Ids are validated UUIDs: no escaping.
+    actionHref: `/cards/${entry.cardId}/payments/new?statement=${entry.statementId}`,
+    // ISO calendar dates compare as text.
+    overdue: date < today,
     name: entry.name,
-    date: entry.date,
-    amount: BigInt(entry.amount),
-    currency: entry.currency,
+    date,
+    amounts,
+    fromAvailable: entry.fromAvailable,
   };
 }
 
-/** The 09b actions carry no amount or currency, so those stay null in the view. */
-function toActionView(entry: DashboardAction, today: string): UpcomingView {
-  const isStatement = entry.kind === 'unpaid_statement';
+function toActionItem(entry: DashboardAction, today: string): DueItemView {
+  const amounts = owedAmounts(entry.owed);
+  if (entry.kind === 'unpaid_statement') {
+    return statementItem(entry, entry.dueDate, today, amounts);
+  }
   return {
-    kind: entry.kind,
-    href: isStatement ? `/cards/${entry.cardId}` : '/recurring',
-    // ISO calendar dates compare as text.
-    overdue: entry.kind === 'overdue_occurrence' || (isStatement && entry.dueDate < today),
+    key: `occurrence:${entry.occurrenceId}`,
+    kind: 'payment',
+    href: '/recurring',
+    action: 'confirm',
+    actionHref: '/recurring',
+    overdue: entry.kind === 'overdue_occurrence',
     name: entry.name,
     date: entry.dueDate,
-    amount: null,
-    currency: null,
+    amounts,
+    fromAvailable: entry.fromAvailable,
+  };
+}
+
+function toUpcomingItem(entry: DashboardUpcoming, today: string): DueItemView {
+  const amounts = [{ currency: entry.currency, value: BigInt(entry.amount) }];
+  if (entry.kind === 'card_statement') return statementItem(entry, entry.date, today, amounts);
+  return {
+    key: `payment:${entry.paymentId}:${entry.date}`,
+    kind: 'payment',
+    href: `/recurring/${entry.paymentId}`,
+    action: entry.automatic ? 'automatic' : 'none',
+    actionHref: null,
+    overdue: false,
+    name: entry.name,
+    date: entry.date,
+    amounts,
+    fromAvailable: entry.fromAvailable,
+  };
+}
+
+/** Both server lists as one, by date with the overdue first; a statement is one row, not one per currency. */
+function toPayItems(raw: DashboardResponse): DueItemView[] {
+  const byKey = new Map<string, DueItemView>();
+  for (const item of [
+    ...raw.actions.map((action) => toActionItem(action, raw.today)),
+    ...raw.upcoming.map((entry) => toUpcomingItem(entry, raw.today)),
+  ]) {
+    const known = byKey.get(item.key);
+    byKey.set(
+      item.key,
+      known === undefined ? item : { ...known, amounts: [...known.amounts, ...item.amounts] },
+    );
+  }
+  return [...byKey.values()].sort((a, b) =>
+    a.overdue === b.overdue ? a.date.localeCompare(b.date) : a.overdue ? -1 : 1,
+  );
+}
+
+function toConverted(part: { ars: string; usd: string; total: string | null }): ConvertedView {
+  return {
+    total: part.total === null ? null : BigInt(part.total),
+    ars: BigInt(part.ars),
+    usd: BigInt(part.usd),
   };
 }
 
@@ -102,20 +167,15 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
   const shares = categoryShares(raw);
   const insightIndex = raw.categories.findIndex((row) => row.categoryId === insight?.categoryId);
   return {
+    today: raw.today,
     currency: raw.currency,
-    available: {
-      total: available.total === null ? null : BigInt(available.total),
-      reason: available.reason,
-      ars: BigInt(available.ars),
-      usd: BigInt(available.usd),
-    },
-    netWorth: {
-      total: netWorth.total === null ? null : BigInt(netWorth.total),
-      reason: netWorth.reason,
-      ars: BigInt(netWorth.ars),
-      usd: BigInt(netWorth.usd),
+    available: toConverted(available),
+    dueSoon: toConverted(raw.dueSoon),
+    investments: {
+      ...toConverted(raw.investments),
       holdingsWithoutPrice: netWorth.holdingsWithoutPrice,
     },
+    rate: raw.rate === null ? null : { type: raw.rate.type, value: BigInt(raw.rate.value) },
     month: {
       expenses: { value: BigInt(month.expenses), change: month.change.expenses },
       income: { value: BigInt(month.income), change: month.change.income },
@@ -136,8 +196,7 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
       status: budget.status,
       href: `/budgets/${budget.budgetId}`,
     })),
-    upcoming: raw.upcoming.map(toUpcomingView),
-    actions: raw.actions.map((action) => toActionView(action, raw.today)),
+    toPay: toPayItems(raw),
     groups: {
       owedToYou: { ARS: BigInt(groups.owedToYou.ars), USD: BigInt(groups.owedToYou.usd) },
       youOwe: { ARS: BigInt(groups.youOwe.ars), USD: BigInt(groups.youOwe.usd) },
@@ -151,19 +210,5 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
             change: insight.changePercent,
           },
     firstSteps: raw.firstSteps,
-  };
-}
-
-/** Points with a null total are kept: the points list shows their ARS and USD parts. */
-export function toSeriesView(series: NetWorthResponse): SeriesView {
-  return {
-    currency: series.currency,
-    points: series.points.map((point) => ({
-      date: point.date,
-      ars: BigInt(point.ars),
-      usd: BigInt(point.usd),
-      total: point.total === null ? null : BigInt(point.total),
-      reason: point.reason,
-    })),
   };
 }

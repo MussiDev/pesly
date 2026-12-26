@@ -1,4 +1,4 @@
-import { dashboardResponseSchema, type DashboardResponse } from '@pesly/shared';
+import { convertMinorUnits, dashboardResponseSchema, type DashboardResponse } from '@pesly/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DrizzleFlowReader } from '../../src/reports';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
@@ -147,6 +147,13 @@ describe('GET /dashboard over the real routes and PostgreSQL', () => {
     // 980.00 USD at 1,400.0000 is 1,372,000.00 ARS.
     expect(body.netWorth.total).toBe('157100000');
     expect(body.netWorth.reason).toBeNull();
+    // The sections convert with the same stored rate as the net worth.
+    const rate = BigInt(body.rate?.value ?? '0');
+    const inPesos = (part: { ars: string; usd: string }) =>
+      (BigInt(part.ars) + convertMinorUnits(BigInt(part.usd), 'USD', rate)).toString();
+    expect(body.rate?.type).toBe('mep');
+    expect(body.investments.total).toBe(inPesos(body.investments));
+    expect(body.dueSoon.total).toBe(inPesos(body.dueSoon));
 
     expect(body.month).toMatchObject({
       from: '2026-10-01',
@@ -175,11 +182,13 @@ describe('GET /dashboard over the real routes and PostgreSQL', () => {
     expect(body.upcoming).toEqual([
       {
         kind: 'recurring_payment',
+        automatic: false,
         paymentId: world.gymPaymentId,
         date: '2026-10-09',
         name: 'Gym',
         currency: 'ARS',
         amount: '1500000',
+        fromAvailable: true,
       },
     ]);
     expect(body.actions.map((row) => row.kind)).toEqual(['overdue_occurrence', 'unpaid_statement']);

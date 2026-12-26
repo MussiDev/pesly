@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
-import { formatMoney } from '@/lib/format-amount';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface PersonalSharesListProps {
   items: readonly PersonalShareResponse[];
@@ -28,6 +28,7 @@ export function PersonalSharesList({
   loadingMore,
   onLoadMore,
 }: PersonalSharesListProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.shares');
   const locale = useLocale() as Locale;
 

@@ -1,5 +1,7 @@
 import type { ActivityEntry, ExpenseSnapshot, SettlementSnapshot } from '@pesly/shared';
-import { formatDateTime, formatMoney } from '@/lib/format-amount';
+import { formatMoney as formatPlainMoney } from '@pesly/shared';
+import { formatDateTime } from '@/lib/format-amount';
+import type { MoneyFormatter } from '@/lib/hidden-amounts';
 import type { Locale } from '@/i18n/routing';
 
 export interface ActivityViewNames {
@@ -8,6 +10,8 @@ export interface ActivityViewNames {
 }
 
 export interface ActivityViewContext {
+  /** Hides the amounts when the person asked for it; the plain format otherwise. */
+  formatMoney?: MoneyFormatter;
   language: Locale;
   timeZone: string;
   /** Copy for a member without a name (unnamed, ghost or unknown id). */
@@ -62,6 +66,7 @@ export function buildActivityView(
   categories: ReadonlyArray<{ id: string; name: string }>,
   context: ActivityViewContext,
 ): ActivityRowView[] {
+  const formatMoney = context.formatMoney ?? formatPlainMoney;
   const memberNames = new Map<string, string | null>();
   for (const m of names.formerMembers) memberNames.set(m.id, m.displayName);
   for (const m of names.members) memberNames.set(m.id, m.displayName);

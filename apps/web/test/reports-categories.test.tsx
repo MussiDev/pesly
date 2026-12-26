@@ -78,10 +78,10 @@ describe('categories screen', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain('Food');
     expect(rows[0]?.textContent).toContain('60%');
-    expect(rows[0]?.textContent).toContain('120,000.00');
+    expect(rows[0]?.textContent).toContain('120,000');
     expect(rows[1]?.textContent).toContain('Transport');
     expect(rows[1]?.textContent).toContain('40%');
-    expect(screen.getByText(/200,000\.00/, { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText(/200,000/, { selector: 'dd' })).toBeTruthy();
     expect(screen.getByText('Oct 1, 2026 – Oct 12, 2026 · in ARS')).toBeTruthy();
   });
 
@@ -96,7 +96,7 @@ describe('categories screen', () => {
     const list = await screen.findByRole('list', { name: 'Expenses by category' });
     const percents = within(list)
       .getAllByRole('listitem')
-      .map((item) => Number(/(\d+)%/.exec(item.textContent)?.[1]));
+      .map((item) => Number(/^(\d+)%$/.exec(within(item).getByText(/^\d+%$/).textContent)?.[1]));
     expect(percents.every((value) => Number.isInteger(value))).toBe(true);
     expect(percents.reduce((sum, value) => sum + value, 0)).toBeLessThanOrEqual(100);
   });
@@ -112,7 +112,7 @@ describe('categories screen', () => {
     const list = await screen.findByRole('list', { name: 'Expenses by category' });
     const shown = within(list)
       .getAllByRole('listitem')
-      .map((item) => /(\d+)%/.exec(item.textContent)?.[1]);
+      .map((item) => /^(\d+)%$/.exec(within(item).getByText(/^\d+%$/).textContent)?.[1]);
     expect(shown).toEqual(['34', '33', '33']);
   });
 
@@ -204,7 +204,7 @@ describe('categories screen', () => {
       { locale: 'es' },
     );
     const list = await screen.findByRole('list', { name: 'Gastos por categoría' });
-    expect(list.textContent).toContain('120.000,00');
+    expect(list.textContent).toContain('120.000');
     expect(screen.getByText(/Quedan afuera por no tener tipo de cambio/)).toBeTruthy();
     expect(screen.getByText(/· en ARS$/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cambiar moneda' })).toBeTruthy();

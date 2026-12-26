@@ -25,7 +25,7 @@ import {
   type MonthState,
 } from '../helpers/budget-month';
 import { toBudgetView, type BudgetView } from '../helpers/budget-view';
-import { BudgetsHeader, BudgetsList } from './budgets-list';
+import { BudgetsHeader, BudgetsHero, BudgetsList } from './budgets-list';
 import { MonthSelector } from './month-selector';
 
 type ListState =
@@ -118,17 +118,22 @@ export function BudgetsContainer() {
     <div className="grid gap-6">
       <BudgetsHeader />
       {months ? (
-        <MonthSelector
-          month={months.selected}
-          isCurrent={months.selected === months.current}
-          canPrevious={canGoPrevious(months.selected)}
-          canNext={canGoNext(months)}
-          onPrevious={() => {
-            if (previous) goTo(previous);
-          }}
-          onNext={() => {
-            if (next) goTo(next);
-          }}
+        <BudgetsHero
+          budgets={state.kind === 'ready' ? state.budgets : undefined}
+          header={
+            <MonthSelector
+              month={months.selected}
+              isCurrent={months.selected === months.current}
+              canPrevious={canGoPrevious(months.selected)}
+              canNext={canGoNext(months)}
+              onPrevious={() => {
+                if (previous) goTo(previous);
+              }}
+              onNext={() => {
+                if (next) goTo(next);
+              }}
+            />
+          }
         />
       ) : null}
       {refusal ? (

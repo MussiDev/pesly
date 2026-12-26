@@ -2,53 +2,38 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { QuickActions } from '@/features/home/components/quick-actions';
 import type { Locale } from '@/i18n/routing';
-import type { AttentionItem } from '../attention/attention-items';
+import type { QueueItem } from '../attention/attention-items';
 import type { DashboardView } from '../dashboard-view';
 import { BudgetsCard } from './budgets-card';
-import { CategoriesCard } from './categories-card';
-import { DoTheseFirst } from './do-these-first';
 import { FirstSteps } from './first-steps';
 import { GroupsCard } from './groups-card';
+import { HomeHero } from './home-hero';
 import { InsightCard } from './insight-card';
-import { CardPurchasesNote } from '@/components/card-purchases-note';
-import { MonthNotice } from './month-notice';
-import { NetWorthCard, type SeriesState } from './net-worth-card';
-import { PendingCardNote } from './pending-card-note';
-import { UpcomingCard } from './upcoming-card';
+import { SpendingCard } from './spending-card';
+import { ToPayCard } from './to-pay-card';
 
 export type SlotName =
-  | 'firstSteps'
-  | 'netWorth'
-  | 'kpis'
-  | 'quickActions'
-  | 'categories'
-  | 'attention'
-  | 'budgets'
-  | 'upcoming'
-  | 'groups'
-  | 'insight';
+  'firstSteps' | 'hero' | 'quickActions' | 'toPay' | 'spending' | 'budgets' | 'groups' | 'insight';
 
 /** Each slot reserves the height of its card, so the skeleton and the loaded cards do not move. */
 export const SLOT_CLASS: Record<SlotName, string> = {
   firstSteps: 'grid min-w-0 min-h-40',
-  netWorth: 'grid min-w-0 min-h-88',
-  // Only the month's notes, often none: no height is reserved for them.
-  kpis: 'grid min-w-0',
+  hero: 'grid min-w-0 min-h-72',
   quickActions: 'grid min-w-0 min-h-24',
-  categories: 'grid min-w-0 min-h-56',
-  attention: 'grid min-w-0 min-h-40',
-  budgets: 'grid min-w-0 min-h-40',
-  upcoming: 'grid min-w-0 min-h-40',
-  groups: 'grid min-w-0 min-h-32',
-  insight: 'grid min-w-0 min-h-20',
+  toPay: 'grid min-w-0 min-h-40',
+  spending: 'grid min-w-0 min-h-56',
+  // These only show when there is something to say, so the skeleton does not announce them.
+  budgets: 'grid min-w-0',
+  groups: 'grid min-w-0',
+  insight: 'grid min-w-0',
 };
 
-// On a phone the three blocks stack in this order: the balance, what needs doing now and what is due
-// come first; what explains the month comes after. On a wide screen the last block goes under the
-// first one, so neither column ends in a void. Recording a movement lives in the bar's add action.
-const MAIN_SLOTS: SlotName[] = ['firstSteps', 'netWorth', 'quickActions', 'kpis'];
-const SIDE_SLOTS: SlotName[] = ['attention', 'upcoming', 'groups'];
-const DETAIL_SLOTS: SlotName[] = ['categories', 'budgets', 'insight'];
+// On a phone the three blocks stack in this order: the balance and what is due come first; what
+// explains the month comes after. On a wide screen the last block goes under the first one, so
+// neither column ends in a void.
+const MAIN_SLOTS: SlotName[] = ['firstSteps', 'hero', 'quickActions'];
+const SIDE_SLOTS: SlotName[] = ['toPay'];
+const DETAIL_SLOTS: SlotName[] = ['spending', 'budgets', 'groups', 'insight'];
 
 /** The header and spacing every dashboard state shares, so no state moves the page around. */
 export function DashboardFrame({ children }: { children: ReactNode }) {
@@ -98,55 +83,47 @@ function hasGroupBalance(view: DashboardView): boolean {
 export interface DashboardScreenProps {
   locale: Locale;
   view: DashboardView;
-  series: SeriesState;
-  attention: AttentionItem[];
+  /** The changes of this device that need the person. */
+  queue: QueueItem[];
 }
 
-export function DashboardScreen({ locale, view, series, attention }: DashboardScreenProps) {
-  const showGuide = view.firstSteps.show;
-  const slots: Partial<Record<SlotName, ReactNode>> = showGuide
+export function DashboardScreen({ locale, view, queue }: DashboardScreenProps) {
+  const toPay = (
+    <ToPayCard
+      locale={locale}
+      currency={view.currency}
+      today={view.today}
+      dueSoon={view.dueSoon}
+      items={view.toPay}
+      queue={queue}
+    />
+  );
+  const slots: Partial<Record<SlotName, ReactNode>> = view.firstSteps.show
     ? {
         firstSteps: <FirstSteps firstSteps={view.firstSteps} />,
         quickActions: <QuickActions />,
-        attention: attention.length > 0 ? <DoTheseFirst locale={locale} items={attention} /> : null,
+        toPay: view.toPay.length > 0 || queue.length > 0 ? toPay : null,
       }
     : {
-        netWorth: (
-          <NetWorthCard
+        hero: <HomeHero locale={locale} view={view} />,
+        toPay,
+        spending: (
+          <SpendingCard
             locale={locale}
             currency={view.currency}
-            netWorth={view.netWorth}
-            available={view.available}
             month={view.month}
-            series={series}
-          />
-        ),
-        kpis: (
-          <div className="grid min-w-0 content-start gap-3">
-            <MonthNotice count={view.month.leftOutCount} />
-            <PendingCardNote
-              locale={locale}
-              currency={view.currency}
-              pending={view.month.pendingCard}
-            />
-            <CardPurchasesNote rule="paid" />
-          </div>
-        ),
-        categories: (
-          <CategoriesCard
-            locale={locale}
-            currency={view.currency}
             categories={view.categories}
-            total={view.month.expenses.value}
           />
         ),
-        attention: attention.length > 0 ? <DoTheseFirst locale={locale} items={attention} /> : null,
-        budgets: <BudgetsCard locale={locale} budgets={view.budgets} />,
-        upcoming: <UpcomingCard locale={locale} upcoming={view.upcoming} />,
-        // Nothing owed either way says nothing: the card only shows when there is a balance.
+        // A budget or a debt that does not exist says nothing: those cards wait until there is one.
+        budgets:
+          view.budgets.length > 0 ? <BudgetsCard locale={locale} budgets={view.budgets} /> : null,
         groups: hasGroupBalance(view) ? <GroupsCard locale={locale} groups={view.groups} /> : null,
+        // The month's card already says each share: the sentence is for how it compares.
         insight:
-          view.insight === null ? null : <InsightCard locale={locale} insight={view.insight} />,
+          view.insight === null || view.insight.change === null ? null : (
+            <InsightCard locale={locale} insight={view.insight} />
+          ),
       };
 
   return (

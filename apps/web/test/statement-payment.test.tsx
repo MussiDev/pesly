@@ -133,7 +133,7 @@ const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
 const submit = () => screen.getByRole('button', { name: t.submit });
 
 describe('StatementPaymentContainer', () => {
-  it('posts 60.000,00 ARS from the bank account and returns to the card page (AC-01)', async () => {
+  it('posts $ 60.000 from the bank account and returns to the card page (AC-01)', async () => {
     const { calls, router } = await open();
     const user = userEvent.setup();
     await user.selectOptions(field(t.fields.sourceAccount), BANK_ID);
@@ -342,7 +342,7 @@ async function showStatement(item: StatementResponse, locale: 'es' | 'en') {
 describe('statements with payments', () => {
   const none = { paid: '0', status: 'paid' as const };
 
-  it('shows a closed statement of 60,000.00 ARS with 60,000.00 paid as paid, in both languages (AC-03)', async () => {
+  it('shows a closed statement of $ 60,000 with 60,000.00 paid as paid, in both languages (AC-03)', async () => {
     const paid = statement({
       payments: { ARS: { paid: '6000000', status: 'paid' }, USD: none },
     });
@@ -352,7 +352,7 @@ describe('statements with payments', () => {
         en.creditCards.detail.paymentLine
           .replace('{currency}', 'ARS')
           .replace('{status}', en.creditCards.detail.paymentStatus.paid)
-          .replace('{amount}', `60,000.00${NBSP}ARS`),
+          .replace('{amount}', `$${NBSP}60,000`),
       ),
     ).toBeDefined();
   });
@@ -367,12 +367,12 @@ describe('statements with payments', () => {
         es.creditCards.detail.paymentLine
           .replace('{currency}', 'ARS')
           .replace('{status}', es.creditCards.detail.paymentStatus.paid)
-          .replace('{amount}', `60.000,00${NBSP}ARS`),
+          .replace('{amount}', `$${NBSP}60.000`),
       ),
     ).toBeDefined();
   });
 
-  it('shows a closed statement of 60,000.00 ARS with 20,000.00 paid as partially paid (AC-04)', async () => {
+  it('shows a closed statement of $ 60,000 with 20,000.00 paid as partially paid (AC-04)', async () => {
     const partial = statement({
       payments: { ARS: { paid: '2000000', status: 'partially_paid' }, USD: none },
     });
@@ -382,7 +382,7 @@ describe('statements with payments', () => {
         en.creditCards.detail.paymentLine
           .replace('{currency}', 'ARS')
           .replace('{status}', en.creditCards.detail.paymentStatus.partially_paid)
-          .replace('{amount}', `20,000.00${NBSP}ARS`),
+          .replace('{amount}', `$${NBSP}20,000`),
       ),
     ).toBeDefined();
   });

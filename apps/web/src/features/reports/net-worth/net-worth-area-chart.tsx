@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
+import type { Locale } from '@/i18n/routing';
+import { ChartFigure } from '../components/figures-list';
+import type { NetWorthPointView, ReportCurrency } from '../report-view';
 import {
   VIEW_HEIGHT,
   VIEW_WIDTH,
@@ -12,11 +15,8 @@ import {
   nearestIndexByX,
   toSvgX,
   toSvgY,
-} from '@/features/dashboard/chart/chart-geometry';
-import type { Locale } from '@/i18n/routing';
-import { formatMoney } from '@/lib/format-amount';
-import { ChartFigure } from '../components/figures-list';
-import type { NetWorthPointView, ReportCurrency } from '../report-view';
+} from './chart-geometry';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const PAGE = 3;
 
@@ -45,6 +45,7 @@ export function NetWorthAreaChart({
   from,
   to,
 }: NetWorthAreaChartProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports.netWorth');
   const drawn = drawnPoints(points);
   const [announcement, setAnnouncement] = useState('');

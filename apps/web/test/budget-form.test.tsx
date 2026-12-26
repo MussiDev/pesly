@@ -411,7 +411,7 @@ describe('EditBudgetContainer', () => {
 
     const status = await screen.findByRole('status');
     expect(within(status).getByText(/Home 2/)).toBeTruthy();
-    expect(within(status).getByText(/2,500\.00/)).toBeTruthy();
+    expect(within(status).getByText(/2,500/)).toBeTruthy();
     expect(within(status).getByText(/50%/)).toBeTruthy();
     expect(calls.at(-1)?.body).toEqual({ name: 'Home 2' });
     expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1);

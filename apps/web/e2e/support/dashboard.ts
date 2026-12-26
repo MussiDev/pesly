@@ -132,8 +132,6 @@ export interface FigureRequests {
   count(path: FigurePath): number;
   /** GET paths of every other figure endpoint that was requested. */
   others(): string[];
-  /** While true the net worth series request is aborted: the chart's own failure (FR-17). */
-  failSeries(failing: boolean): void;
   reset(): void;
 }
 
@@ -144,7 +142,6 @@ export interface FigureRequests {
  */
 export async function watchFigureRequests(page: Page): Promise<FigureRequests> {
   const seen: string[] = [];
-  let failingSeries = false;
 
   await page.route(
     (url) => url.origin === API_ORIGIN,
@@ -156,10 +153,6 @@ export async function watchFigureRequests(page: Page): Promise<FigureRequests> {
       }
       const { pathname } = new URL(request.url());
       seen.push(pathname);
-      if (failingSeries && pathname === '/reports/net-worth') {
-        await route.abort('failed');
-        return;
-      }
       await route.fallback();
     },
   );
@@ -170,12 +163,8 @@ export async function watchFigureRequests(page: Page): Promise<FigureRequests> {
       seen.filter(
         (path) =>
           path !== '/dashboard' &&
-          path !== '/reports/net-worth' &&
           OTHER_FIGURE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)),
       ),
-    failSeries: (failing) => {
-      failingSeries = failing;
-    },
     reset: () => {
       seen.length = 0;
     },
@@ -357,7 +346,7 @@ export async function seedFailedMovement(page: Page, email: string): Promise<voi
 
 /** The home is ready when its hero, with the available money, is on screen. */
 export async function expectReady(page: Page): Promise<void> {
-  await expect(page.getByRole('region', { name: es.dashboard.available.label })).toBeVisible();
+  await expect(page.getByRole('region', { name: es.dashboard.hero.tabs.label })).toBeVisible();
 }
 
 /** Stores the theme the page opens with, before any script of the app runs. */

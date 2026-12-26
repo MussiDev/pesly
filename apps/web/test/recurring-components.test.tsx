@@ -223,7 +223,7 @@ describe('UpcomingList', () => {
     expect(
       within(row).getByText(en.recurring.list.dueOn.replace('{date}', 'Oct 5, 2026')),
     ).toBeDefined();
-    expect(row.textContent).toContain(`350,000.00${NBSP}ARS`);
+    expect(row.textContent).toContain(`$${NBSP}350,000`);
     expect(within(row).getByRole('link', { name: 'Rent' }).getAttribute('href')).toBe(
       `/en/recurring/${PENDING.paymentId}`,
     );

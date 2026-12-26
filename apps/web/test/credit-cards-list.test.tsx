@@ -111,7 +111,7 @@ describe('CreditCardsContainer: balances and the copy on the device', () => {
     renderApp(<CreditCardsContainer balances={balances} />);
 
     const visa = await screen.findByRole('listitem', { name: 'Visa' });
-    expect(visa.textContent).toMatch(/1\.500,00\sARS/);
+    expect(visa.textContent).toMatch(/\$\s1\.500/);
     expect(visa.textContent).not.toContain('USD');
   });
 

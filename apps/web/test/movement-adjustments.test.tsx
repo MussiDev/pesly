@@ -66,7 +66,7 @@ describe('MovementRow: balance adjustment (FEAT-012)', () => {
     const amount = row.querySelector('[data-slot="amount"]');
     expect(amount?.getAttribute('data-kind')).toBe('expense');
     expect(amount?.textContent).toContain('−');
-    expect(amount?.textContent).toContain('500,00');
+    expect(amount?.textContent).toContain('500');
     unmount();
 
     renderRow({ movement: { ...ADJUSTMENT, amount: '50000' } }, 'en');

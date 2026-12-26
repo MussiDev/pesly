@@ -272,7 +272,7 @@ describe('sign out with changes pending sync (AC-03, AC-04)', () => {
     const store = await openLocalStore(USER);
     store.close();
     // Only the identity of the entry matters here, not the shape of the view.
-    rememberDashboard(USER, { dashboard: {} as never, series: null });
+    rememberDashboard(USER, {} as never);
     stubApi({ 'POST /auth/sign-out': { status: 204 } });
     const { router } = renderApp(<SignOutProbe />);
 
@@ -285,7 +285,7 @@ describe('sign out with changes pending sync (AC-03, AC-04)', () => {
   });
 
   it('keeps the dashboard answers when the API sign out fails', async () => {
-    rememberDashboard(USER, { dashboard: {} as never, series: null });
+    rememberDashboard(USER, {} as never);
     stubApi({ 'POST /auth/sign-out': 'network-error' });
     renderApp(<SignOutProbe />);
 

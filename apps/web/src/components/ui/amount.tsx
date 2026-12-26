@@ -1,8 +1,11 @@
+'use client';
+
 import { formatMoney } from '@pesly/shared';
+import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import type { Locale } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
-import { wrappableMoney } from './money-text';
+import { HIDDEN_AMOUNT, useAmountsHidden } from '@/lib/hidden-amounts';
 
 type AmountKind = 'income' | 'expense' | 'neutral';
 
@@ -42,7 +45,9 @@ export function Amount({
   className,
   ...props
 }: AmountProps) {
-  const effectiveKind: AmountKind = value === 0n ? 'neutral' : kind;
+  const hidden = useAmountsHidden();
+  // Hidden, neither the sign nor the colour may tell what the figure is about.
+  const effectiveKind: AmountKind = value === 0n || hidden ? 'neutral' : kind;
   const signed = effectiveKind !== 'neutral';
   const text = formatMoney(signed && value < 0n ? -value : value, currency, locale);
   return (
@@ -58,20 +63,34 @@ export function Amount({
     >
       {signed ? <span aria-hidden="true">{SIGN[effectiveKind]}</span> : null}
       {signed && directionLabel ? <span className="sr-only">{directionLabel}</span> : null}
-      {softDecimals ? <SoftDecimals text={text} /> : wrap ? wrappableMoney(text) : text}
+      {hidden ? <HiddenAmount /> : softDecimals ? <SoftDecimals text={text} /> : text}
     </span>
   );
 }
 
-/** Splits the last two-digit decimal group (`,75` or `.75`) off so it can be dimmed; no decimals, no split. */
-function SoftDecimals({ text }: { text: string }) {
-  const match = /^(.*\d)([.,]\d{2})(?!\d)(.*)$/.exec(text);
+/** The dots are silent: a screen reader hears that the amount is hidden. */
+function HiddenAmount() {
+  const t = useTranslations('ui');
+  return (
+    <>
+      <span aria-hidden="true">{HIDDEN_AMOUNT}</span>
+      <span className="sr-only">{t('hiddenAmount')}</span>
+    </>
+  );
+}
+
+/**
+ * Raises the cents next to the integer part, smaller; the decimal separator stays for screen readers
+ * and for copying. No decimals, no split.
+ */
+export function SoftDecimals({ text }: { text: string }) {
+  const match = /^(.*\d)([.,])(\d{2})$/.exec(text);
   if (!match) return <>{text}</>;
   return (
     <>
       {match[1]}
-      <span className="opacity-70">{match[2]}</span>
-      {match[3]}
+      <span className="sr-only">{match[2]}</span>
+      <span className="ml-0.5 align-super text-[0.5em] tracking-normal">{match[3]}</span>
     </>
   );
 }

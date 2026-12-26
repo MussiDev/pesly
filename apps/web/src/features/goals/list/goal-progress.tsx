@@ -1,13 +1,14 @@
 'use client';
 
-import { formatMoney } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import type { Locale } from '@/i18n/routing';
 import type { GoalView } from '../helpers/goal-view';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 /** The progress bar, the saved-of-target amounts and the state of a goal; every figure is as the API returned it. */
 export function GoalProgress({ goal }: { goal: GoalView }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('goals.card');
   const locale = useLocale() as Locale;
   // Only rescales 0-100 to the 0-1 fraction the locale percent formatter expects (display, not money).
@@ -42,6 +43,7 @@ export function GoalProgress({ goal }: { goal: GoalView }) {
 }
 
 function GoalStateBadge({ goal }: { goal: GoalView }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('goals.card');
   const locale = useLocale() as Locale;
 

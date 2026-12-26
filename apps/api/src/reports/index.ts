@@ -103,3 +103,5 @@ export type {
   NetWorthSources,
   NetWorthWindow,
 } from './application/ports/net-worth-sources';
+
+export { convertAmount } from './domain/conversion';

@@ -19,6 +19,7 @@ export function GroupsListContainer() {
   const router = useRouter();
   const [state, setState] = useState<ScreenState>({ kind: 'loading' });
   const [glances, setGlances] = useState<Record<string, GroupGlance>>({});
+  const [partial, setPartial] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -29,7 +30,11 @@ export function GroupsListContainer() {
         api.getGroup(groupId),
         api.getGroupBalances(groupId),
       ]);
-      if (!active || !group.ok || !balances.ok) return;
+      if (!active) return;
+      if (!group.ok || !balances.ok) {
+        setPartial(true);
+        return;
+      }
       const { members, selfMemberId } = group.data;
       const glance: GroupGlance = {
         members: members
@@ -46,6 +51,7 @@ export function GroupsListContainer() {
       if (!active) return;
       if (result.ok) {
         setState({ kind: 'ready', groups: result.data });
+        setPartial(result.data.length > GLANCE_LIMIT);
         for (const group of result.data.slice(0, GLANCE_LIMIT)) void loadGlance(group.id);
       } else if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
       else setState({ kind: 'failed', error: result.messageKey });
@@ -66,5 +72,5 @@ export function GroupsListContainer() {
       />
     );
   }
-  return <GroupsList groups={state.groups} glances={glances} />;
+  return <GroupsList groups={state.groups} glances={glances} partial={partial} />;
 }

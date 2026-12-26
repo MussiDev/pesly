@@ -1,15 +1,16 @@
 'use client';
 
-import type { GroupResponse } from '@pesly/shared';
+import { ACCOUNT_CURRENCIES, sumExact, type GroupResponse } from '@pesly/shared';
 import { ChevronRight, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CreateLink } from '@/components/ui/create-link';
 import { EmptyState } from '@/components/ui/empty-state';
+import { HeroCard } from '@/components/ui/hero-card';
 import { Link } from '@/i18n/navigation';
-import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { MemberAvatar, MemberAvatarStack } from './member-avatar';
 import type { OwnBalanceLine } from './own-balance-summary';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 /** What a row adds once it is known: the other members and the caller's balance per currency. */
 export interface GroupGlance {
@@ -21,10 +22,12 @@ interface GroupsListProps {
   groups: readonly GroupResponse[];
   /** By group id; a group without one shows its name and member count. */
   glances?: Readonly<Record<string, GroupGlance>>;
+  /** The balance of some group will not come: a total would leave it out, so none is shown. */
+  partial?: boolean;
 }
 
 /** Every group of the user as a card: who is in it and where the caller stands. */
-export function GroupsList({ groups, glances = {} }: GroupsListProps) {
+export function GroupsList({ groups, glances = {}, partial = true }: GroupsListProps) {
   const t = useTranslations('groups.list');
 
   if (groups.length === 0) {
@@ -39,18 +42,59 @@ export function GroupsList({ groups, glances = {} }: GroupsListProps) {
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label={t('label')}>
-      {groups.map((group) => (
-        <li key={group.id} className="min-w-0">
-          <Link
-            href={`/groups/${encodeURIComponent(group.id)}`}
-            className="grid gap-3 rounded-card bg-card p-4 transition-colors outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-          >
-            <GroupCardBody group={group} glance={glances[group.id]} />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="grid min-w-0 gap-6">
+      {partial ? null : (
+        <GroupsHero
+          balances={
+            groups.every((group) => glances[group.id] !== undefined)
+              ? groups.flatMap((group) => glances[group.id]?.balances ?? [])
+              : undefined
+          }
+        />
+      )}
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label={t('label')}>
+        {groups.map((group) => (
+          <li key={group.id} className="min-w-0">
+            <Link
+              href={`/groups/${encodeURIComponent(group.id)}`}
+              className="grid gap-3 rounded-card bg-card p-4 transition-colors outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+            >
+              <GroupCardBody group={group} glance={glances[group.id]} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** What everyone owes the person and what they owe, over all their groups; never netted. */
+function GroupsHero({ balances }: { balances: readonly OwnBalanceLine[] | undefined }) {
+  const formatMoney = useMoneyFormatter();
+  const t = useTranslations('groups.list.hero');
+  const locale = useLocale() === 'en' ? 'en' : 'es';
+  const totalsOf = (sign: 1 | -1) =>
+    ACCOUNT_CURRENCIES.flatMap((currency) => {
+      const total = sumExact(
+        (balances ?? [])
+          .filter((line) => line.currency === currency && (sign === 1) === line.balance > 0n)
+          .map((line) => (line.balance < 0n ? -line.balance : line.balance)),
+      );
+      return total === 0n ? [] : [formatMoney(total, currency, locale)];
+    });
+  if (balances === undefined) {
+    return <HeroCard label={t('label')} title={t('owed')} figures={['…']} />;
+  }
+  const zero = formatMoney(0n, 'ARS', locale);
+  const owed = totalsOf(1);
+  const owes = totalsOf(-1);
+  return (
+    <HeroCard
+      label={t('label')}
+      title={t('owed')}
+      figures={owed.length === 0 ? [zero] : owed}
+      rows={[{ label: t('owes'), values: owes.length === 0 ? [zero] : owes }]}
+    />
   );
 }
 
@@ -61,6 +105,7 @@ function GroupCardBody({
   group: GroupResponse;
   glance: GroupGlance | undefined;
 }) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.list');
   const tDetail = useTranslations('groups.detail');
   const language = useLocale() === 'en' ? 'en' : 'es';

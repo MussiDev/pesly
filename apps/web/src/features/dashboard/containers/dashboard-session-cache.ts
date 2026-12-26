@@ -1,39 +1,34 @@
-import { dashboardResponseSchema, netWorthResponseSchema } from '@pesly/shared';
+import { dashboardResponseSchema, type DashboardResponse } from '@pesly/shared';
 import { z } from 'zod';
 import { readScreenCopy, writeScreenCopy } from '@/lib/local-store/device-copy';
 
-const answersSchema = z.object({
-  dashboard: dashboardResponseSchema,
-  /** Null when the series request had failed at the time. */
-  series: netWorthResponseSchema.nullable(),
-});
+/** The API's own answer, so a copy is shown in whatever language the person uses then. */
+const copySchema = z.object({ dashboard: dashboardResponseSchema });
 
-/** The API's own answers, so a copy is shown in whatever language the person uses then. */
-export type DashboardAnswers = z.infer<typeof answersSchema>;
-
-export interface RememberedDashboard extends DashboardAnswers {
-  /** ISO instant of the answers. */
+export interface RememberedDashboard {
+  dashboard: DashboardResponse;
+  /** ISO instant of the answer. */
   savedAt: string;
 }
 
-// The last successful answers of this session. They are also kept in the person's own database on
+// The last successful answer of this session. It is also kept in the person's own database on
 // the device, so the home screen opens without a connection after a reload; signing out wipes it.
 const memory = new Map<string, RememberedDashboard>();
 
 export function rememberDashboard(
   userId: string,
-  answers: DashboardAnswers,
+  dashboard: DashboardResponse,
   now: Date = new Date(),
 ): void {
-  memory.set(userId, { ...answers, savedAt: now.toISOString() });
-  void writeScreenCopy(userId, 'screen:dashboard', answers);
+  memory.set(userId, { dashboard, savedAt: now.toISOString() });
+  void writeScreenCopy(userId, 'screen:dashboard', { dashboard });
 }
 
 /** Only the same user id gets its own answers back; there is no fallback to another entry. */
 export async function recallDashboard(userId: string): Promise<RememberedDashboard | undefined> {
   const remembered = memory.get(userId);
   if (remembered !== undefined) return remembered;
-  const copy = await readScreenCopy(userId, 'screen:dashboard', answersSchema);
+  const copy = await readScreenCopy(userId, 'screen:dashboard', copySchema);
   return copy === null ? undefined : { ...copy.data, savedAt: copy.savedAt };
 }
 

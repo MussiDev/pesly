@@ -39,6 +39,9 @@ function base(): DashboardResponse {
       parts: { ...NO_PARTS, accounts: { ars: '100000000', usd: '100000' } },
     },
     available: { ars: '60000000', usd: '50000', total: '67000000', reason: null },
+    dueSoon: { ars: '46500000', usd: '0', total: '46500000', reason: null },
+    investments: { ars: '0', usd: '20000', total: '2800000', reason: null },
+    rate: { type: 'blue', value: '14000000' },
     month: {
       from: `${isoDay(0).slice(0, 7)}-01`,
       to: isoDay(0),
@@ -79,6 +82,8 @@ function base(): DashboardResponse {
         name: 'Alquiler',
         currency: 'ARS',
         amount: '35000000',
+        fromAvailable: true,
+        automatic: false,
       },
       {
         kind: 'card_statement',
@@ -88,6 +93,7 @@ function base(): DashboardResponse {
         name: 'Visa',
         currency: 'ARS',
         amount: '9000000',
+        fromAvailable: true,
       },
     ],
     actions: [
@@ -96,6 +102,8 @@ function base(): DashboardResponse {
         dueDate: isoDay(0),
         name: 'Gimnasio',
         occurrenceId: PAYMENT_ID,
+        owed: { ars: '2500000', usd: '0' },
+        fromAvailable: true,
       },
     ],
     groups: { owedToYou: { ars: '3000000', usd: '0' }, youOwe: { ars: '0', usd: '5000' } },
@@ -114,6 +122,8 @@ function base(): DashboardResponse {
 /** What a user with no account and no movement gets: zeros everywhere and the guide on. */
 export const FIRST_STEPS_DASHBOARD: Partial<DashboardResponse> = {
   available: { ars: '0', usd: '0', total: '0', reason: null },
+  dueSoon: { ars: '0', usd: '0', total: '0', reason: null },
+  investments: { ars: '0', usd: '0', total: '0', reason: null },
   netWorth: {
     ars: '0',
     usd: '0',
@@ -145,6 +155,9 @@ export const FIRST_STEPS_DASHBOARD: Partial<DashboardResponse> = {
 /** Both parts of the net worth are known but no rate converts them into one figure. */
 export const NO_RATE_DASHBOARD: Partial<DashboardResponse> = {
   available: { ars: '60000000', usd: '50000', total: null, reason: 'no_rate' },
+  dueSoon: { ars: '46500000', usd: '0', total: '46500000', reason: null },
+  investments: { ars: '0', usd: '20000', total: null, reason: 'no_rate' },
+  rate: null,
   netWorth: {
     ars: '100000000',
     usd: '100000',

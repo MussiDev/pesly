@@ -30,7 +30,7 @@ const list = es.movements.list;
 
 const ANA = 'Ana Pérez';
 const BRUNO = 'Bruno Gómez';
-/** 40,000.00 ARS in minor units. */
+/** $ 40,000 in minor units. */
 const AMOUNT = '4000000';
 
 function ars(minor: bigint, language: 'es' | 'en' = 'es'): string {

@@ -2,42 +2,20 @@
 import { describe, expect, it } from 'vitest';
 import { DashboardScreen } from '../src/features/dashboard/components/dashboard-screen';
 import type { DashboardView } from '../src/features/dashboard/dashboard-view';
+import { dashboardView } from './support/dashboard-view';
 import { CATALOGS, renderApp } from './support/render-app';
 
 const { en, es } = CATALOGS;
 
 function view(leftOutCount: number): DashboardView {
-  return {
-    currency: 'ARS',
-    available: { total: 900n, reason: null, ars: 900n, usd: 0n },
-    netWorth: { total: 1000n, reason: null, ars: 1000n, usd: 0n, holdingsWithoutPrice: 0 },
-    month: {
-      expenses: { value: 100n, change: null },
-      income: { value: 200n, change: null },
-      net: { value: 100n, change: null },
-      leftOutCount,
-      pendingCard: { value: 0n, nextDueDate: null, leftOutCount: 0 },
-    },
-    categories: [],
-    budgets: [],
-    upcoming: [],
-    actions: [],
-    groups: { owedToYou: { ARS: 0n, USD: 0n }, youOwe: { ARS: 0n, USD: 0n } },
-    insight: null,
-    firstSteps: { hasAccount: true, hasMovement: true, show: false },
-  };
+  const base = dashboardView();
+  return { ...base, month: { ...base.month, leftOutCount } };
 }
 
 function renderScreen(leftOutCount: number, locale: 'en' | 'es' = 'en') {
-  return renderApp(
-    <DashboardScreen
-      locale={locale}
-      view={view(leftOutCount)}
-      series={{ kind: 'ready', currency: 'ARS', points: [] }}
-      attention={[]}
-    />,
-    { locale },
-  );
+  return renderApp(<DashboardScreen locale={locale} view={view(leftOutCount)} queue={[]} />, {
+    locale,
+  });
 }
 
 describe('DashboardScreen month notice (FR-16, AC-32)', () => {
@@ -45,8 +23,8 @@ describe('DashboardScreen month notice (FR-16, AC-32)', () => {
     const { container } = renderScreen(3);
     expect(container.textContent).toContain('3 shares or installments are left out.');
     expect(container.textContent).toContain(en.dashboard.month.leftOutReason);
-    const kpis = container.querySelector('[data-dashboard-slot="kpis"]');
-    expect(kpis?.querySelector('[role="note"]')).not.toBeNull();
+    const spending = container.querySelector('[data-dashboard-slot="spending"]');
+    expect(spending?.querySelector('[role="note"]')).not.toBeNull();
   });
 
   it('renders nothing when none is left out', () => {

@@ -1,22 +1,20 @@
+import type { RateType } from '@pesly/shared';
+
 export type Currency = 'ARS' | 'USD';
 
 export type BudgetStatus = 'on_track' | 'close' | 'over';
 
-/** Every amount is a `bigint` in minor units. */
-export interface NetWorthView {
+/** Every amount is a `bigint` in minor units. `total` is null when a part has no rate to convert it. */
+export interface ConvertedView {
   total: bigint | null;
-  reason: 'no_rate' | null;
   ars: bigint;
   usd: bigint;
-  holdingsWithoutPrice: number;
 }
 
-/** The money the user can spend now; `total` is null when a part has no rate to convert it. */
-export interface AvailableView {
-  total: bigint | null;
-  reason: 'no_rate' | null;
-  ars: bigint;
-  usd: bigint;
+/** The stored rate behind every conversion, ARS per USD scaled by 10,000. */
+export interface RateView {
+  type: RateType;
+  value: bigint;
 }
 
 export interface ChangedAmount {
@@ -68,18 +66,28 @@ export interface BudgetView {
   href: string;
 }
 
-/** An upcoming entry or a server action; `href` is built by the adapter, never from free text. */
-export interface UpcomingView {
-  kind: string;
+/**
+ * What the person can do about a payment from the home: record that a statement was paid, confirm a
+ * payment whose day came, or nothing when it is recorded by itself or its day has not come.
+ */
+export type DueAction = 'record' | 'confirm' | 'automatic' | 'none';
+
+/** Something to pay within the week. The links are built by the adapter, never from free text. */
+export interface DueItemView {
+  key: string;
+  kind: 'statement' | 'payment';
   href: string;
+  action: DueAction;
+  /** Where the action is done; null when there is none. */
+  actionHref: string | null;
   overdue: boolean;
   name: string | null;
-  date: string | null;
-  amount: bigint | null;
-  currency: Currency | null;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  amounts: { currency: Currency; value: bigint }[];
+  /** It takes from the available money; a payment from savings or a credit card does not. */
+  fromAvailable: boolean;
 }
-
-export type ActionView = UpcomingView;
 
 export interface GroupsView {
   owedToYou: Record<Currency, bigint>;
@@ -98,29 +106,21 @@ export interface FirstStepsView {
   show: boolean;
 }
 
-export interface SeriesPointView {
-  date: string;
-  ars: bigint;
-  usd: bigint;
-  total: bigint | null;
-  reason: 'no_rate' | null;
-}
-
-/** The series with the currency its totals were converted to, which may differ from the dashboard's. */
-export interface SeriesView {
-  currency: Currency;
-  points: SeriesPointView[];
-}
-
 export interface DashboardView {
+  /** The person's own day, `YYYY-MM-DD`. */
+  today: string;
   currency: Currency;
-  available: AvailableView;
-  netWorth: NetWorthView;
+  /** The money the user can spend now. */
+  available: ConvertedView;
+  /** What leaves the available money within the week, overdue payments included. */
+  dueSoon: ConvertedView;
+  investments: ConvertedView & { holdingsWithoutPrice: number };
+  rate: RateView | null;
   month: MonthView;
   categories: CategoryView[];
   budgets: BudgetView[];
-  upcoming: UpcomingView[];
-  actions: ActionView[];
+  /** By date, the overdue ones first. */
+  toPay: DueItemView[];
   groups: GroupsView;
   insight: InsightView | null;
   firstSteps: FirstStepsView;

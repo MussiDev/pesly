@@ -1,6 +1,5 @@
 'use client';
 
-import type { DashboardResponse } from '@pesly/shared';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -12,15 +11,13 @@ import { useApiClient } from '@/lib/api-client-provider';
 import { isOffline } from '@/lib/connectivity';
 import { formatDateTime } from '@/lib/format-amount';
 import { readSessionPointer } from '@/lib/local-store/session-pointer';
-import { buildAttentionItems } from '../attention/attention-items';
+import { buildQueueItems } from '../attention/attention-items';
 import { useQueueAttention } from '../attention/use-queue-attention';
 import { DashboardFrame, DashboardScreen } from '../components/dashboard-screen';
 import { DashboardSkeleton } from '../components/dashboard-skeleton';
-import { toDashboardView, toSeriesView } from '../contract/dashboard-adapter';
-import type { DashboardView, SeriesView } from '../dashboard-view';
+import { toDashboardView } from '../contract/dashboard-adapter';
+import type { DashboardView } from '../dashboard-view';
 import { forgetDashboard, recallDashboard, rememberDashboard } from './dashboard-session-cache';
-
-type SeriesData = SeriesView | null;
 
 type DashboardState =
   | { kind: 'loading' }
@@ -28,19 +25,14 @@ type DashboardState =
   | { kind: 'offline-empty'; retrying: boolean }
   | {
       kind: 'ready';
-      /** The answer `view` was made from: what the device keeps. */
-      raw: DashboardResponse;
       view: DashboardView;
-      /** Null when the series request failed: the chart shows its own retry. */
-      points: SeriesData;
-      seriesRetrying: boolean;
       /** When the figures were read, if they come from the device because there is no connection. */
       savedAt: string | undefined;
     };
 
 /**
  * Financial data lives in React state, the session memory and the person's own database on the device,
- * never in the service worker's cache. The dashboard and the net worth series leave together in one tick and nothing else is requested for figures (FR-18).
+ * never in the service worker's cache. One request brings every figure of the screen (FR-18).
  */
 export function DashboardContainer() {
   const api = useApiClient();
@@ -58,12 +50,9 @@ export function DashboardContainer() {
     // A function, not the variable: TypeScript would narrow `active` to `true` across the await.
     const isActive = () => active;
     void (async () => {
-      const [dashboard, series] = await Promise.all([api.getDashboard(), api.getNetWorthSeries()]);
+      const dashboard = await api.getDashboard();
       if (!isActive()) return;
-      const expired = [dashboard, series].some(
-        (answer) => !answer.ok && answer.code === 'UNAUTHENTICATED',
-      );
-      if (expired) {
+      if (!dashboard.ok && dashboard.code === 'UNAUTHENTICATED') {
         void forgetDashboard(readSessionPointer()?.userId);
         router.replace('/sign-in');
         return;
@@ -79,10 +68,7 @@ export function DashboardContainer() {
               ? { kind: 'offline-empty', retrying: false }
               : {
                   kind: 'ready',
-                  raw: remembered.dashboard,
                   view: toDashboardView(remembered.dashboard, { locale, otherLabel }),
-                  points: remembered.series === null ? null : toSeriesView(remembered.series),
-                  seriesRetrying: false,
                   savedAt: remembered.savedAt,
                 },
           );
@@ -91,20 +77,10 @@ export function DashboardContainer() {
         setState({ kind: 'failed', retrying: false });
         return;
       }
-      const view = toDashboardView(dashboard.data, { locale, otherLabel });
-      const points = series.ok ? toSeriesView(series.data) : null;
-      if (userId !== undefined) {
-        rememberDashboard(userId, {
-          dashboard: dashboard.data,
-          series: series.ok ? series.data : null,
-        });
-      }
+      if (userId !== undefined) rememberDashboard(userId, dashboard.data);
       setState({
         kind: 'ready',
-        raw: dashboard.data,
-        view,
-        points,
-        seriesRetrying: false,
+        view: toDashboardView(dashboard.data, { locale, otherLabel }),
         savedAt: undefined,
       });
     })();
@@ -114,8 +90,8 @@ export function DashboardContainer() {
   }, [api, router, locale, otherLabel, attempt]);
 
   const retry = useCallback(() => {
-    // Single-flight: the state stays on screen with its retry button disabled while both requests
-    // are in flight.
+    // Single-flight: the state stays on screen with its retry button disabled while the request
+    // is in flight.
     setState((current) =>
       current.kind === 'failed' || current.kind === 'offline-empty'
         ? { ...current, retrying: true }
@@ -124,35 +100,7 @@ export function DashboardContainer() {
     setAttempt((value) => value + 1);
   }, []);
 
-  const retrySeries = useCallback(() => {
-    setState((current) =>
-      current.kind === 'ready' ? { ...current, seriesRetrying: true } : current,
-    );
-    void (async () => {
-      const series = await api.getNetWorthSeries();
-      if (!series.ok && series.code === 'UNAUTHENTICATED') {
-        void forgetDashboard(readSessionPointer()?.userId);
-        router.replace('/sign-in');
-        return;
-      }
-      const points = series.ok ? toSeriesView(series.data) : null;
-      setState((current) => {
-        if (current.kind !== 'ready') return current;
-        if (series.ok && current.savedAt === undefined) {
-          const userId = readSessionPointer()?.userId;
-          if (userId !== undefined) {
-            rememberDashboard(userId, { dashboard: current.raw, series: series.data });
-          }
-        }
-        return { ...current, points, seriesRetrying: false };
-      });
-    })();
-  }, [api, router]);
-
-  const attention = useMemo(
-    () => (state.kind === 'ready' ? buildAttentionItems(state.view.actions, queue.queue) : []),
-    [state, queue.queue],
-  );
+  const queueItems = useMemo(() => buildQueueItems(queue.queue), [queue.queue]);
 
   if (state.kind === 'loading' || !queue.ready) return <DashboardSkeleton />;
 
@@ -183,16 +131,7 @@ export function DashboardContainer() {
           </div>
         </Alert>
       ) : null}
-      <DashboardScreen
-        locale={locale}
-        view={state.view}
-        series={
-          state.points === null
-            ? { kind: 'failed', retrying: state.seriesRetrying, onRetry: retrySeries }
-            : { kind: 'ready', currency: state.points.currency, points: state.points.points }
-        }
-        attention={attention}
-      />
+      <DashboardScreen locale={locale} view={state.view} queue={queueItems} />
     </>
   );
 }

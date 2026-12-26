@@ -1,22 +1,29 @@
 // @vitest-environment happy-dom
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { PendingCardNote } from '../src/features/dashboard/components/pending-card-note';
+import { SpendingCard } from '../src/features/dashboard/components/spending-card';
 import { CardPurchasesNote } from '../src/components/card-purchases-note';
 import { formatShortDate } from '../src/features/credit-cards/format-dates';
 import { formatMoney } from '../src/lib/format-amount';
+import { dashboardView } from './support/dashboard-view';
 import { CATALOGS, renderApp } from './support/render-app';
 
 const { en, es } = CATALOGS;
 const text = (value: string) => value.replace(/\s+/g, ' ');
 
-describe('PendingCardNote (FEAT-015)', () => {
+const MONTH = dashboardView().month;
+
+describe('SpendingCard pending card note (FEAT-015)', () => {
   it('shows the amount, the next due date and the rule in Spanish', () => {
     renderApp(
-      <PendingCardNote
+      <SpendingCard
         locale="es"
         currency="ARS"
-        pending={{ value: 15000000n, nextDueDate: '2026-11-05', leftOutCount: 0 }}
+        categories={[]}
+        month={{
+          ...MONTH,
+          pendingCard: { value: 15000000n, nextDueDate: '2026-11-05', leftOutCount: 0 },
+        }}
       />,
     );
 
@@ -30,10 +37,11 @@ describe('PendingCardNote (FEAT-015)', () => {
 
   it('says how many pending installments have no rate, in English', () => {
     renderApp(
-      <PendingCardNote
+      <SpendingCard
         locale="en"
         currency="USD"
-        pending={{ value: 0n, nextDueDate: '2026-11-05', leftOutCount: 2 }}
+        categories={[]}
+        month={{ ...MONTH, pendingCard: { value: 0n, nextDueDate: '2026-11-05', leftOutCount: 2 } }}
       />,
       { locale: 'en' },
     );
@@ -44,12 +52,13 @@ describe('PendingCardNote (FEAT-015)', () => {
     expect(screen.getByText(en.dashboard.month.pendingCard.reason)).toBeDefined();
   });
 
-  it('renders nothing when nothing is pending', () => {
+  it('shows no pending note when nothing is pending', () => {
     const { container } = renderApp(
-      <PendingCardNote
+      <SpendingCard
         locale="es"
         currency="ARS"
-        pending={{ value: 0n, nextDueDate: null, leftOutCount: 0 }}
+        categories={[]}
+        month={{ ...MONTH, pendingCard: { value: 0n, nextDueDate: null, leftOutCount: 0 } }}
       />,
     );
 
@@ -58,10 +67,11 @@ describe('PendingCardNote (FEAT-015)', () => {
 
   it('omits the due date line when there is none', () => {
     renderApp(
-      <PendingCardNote
+      <SpendingCard
         locale="es"
         currency="ARS"
-        pending={{ value: 10n, nextDueDate: null, leftOutCount: 0 }}
+        categories={[]}
+        month={{ ...MONTH, pendingCard: { value: 10n, nextDueDate: null, leftOutCount: 0 } }}
       />,
     );
 

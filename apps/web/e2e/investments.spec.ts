@@ -12,12 +12,12 @@ const t = es.investments;
 
 // Literal oracles, independent of the app's formatter; the screen puts a no-break space before the currency.
 const NBSP = String.fromCharCode(0xa0);
-const VALUE = `185.000,00${NBSP}ARS`;
-const GAIN_AMOUNT = `+35.000,00${NBSP}ARS`;
+const VALUE = `$${NBSP}185.000`;
+const GAIN_AMOUNT = `+$${NBSP}35.000`;
 const GAIN_PERCENT = '+23,33%';
 // The fake price provider answers 67,890.12 USD for BTC (apps/api fake-price-provider).
-const BTC_MARKET_PRICE = `67.890,12${NBSP}USD`;
-const BTC_MANUAL_VALUE = `1,00${NBSP}USD`;
+const BTC_MARKET_PRICE = `US$${NBSP}67.890,12`;
+const BTC_MANUAL_VALUE = `US$${NBSP}1`;
 
 async function signedInUser(page: Page, label: string): Promise<void> {
   const email = uniqueEmail(label);
@@ -184,9 +184,7 @@ test('a portfolio goes from an unpriced holding to a valued, merged and deleted 
     await expect(rows.first()).toContainText(VALUE);
     await expect(rows.first()).toContainText(gain);
     await expect(rows.first()).not.toContainText(t.holding.priceNeeded);
-    await expect(
-      card(page, PORTFOLIO).getByRole('list', { name: t.portfolio.totalsLabel }),
-    ).toContainText(VALUE);
+    await expect(page.getByRole('region', { name: t.hero.label })).toContainText(VALUE);
     expect(oneWithoutPrice).not.toBe('');
     await expect(card(page, PORTFOLIO)).not.toContainText(oneWithoutPrice);
   });

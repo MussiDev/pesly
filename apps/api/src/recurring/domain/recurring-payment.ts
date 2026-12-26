@@ -47,6 +47,8 @@ export interface UpcomingEntry {
   categoryId: string;
   /** Set for pending and overdue entries, `null` for scheduled ones. */
   occurrenceId: string | null;
+  /** The payment is recorded by itself on its day, with nothing to confirm. */
+  automatic: boolean;
 }
 
 export type OccurrenceStatus = 'pending' | 'confirmed' | 'skipped';

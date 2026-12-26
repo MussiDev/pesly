@@ -1,4 +1,4 @@
-import { formatMinorUnits } from '@pesly/shared';
+import { formatMoney } from '@pesly/shared';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
@@ -20,10 +20,9 @@ const tEn = catalogs.en.groups;
 const ANA = 'Ana Pérez';
 const BRUNO = 'Bruno Gómez';
 
-const NBSP = String.fromCharCode(0xa0);
 // The screens write an amount, a non-breaking space and the currency code.
-const ars = (minor: bigint) => `${formatMinorUnits(minor, 'es')}${NBSP}ARS`;
-const usd = (minor: bigint) => `${formatMinorUnits(minor, 'es')}${NBSP}USD`;
+const ars = (minor: bigint) => formatMoney(minor, 'ARS', 'es');
+const usd = (minor: bigint) => formatMoney(minor, 'USD', 'es');
 
 test.use({ locale: 'es-AR', timezoneId: 'America/Cordoba' });
 
@@ -66,7 +65,7 @@ async function pairInGroup(
   };
 }
 
-/** A pays 10,000.00 ARS split equally (Bruno owes 5,000.00); Bruno pays 100.00 USD (Ana owes 50.00). */
+/** A pays $ 10,000 split equally (Bruno owes 5,000.00); Bruno pays US$ 100 (Ana owes 50.00). */
 async function seedBothDebts(pair: Pair, label: string): Promise<void> {
   await seedExpense(pair.pageA, pair.groupId, pair.factsA, {
     amount: '1000000',

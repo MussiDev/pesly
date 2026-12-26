@@ -50,7 +50,7 @@ const group = {
   formerMembers: [],
 };
 
-/** Ana is owed 50,000.00 ARS and owes 20.00 USD; at 1200 the cash is 26,000.00 ARS, Ana to Bruno. */
+/** Ana is owed $ 50,000 and owes US$ 20; at 1200 the cash is $ 26,000, Ana to Bruno. */
 const preview = (overrides: Record<string, unknown> = {}) => ({
   legs: { ARS: '5000000', USD: '-2000' },
   defaultRateType: 'blue',

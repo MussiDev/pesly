@@ -2,7 +2,7 @@ import {
   DEFAULT_CATEGORIES,
   defaultCategoryName,
   expensesByCategoryResponseSchema,
-  formatMinorUnits,
+  formatMoney,
   incomeExpensesResponseSchema,
   netWorthResponseSchema,
   type ErrorCode,
@@ -63,10 +63,10 @@ export function lastDayOf(month: string): string {
   return `${month}-${String(new Date(Date.UTC(year, number, 0)).getUTCDate()).padStart(2, '0')}`;
 }
 
-/** An amount as the Spanish screens print it, ready to match (the code follows a no-break space). */
+/** An amount as the Spanish screens print it, ready to match (a no-break space follows the symbol). */
 export function money(minor: bigint | number | string, currency: 'ARS' | 'USD'): RegExp {
-  const text = formatMinorUnits(BigInt(minor), 'es').replace(/[.+*?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`${text}\\s${currency}`);
+  const text = formatMoney(BigInt(minor), currency, 'es').replace(/[.+*?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`${text.replace(/\s/g, '\\s')}(?![\\d,.])`);
 }
 
 /** A `YYYY-MM` month as the Spanish lists name it, for example "octubre de 2026". */
@@ -98,7 +98,7 @@ const ID = {
   transport: '22222222-2222-4222-8222-222222222222',
 } as const;
 
-/** AC-08: a total of 200,000.00 ARS with Food at 120,000.00 and Transport at 80,000.00. */
+/** AC-08: a total of $ 200,000 with Food at 120,000.00 and Transport at 80,000.00. */
 export function categoriesFixture(
   today: string,
   overrides: Partial<ExpensesByCategoryResponse> = {},

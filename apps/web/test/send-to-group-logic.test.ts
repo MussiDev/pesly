@@ -195,7 +195,7 @@ describe('buildSendRequest errors', () => {
     expect(result.fields?.split).toBeDefined();
   });
 
-  it('splits 40,000.00 ARS into 4 shares of 10,000.00', () => {
+  it('splits $ 40,000 into 4 shares of 10,000.00', () => {
     const split = {
       ...defaultSendSplit(options),
       mode: 'exact' as const,

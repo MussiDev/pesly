@@ -657,7 +657,7 @@ const filteredCalls = (calls: { method: string; path: string }[]) =>
 const filterField = (name: string) => screen.getByLabelText<HTMLSelectElement>(name);
 const typeChip = (type: 'expense' | 'income' | 'transfer' | 'exchange') =>
   within(screen.getByRole('group', { name: es.movements.filters.type })).getByRole('button', {
-    name: es.movements.types[type],
+    name: es.movements.filters.types[type],
   });
 
 describe('day totals', () => {
@@ -830,6 +830,10 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     await waitFor(() => {
       expect(monthRange()?.from).not.toBe(chosen?.from);
     });
+    // The control stays mounted while the month loads: the keyboard keeps its place on it.
+    expect(document.activeElement).toBe(
+      within(period).getByRole('button', { name: es.movements.summary.periods.previous }),
+    );
     const previous = monthRange();
     expect(previous?.from).toBe(previous?.to);
     expect(previous?.from).toBe(addMonths(chosen?.from ?? '', -1));
@@ -1974,7 +1978,7 @@ describe('MovementsContainer: opens on the current month', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: es.movements.filters.clear }));
+    await user.click(await screen.findByRole('button', { name: es.movements.filters.all }));
 
     expect(await screen.findByText('De octubre')).toBeDefined();
     expect(filteredCalls(calls).at(-1)).toBe(OCTOBER.slice('GET '.length));

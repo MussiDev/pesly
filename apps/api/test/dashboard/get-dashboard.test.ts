@@ -70,7 +70,7 @@ function setup(overrides: Partial<GetDashboardDependencies> = {}) {
     },
     agenda: {
       upcoming: () => ({ execute: () => Promise.resolve([]) }),
-      currencies: { currenciesOf: () => Promise.resolve(new Map()) },
+      currencies: { accountsOf: () => Promise.resolve(new Map()) },
     },
     statements: {
       owedStatements: (_scope, today, timeZone) => {
@@ -119,8 +119,13 @@ describe('GetDashboard', () => {
         name: 'Visa',
         statementId: STATEMENT,
         cardId: CARD,
+        owed: { ars: '7000', usd: '0' },
+        fromAvailable: true,
       },
     ]);
+    expect(response.dueSoon).toEqual({ ars: '7000', usd: '0', total: '7000', reason: null });
+    expect(response.investments).toEqual({ ars: '500', usd: '0', total: '500', reason: null });
+    expect(response.rate).toBeNull();
     expect(response.month.from).toBe('2026-10-01');
   });
 

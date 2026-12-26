@@ -37,9 +37,9 @@ describe('agenda materialization (FR-09)', () => {
     const context = await prepareDashboard({ clock, preferences: new FakePreferences() }, scope);
     const currencyCalls: number[] = [];
     const currencies: AccountCurrencyReader = {
-      currenciesOf: (...args) => {
+      accountsOf: (...args) => {
         currencyCalls.push(args[1].length);
-        return new DrizzleAccountCurrencyReader(connection.db).currenciesOf(...args);
+        return new DrizzleAccountCurrencyReader(connection.db).accountsOf(...args);
       },
     };
     const deps = {

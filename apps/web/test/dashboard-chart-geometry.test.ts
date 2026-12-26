@@ -5,20 +5,20 @@ import {
   clampAnchor,
   clampIndex,
   drawnPoints,
-  indexFromPosition,
   nearestIndexByX,
   toSvgX,
   toSvgY,
-} from '../src/features/dashboard/chart/chart-geometry';
-import type { SeriesPointView } from '../src/features/dashboard/dashboard-view';
+} from '../src/features/reports/net-worth/chart-geometry';
+import type { NetWorthPointView } from '../src/features/reports/report-view';
 
-function point(day: number, total: bigint | null): SeriesPointView {
+function point(day: number, total: bigint | null): NetWorthPointView {
   return {
     date: `2026-${String(day).padStart(2, '0')}-28`,
     ars: 0n,
     usd: 0n,
     total,
     reason: total === null ? 'no_rate' : null,
+    incomplete: false,
   };
 }
 
@@ -89,17 +89,6 @@ describe('selection helpers', () => {
     expect(clampIndex(9, 5)).toBe(4);
     expect(clampIndex(2, 5)).toBe(2);
     expect(clampIndex(2, 0)).toBe(0);
-  });
-
-  it('maps a pointer position to the nearest point and ignores outside positions', () => {
-    expect(indexFromPosition(0, 100, 3)).toBe(0);
-    expect(indexFromPosition(50, 100, 3)).toBe(1);
-    expect(indexFromPosition(100, 100, 3)).toBe(2);
-    expect(indexFromPosition(-1, 100, 3)).toBeNull();
-    expect(indexFromPosition(101, 100, 3)).toBeNull();
-    expect(indexFromPosition(10, 0, 3)).toBeNull();
-    expect(indexFromPosition(10, 100, 0)).toBeNull();
-    expect(indexFromPosition(10, 100, 1)).toBe(0);
   });
 
   it('maps a pointer position to the drawn point nearest by x', () => {

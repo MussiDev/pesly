@@ -1,13 +1,15 @@
 'use client';
 
-import type {
-  AddHoldingRequest,
-  CreatePortfolioRequest,
-  HoldingResponse,
-  PortfolioResponse,
-  SetPriceRequest,
-  UpdateHoldingRequest,
-  ValuationCurrency,
+import {
+  ACCOUNT_CURRENCIES,
+  sumExact,
+  type AddHoldingRequest,
+  type CreatePortfolioRequest,
+  type HoldingResponse,
+  type PortfolioResponse,
+  type SetPriceRequest,
+  type UpdateHoldingRequest,
+  type ValuationCurrency,
 } from '@pesly/shared';
 import { Briefcase, CircleAlert, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -17,9 +19,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { HeroCard } from '@/components/ui/hero-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/i18n/routing';
 import { formatQuantity } from '@/lib/format-amount';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 import type { HoldingFormErrors, InvestmentErrorKey } from '../holding-form-errors';
 import { AddHoldingForm } from './add-holding-form';
 import { CreatePortfolioForm } from './create-portfolio-form';
@@ -137,6 +141,38 @@ function findHolding(portfolio: PortfolioResponse, holdingId: string): HoldingRe
   return portfolio.holdings.find((holding) => holding.id === holdingId);
 }
 
+/** Every portfolio together, per currency: a peso total and a dollar one are never added up. */
+function InvestmentsHero({
+  portfolios,
+  language,
+}: {
+  portfolios: readonly PortfolioResponse[];
+  language: Locale;
+}) {
+  const formatMoney = useMoneyFormatter();
+  const t = useTranslations('investments');
+  const figures = ACCOUNT_CURRENCIES.flatMap((currency) => {
+    const values = portfolios.flatMap(({ totals }) =>
+      totals.filter((total) => total.currency === currency).map(({ value }) => BigInt(value)),
+    );
+    return values.length === 0 ? [] : [formatMoney(sumExact(values), currency, language)];
+  });
+  const withoutPrice = portfolios.reduce((sum, item) => sum + item.holdingsWithoutPrice, 0);
+  return (
+    <HeroCard
+      label={t('hero.label')}
+      title={t('hero.total')}
+      figures={figures.length === 0 ? [formatMoney(0n, 'ARS', language)] : figures}
+    >
+      {withoutPrice > 0 ? (
+        <p className="text-small text-hero-muted">
+          {t('portfolio.holdingsWithoutPrice', { count: withoutPrice })}
+        </p>
+      ) : null}
+    </HeroCard>
+  );
+}
+
 /** The layout of the investments page; every state arrives through props. */
 export function InvestmentsScreen(props: InvestmentsScreenProps) {
   const {
@@ -252,13 +288,14 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
   }, [portfolios]);
 
   if (state === 'loading') {
-    // Same frame as the loaded screen: the create button, then a portfolio card.
+    // Same frame as the loaded screen: the total, the create button, then a portfolio card.
     return (
       <div className="flex flex-col gap-4">
         <p role="status" className="sr-only">
           {tApp('loading')}
         </p>
-        <Skeleton className="h-11 w-40" />
+        <Skeleton className="h-28 rounded-card" />
+        <Skeleton className="h-11 w-40 self-end" />
         <Skeleton className="h-64 rounded-card" />
       </div>
     );
@@ -321,6 +358,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
         />
       ) : (
         <>
+          <InvestmentsHero portfolios={portfolios} language={language} />
           {openForm?.kind === 'create' ? (
             <Panel title={t('forms.createPortfolio.title')} level="h2">
               {createForm}
@@ -355,6 +393,8 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
                 {message && <MessageAlert message={message} />}
                 <PortfolioCard
                   portfolio={portfolio}
+                  // With one portfolio its total is the navy card's: saying it twice adds nothing.
+                  showTotals={portfolios.length > 1}
                   language={language}
                   timeZone={timeZone}
                   pending={pending}

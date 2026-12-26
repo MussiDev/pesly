@@ -16,7 +16,7 @@ const CATEGORY = '77777777-7777-4777-8777-777777777777';
 const MOVEMENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 const props = (overrides: Partial<LinkExpenseViewProps> = {}): LinkExpenseViewProps => ({
-  summary: 'Supermarket · 40,000.00 ARS · Oct 10, 2026',
+  summary: 'Supermarket · $ 40,000 · Oct 10, 2026',
   way: 'create',
   onWayChange: vi.fn(),
   accounts: [{ id: ACCOUNT, name: 'Wallet ARS' }],
@@ -47,7 +47,7 @@ describe('LinkExpenseView', () => {
     renderApp(<LinkExpenseView {...props()} />, { locale: 'en' });
 
     expect(screen.getByRole('heading', { name: link.title })).toBeTruthy();
-    expect(screen.getByText('Supermarket · 40,000.00 ARS · Oct 10, 2026')).toBeTruthy();
+    expect(screen.getByText('Supermarket · $ 40,000 · Oct 10, 2026')).toBeTruthy();
     expect(fetch).not.toHaveBeenCalled();
   });
 

@@ -121,8 +121,8 @@ describe('GroupConflictContainer (DISC-001-04e Block 8)', () => {
 
     const mine = await screen.findByRole('region', { name: copy.mine });
     const server = screen.getByRole('region', { name: copy.server });
-    expect(within(mine).getByText(/120,00/)).toBeTruthy();
-    expect(within(server).getByText(/150,00/)).toBeTruthy();
+    expect(within(mine).getByText(/120/)).toBeTruthy();
+    expect(within(server).getByText(/150/)).toBeTruthy();
     expect(within(server).getByText('Cena con postre')).toBeTruthy();
     expect(within(mine).getByText('Comida')).toBeTruthy();
     expect(within(mine).getByText(/Beto/)).toBeTruthy();
@@ -141,11 +141,9 @@ describe('GroupConflictContainer (DISC-001-04e Block 8)', () => {
     renderApp(<GroupConflictContainer kind="settlement" id={SETTLEMENT} {...names} />);
 
     const mine = await screen.findByRole('region', { name: copy.mine });
-    expect(within(mine).getByText(/26,00/)).toBeTruthy();
+    expect(within(mine).getByText(/^\$.26$/)).toBeTruthy();
     expect(within(mine).queryByText(copy.fields.category)).toBeNull();
-    expect(
-      within(screen.getByRole('region', { name: copy.server })).getByText(/30,00/),
-    ).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: copy.server })).getByText(/30/)).toBeTruthy();
   });
 
   it('"Keep mine" rebases the change on the server version and requests a sync pass', async () => {
@@ -342,7 +340,7 @@ describe('GroupConflictContainer (DISC-001-04e Block 8)', () => {
     const mine = await screen.findByRole('region', { name: CATALOGS.en.groupConflict.mine });
     expect(within(mine).getByText(/Percentages/)).toBeTruthy();
     expect(within(mine).getAllByText(/Unknown member/)).toHaveLength(2);
-    expect(within(mine).getByText(/75\.00/)).toBeTruthy();
+    expect(within(mine).getByText(/75/)).toBeTruthy();
     expect(within(mine).getByText(/Unknown category/)).toBeTruthy();
   });
 
@@ -358,8 +356,8 @@ describe('GroupConflictContainer (DISC-001-04e Block 8)', () => {
     renderApp(<GroupConflictContainer kind="expense" id={EXPENSE} {...names} />);
 
     const mine = await screen.findByRole('region', { name: copy.mine });
-    expect(within(mine).getByText(/Ana · 90,00/)).toBeTruthy();
-    expect(within(mine).getByText(/Beto · 10,00/)).toBeTruthy();
+    expect(within(mine).getByText(/Ana · \$.90$/)).toBeTruthy();
+    expect(within(mine).getByText(/Beto · \$.10$/)).toBeTruthy();
   });
 
   it('lists the members of a split that does not add up, without amounts', async () => {
@@ -403,7 +401,7 @@ describe('GroupConflictContainer (DISC-001-04e Block 8)', () => {
     renderApp(<GroupConflictContainer kind="settlement" id={SETTLEMENT} />);
 
     const mine = await screen.findByRole('region', { name: copy.mine });
-    expect(within(mine).getByText(/25,00/)).toBeTruthy();
+    expect(within(mine).getByText(/25/)).toBeTruthy();
     expect(within(mine).getByText(/4 oct 2026/)).toBeTruthy();
   });
 

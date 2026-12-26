@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { HeroCard } from '@/components/ui/hero-card';
 import type { Locale } from '@/i18n/routing';
 import { CategoryPie } from '@/components/ui/category-pie';
-import { formatMoney } from '@/lib/format-amount';
 import { ReportFootnote, ReportPeriod } from '../components/report-meta';
 import { ReportNotices } from '../components/report-notices';
 import {
@@ -18,6 +18,7 @@ import {
 import type { CategoriesView } from '../report-view';
 import type { ReportState } from '../use-report';
 import { CategoriesSkeleton } from './categories-skeleton';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 export interface CategoriesScreenProps {
   locale: Locale;
@@ -43,6 +44,7 @@ export function CategoriesScreen({
   onWiden,
   onReload,
 }: CategoriesScreenProps) {
+  const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports');
 
   let body: ReactNode = null;
@@ -92,11 +94,8 @@ export function CategoriesScreen({
         <>
           <ReportPeriod from={view.from} to={view.to} currency={view.currency} />
           {notices}
-          <div className="grid gap-4 rounded-card bg-card p-4">
-            <div className="grid gap-0.5">
-              <p className="text-caption text-muted-foreground">{t('categories.total')}</p>
-              <p className="text-display font-bold wrap-anywhere tabular-nums">{total}</p>
-            </div>
+          <HeroCard label={t('categories.total')} title={t('categories.total')} figures={[total]} />
+          <div className="rounded-card bg-card p-4">
             <CategoryPie
               label={t('categories.listName')}
               segments={view.rows.map((row) => ({

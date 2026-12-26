@@ -19,6 +19,8 @@ function entry(n: number, overrides: Partial<AgendaRecurringEntry> = {}): Agenda
     name: `Payment ${n}`,
     amount: 1000n,
     currency: 'ARS',
+    fromAvailable: true,
+    automatic: false,
     occurrenceId: null,
     ...overrides,
   };
@@ -106,14 +108,25 @@ describe('routeAgenda', () => {
         dueDate: '2026-10-04',
         name: 'Payment 2',
         occurrenceId: uuid(902),
+        owed: { ARS: 1000n, USD: 0n },
+        fromAvailable: true,
       },
-      { kind: 'pending_occurrence', dueDate: TODAY, name: 'Payment 1', occurrenceId: uuid(901) },
+      {
+        kind: 'pending_occurrence',
+        dueDate: TODAY,
+        name: 'Payment 1',
+        occurrenceId: uuid(901),
+        owed: { ARS: 1000n, USD: 0n },
+        fromAvailable: true,
+      },
       {
         kind: 'unpaid_statement',
         dueDate: '2026-10-08',
         name: 'Card 1',
         statementId: uuid(201),
         cardId: uuid(101),
+        owed: { ARS: 5000n, USD: 0n },
+        fromAvailable: true,
       },
     ]);
     expect(upcoming).toEqual([]);
@@ -133,7 +146,37 @@ describe('routeAgenda', () => {
     expect(routeAgenda({ today: TODAY, entries: [], statements: [] })).toEqual({
       upcoming: [],
       actions: [],
+      due: { ARS: 0n, USD: 0n },
     });
+  });
+
+  it('adds up what leaves the available money in both lists, per currency', () => {
+    const { due } = routeAgenda({
+      today: TODAY,
+      entries: [
+        entry(1, { kind: 'overdue', dueDate: '2026-10-05', occurrenceId: uuid(901) }),
+        entry(2, { amount: 300n, currency: 'USD' }),
+        entry(3, { amount: 70n, fromAvailable: false }),
+        entry(4, { kind: 'pending', occurrenceId: uuid(904), fromAvailable: false }),
+      ],
+      statements: [
+        statement(1, { dueDate: '2026-10-08', owed: { ARS: 5000n, USD: -20n } }),
+        statement(2, { dueDate: '2026-10-12', owed: { ARS: 0n, USD: 40n } }),
+      ],
+    });
+
+    expect(due).toEqual({ ARS: 6000n, USD: 340n });
+  });
+
+  it('counts every payment due soon, also the ones the lists leave out', () => {
+    const { upcoming, due } = routeAgenda({
+      today: TODAY,
+      entries: Array.from({ length: 25 }, (_, i) => entry(i + 1)),
+      statements: [],
+    });
+
+    expect(upcoming).toHaveLength(20);
+    expect(due).toEqual({ ARS: 25000n, USD: 0n });
   });
 
   it('routes exclusively: partly paid closed is an action, a farther one is upcoming, an open one due today is nowhere (AC-35)', () => {

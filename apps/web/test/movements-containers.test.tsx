@@ -375,7 +375,7 @@ describe('CreateMovementContainer: rate (AC-06 to AC-11, AC-20, AC-21)', () => {
     await user.click(submit());
 
     const status = await screen.findByRole('status');
-    expect(status.textContent).toMatch(/1\.500,50\sARS · Comida · Caja/);
+    expect(status.textContent).toMatch(/\$\s1\.500,50 · Comida · Caja/);
     // The rate of a peso movement only feeds the dollar reports.
     expect(status.textContent).not.toContain('1250,50');
     expect(
