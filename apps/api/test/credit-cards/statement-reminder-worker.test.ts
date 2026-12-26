@@ -112,7 +112,7 @@ describe('statement reminder job in the worker', () => {
 });
 
 describe('worker wiring of the statement reminder job', () => {
-  const worker = readFileSync(new URL('../../src/worker.ts', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../src/background-jobs.ts', import.meta.url), 'utf8');
   const server = readFileSync(new URL('../../src/server.ts', import.meta.url), 'utf8');
 
   it('imports the job from credit-cards/jobs and the publisher from notices', () => {
@@ -129,11 +129,8 @@ describe('worker wiring of the statement reminder job', () => {
     expect(worker).toContain("'email worker started'");
   });
 
-  it('stops the job in the shutdown Promise.all, before the pool closes', () => {
+  it('stops the job in the Promise.all of stop()', () => {
     expect(worker).toMatch(/Promise\.all\(\[[^\]]*statementReminderJob\.stop\(\)[^\]]*\]\)/);
-    expect(worker.indexOf('statementReminderJob.stop()')).toBeLessThan(
-      worker.indexOf('pool.end()'),
-    );
   });
 
   it('sad path: the API entry server.ts never imports credit-cards/jobs', () => {

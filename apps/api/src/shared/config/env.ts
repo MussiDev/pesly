@@ -147,7 +147,7 @@ const commonFields = {
   VAPID_PUBLIC_KEY: optionalSetting(vapidPublicKeySchema),
 };
 
-/** Read by the worker only, so the API never parses, receives or logs them. */
+/** Read by the background jobs only: the API schema never parses them, even when it embeds the jobs. */
 const workerOnlyFields = {
   VAPID_PRIVATE_KEY: optionalSetting(vapidPrivateKeySchema),
   VAPID_SUBJECT: optionalSetting(vapidSubjectSchema),
@@ -330,9 +330,14 @@ function productionIssues(env: RawEnv): Issue[] {
 
 const envSchema = z
   .object({
-    // The worker-only push settings are left out: the API never parses them and ignores stray values.
+    // The jobs-only push settings are left out: `parseWorkerEnv` reads them when EMBEDDED_WORKER is on.
     ...commonFields,
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    /** `true` runs the background jobs inside the API; the process then needs the worker's settings too. */
+    EMBEDDED_WORKER: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     JWT_SECRET: jwtSecretSchema,
     WEB_ORIGIN: z.url(),
     API_ORIGIN: z.url(),

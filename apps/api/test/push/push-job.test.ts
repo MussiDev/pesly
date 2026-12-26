@@ -324,9 +324,9 @@ describe('worker wiring (FR-22)', () => {
     expect(passes).toHaveBeenCalledTimes(1);
   });
 
-  it('worker.ts builds the provider from PUSH_PROVIDER, starts the job and stops it on shutdown', async () => {
+  it('background-jobs.ts builds the provider from PUSH_PROVIDER, starts the job and stops it on shutdown', async () => {
     const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('../../src/worker.ts', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../../src/background-jobs.ts', import.meta.url), 'utf8');
     expect(source).toContain('createPushProvider(env)');
     expect(source).toContain('pushJob.start()');
     expect(source).toContain('pushJob.stop()');

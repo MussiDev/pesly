@@ -356,7 +356,7 @@ describe('createRecurringJobs', () => {
 });
 
 describe('worker wiring', () => {
-  const worker = readFileSync(new URL('../../src/worker.ts', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../src/background-jobs.ts', import.meta.url), 'utf8');
 
   it('starts the recurring job and stops it in the shutdown Promise.all', () => {
     expect(worker).toContain('recurringJobs.start();');

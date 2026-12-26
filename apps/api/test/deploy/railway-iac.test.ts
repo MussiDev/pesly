@@ -9,8 +9,8 @@ import program, { partial } from '../../../../.railway/railway';
 const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 
 /** What the PRD requires, written here and never imported from the definition (FR-01, FR-03). */
-const OWNED_RESOURCES = ['argent-api', 'argent-postgres', 'argent-web', 'argent-worker'];
-const APP_SERVICES = ['argent-api', 'argent-web', 'argent-worker'];
+const OWNED_RESOURCES = ['argent-api', 'argent-postgres', 'argent-web'];
+const APP_SERVICES = ['argent-api', 'argent-web'];
 const DATABASE = 'argent-postgres';
 const SECRETS = [
   'GOOGLE_CLIENT_ID',
@@ -19,9 +19,9 @@ const SECRETS = [
   'RESEND_API_KEY',
   // Encrypts the stored TOTP secrets (DISC-001-01c); losing it makes them unreadable.
   'TOTP_ENCRYPTION_KEY',
-  // Optional Demo plan key of the worker's price job (DISC-001-07b); the worker starts without it.
+  // Optional Demo plan key of the price job (DISC-001-07b); the jobs start without it.
   'COINGECKO_API_KEY',
-  // Signs Web Push requests (DISC-001-08d); only the worker holds it.
+  // Signs Web Push requests (DISC-001-08d); only the API, which runs the push job, holds it.
   'VAPID_PRIVATE_KEY',
 ];
 
@@ -31,6 +31,7 @@ const ALLOWED_LITERALS: Record<string, readonly string[]> = {
     'BREACH_CHECKER',
     'EMAIL_FROM',
     'EMAIL_PROVIDER',
+    'EMBEDDED_WORKER',
     'LOG_LEVEL',
     'NODE_ENV',
     'PUSH_PROVIDER',
@@ -38,34 +39,23 @@ const ALLOWED_LITERALS: Record<string, readonly string[]> = {
     'WEB_BASE_URL',
     'WEB_ORIGIN',
   ],
-  // With its references and secrets, exactly what parseWorkerEnv reads (FIX-003).
-  'argent-worker': ['EMAIL_PROVIDER', 'LOG_LEVEL', 'NODE_ENV', 'PUSH_PROVIDER'],
   'argent-web': ['NODE_ENV'],
 };
 
 /** Variables that follow another resource's value, as production has them: `resource.OUTPUT`. */
 const ALLOWED_REFERENCES: Record<string, Readonly<Record<string, string>>> = {
   'argent-api': { DATABASE_URL: `database.${DATABASE}.DATABASE_URL` },
-  'argent-worker': {
-    DATABASE_URL: `database.${DATABASE}.DATABASE_URL`,
-    EMAIL_FROM: 'service.argent-api.EMAIL_FROM',
-    WEB_BASE_URL: 'service.argent-api.WEB_BASE_URL',
-  },
   'argent-web': { API_ORIGIN: 'service.argent-api.API_ORIGIN' },
 };
 
 const SERVICE_SECRETS: Record<string, readonly string[]> = {
   'argent-api': [
+    'COINGECKO_API_KEY',
     'GOOGLE_CLIENT_ID',
     'GOOGLE_CLIENT_SECRET',
     'JWT_SECRET',
     'RESEND_API_KEY',
     'TOTP_ENCRYPTION_KEY',
-    'VAPID_PUBLIC_KEY',
-  ],
-  'argent-worker': [
-    'COINGECKO_API_KEY',
-    'RESEND_API_KEY',
     'VAPID_PRIVATE_KEY',
     'VAPID_PUBLIC_KEY',
     'VAPID_SUBJECT',
@@ -79,11 +69,6 @@ const BUILDS = {
     watchPatterns: ['/apps/api/**', '/packages/shared/**', '/pnpm-lock.yaml'],
     startCommand: 'node --max-old-space-size=320 apps/api/dist/server.js',
   },
-  'argent-worker': {
-    buildCommand: 'pnpm --filter ./apps/api --fail-if-no-match build',
-    watchPatterns: ['/apps/api/**', '/packages/shared/**', '/pnpm-lock.yaml'],
-    startCommand: 'node --max-old-space-size=192 apps/api/dist/worker.js',
-  },
   'argent-web': {
     buildCommand: 'pnpm --filter ./apps/web --fail-if-no-match build',
     watchPatterns: ['/apps/web/**', '/packages/shared/**', '/pnpm-lock.yaml'],
@@ -94,14 +79,12 @@ const BUILDS = {
 
 const HEAP_CAPS_MB: Record<string, number> = {
   'argent-api': 320,
-  'argent-worker': 192,
   'argent-web': 320,
 };
 
 /** Container limits (FIX-005): a runaway outside the V8 heap stops here, far below the plan maximum. */
 const CONTAINER_LIMITS: Record<string, { cpu: number; memoryBytes: number }> = {
   'argent-api': { cpu: 2, memoryBytes: 2_000_000_000 },
-  'argent-worker': { cpu: 1, memoryBytes: 512_000_000 },
   'argent-web': { cpu: 1, memoryBytes: 1_000_000_000 },
 };
 
@@ -265,7 +248,7 @@ afterAll(() => {
 });
 
 describe('Railway Infrastructure as Code definition', () => {
-  it('owns exactly the four Pesly resources and declares the pesly partial', () => {
+  it('owns exactly the three Pesly resources and declares the pesly partial', () => {
     const found = resources.map((node) => node.name).sort();
     expect(
       resourceSetDifference(OWNED_RESOURCES, found),
@@ -321,7 +304,7 @@ describe('Railway Infrastructure as Code definition', () => {
     }
   });
 
-  it('start commands cap the heap at 320 MB (API, web) and 192 MB (worker)', () => {
+  it('start commands cap the heap at 320 MB', () => {
     expect(heapCapIssues(services, HEAP_CAPS_MB)).toEqual([]);
     for (const [name, expected] of Object.entries(BUILDS)) {
       const start = serviceNamed(name).deploy?.startCommand ?? '';
@@ -339,7 +322,6 @@ describe('Railway Infrastructure as Code definition', () => {
 
   it('runs the migration as the pre-deploy command of the API only', () => {
     expect(serviceNamed('argent-api').deploy?.preDeployCommand).toEqual([MIGRATION]);
-    expect(serviceNamed('argent-worker').deploy?.preDeployCommand).toBeUndefined();
     expect(serviceNamed('argent-web').deploy?.preDeployCommand).toBeUndefined();
   });
 
@@ -368,19 +350,14 @@ describe('Railway Infrastructure as Code definition', () => {
       return value?.type === 'literal' ? value.value : undefined;
     };
     for (const name of APP_SERVICES) expect(literal(name, 'NODE_ENV'), name).toBe('production');
-    for (const variable of ['LOG_LEVEL', 'EMAIL_PROVIDER']) {
-      expect(literal('argent-worker', variable), variable).toBe(literal('argent-api', variable));
-    }
     expect(unprotectedVariables(services, ALLOWED_LITERALS, ALLOWED_REFERENCES)).toEqual([]);
     for (const variable of ['WEB_BASE_URL', 'WEB_ORIGIN', 'API_ORIGIN']) {
       expect(literal('argent-api', variable) ?? '', variable).toMatch(/^https:\/\//);
     }
   });
 
-  it('points DATABASE_URL of the API and the worker at the argent-postgres reference', () => {
-    for (const name of ['argent-api', 'argent-worker']) {
-      expect(serviceNamed(name).variables?.DATABASE_URL, name).toEqual(DATABASE_REFERENCE);
-    }
+  it('points DATABASE_URL of the API at the argent-postgres reference', () => {
+    expect(serviceNamed('argent-api').variables?.DATABASE_URL).toEqual(DATABASE_REFERENCE);
   });
 
   it('every secret is preserved, and every variable outside the literal set is preserved or a reference', () => {
@@ -393,34 +370,28 @@ describe('Railway Infrastructure as Code definition', () => {
     }
   });
 
-  it('gives the CoinGecko key to the worker only, through preserve(), and declares no price provider literal', () => {
-    expect(serviceNamed('argent-worker').variables?.COINGECKO_API_KEY).toEqual(preserve());
+  it('gives the CoinGecko key to the API only, through preserve(), and declares no price provider literal', () => {
+    expect(serviceNamed('argent-api').variables?.COINGECKO_API_KEY).toEqual(preserve());
     for (const service of services) {
       const names = Object.keys(service.variables ?? {});
       expect(names, service.name).not.toContain('PRICE_PROVIDER');
       expect(names, service.name).not.toContain('COINGECKO_BASE_URL');
-      if (service.name !== 'argent-worker')
+      if (service.name !== 'argent-api')
         expect(names, service.name).not.toContain('COINGECKO_API_KEY');
     }
   });
 
-  it('declares the push settings: webpush and public key on API and worker, private key and subject on the worker only', () => {
-    const literal = (name: string, variable: string): string | null | undefined => {
-      const value = serviceNamed(name).variables?.[variable];
-      return value?.type === 'literal' ? value.value : undefined;
-    };
-    for (const name of ['argent-api', 'argent-worker']) {
-      expect(literal(name, 'PUSH_PROVIDER'), name).toBe('webpush');
-      expect(serviceNamed(name).variables?.VAPID_PUBLIC_KEY, name).toEqual(preserve());
+  it('runs the background jobs inside the API, with every push setting there and none on the web', () => {
+    const api = serviceNamed('argent-api').variables ?? {};
+    expect(api.EMBEDDED_WORKER).toMatchObject({ type: 'literal', value: 'true' });
+    expect(api.PUSH_PROVIDER).toMatchObject({ type: 'literal', value: 'webpush' });
+    for (const name of ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']) {
+      expect(api[name], name).toEqual(preserve());
     }
-    expect(serviceNamed('argent-worker').variables?.VAPID_PRIVATE_KEY).toEqual(preserve());
-    expect(serviceNamed('argent-worker').variables?.VAPID_SUBJECT).toEqual(preserve());
-    for (const name of ['argent-api', 'argent-web']) {
-      const names = Object.keys(serviceNamed(name).variables ?? {});
-      expect(names, name).not.toContain('VAPID_PRIVATE_KEY');
-      expect(names, name).not.toContain('VAPID_SUBJECT');
+    const web = Object.keys(serviceNamed('argent-web').variables ?? {});
+    for (const name of ['EMBEDDED_WORKER', 'PUSH_PROVIDER', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT']) {
+      expect(web, name).not.toContain(name);
     }
-    expect(Object.keys(serviceNamed('argent-web').variables ?? {})).not.toContain('PUSH_PROVIDER');
   });
 
   it('pins the same exact railway SDK version in the root and API package.json', () => {
@@ -436,6 +407,13 @@ describe('Railway Infrastructure as Code definition', () => {
     );
   });
 });
+
+/** A second capped service, so the checks are proven to name the right one. */
+const SAD_PATH_CAPS_MB = {
+  'argent-api': 320,
+  'argent-worker': 192,
+  'argent-web': 320,
+};
 
 describe('Railway definition checks (sad paths)', () => {
   it('build filter error: a package-name filter, or one without --fail-if-no-match, names the service', () => {
@@ -466,7 +444,7 @@ describe('Railway definition checks (sad paths)', () => {
       }),
       service('argent-web'),
     ];
-    expect(containerMemoryIssues(nodes, HEAP_CAPS_MB)).toEqual([
+    expect(containerMemoryIssues(nodes, SAD_PATH_CAPS_MB)).toEqual([
       `argent-worker: container memory limit 256000000 bytes, expected at least ${String(2 * 192 * MIB)}`,
       `argent-web: no container memory limit (expected at least ${String(2 * 320 * MIB)} bytes)`,
     ]);
@@ -485,7 +463,7 @@ describe('Railway definition checks (sad paths)', () => {
 
   it('secret error: a secret turned literal and dropped from the secret list is still reported', () => {
     const db = postgres(DATABASE);
-    const leaky = service('argent-worker', {
+    const leaky = service('argent-api', {
       env: {
         NODE_ENV: 'production',
         DATABASE_URL: db.env.DATABASE_URL,
@@ -495,8 +473,8 @@ describe('Railway definition checks (sad paths)', () => {
     });
     expect(literalSecrets([leaky], SECRETS)).toEqual([]);
     expect(unprotectedVariables([leaky], ALLOWED_LITERALS, ALLOWED_REFERENCES)).toEqual([
-      'argent-worker.SOME_NEW_SECRET is literal',
-      'argent-worker.OTHER_DATABASE_URL is reference',
+      'argent-api.SOME_NEW_SECRET is literal',
+      'argent-api.OTHER_DATABASE_URL is reference',
     ]);
   });
 
@@ -513,13 +491,10 @@ describe('Railway definition checks (sad paths)', () => {
 
   it('service set error: a missing, renamed or added service is reported by name', () => {
     expect(
-      resourceSetDifference(OWNED_RESOURCES, [
-        'argent-api',
-        'argent-postgres',
-        'argent-front',
-        'argent-worker',
-        'nortear',
-      ]),
+      resourceSetDifference(
+        [...OWNED_RESOURCES, 'argent-worker'],
+        ['argent-api', 'argent-postgres', 'argent-front', 'argent-worker', 'nortear'],
+      ),
     ).toEqual(['missing argent-web', 'unexpected argent-front', 'unexpected nortear']);
   });
 
@@ -529,7 +504,7 @@ describe('Railway definition checks (sad paths)', () => {
       service('argent-worker', { start: 'node --max-old-space-size=320 apps/api/dist/worker.js' }),
       service('argent-web', { start: BUILDS['argent-web'].startCommand }),
     ];
-    expect(heapCapIssues(nodes, HEAP_CAPS_MB)).toEqual([
+    expect(heapCapIssues(nodes, SAD_PATH_CAPS_MB)).toEqual([
       'argent-api: start command has no --max-old-space-size (expected 320)',
       'argent-worker: --max-old-space-size=320, expected 192',
     ]);

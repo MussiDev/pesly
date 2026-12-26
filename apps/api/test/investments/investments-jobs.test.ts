@@ -218,7 +218,7 @@ describe('createInvestmentsJobs', () => {
 });
 
 describe('worker log lines', () => {
-  const worker = readFileSync(new URL('../../src/worker.ts', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../src/background-jobs.ts', import.meta.url), 'utf8');
 
   it('keeps the email worker started line the e2e server waits on, unchanged', () => {
     expect(worker).toContain(

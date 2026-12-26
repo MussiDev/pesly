@@ -119,7 +119,7 @@ describe('automatic debit job in the worker', () => {
 });
 
 describe('worker wiring of the automatic debit job', () => {
-  const worker = readFileSync(new URL('../../src/worker.ts', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../src/background-jobs.ts', import.meta.url), 'utf8');
   const server = readFileSync(new URL('../../src/server.ts', import.meta.url), 'utf8');
 
   it('imports the job from credit-cards/jobs and the adapters from movements', () => {
@@ -138,9 +138,8 @@ describe('worker wiring of the automatic debit job', () => {
     expect(worker).toContain("'email worker started'");
   });
 
-  it('stops the job in the shutdown Promise.all, before the pool closes', () => {
+  it('stops the job in the Promise.all of stop()', () => {
     expect(worker).toMatch(/Promise\.all\(\[[^\]]*automaticDebitJob\.stop\(\)[^\]]*\]\)/);
-    expect(worker.indexOf('automaticDebitJob.stop()')).toBeLessThan(worker.indexOf('pool.end()'));
   });
 
   it('sad path: the API entry server.ts never imports credit-cards/jobs', () => {
