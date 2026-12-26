@@ -74,7 +74,7 @@ test('offline, a user saves an expense and sees it in the list as pending (AC-01
   const pendingRow = page.getByRole('listitem').filter({ hasText: t.list.pending });
   await expect(pendingRow).toHaveCount(1);
   await expect(pendingRow).toContainText(ACCOUNT_NAME);
-  await expect(pendingRow).toContainText('25,00');
+  await expect(pendingRow).toContainText(/\$\s25(?!\d)/);
 });
 
 test('offline, a user saves a transfer and an exchange and sees both as pending (AC-02)', async ({

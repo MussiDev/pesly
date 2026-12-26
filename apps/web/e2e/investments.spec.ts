@@ -32,6 +32,11 @@ function card(page: Page, name: string): Locator {
   });
 }
 
+/** With one portfolio its totals are the screen's own, on the card at the top. */
+function hero(page: Page): Locator {
+  return page.getByRole('region', { name: t.hero.label });
+}
+
 async function createPortfolio(page: Page, name: string): Promise<void> {
   await page.getByLabel(t.forms.createPortfolio.name, { exact: true }).fill(name);
   await page.getByRole('button', { name: t.forms.createPortfolio.submit }).click();
@@ -165,7 +170,7 @@ test('a portfolio goes from an unpriced holding to a valued, merged and deleted 
     await expect(rows.first()).toContainText(t.holding.priceNeeded);
     await expect(rows.first()).toContainText(t.holding.quantity.replace('{quantity}', '10'));
     expect(oneWithoutPrice).not.toBe('');
-    await expect(card(page, PORTFOLIO)).toContainText(oneWithoutPrice);
+    await expect(hero(page)).toContainText(oneWithoutPrice);
   });
 
   await test.step('AC-07, AC-10, AC-11 set a price and see value and gain', async () => {
@@ -184,9 +189,9 @@ test('a portfolio goes from an unpriced holding to a valued, merged and deleted 
     await expect(rows.first()).toContainText(VALUE);
     await expect(rows.first()).toContainText(gain);
     await expect(rows.first()).not.toContainText(t.holding.priceNeeded);
-    await expect(page.getByRole('region', { name: t.hero.label })).toContainText(VALUE);
+    await expect(hero(page)).toContainText(VALUE);
     expect(oneWithoutPrice).not.toBe('');
-    await expect(card(page, PORTFOLIO)).not.toContainText(oneWithoutPrice);
+    await expect(hero(page)).not.toContainText(oneWithoutPrice);
   });
 
   await test.step('AC-23 the same ticker merges', async () => {

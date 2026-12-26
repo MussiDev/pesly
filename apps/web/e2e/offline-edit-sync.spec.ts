@@ -143,7 +143,7 @@ test('two devices edit the same movement: the database keeps the one sent last a
   await page.goto('/es/movements');
   await otherPage.goto('/es/movements');
   for (const view of [page, otherPage]) {
-    await expect(view.locator(`li:has(a[href$="id=${id}"])`)).toContainText('11,00');
+    await expect(view.locator(`li:has(a[href$="id=${id}"])`)).toContainText(/\$\s11(?!\d)/);
   }
   await other.close();
 });

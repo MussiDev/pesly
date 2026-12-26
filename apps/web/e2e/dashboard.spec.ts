@@ -360,6 +360,13 @@ for (const width of [360, 1280]) {
 
     expect(await undersizedTargets(page)).toEqual([]);
     expect(await unreachableByKeyboard(page)).toEqual([]);
+
+    // The tabs of the balance card are one stop, and the arrows go through all of them.
+    await page.getByRole('tab', { name: t.hero.tabs.total }).focus();
+    for (const label of [t.hero.tabs.ars, t.hero.tabs.usd, t.hero.tabs.investments]) {
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('tab', { name: label })).toBeFocused();
+    }
   });
 }
 

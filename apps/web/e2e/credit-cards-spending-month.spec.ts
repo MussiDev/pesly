@@ -102,7 +102,7 @@ test('a card purchase counts as spending in the month its statement is due (FEAT
   // The purchase is dated today but its statement is due in a later month: it is in the movements
   // list and not in this month's spending, and the screens say why.
   await page.goto('/es/movements?period=all');
-  await expect(page.getByText(/30.000,00/).first()).toBeVisible();
+  await expect(page.getByText(/\$\s30\.000/).first()).toBeVisible();
   await page.goto('/es/reports/categories');
   await expect(page.getByText(note)).toBeVisible();
   await expect(page.getByText(es.reports.states.emptyTitle)).toBeVisible();
@@ -114,7 +114,7 @@ test('a card purchase counts as spending in the month its statement is due (FEAT
   await moveFirstStatementDueToThisMonth(email, 'Visa');
   await page.goto('/es/reports/categories');
   await expect(page.getByText(es.reports.states.emptyTitle)).toHaveCount(0);
-  await expect(page.getByText(/30.000,00/).first()).toBeVisible();
+  await expect(page.getByText(/\$\s30\.000/).first()).toBeVisible();
   // The dashboard shows it as pending on cards while the statement is unpaid (FEAT-015 AC-02).
   await page.goto('/es');
   await expect(page.getByText(es.dashboard.month.pendingCard.reason)).toBeVisible();

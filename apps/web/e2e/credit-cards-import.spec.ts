@@ -130,7 +130,7 @@ test('imports a statement file once, marks it as paid, and restarts the card to 
 
   // Marks the statement as paid before Pesly, then restarts the card from it and loads it again.
   await page.goto(`/es/cards/${cardId}`);
-  const statement = page.getByRole('listitem').filter({ hasText: '1.011,00' });
+  const statement = page.getByRole('listitem').filter({ hasText: '1.011' });
   await statement.getByRole('button', { name: /como ya pagado$/ }).click();
   await statement.getByRole('button', { name: t.detail.settleSubmit }).click();
   await expect(statement).toContainText(t.detail.paymentStatus.paid);
@@ -142,7 +142,7 @@ test('imports a statement file once, marks it as paid, and restarts the card to 
   await expect(page.getByText('1 compra en cuotas', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: t.restart.submit }).click();
   await expect(page.getByText(t.restart.done)).toBeVisible();
-  await expect(page.getByRole('main')).not.toContainText('1.011,00');
+  await expect(page.getByRole('main')).not.toContainText('1.011');
 
   await importFile();
   await expect(page.getByText(/Se agregaron 4 líneas/)).toBeVisible();

@@ -395,7 +395,7 @@ test.describe('fixtures', () => {
       await expect(figures(page, 'categories').getByRole('listitem').nth(0)).toContainText(
         money(12_000_000, 'USD'),
       );
-      await expect(page.getByText(/\sARS\b/)).toHaveCount(0);
+      await expect(page.getByText(/(?<!US)\$\s\d/)).toHaveCount(0);
     });
   });
 
@@ -885,7 +885,7 @@ test('Spanish labels, months and number format on all three screens (FR-04, FR-0
   for (const text of [r.categories.total, r.range.presets.thisMonth, r.filters.account]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }
-  await expect(page.getByText(/\d{1,3}(\.\d{3})*,\d{2}\sARS/).first()).toBeVisible();
+  await expect(page.getByText(/(?<!US)\$\s\d{1,3}(\.\d{3})*(,\d{2})?$/).first()).toBeVisible();
 
   await visit(page, 'incomeExpenses');
   await expectReport(page, 'incomeExpenses');
@@ -893,13 +893,13 @@ test('Spanish labels, months and number format on all three screens (FR-04, FR-0
     figures(page, 'incomeExpenses').getByText(monthLabel(month), { exact: true }),
   ).toBeVisible();
   await expect(page.getByText(r.incomeExpenses.income).first()).toBeVisible();
-  await expect(page.getByText(/\d{1,3}(\.\d{3})*,\d{2}\sARS/).first()).toBeVisible();
+  await expect(page.getByText(/(?<!US)\$\s\d{1,3}(\.\d{3})*(,\d{2})?$/).first()).toBeVisible();
 
   await visit(page, 'netWorth');
   await expectReport(page, 'netWorth');
   await expect(page.getByText(r.range.presets.last12).first()).toBeVisible();
-  await expect(page.getByText(/\d{1,3}(\.\d{3})*,\d{2}\sARS/).first()).toBeVisible();
-  await expect(page.getByText(/\b\d+(,\d{3})+\.\d{2}\b/)).toHaveCount(0);
+  await expect(page.getByText(/(?<!US)\$\s\d{1,3}(\.\d{3})*(,\d{2})?$/).first()).toBeVisible();
+  await expect(page.getByText(/\$\s\d{1,3}(,\d{3})+(\.\d{2})?$/)).toHaveCount(0);
 });
 
 // ---------------------------------------------------------------------------------------------

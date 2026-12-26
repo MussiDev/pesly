@@ -433,6 +433,8 @@ export async function unreachableByKeyboard(page: Page): Promise<string[]> {
       if (el.closest('nextjs-portal')) continue;
       if (!el.checkVisibility({ visibilityProperty: true })) continue;
       if (el.matches('a[href="#main-content"]') || el.classList.contains('sr-only')) continue;
+      // Like the radios of a group, the tabs of a list are one stop: the arrows reach the rest.
+      if (el.matches('[role="tab"][aria-selected="false"]')) continue;
       el.dataset.e2eStop = String(count);
       count += 1;
     }
