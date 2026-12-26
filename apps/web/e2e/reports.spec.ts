@@ -249,7 +249,7 @@ test.describe('navigation (FR-01, FR-02, FR-03)', () => {
 /** A seeded amount as typed (`1.580,00`) the way the screens show it: `$ 1.580`. */
 function shownPesos(typed: string, whole = false): RegExp {
   const text = typed.replace(/,00$/, '').replaceAll('.', '\\.');
-  return new RegExp(`${whole ? '^' : ''}\\$\\s${text}${whole ? '$' : '(?![\\d,.])'}`);
+  return new RegExp(`${whole ? '^' : ''}\\$\\s${text}${whole ? '$' : '(?![,.]\\d)'}`);
 }
 
 test.describe('real data', () => {

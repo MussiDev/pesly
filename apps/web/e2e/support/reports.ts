@@ -66,7 +66,7 @@ export function lastDayOf(month: string): string {
 /** An amount as the Spanish screens print it, ready to match (a no-break space follows the symbol). */
 export function money(minor: bigint | number | string, currency: 'ARS' | 'USD'): RegExp {
   const text = formatMoney(BigInt(minor), currency, 'es').replace(/[.+*?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`${text.replace(/\s/g, '\\s')}(?![\\d,.])`);
+  return new RegExp(`${text.replace(/\s/g, '\\s')}(?![,.]\\d)`);
 }
 
 /** A `YYYY-MM` month as the Spanish lists name it, for example "octubre de 2026". */
