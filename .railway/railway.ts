@@ -57,36 +57,13 @@ export default defineRailway((_ctx, project) => {
       TOTP_ENCRYPTION_KEY: preserve(),
       PUSH_PROVIDER: 'webpush',
       VAPID_PUBLIC_KEY: preserve(),
-    },
-  });
-
-  // Only the settings parseWorkerEnv reads (FIX-003).
-  const worker = service('argent-worker', {
-    source,
-    build: {
-      builder: 'RAILPACK',
-      buildCommand: 'pnpm --filter ./apps/api --fail-if-no-match build',
-      watchPatterns: apiWatchPatterns,
-    },
-    start: 'node --max-old-space-size=192 apps/api/dist/worker.js',
-    // The heap cap bounds only V8; the container limit bounds the rest of the process (FIX-005).
-    deploy: { ...restart, limitOverride: { containers: { cpu: 1, memoryBytes: 512_000_000 } } },
-    // Shared settings follow the API's values instead of repeating them.
-    env: {
-      NODE_ENV: shared.NODE_ENV,
-      LOG_LEVEL: shared.LOG_LEVEL,
-      EMAIL_PROVIDER: shared.EMAIL_PROVIDER,
-      WEB_BASE_URL: api.env.WEB_BASE_URL,
-      EMAIL_FROM: api.env.EMAIL_FROM,
-      DATABASE_URL: db.env.DATABASE_URL,
-      RESEND_API_KEY: preserve(),
-      // Optional: without it the price job runs on CoinGecko's public limits (DISC-001-07b).
-      COINGECKO_API_KEY: preserve(),
-      // The private key and the subject never reach the API (DISC-001-08d).
-      PUSH_PROVIDER: 'webpush',
-      VAPID_PUBLIC_KEY: preserve(),
+      // The background jobs run inside the API, so no second Node process is paid for; these are
+      // the settings only they read. The API schema itself never parses the private key.
+      EMBEDDED_WORKER: 'true',
       VAPID_PRIVATE_KEY: preserve(),
       VAPID_SUBJECT: preserve(),
+      // Optional: without it the price job runs on CoinGecko's public limits (DISC-001-07b).
+      COINGECKO_API_KEY: preserve(),
     },
   });
 
@@ -106,5 +83,5 @@ export default defineRailway((_ctx, project) => {
     },
   });
 
-  return project('pesly', { resources: [db, api, worker, web] });
+  return project('pesly', { resources: [db, api, web] });
 });

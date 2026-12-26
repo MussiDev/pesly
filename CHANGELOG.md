@@ -494,6 +494,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The background jobs run inside the API process in production (`EMBEDDED_WORKER=true`), so the
+  `argent-worker` service is no longer declared or paid for. The API container now holds the VAPID
+  private key, which the API's own settings still never parse. `worker.ts` stays available as a
+  standalone process.
 - Credit cards: the automatic debit has its own section on the card page, which says whether it is on and
   from which account, and it can be set while creating the card.
 - Credit cards: a payment names the statement it pays (`statementId`); what is left of it, and the payments

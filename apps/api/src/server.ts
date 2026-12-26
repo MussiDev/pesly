@@ -37,12 +37,14 @@ import { createPushRoutes } from './push';
 import { createRecurringRoutes, eraseUserRecurring } from './recurring';
 import { createReportRoutes } from './reports';
 import { createDataExportRoutes } from './data-export';
-import { parseEnv } from './shared/config/env';
+import { parseEnv, parseWorkerEnv } from './shared/config/env';
 import { createDatabase } from './shared/db/client';
 import { createLogger } from './shared/logging/logger';
 import { createShutdown } from './shared/process/graceful-shutdown';
 
 const env = parseEnv(process.env);
+// Parsed before listening, so a missing worker setting stops the deploy instead of the jobs.
+const workerEnv = env.EMBEDDED_WORKER ? parseWorkerEnv(process.env) : undefined;
 const logger = createLogger({ level: env.LOG_LEVEL });
 const { db, pool } = createDatabase(env.DATABASE_URL);
 // A category is in use while a movement or an installment purchase points at it.
@@ -124,16 +126,24 @@ const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, nodeEnv: env.NODE_ENV }, 'api listening');
 });
 
+// Loaded only when enabled, so an API without the jobs never loads their providers.
+const jobs = workerEnv
+  ? (await import('./background-jobs')).startBackgroundJobs({ db, env: workerEnv, logger })
+  : undefined;
+
 const shutdown = createShutdown({
   name: 'api',
   logger,
   close: async () => {
-    await new Promise<void>((resolve, reject) => {
-      server.close((error) => {
-        if (error) reject(error);
-        else resolve();
-      });
-    });
+    await Promise.all([
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      }),
+      jobs?.stop(),
+    ]);
     await pool.end();
   },
 });

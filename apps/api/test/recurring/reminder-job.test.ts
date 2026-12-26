@@ -278,7 +278,7 @@ describe('createRecurringJobs', () => {
 });
 
 describe('worker wiring', () => {
-  const worker = readFileSync(new URL('../../src/worker.ts', import.meta.url), 'utf8');
+  const worker = readFileSync(new URL('../../src/background-jobs.ts', import.meta.url), 'utf8');
 
   it('injects the notices publisher from the notices module and imports no recurring internals', () => {
     expect(worker).toContain('createNoticePublisher');

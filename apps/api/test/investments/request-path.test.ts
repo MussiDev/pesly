@@ -11,7 +11,7 @@ const STATIC_IMPORT =
   /^\s*(?:import|export)\b[^'"]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm;
 const DYNAMIC_IMPORT = /\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-/** Modules the API process must never load: providers, jobs, the use cases that drive them. */
+/** Modules the request path must never reach: providers, jobs, the use cases that drive them. */
 const FORBIDDEN = [
   /\/investments\/infrastructure\/provider\//,
   /\/investments\/infrastructure\/jobs\//,
@@ -83,8 +83,15 @@ const apiEntries = [
   join(investmentsRoot, 'index.ts'),
 ];
 
+/**
+ * With EMBEDDED_WORKER the API process also starts the background jobs. That module is the only
+ * way in: the walk stops there, and the test below pins that nothing but `server.ts` imports it.
+ */
+const JOBS_ENTRY = toPosix(join(srcRoot, 'background-jobs.ts'));
+const requestPath: FileSystem = (path) => (path === JOBS_ENTRY ? '' : realFile(path));
+
 describe('request path never reaches the price provider, the jobs or the worker repositories', () => {
-  const closure = importClosure(apiEntries, realFile);
+  const closure = importClosure(apiEntries, requestPath);
 
   it('walks the real import graph', () => {
     const rel = [...closure].map((file) => file.slice(toPosix(srcRoot).length));
@@ -97,6 +104,16 @@ describe('request path never reaches the price provider, the jobs or the worker 
 
   it('the API closure contains no provider, job, use case of the jobs or worker repository', () => {
     expect(forbiddenIn(closure)).toEqual([]);
+  });
+
+  it('only server.ts reaches the background jobs, through a dynamic import', () => {
+    const importers = [...closure].filter((file) =>
+      specifiers(realFile(file) ?? '').some(
+        (specifier) => resolveModule(file, specifier, realFile) === JOBS_ENTRY,
+      ),
+    );
+    expect(importers).toEqual([toPosix(join(srcRoot, 'server.ts'))]);
+    expect(realFile(join(srcRoot, 'server.ts'))).toMatch(/await import\('\.\/background-jobs'\)/);
   });
 
   it('the worker side is a separate graph that does reach them', () => {
