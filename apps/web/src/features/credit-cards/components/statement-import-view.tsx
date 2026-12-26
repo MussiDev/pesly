@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -92,12 +93,8 @@ export function StatementImportView(props: StatementImportViewProps) {
 
   return (
     <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle as="h1">{t('title')}</CardTitle>
-          <CardDescription>{t('description')}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
+      <FormScreen title={t('title')} description={t('description')}>
+        <div className="grid gap-4 rounded-card bg-card p-5 shadow-xs">
           <MovementField label={t('file.label')} hint={t('file.hint')} error={props.fileError}>
             {(control) => (
               <Input
@@ -124,8 +121,8 @@ export function StatementImportView(props: StatementImportViewProps) {
               {t('parsing')}
             </p>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+      </FormScreen>
 
       {statement && result === undefined ? <Preview {...props} statement={statement} /> : null}
 

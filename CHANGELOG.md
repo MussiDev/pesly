@@ -487,6 +487,10 @@ All notable changes to this project are documented in this file. The format foll
 - Credit cards: before importing, the lines that may already be on the card are pointed out; each one is
   placed on the statement or added as another purchase, as the person decides.
 - Credit cards: a closed statement can be marked as already paid, without taking money from any account.
+- New design in every form (movement, group expense, card expense, installments, statement payment, investments,
+  account, budget, goal, recurring payment, group and settlement): the amount and its currency on
+  the navy card, one row of categories with "See all", dates folded into a row that says them, and a
+  full-width save button fixed at the bottom on phones.
 
 ### Changed
 

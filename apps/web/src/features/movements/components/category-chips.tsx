@@ -14,6 +14,9 @@ export interface CategoryChipOption {
   color?: string | undefined;
 }
 
+/** The tiles of one row, all that shows until the rest is asked for. */
+const ROW_SIZE = 4;
+
 interface CategoryChipsProps {
   /** The group's accessible name, shown as the field's label. */
   label: string;
@@ -29,7 +32,7 @@ interface CategoryChipsProps {
 }
 
 /**
- * The categories of the chosen type: the top-level ones as a grid of icon tiles, and the
+ * The categories of the chosen type: the top-level ones as icon tiles, one row until "All" is tapped, and the
  * subcategories of the tile in use as chips below it. Every option is a real radio button named
  * `name` (`categoryId` by default), so the form reads it like any other field and the keyboard
  * works.
@@ -46,6 +49,7 @@ export function CategoryChips({
 }: CategoryChipsProps) {
   const t = useTranslations('movements.fields');
   const [own, setOwn] = useState(defaultValue);
+  const [showAll, setShowAll] = useState(false);
   const selected = value ?? own;
   const setSelected = (id: string) => {
     setOwn(id);
@@ -60,6 +64,14 @@ export function CategoryChips({
   const picked = categories.find((category) => category.id === selected);
   // The tile whose subcategories show: the picked one, or the parent of a picked subcategory.
   const openParent = picked === undefined ? undefined : isTop(picked) ? picked.id : picked.parentId;
+
+  // One row is enough for the usual ones, which come first; the picked one is always among them.
+  const row = parents.slice(0, ROW_SIZE);
+  const openTile = parents.find((category) => category.id === openParent);
+  const visible =
+    showAll || openTile === undefined || row.includes(openTile)
+      ? row
+      : [...row.slice(0, ROW_SIZE - 1), openTile];
 
   const radio = (category: CategoryChipOption) => (
     <input
@@ -77,16 +89,35 @@ export function CategoryChips({
   );
 
   return (
-    <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0" aria-describedby={describedBy}>
+    <fieldset
+      className="relative m-0 grid min-w-0 gap-2 border-0 p-0"
+      aria-describedby={describedBy}
+    >
       <legend
         data-error={invalid}
         className="mb-2 text-small font-medium data-[error=true]:text-destructive"
       >
         {label}
       </legend>
+      {parents.length > ROW_SIZE ? (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => {
+            setShowAll(!showAll);
+          }}
+          className="absolute -top-10 right-0 min-h-11 rounded-md px-1 text-small font-semibold text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t(showAll ? 'categoryLess' : 'categoryAll')}
+        </button>
+      ) : null}
       <div className="grid grid-cols-4 gap-2">
         {parents.map((category) => (
-          <label key={category.id} className="relative min-w-0 cursor-pointer">
+          <label
+            key={category.id}
+            hidden={!showAll && !visible.includes(category)}
+            className="relative min-w-0 cursor-pointer"
+          >
             {radio(category)}
             <span
               className={cn(

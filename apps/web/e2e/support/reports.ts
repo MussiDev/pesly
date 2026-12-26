@@ -11,6 +11,7 @@ import {
   type NetWorthResponse,
 } from '@pesly/shared';
 import { expect, type Page, type Route } from '@playwright/test';
+import { fillWhen } from './more-details';
 import { PASSWORD, registerAndVerify, signIn, uniqueEmail } from './accounts';
 import { catalogs } from './catalogs';
 import { chooseCategory, chooseMovementType } from './movement-type';
@@ -471,9 +472,7 @@ async function record(
   await chooseCategory(page, movementsCopy.fields.category, entry.category);
   await page.getByLabel(movementsCopy.fields.amount, { exact: true }).fill(entry.amount);
   if (entry.occurredAt !== undefined) {
-    await page
-      .getByLabel(movementsCopy.fields.occurredAt, { exact: true })
-      .fill(inputValue(entry.occurredAt));
+    await fillWhen(page, inputValue(entry.occurredAt));
   }
   await page.getByRole('button', { name: movementsCopy.form.submit }).click();
   await expect(

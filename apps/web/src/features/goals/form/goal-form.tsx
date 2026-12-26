@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'r
 import { FormActions } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -91,37 +92,30 @@ export function GoalForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{mode === 'create' ? t('createTitle') : t('editTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
-          {errors.form ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>{tAll(errors.form)}</AlertDescription>
-            </Alert>
-          ) : null}
-          <MovementField label={t('name')} error={errors.fields?.name}>
+    <FormScreen title={mode === 'create' ? t('createTitle') : t('editTitle')}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        {errors.form ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{tAll(errors.form)}</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('targetAmount')} tone="hero" error={errors.fields?.targetAmount}>
             {(control) => (
-              <Input
-                name="name"
-                autoComplete="off"
-                defaultValue={initial?.name}
-                maxLength={GOAL_NAME_MAX_LENGTH * 2}
+              <MoneyInput
+                className={heroAmountClass}
+                placeholder="0"
+                name="targetAmount"
+                defaultValue={initial?.targetAmount}
                 {...control}
               />
-            )}
-          </MovementField>
-          <MovementField label={t('targetAmount')} error={errors.fields?.targetAmount}>
-            {(control) => (
-              <MoneyInput name="targetAmount" defaultValue={initial?.targetAmount} {...control} />
             )}
           </MovementField>
           {mode === 'create' ? (
             <SegmentedField
               label={t('currency')}
+              tone="hero"
               name="currency"
               options={ACCOUNT_CURRENCIES.map((value) => ({ value, label: value }))}
               value={currency}
@@ -131,68 +125,79 @@ export function GoalForm({
               }}
             />
           ) : null}
-          <MovementField label={t('targetDate')} error={errors.fields?.targetDate}>
-            {(control) => (
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  type="date"
-                  name="targetDate"
-                  value={targetDate}
-                  onChange={(event) => {
-                    setTargetDate(event.currentTarget.value);
-                  }}
-                  className="w-auto flex-1"
-                  {...control}
-                />
-                {targetDate === '' ? null : (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setTargetDate('');
-                    }}
-                  >
-                    {t('clearTargetDate')}
-                  </Button>
-                )}
-              </div>
-            )}
-          </MovementField>
-          {mode === 'create' ? (
-            <div className="grid gap-3">
-              <div className="flex min-h-11 items-center gap-3">
-                <Checkbox
-                  id="goal-link"
-                  checked={linked}
-                  onChange={(event) => {
-                    changeLink(event.currentTarget.checked);
-                  }}
-                />
-                <Label htmlFor="goal-link">{t('account')}</Label>
-              </div>
-              {linked ? (
-                <GoalAccountSelect
-                  accounts={accounts}
-                  currency={currency}
-                  value={accountId}
-                  error={errors.fields?.accountId}
-                  onChange={setAccountId}
-                />
-              ) : null}
-            </div>
-          ) : (
-            readOnly
+        </div>
+        <MovementField label={t('name')} error={errors.fields?.name}>
+          {(control) => (
+            <Input
+              name="name"
+              autoComplete="off"
+              defaultValue={initial?.name}
+              maxLength={GOAL_NAME_MAX_LENGTH * 2}
+              {...control}
+            />
           )}
-          <FormActions>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('saving') : t('submit')}
-            </Button>
-            <Link href={cancelHref} className={buttonVariants({ variant: 'ghost' })}>
-              {t('cancel')}
-            </Link>
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+        </MovementField>
+        <MovementField label={t('targetDate')} error={errors.fields?.targetDate}>
+          {(control) => (
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="date"
+                name="targetDate"
+                value={targetDate}
+                onChange={(event) => {
+                  setTargetDate(event.currentTarget.value);
+                }}
+                className="w-auto flex-1"
+                {...control}
+              />
+              {targetDate === '' ? null : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setTargetDate('');
+                  }}
+                >
+                  {t('clearTargetDate')}
+                </Button>
+              )}
+            </div>
+          )}
+        </MovementField>
+        {mode === 'create' ? (
+          <div className="grid gap-3">
+            <div className="flex min-h-11 items-center gap-3">
+              <Checkbox
+                id="goal-link"
+                checked={linked}
+                onChange={(event) => {
+                  changeLink(event.currentTarget.checked);
+                }}
+              />
+              <Label htmlFor="goal-link">{t('account')}</Label>
+            </div>
+            {linked ? (
+              <GoalAccountSelect
+                accounts={accounts}
+                currency={currency}
+                value={accountId}
+                error={errors.fields?.accountId}
+                onChange={setAccountId}
+              />
+            ) : null}
+          </div>
+        ) : (
+          readOnly
+        )}
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('saving') : t('submit')}
+          </Button>
+          <Link href={cancelHref} className={buttonVariants({ variant: 'ghost' })}>
+            {t('cancel')}
+          </Link>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }

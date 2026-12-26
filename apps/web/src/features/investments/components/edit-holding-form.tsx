@@ -12,6 +12,7 @@ import {
 import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type SubmitEvent } from 'react';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -162,20 +163,38 @@ export function EditHoldingForm({
         />
         <FormMessage>{message('quantity')}</FormMessage>
       </FormItem>
-      <SegmentedField
-        label={tForm('currency')}
-        name="valuationCurrency"
-        options={VALUATION_CURRENCIES.map((code) => ({
-          value: code,
-          label: code,
-          disabled: isCrypto && code !== 'USD',
-        }))}
-        value={currency}
-        onChange={(code) => {
-          changeCurrency(code);
-        }}
-        error={message('valuationCurrency') ?? undefined}
-      />
+      <div className={heroFieldCardClass}>
+        <SegmentedField
+          label={tForm('currency')}
+          tone="hero"
+          name="valuationCurrency"
+          options={VALUATION_CURRENCIES.map((code) => ({
+            value: code,
+            label: code,
+            disabled: isCrypto && code !== 'USD',
+          }))}
+          value={currency}
+          onChange={(code) => {
+            changeCurrency(code);
+          }}
+          error={message('valuationCurrency') ?? undefined}
+        />
+        <FormItem tone="hero" invalid={Boolean(fields.totalCost)}>
+          <FormLabel>{tForm('totalCost')}</FormLabel>
+          <FormControl
+            className={heroAmountClass}
+            placeholder="0"
+            name="totalCost"
+            inputMode="decimal"
+            autoComplete="off"
+            value={cost}
+            onChange={(event) => {
+              setCost(event.target.value);
+            }}
+          />
+          <FormMessage>{message('totalCost')}</FormMessage>
+        </FormItem>
+      </div>
       {/* Always mounted: a live region only announces what is added after it exists. */}
       <div role="status" className="empty:sr-only">
         {currencyChanged && (
@@ -185,21 +204,8 @@ export function EditHoldingForm({
           </Alert>
         )}
       </div>
-      <FormItem invalid={Boolean(fields.totalCost)}>
-        <FormLabel>{tForm('totalCost')}</FormLabel>
-        <FormControl
-          name="totalCost"
-          inputMode="decimal"
-          autoComplete="off"
-          value={cost}
-          onChange={(event) => {
-            setCost(event.target.value);
-          }}
-        />
-        <FormMessage>{message('totalCost')}</FormMessage>
-      </FormItem>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>
+      <div className="flex flex-wrap gap-2 *:flex-1">
+        <Button type="submit" size="lg" disabled={pending}>
           {pending ? tForm('pending') : tForm('submit')}
         </Button>
         {onCancel && (

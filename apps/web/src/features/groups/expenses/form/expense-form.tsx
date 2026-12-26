@@ -3,7 +3,9 @@
 import { parseAmountInput, type GroupSplitMode } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { FoldRow } from '@/components/ui/fold-row';
 import { FormActions } from '@/components/ui/form';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -15,6 +17,7 @@ import {
 } from '@/features/movements/components/category-chips';
 import { MovementField } from '@/features/movements/components/movement-field';
 import type { ApiFailure } from '@/lib/api-client';
+import { formatWallClock } from '@/lib/wall-clock';
 import { useVisibleErrors } from '@/lib/use-visible-errors';
 import { GroupIssue } from '../../components/group-issue';
 import {
@@ -94,7 +97,7 @@ function toCurrency(value: string): 'ARS' | 'USD' {
   return CURRENCIES.find((currency) => currency === value) ?? 'ARS';
 }
 
-/** One field group per step: amount, date and payer, category and description, split. */
+/** The amount on the navy card, then what it was, who paid and when, and the split. */
 export function ExpenseForm({
   members,
   categories,
@@ -147,6 +150,7 @@ export function ExpenseForm({
     locked === undefined &&
     currentMemberId !== undefined &&
     values.payerMemberId === currentMemberId;
+  const payerName = members.find((member) => member.id === values.payerMemberId)?.name;
   const usableAccounts = eligibleAccounts(accounts, values.currency);
 
   function update(patch: Partial<ExpenseFormValues>) {
@@ -196,31 +200,30 @@ export function ExpenseForm({
   const shareMap = shares === null ? null : new Map(shares.map((s) => [s.memberId, s.amount]));
 
   return (
-    <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-6">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-5">
       {issue ? <GroupIssue failure={issue} /> : null}
 
-      {/* The fields name this step themselves: its legend stays for screen readers only, so the
-          screen does not read "Amount" twice. Amount and currency share one row. */}
-      <fieldset className="grid grid-cols-3 items-start gap-4">
+      <fieldset className={heroFieldCardClass}>
         <legend className="sr-only">{t('steps.amount')}</legend>
-        <div className="col-span-2 grid">
-          <MovementField label={t('fields.amount')} error={fieldErrors.amount}>
-            {(control) => (
-              <MoneyInput
-                value={values.amount}
-                onChange={(event) => {
-                  update({ amount: event.currentTarget.value });
-                }}
-                {...control}
-              />
-            )}
-          </MovementField>
-        </div>
+        <MovementField label={t('fields.amount')} error={fieldErrors.amount} tone="hero">
+          {(control) => (
+            <MoneyInput
+              className={heroAmountClass}
+              placeholder="0"
+              value={values.amount}
+              onChange={(event) => {
+                update({ amount: event.currentTarget.value });
+              }}
+              {...control}
+            />
+          )}
+        </MovementField>
         {locked ? (
           <LockedValue label={t('fields.currency')} value={values.currency} />
         ) : (
           <SegmentedField
             label={t('fields.currency')}
+            tone="hero"
             name="currency"
             options={CURRENCIES.map((option) => ({ value: option, label: option }))}
             value={values.currency}
@@ -231,55 +234,19 @@ export function ExpenseForm({
       </fieldset>
 
       <fieldset className="grid grid-cols-1 gap-4">
-        <legend className="mb-2 text-small font-semibold">{t('steps.payer')}</legend>
-        <MovementField label={t('fields.date')} error={fieldErrors.occurredAt}>
+        <legend className="sr-only">{t('steps.details')}</legend>
+        <MovementField label={t('fields.description')} error={fieldErrors.description}>
           {(control) => (
             <Input
-              type="datetime-local"
-              value={values.occurredAt}
+              autoComplete="off"
+              value={values.description}
               onChange={(event) => {
-                update({ occurredAt: event.currentTarget.value });
+                update({ description: event.currentTarget.value });
               }}
               {...control}
             />
           )}
         </MovementField>
-        {locked ? (
-          <LockedValue label={t('fields.payer')} value={locked.payerName} />
-        ) : (
-          <MovementField label={t('fields.payer')} error={fieldErrors.payer}>
-            {(control) => (
-              <Select
-                value={values.payerMemberId}
-                onChange={(event) => {
-                  update({ payerMemberId: event.currentTarget.value });
-                }}
-                {...control}
-              >
-                <option value="">{t('placeholders.payer')}</option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </MovementField>
-        )}
-        {payerIsCaller ? (
-          <PayerAccountFields
-            accounts={usableAccounts}
-            accountId={values.payerAccountId}
-            accountError={fieldErrors.payerAccount}
-            onAccountChange={(id) => {
-              update({ payerAccountId: id });
-            }}
-          />
-        ) : null}
-      </fieldset>
-
-      <fieldset className="grid grid-cols-1 gap-4">
-        <legend className="mb-2 text-small font-semibold">{t('steps.details')}</legend>
         <div className="grid grid-cols-1 min-w-0 gap-2">
           {/* The group's categories as icon tiles, like every other category picker. */}
           <CategoryChips
@@ -314,22 +281,73 @@ export function ExpenseForm({
             }}
           />
         ) : null}
-        <MovementField label={t('fields.description')} error={fieldErrors.description}>
-          {(control) => (
-            <Input
-              autoComplete="off"
-              value={values.description}
-              onChange={(event) => {
-                update({ description: event.currentTarget.value });
-              }}
-              {...control}
-            />
-          )}
-        </MovementField>
       </fieldset>
 
-      <fieldset className="grid grid-cols-1 gap-4">
-        <legend className="mb-2 text-small font-semibold">{tSplit('title')}</legend>
+      <fieldset className="grid grid-cols-1 gap-3">
+        <legend className="sr-only">{t('steps.payer')}</legend>
+        {locked ? (
+          <LockedValue label={t('fields.payer')} value={locked.payerName} />
+        ) : (
+          <FoldRow
+            label={t('fields.payer')}
+            value={payerName ?? t('placeholders.payer')}
+            forceOpen={payerName === undefined || Boolean(fieldErrors.payer)}
+          >
+            <MovementField label={t('fields.payer')} error={fieldErrors.payer}>
+              {(control) => (
+                <Select
+                  value={values.payerMemberId}
+                  onChange={(event) => {
+                    update({ payerMemberId: event.currentTarget.value });
+                  }}
+                  {...control}
+                >
+                  <option value="">{t('placeholders.payer')}</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </MovementField>
+          </FoldRow>
+        )}
+        <FoldRow
+          label={t('fields.date')}
+          value={formatWallClock(values.occurredAt, locale)}
+          forceOpen={Boolean(fieldErrors.occurredAt)}
+        >
+          <MovementField label={t('fields.date')} error={fieldErrors.occurredAt}>
+            {(control) => (
+              <Input
+                type="datetime-local"
+                value={values.occurredAt}
+                onChange={(event) => {
+                  update({ occurredAt: event.currentTarget.value });
+                }}
+                {...control}
+              />
+            )}
+          </MovementField>
+        </FoldRow>
+        {payerIsCaller ? (
+          <PayerAccountFields
+            accounts={usableAccounts}
+            accountId={values.payerAccountId}
+            accountError={fieldErrors.payerAccount}
+            onAccountChange={(id) => {
+              update({ payerAccountId: id });
+            }}
+          />
+        ) : null}
+      </fieldset>
+
+      <fieldset className="grid grid-cols-1 gap-3 rounded-2xl border bg-card p-4">
+        <legend className="sr-only">{tSplit('title')}</legend>
+        <p aria-hidden className="text-small font-semibold">
+          {tSplit('title')}
+        </p>
         <SplitModePicker mode={values.split.mode} onChange={changeMode} />
         {values.split.mode === 'equal' ? (
           <EqualSplitFields
@@ -380,8 +398,13 @@ export function ExpenseForm({
         ) : null}
       </fieldset>
 
-      <FormActions>
-        <Button type="submit" disabled={pending || blocked} className="w-full desk:w-auto">
+      <FormActions className="grid">
+        <Button
+          type="submit"
+          size="lg"
+          disabled={pending || blocked}
+          className="h-14 text-body font-bold"
+        >
           {submitLabel}
         </Button>
       </FormActions>

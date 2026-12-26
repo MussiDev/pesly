@@ -1132,7 +1132,7 @@ describe('accounts screens built on the design system (FEAT-004 AC-17, AC-22)', 
       <AccountForm pending={false} errors={INVALID} onSubmit={noop} />,
     );
 
-    expect(container.querySelector('[data-slot="card"]')).not.toBeNull();
+    expect(container.querySelector('.bg-hero')).not.toBeNull();
     expect(screen.getByText(es.accounts.errors.nameRequired)).toBeDefined();
     expect(document.activeElement).toBe(screen.getByLabelText(es.accounts.fields.name));
   });

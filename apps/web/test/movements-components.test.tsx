@@ -687,7 +687,7 @@ describe('MovementForm sad path on the design system (FEAT-004 AC-17)', () => {
       errors: { fields: { amount: 'movements.errors.amountNotPositive' } },
     });
 
-    expect(container.querySelector('[data-slot="card"]')).not.toBeNull();
+    expect(container.querySelector('.bg-hero')).not.toBeNull();
     expect(screen.getByText(es.movements.errors.amountNotPositive)).toBeDefined();
     expect(document.activeElement).toBe(label(es.movements.fields.amount));
   });

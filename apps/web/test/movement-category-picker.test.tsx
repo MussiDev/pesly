@@ -51,6 +51,33 @@ describe('CategoryChips as a grid of top-level tiles', () => {
     expect(screen.queryByRole('radio', { name: 'Supermercado' })).toBeNull();
   });
 
+  it('shows one row until the rest is asked for, keeping the picked category in it', async () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
+      id,
+      label: `Cat ${id}`,
+      parentId: null,
+    }));
+    render(
+      <NextIntlClientProvider locale="es" timeZone="UTC" messages={es}>
+        <CategoryChips
+          label={es.movements.fields.category}
+          categories={many}
+          defaultValue="f"
+          invalid={false}
+          describedBy={undefined}
+        />
+      </NextIntlClientProvider>,
+    );
+    const shown = () =>
+      screen.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value);
+
+    expect(shown()).toEqual(['a', 'b', 'c', 'f']);
+    await userEvent.click(screen.getByRole('button', { name: es.movements.fields.categoryAll }));
+    expect(shown()).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    await userEvent.click(screen.getByRole('button', { name: es.movements.fields.categoryLess }));
+    expect(shown()).toEqual(['a', 'b', 'c', 'f']);
+  });
+
   it('opens the subcategories of a picked tile and lets one be picked instead', async () => {
     picker();
 

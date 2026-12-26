@@ -10,7 +10,8 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { FormActions } from '@/components/ui/form';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -74,70 +75,73 @@ export function AccountForm({ pending, errors, onSubmit }: AccountFormProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{t('new.title')}</CardTitle>
-        <CardDescription>{t('new.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
-          <FormAlert error={errors.form} />
-          <AccountField label={t('fields.name')} error={errors.fields?.name}>
-            {(control) => (
-              <Input name="name" type="text" autoComplete="off" required {...control} />
-            )}
-          </AccountField>
-          <AccountField label={t('fields.type')} error={errors.fields?.type}>
-            {(control) => (
-              <Select name="type" defaultValue="" required {...control} onChange={handleTypeChange}>
-                <option value="">{t('fields.typePlaceholder')}</option>
-                {ACCOUNT_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(`types.${type}`)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </AccountField>
-          <SegmentedField
-            label={t('fields.currency')}
-            name="currency"
-            options={ACCOUNT_CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
-            error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
-          />
+    <FormScreen title={t('new.title')} description={t('new.description')}>
+      <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
+        <FormAlert error={errors.form} />
+        <AccountField label={t('fields.name')} error={errors.fields?.name}>
+          {(control) => <Input name="name" type="text" autoComplete="off" required {...control} />}
+        </AccountField>
+        <AccountField label={t('fields.type')} error={errors.fields?.type}>
+          {(control) => (
+            <Select name="type" defaultValue="" required {...control} onChange={handleTypeChange}>
+              <option value="">{t('fields.typePlaceholder')}</option>
+              {ACCOUNT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {t(`types.${type}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </AccountField>
+        <div className={heroFieldCardClass}>
           <AccountField
             label={t('fields.openingBalance')}
+            tone="hero"
             hint={t('fields.openingBalanceHint')}
             error={errors.fields?.openingBalance}
             max={errors.openingBalanceLimit}
           >
             {(control) => (
-              <MoneyInput name="openingBalance" allowNegative defaultValue="0" {...control} />
+              <MoneyInput
+                className={heroAmountClass}
+                placeholder="0"
+                name="openingBalance"
+                allowNegative
+                defaultValue="0"
+                {...control}
+              />
             )}
           </AccountField>
-          {hasSetting ? (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id={settingId}
-                checked={include}
-                onChange={(event) => {
-                  setTouched(true);
-                  setInclude(event.currentTarget.checked);
-                }}
-              />
-              <Label htmlFor={settingId}>{t('fields.includeInAvailable')}</Label>
-            </div>
-          ) : null}
-          <FormActions>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('form.pending') : t('form.submit')}
-            </Button>
-            <Link href="/accounts" className={buttonVariants({ variant: 'ghost' })}>
-              {t('form.back')}
-            </Link>
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+          <SegmentedField
+            label={t('fields.currency')}
+            tone="hero"
+            name="currency"
+            options={ACCOUNT_CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
+            error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
+          />
+        </div>
+        {hasSetting ? (
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={settingId}
+              checked={include}
+              onChange={(event) => {
+                setTouched(true);
+                setInclude(event.currentTarget.checked);
+              }}
+            />
+            <Label htmlFor={settingId}>{t('fields.includeInAvailable')}</Label>
+          </div>
+        ) : null}
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('form.pending') : t('form.submit')}
+          </Button>
+          <Link href="/accounts" className={buttonVariants({ variant: 'ghost' })}>
+            {t('form.back')}
+          </Link>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }

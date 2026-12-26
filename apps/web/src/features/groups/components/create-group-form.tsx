@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type SubmitEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormActions } from '@/components/ui/form';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { readField } from '@/features/auth/read-field';
@@ -51,53 +52,48 @@ export function CreateGroupForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{t('createTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
-          {errors.form ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>{tAll(errors.form)}</AlertDescription>
-            </Alert>
-          ) : null}
-          <MovementField label={t('fields.name')} error={errors.fields?.name}>
-            {(control) => (
-              <Input
-                name="name"
-                autoComplete="off"
-                maxLength={GROUP_NAME_MAX_LENGTH * 2}
-                {...control}
-              />
-            )}
-          </MovementField>
-          <MovementField
-            label={t('fields.rateType')}
-            hint={t('fields.rateTypeHint')}
-            error={errors.fields?.defaultRateType}
-          >
-            {(control) => (
-              <Select name="defaultRateType" defaultValue={defaultRateType} {...control}>
-                {RATE_TYPES.map((value) => (
-                  <option key={value} value={value}>
-                    {tRate(value)}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </MovementField>
-          <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={pending}>
-              {pending ? t('pending') : t('submit')}
-            </Button>
-            <Link href="/groups" className={buttonVariants({ variant: 'ghost' })}>
-              {t('cancel')}
-            </Link>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <FormScreen title={t('createTitle')}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+        {errors.form ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{tAll(errors.form)}</AlertDescription>
+          </Alert>
+        ) : null}
+        <MovementField label={t('fields.name')} error={errors.fields?.name}>
+          {(control) => (
+            <Input
+              name="name"
+              autoComplete="off"
+              maxLength={GROUP_NAME_MAX_LENGTH * 2}
+              {...control}
+            />
+          )}
+        </MovementField>
+        <MovementField
+          label={t('fields.rateType')}
+          hint={t('fields.rateTypeHint')}
+          error={errors.fields?.defaultRateType}
+        >
+          {(control) => (
+            <Select name="defaultRateType" defaultValue={defaultRateType} {...control}>
+              {RATE_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {tRate(value)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </MovementField>
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('pending') : t('submit')}
+          </Button>
+          <Link href="/groups" className={buttonVariants({ variant: 'ghost' })}>
+            {t('cancel')}
+          </Link>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }

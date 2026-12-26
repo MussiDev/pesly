@@ -13,7 +13,7 @@ import {
 import { chooseCategory, chooseMovementType } from './support/movement-type';
 import { openRowsUntil } from './support/rows';
 import { chooseSegmentValue } from './support/segmented';
-import { openMoreDetails } from './support/more-details';
+import { fillWhen, openMoreDetails } from './support/more-details';
 
 const API_URL = 'http://localhost:4000';
 const WEB_URL = 'http://localhost:3000';
@@ -133,7 +133,7 @@ async function fillMovement(page: Page, entry: MovementEntry): Promise<void> {
   await chooseCategory(page, t.fields.category, entry.category);
   await page.getByLabel(t.fields.amount, { exact: true }).fill(entry.amount);
   if (entry.occurredAt !== undefined) {
-    await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(entry.occurredAt);
+    await fillWhen(page, entry.occurredAt);
   }
   if (entry.rate !== undefined) {
     await openMoreDetails(page);
@@ -413,7 +413,7 @@ test('records a transfer and a currency exchange, lists them newest first with t
   ]);
   await destinationPicker(page).selectOption({ label: label(BANK, 'ARS') });
   await page.getByLabel(t.fields.amount, { exact: true }).fill('200,00');
-  await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(FIRST_OF_SEPTEMBER);
+  await fillWhen(page, FIRST_OF_SEPTEMBER);
   await submit(page).click();
   // The saved notice sits above the fresh form. A transfer has no rate to show.
   const savedNotice = page.getByRole('status').filter({ hasText: t.saved.title });
@@ -430,7 +430,7 @@ test('records a transfer and a currency exchange, lists them newest first with t
   await destinationPicker(page).selectOption({ label: label(DOLLARS, 'USD') });
   await page.getByLabel(t.fields.amountOut, { exact: true }).fill('6.000,00');
   await page.getByLabel(t.fields.amountIn, { exact: true }).fill('5,00');
-  await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(SECOND_OF_SEPTEMBER);
+  await fillWhen(page, SECOND_OF_SEPTEMBER);
   await expect(
     page
       .getByRole('status')
@@ -547,7 +547,7 @@ test('a zero amount and a date of tomorrow are refused on a transfer and on an e
   await expect(page.getByText(t.errors.amountNotPositive)).toBeVisible();
 
   await page.getByLabel(t.fields.amount, { exact: true }).fill('10,00');
-  await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(tomorrowLocal());
+  await fillWhen(page, tomorrowLocal());
   await submit(page).click();
   await expect(page.getByText(es.errors.movementDateInFuture)).toBeVisible();
   await expect(page).toHaveURL(/\/es\/movements\/new$/);
@@ -556,7 +556,7 @@ test('a zero amount and a date of tomorrow are refused on a transfer and on an e
   await destinationPicker(page).selectOption({ label: label(DOLLARS, 'USD') });
   await page.getByLabel(t.fields.amountOut, { exact: true }).fill('1.000,00');
   await page.getByLabel(t.fields.amountIn, { exact: true }).fill('1,00');
-  await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(tomorrowLocal());
+  await fillWhen(page, tomorrowLocal());
   await submit(page).click();
   await expect(page.getByText(es.errors.movementDateInFuture)).toBeVisible();
   await expect(page).toHaveURL(/\/es\/movements\/new$/);

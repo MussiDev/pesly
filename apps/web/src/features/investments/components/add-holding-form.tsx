@@ -10,6 +10,7 @@ import {
 } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
 import { Button } from '@/components/ui/button';
 import { FormControl, FormItem, FormLabel, FormMessage, FormSelect } from '@/components/ui/form';
 import { SegmentedField } from '@/components/ui/segmented-field';
@@ -165,27 +166,36 @@ export function AddHoldingForm({
         <FormControl name="quantity" inputMode="decimal" autoComplete="off" />
         <FormMessage>{message('quantity')}</FormMessage>
       </FormItem>
-      <SegmentedField
-        label={tForm('currency')}
-        name="valuationCurrency"
-        options={VALUATION_CURRENCIES.map((code) => ({
-          value: code,
-          label: code,
-          disabled: isCrypto && code !== 'USD',
-        }))}
-        value={currency}
-        onChange={(code) => {
-          setCurrency(code);
-        }}
-        error={message('valuationCurrency') ?? undefined}
-      />
-      <FormItem invalid={Boolean(fields.totalCost)}>
-        <FormLabel>{tForm('totalCost')}</FormLabel>
-        <FormControl name="totalCost" inputMode="decimal" autoComplete="off" />
-        <FormMessage>{message('totalCost')}</FormMessage>
-      </FormItem>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>
+      <div className={heroFieldCardClass}>
+        <FormItem tone="hero" invalid={Boolean(fields.totalCost)}>
+          <FormLabel>{tForm('totalCost')}</FormLabel>
+          <FormControl
+            className={heroAmountClass}
+            placeholder="0"
+            name="totalCost"
+            inputMode="decimal"
+            autoComplete="off"
+          />
+          <FormMessage>{message('totalCost')}</FormMessage>
+        </FormItem>
+        <SegmentedField
+          label={tForm('currency')}
+          tone="hero"
+          name="valuationCurrency"
+          options={VALUATION_CURRENCIES.map((code) => ({
+            value: code,
+            label: code,
+            disabled: isCrypto && code !== 'USD',
+          }))}
+          value={currency}
+          onChange={(code) => {
+            setCurrency(code);
+          }}
+          error={message('valuationCurrency') ?? undefined}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2 *:flex-1">
+        <Button type="submit" size="lg" disabled={pending}>
           {pending ? tForm('pending') : tForm('submit')}
         </Button>
         {onCancel && (

@@ -6,7 +6,8 @@ import { useEffect, useRef, type SubmitEvent } from 'react';
 import { FormActions } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Input } from '@/components/ui/input';
 import { MovementField } from '@/features/movements/components/movement-field';
 import type {
@@ -61,42 +62,20 @@ export function SettlementEditForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
-          {unavailable ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>{tCommon('unavailable')}</AlertDescription>
-            </Alert>
-          ) : null}
-          <dl className="grid gap-3 text-small">
-            <div className="grid grid-cols-1 gap-1">
-              <dt className="text-muted-foreground">{t('fields.from')}</dt>
-              <dd className="font-medium">{payer}</dd>
-            </div>
-            <div className="grid grid-cols-1 gap-1">
-              <dt className="text-muted-foreground">{t('fields.to')}</dt>
-              <dd className="font-medium">{payee}</dd>
-            </div>
-            <div className="grid grid-cols-1 gap-1">
-              <dt className="text-muted-foreground">{t('fields.currency')}</dt>
-              <dd className="font-medium">{currency}</dd>
-            </div>
-            <div className="grid grid-cols-1 gap-1">
-              <dt className="text-muted-foreground">{t('fields.account')}</dt>
-              <dd className="font-medium">
-                {hasAccount ? t('account.recorded') : t('account.none')}
-              </dd>
-            </div>
-          </dl>
-          <MovementField label={t('fields.amount')} error={errors.amount}>
+    <FormScreen as="h2" title={t('title')} description={t('description')}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+        {unavailable ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{tCommon('unavailable')}</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('fields.amount')} tone="hero" error={errors.amount}>
             {(control) => (
               <Input
+                className={heroAmountClass}
+                placeholder="0"
                 name="amount"
                 inputMode="decimal"
                 autoComplete="off"
@@ -108,32 +87,52 @@ export function SettlementEditForm({
               />
             )}
           </MovementField>
-          <MovementField label={t('fields.occurredAt')} error={errors.occurredAt}>
-            {(control) => (
-              <Input
-                name="occurredAt"
-                type="datetime-local"
-                value={values.occurredAt}
-                onChange={(event) => {
-                  onChange('occurredAt', event.currentTarget.value);
-                }}
-                {...control}
-              />
-            )}
-          </MovementField>
-          <FormActions>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('pending') : t('submit')}
-            </Button>
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              {t('cancel')}
-            </Button>
-            <Button type="button" variant="outline" disabled={pending} onClick={onDelete}>
-              {tCommon('actions.delete')}
-            </Button>
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+        <dl className="grid gap-3 text-small">
+          <div className="grid grid-cols-1 gap-1">
+            <dt className="text-muted-foreground">{t('fields.from')}</dt>
+            <dd className="font-medium">{payer}</dd>
+          </div>
+          <div className="grid grid-cols-1 gap-1">
+            <dt className="text-muted-foreground">{t('fields.to')}</dt>
+            <dd className="font-medium">{payee}</dd>
+          </div>
+          <div className="grid grid-cols-1 gap-1">
+            <dt className="text-muted-foreground">{t('fields.currency')}</dt>
+            <dd className="font-medium">{currency}</dd>
+          </div>
+          <div className="grid grid-cols-1 gap-1">
+            <dt className="text-muted-foreground">{t('fields.account')}</dt>
+            <dd className="font-medium">
+              {hasAccount ? t('account.recorded') : t('account.none')}
+            </dd>
+          </div>
+        </dl>
+        <MovementField label={t('fields.occurredAt')} error={errors.occurredAt}>
+          {(control) => (
+            <Input
+              name="occurredAt"
+              type="datetime-local"
+              value={values.occurredAt}
+              onChange={(event) => {
+                onChange('occurredAt', event.currentTarget.value);
+              }}
+              {...control}
+            />
+          )}
+        </MovementField>
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('pending') : t('submit')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t('cancel')}
+          </Button>
+          <Button type="button" variant="outline" disabled={pending} onClick={onDelete}>
+            {tCommon('actions.delete')}
+          </Button>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }

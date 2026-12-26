@@ -994,7 +994,12 @@
       "destinationHintTransfer": "Necesitás otra cuenta activa de la misma moneda que la de origen.",
       "destinationHintExchange": "Necesitás una cuenta activa en ARS y otra en USD.",
       "amountOut": "Monto que sale",
-      "amountIn": "Monto que entra"
+      "amountIn": "Monto que entra",
+      "categoryAll": "Ver todas",
+      "categoryLess": "Ver menos",
+      "accountFrom": "Sale de",
+      "accountInto": "Entra a",
+      "when": "Cuándo"
     },
     "types": {
       "expense": "Gasto",

@@ -192,6 +192,7 @@ describe('CreateMovementContainer: loading', () => {
     expect(calls.map((call) => call.path)).toContain(
       '/categories?archived=false&limit=100&offset=100',
     );
+    fireEvent.click(screen.getByRole('button', { name: es.movements.fields.categoryAll }));
     expect(screen.getByRole('radio', { name: 'Ultima' })).toBeDefined();
   });
 

@@ -19,7 +19,7 @@ export function SplitModePicker({ mode, onChange }: SplitModePickerProps) {
         <label
           key={option}
           className={cn(
-            'flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-input bg-card px-2 text-center text-small font-medium transition-colors',
+            'flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-input bg-card px-1 text-center text-caption font-medium min-[360px]:text-small transition-colors',
             'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background',
             mode === option && 'border-primary bg-primary text-primary-foreground',
           )}

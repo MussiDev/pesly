@@ -12,7 +12,8 @@ import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { FormActions } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { SegmentedField } from '@/components/ui/segmented-field';
@@ -111,162 +112,160 @@ export function RecurringPaymentForm({
   );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{editing ? t('form.editTitle') : t('list.newPayment')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
-          {errors.form ? <TranslatedAlert path={errors.form} /> : null}
-          <MovementField label={t('fields.name')} error={fields?.name}>
+    <FormScreen title={editing ? t('form.editTitle') : t('list.newPayment')}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        {errors.form ? <TranslatedAlert path={errors.form} /> : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('fields.amount')} tone="hero" error={fields?.amount}>
             {(control) => (
-              <Input
-                name="name"
-                autoComplete="off"
-                maxLength={RECURRING_NAME_MAX_LENGTH * 2}
-                defaultValue={initial?.name ?? ''}
+              <MoneyInput
+                className={heroAmountClass}
+                placeholder="0"
+                name="amount"
+                defaultValue={initial?.amount ?? ''}
                 {...control}
               />
             )}
           </MovementField>
-          <MovementField label={t('fields.amount')} error={fields?.amount}>
+        </div>
+        <MovementField label={t('fields.name')} error={fields?.name}>
+          {(control) => (
+            <Input
+              name="name"
+              autoComplete="off"
+              maxLength={RECURRING_NAME_MAX_LENGTH * 2}
+              defaultValue={initial?.name ?? ''}
+              {...control}
+            />
+          )}
+        </MovementField>
+        <MovementField label={t('fields.account')} error={fields?.accountId}>
+          {(control) => (
+            <Select name="accountId" defaultValue={initial?.accountId ?? ''} {...control}>
+              <option value="">{t('form.placeholder')}</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </MovementField>
+        <div className="grid min-w-0 gap-2">
+          {/* The same icon grid as a personal expense: one way to pick a category everywhere. */}
+          <CategoryChips
+            label={t('fields.category')}
+            categories={categories}
+            defaultValue={initial?.categoryId ?? ''}
+            invalid={Boolean(fields?.categoryId)}
+            describedBy={fields?.categoryId ? `${categoryErrorId}-message` : undefined}
+          />
+          {fields?.categoryId ? (
+            <p id={`${categoryErrorId}-message`} className="text-small text-destructive">
+              {tAll(fields.categoryId)}
+            </p>
+          ) : null}
+        </div>
+        <SegmentedField
+          label={t('frequency.label')}
+          name="frequency"
+          options={RECURRING_FREQUENCIES.map((value) => ({
+            value,
+            label: t(`frequency.${value}`),
+          }))}
+          value={frequency}
+          onChange={setFrequency}
+          error={fields?.frequency ? tAll(fields.frequency) : undefined}
+        />
+        {frequency === 'weekly' ? (
+          <MovementField label={t('weekday.label')} error={fields?.weekday}>
             {(control) => (
-              <MoneyInput name="amount" defaultValue={initial?.amount ?? ''} {...control} />
-            )}
-          </MovementField>
-          <MovementField label={t('fields.account')} error={fields?.accountId}>
-            {(control) => (
-              <Select name="accountId" defaultValue={initial?.accountId ?? ''} {...control}>
+              <Select name="weekday" defaultValue={initial?.weekday ?? ''} {...control}>
                 <option value="">{t('form.placeholder')}</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.label}
+                {WEEKDAYS.map((day) => (
+                  <option key={day} value={day}>
+                    {t(`weekday.${day}`)}
                   </option>
                 ))}
               </Select>
             )}
           </MovementField>
-          <div className="grid min-w-0 gap-2">
-            {/* The same icon grid as a personal expense: one way to pick a category everywhere. */}
-            <CategoryChips
-              label={t('fields.category')}
-              categories={categories}
-              defaultValue={initial?.categoryId ?? ''}
-              invalid={Boolean(fields?.categoryId)}
-              describedBy={fields?.categoryId ? `${categoryErrorId}-message` : undefined}
-            />
-            {fields?.categoryId ? (
-              <p id={`${categoryErrorId}-message`} className="text-small text-destructive">
-                {tAll(fields.categoryId)}
-              </p>
-            ) : null}
-          </div>
-          <SegmentedField
-            label={t('frequency.label')}
-            name="frequency"
-            options={RECURRING_FREQUENCIES.map((value) => ({
-              value,
-              label: t(`frequency.${value}`),
-            }))}
-            value={frequency}
-            onChange={setFrequency}
-            error={fields?.frequency ? tAll(fields.frequency) : undefined}
-          />
-          {frequency === 'weekly' ? (
-            <MovementField label={t('weekday.label')} error={fields?.weekday}>
-              {(control) => (
-                <Select name="weekday" defaultValue={initial?.weekday ?? ''} {...control}>
-                  <option value="">{t('form.placeholder')}</option>
-                  {WEEKDAYS.map((day) => (
-                    <option key={day} value={day}>
-                      {t(`weekday.${day}`)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </MovementField>
-          ) : null}
-          {frequency === 'yearly' ? (
-            <MovementField label={t('month.label')} error={fields?.month}>
-              {(control) => (
-                <Select name="month" defaultValue={initial?.month ?? ''} {...control}>
-                  <option value="">{t('form.placeholder')}</option>
-                  {MONTHS.map((month) => (
-                    <option key={month} value={month}>
-                      {t(`month.${month}`)}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </MovementField>
-          ) : null}
-          {frequency === 'monthly' || frequency === 'yearly' ? (
-            <MovementField label={t('fields.dayOfMonth')} error={fields?.dayOfMonth}>
-              {(control) => (
-                <Input
-                  name="dayOfMonth"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  defaultValue={initial?.dayOfMonth ?? ''}
-                  {...control}
-                />
-              )}
-            </MovementField>
-          ) : null}
-          <MovementField label={t('fields.startDate')} error={fields?.startDate}>
+        ) : null}
+        {frequency === 'yearly' ? (
+          <MovementField label={t('month.label')} error={fields?.month}>
             {(control) => (
-              <Input
-                name="startDate"
-                type="date"
-                defaultValue={initial?.startDate ?? defaultStartDate}
-                {...control}
-              />
+              <Select name="month" defaultValue={initial?.month ?? ''} {...control}>
+                <option value="">{t('form.placeholder')}</option>
+                {MONTHS.map((month) => (
+                  <option key={month} value={month}>
+                    {t(`month.${month}`)}
+                  </option>
+                ))}
+              </Select>
             )}
           </MovementField>
-          <MovementField label={t('fields.endDate')} error={fields?.endDate}>
+        ) : null}
+        {frequency === 'monthly' || frequency === 'yearly' ? (
+          <MovementField label={t('fields.dayOfMonth')} error={fields?.dayOfMonth}>
             {(control) => (
               <Input
-                name="endDate"
-                type="date"
-                defaultValue={initial?.endDate ?? ''}
-                {...control}
-              />
-            )}
-          </MovementField>
-          <SegmentedField
-            label={t('mode.label')}
-            name="mode"
-            options={RECURRING_MODES.map((value) => ({ value, label: t(`mode.${value}`) }))}
-            defaultValue={initial?.mode ?? 'confirmation'}
-            hint={t('mode.hint')}
-            error={fields?.mode ? tAll(fields.mode) : undefined}
-          />
-          <MovementField
-            label={t('fields.reminderDays')}
-            hint={t('reminderDaysHint')}
-            error={fields?.reminderDays}
-          >
-            {(control) => (
-              <Input
-                name="reminderDays"
+                name="dayOfMonth"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                defaultValue={initial?.reminderDays ?? String(REMINDER_DAYS_DEFAULT)}
+                defaultValue={initial?.dayOfMonth ?? ''}
                 {...control}
               />
             )}
           </MovementField>
-          <FormActions>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('actions.saving') : editing ? t('actions.save') : t('actions.create')}
-            </Button>
-            {cancel}
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+        ) : null}
+        <MovementField label={t('fields.startDate')} error={fields?.startDate}>
+          {(control) => (
+            <Input
+              name="startDate"
+              type="date"
+              defaultValue={initial?.startDate ?? defaultStartDate}
+              {...control}
+            />
+          )}
+        </MovementField>
+        <MovementField label={t('fields.endDate')} error={fields?.endDate}>
+          {(control) => (
+            <Input name="endDate" type="date" defaultValue={initial?.endDate ?? ''} {...control} />
+          )}
+        </MovementField>
+        <SegmentedField
+          label={t('mode.label')}
+          name="mode"
+          options={RECURRING_MODES.map((value) => ({ value, label: t(`mode.${value}`) }))}
+          defaultValue={initial?.mode ?? 'confirmation'}
+          hint={t('mode.hint')}
+          error={fields?.mode ? tAll(fields.mode) : undefined}
+        />
+        <MovementField
+          label={t('fields.reminderDays')}
+          hint={t('reminderDaysHint')}
+          error={fields?.reminderDays}
+        >
+          {(control) => (
+            <Input
+              name="reminderDays"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              defaultValue={initial?.reminderDays ?? String(REMINDER_DAYS_DEFAULT)}
+              {...control}
+            />
+          )}
+        </MovementField>
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('actions.saving') : editing ? t('actions.save') : t('actions.create')}
+          </Button>
+          {cancel}
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }
 

@@ -5,7 +5,7 @@ import { catalogs } from './support/catalogs';
 import { movementIdsOf, movementsOf, resetAttemptLimits, tagsOf } from './support/database';
 import { chooseCategory, chooseMovementType } from './support/movement-type';
 import { chooseSegmentValue } from './support/segmented';
-import { openMoreDetails } from './support/more-details';
+import { fillWhen, openMoreDetails } from './support/more-details';
 
 const API_URL = 'http://localhost:4000';
 
@@ -102,7 +102,7 @@ async function fillMovement(
   await chooseMovementType(page, t.fields.type, t.types.expense);
   await chooseCategory(page, t.fields.category, entry.category);
   await page.getByLabel(t.fields.amount, { exact: true }).fill(entry.amount);
-  await page.getByLabel(t.fields.occurredAt, { exact: true }).fill(entry.occurredAt);
+  await fillWhen(page, entry.occurredAt);
   await openMoreDetails(page);
 }
 

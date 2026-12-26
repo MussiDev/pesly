@@ -994,7 +994,12 @@
       "destinationHintTransfer": "You need another active account in the same currency as the source.",
       "destinationHintExchange": "You need one active ARS account and one active USD account.",
       "amountOut": "Amount going out",
-      "amountIn": "Amount coming in"
+      "amountIn": "Amount coming in",
+      "categoryAll": "See all",
+      "categoryLess": "See less",
+      "accountFrom": "From",
+      "accountInto": "Into",
+      "when": "When"
     },
     "types": {
       "expense": "Expense",

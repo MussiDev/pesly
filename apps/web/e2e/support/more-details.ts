@@ -15,3 +15,12 @@ export async function openMoreDetails(page: Page): Promise<void> {
     await details.locator('summary').click();
   }
 }
+
+/** Fills the date of the new-movement form, unfolding its "When" row first when it is folded. */
+export async function fillWhen(page: Page, value: string): Promise<void> {
+  const field = page.getByLabel(es.movements.fields.occurredAt, { exact: true });
+  if (!(await field.isVisible())) {
+    await page.getByRole('button', { name: es.movements.fields.when }).click();
+  }
+  await field.fill(value);
+}

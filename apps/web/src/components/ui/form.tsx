@@ -14,6 +14,7 @@ interface FormItemContextValue {
   id: string;
   invalid: boolean;
   hasDescription: boolean;
+  hero: boolean;
 }
 
 const FormItemContext = createContext<FormItemContextValue | null>(null);
@@ -41,23 +42,37 @@ export function FormItem({
   className,
   invalid = false,
   hasDescription = false,
+  tone = 'default',
   ...props
-}: ComponentProps<'div'> & { invalid?: boolean; hasDescription?: boolean }) {
+}: ComponentProps<'div'> & {
+  invalid?: boolean;
+  hasDescription?: boolean;
+  /** `hero` for a field on the navy card. */
+  tone?: 'default' | 'hero';
+}) {
+  const hero = tone === 'hero';
   const id = useId();
   return (
-    <FormItemContext.Provider value={{ id, invalid, hasDescription }}>
-      <div data-slot="form-item" className={cn('grid gap-2', className)} {...props} />
+    <FormItemContext.Provider value={{ id, invalid, hasDescription, hero }}>
+      <div
+        data-slot="form-item"
+        className={cn('grid', hero ? 'gap-1 text-center' : 'gap-2', className)}
+        {...props}
+      />
     </FormItemContext.Provider>
   );
 }
 
 export function FormLabel({ className, ...props }: ComponentProps<typeof Label>) {
-  const { id, invalid } = useFormItem();
+  const { id, invalid, hero } = useFormItem();
   return (
     <Label
       data-slot="form-label"
       data-error={invalid}
-      className={cn('data-[error=true]:text-destructive', className)}
+      className={cn(
+        hero ? 'justify-center text-small text-hero-muted' : 'data-[error=true]:text-destructive',
+        className,
+      )}
       htmlFor={id}
       {...props}
     />
@@ -88,13 +103,17 @@ export function FormDescription({ className, ...props }: ComponentProps<'p'>) {
 }
 
 export function FormMessage({ className, children, ...props }: ComponentProps<'p'>) {
-  const { id } = useFormItem();
+  const { id, hero } = useFormItem();
   if (!children) return null;
   return (
     <p
       data-slot="form-message"
       id={`${id}-message`}
-      className={cn('text-small text-destructive', className)}
+      className={cn(
+        'text-small',
+        hero ? 'font-semibold text-hero-foreground' : 'text-destructive',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -105,7 +124,8 @@ export function FormMessage({ className, children, ...props }: ComponentProps<'p
 /**
  * The submit row of a form. On a task page (the shell marks it with `data-task`, and hides the
  * bottom bar there) and below the desk breakpoint it sticks to the bottom of the screen, so saving
- * never needs a scroll past the whole form. Anywhere else it is an ordinary row.
+ * never needs a scroll past the whole form; the submit button takes the whole width there, and the
+ * links out are left to the back link of the shell. Anywhere else it is an ordinary row.
  */
 export function FormActions({ className, ...props }: ComponentProps<'div'>) {
   return (
@@ -113,7 +133,8 @@ export function FormActions({ className, ...props }: ComponentProps<'div'>) {
       data-slot="form-actions"
       className={cn(
         'flex flex-wrap items-center gap-3',
-        'max-desk:in-data-task:sticky max-desk:in-data-task:bottom-0 max-desk:in-data-task:z-10 max-desk:in-data-task:-mx-1 max-desk:in-data-task:border-t max-desk:in-data-task:border-border max-desk:in-data-task:bg-card max-desk:in-data-task:px-1 max-desk:in-data-task:pt-3 max-desk:in-data-task:pb-safe-3',
+        'max-desk:in-data-task:sticky max-desk:in-data-task:bottom-0 max-desk:in-data-task:z-10 max-desk:in-data-task:-mx-1 max-desk:in-data-task:border-t max-desk:in-data-task:border-border max-desk:in-data-task:bg-background max-desk:in-data-task:px-1 max-desk:in-data-task:pt-3 max-desk:in-data-task:pb-safe-3',
+        'max-desk:in-data-task:[&>a]:hidden max-desk:in-data-task:[&>button]:flex-1 max-desk:in-data-task:[&>button[type=submit]]:h-14 max-desk:in-data-task:[&>button[type=submit]]:basis-full max-desk:in-data-task:[&>button[type=submit]]:text-body max-desk:in-data-task:[&>button[type=submit]]:font-bold',
         className,
       )}
       {...props}

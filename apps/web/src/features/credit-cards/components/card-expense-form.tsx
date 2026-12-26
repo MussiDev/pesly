@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, type SubmitEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { FormActions } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
@@ -16,6 +17,7 @@ import {
   type CategoryChipOption,
 } from '@/features/movements/components/category-chips';
 import { MovementField } from '@/features/movements/components/movement-field';
+import { WhenField } from '@/features/movements/components/when-field';
 import { Link } from '@/i18n/navigation';
 import type { CardExpenseFieldErrors, CardExpenseFormValues } from '../card-expense-request';
 
@@ -76,69 +78,70 @@ export function CardExpenseForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
-          {errors.form ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>
-                {tAll(errors.form.path, { seconds: errors.form.seconds ?? 0 })}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          <SegmentedField
-            label={t('fields.currency')}
-            name="currency"
-            options={CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
-            error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
-          />
-          <MovementField label={t('fields.amount')} error={errors.fields?.amount}>
-            {(control) => <MoneyInput name="amount" required {...control} />}
-          </MovementField>
-          <div className="grid min-w-0 gap-2">
-            {/* The same icon grid as a personal expense: one way to pick a category everywhere. */}
-            <CategoryChips
-              label={t('fields.category')}
-              categories={categories}
-              defaultValue=""
-              invalid={Boolean(errors.fields?.category)}
-              describedBy={errors.fields?.category ? `${categoryErrorId}-message` : undefined}
-            />
-            {errors.fields?.category ? (
-              <p id={`${categoryErrorId}-message`} className="text-small text-destructive">
-                {tAll(errors.fields.category)}
-              </p>
-            ) : null}
-          </div>
-          <MovementField label={t('fields.occurredAt')} error={errors.fields?.occurredAt}>
+    <FormScreen title={t('title')} description={t('description')}>
+      <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
+        {errors.form ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>
+              {tAll(errors.form.path, { seconds: errors.form.seconds ?? 0 })}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('fields.amount')} tone="hero" error={errors.fields?.amount}>
             {(control) => (
-              <Input
-                name="occurredAt"
-                type="datetime-local"
-                defaultValue={defaultOccurredAt}
+              <MoneyInput
+                className={heroAmountClass}
+                placeholder="0"
+                name="amount"
                 required
                 {...control}
               />
             )}
           </MovementField>
-          <MovementField label={t('fields.note')} error={errors.fields?.note}>
-            {(control) => <Input name="note" type="text" autoComplete="off" {...control} />}
-          </MovementField>
-          <FormActions>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('pending') : t('submit')}
-            </Button>
-            <Link href={`/cards/${cardId}`} className={buttonVariants({ variant: 'ghost' })}>
-              {t('back')}
-            </Link>
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+          <SegmentedField
+            label={t('fields.currency')}
+            tone="hero"
+            name="currency"
+            options={CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
+            error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
+          />
+        </div>
+        <div className="grid min-w-0 gap-2">
+          {/* The same icon grid as a personal expense: one way to pick a category everywhere. */}
+          <CategoryChips
+            label={t('fields.category')}
+            categories={categories}
+            defaultValue=""
+            invalid={Boolean(errors.fields?.category)}
+            describedBy={errors.fields?.category ? `${categoryErrorId}-message` : undefined}
+          />
+          {errors.fields?.category ? (
+            <p id={`${categoryErrorId}-message`} className="text-small text-destructive">
+              {tAll(errors.fields.category)}
+            </p>
+          ) : null}
+        </div>
+        <WhenField
+          label={t('fields.occurredAt')}
+          name="occurredAt"
+          type="datetime-local"
+          defaultValue={defaultOccurredAt}
+          error={errors.fields?.occurredAt}
+        />
+        <MovementField label={t('fields.note')} error={errors.fields?.note}>
+          {(control) => <Input name="note" type="text" autoComplete="off" {...control} />}
+        </MovementField>
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('pending') : t('submit')}
+          </Button>
+          <Link href={`/cards/${cardId}`} className={buttonVariants({ variant: 'ghost' })}>
+            {t('back')}
+          </Link>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }

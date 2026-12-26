@@ -57,8 +57,8 @@ export function CreatePortfolioForm({
         <FormControl name="name" autoComplete="off" />
         <FormMessage>{nameError ? tErrors(nameError) : null}</FormMessage>
       </FormItem>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>
+      <div className="flex flex-wrap gap-2 *:flex-1">
+        <Button type="submit" size="lg" disabled={pending}>
           {pending ? t('createPortfolio.pending') : t('createPortfolio.submit')}
         </Button>
         {onCancel && (

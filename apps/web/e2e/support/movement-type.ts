@@ -35,6 +35,9 @@ export async function chooseCategory(
   const group = page.getByRole('group', { name: groupName });
   const option = group.getByText(categoryLabel, { exact: true });
   const parent = defaultParentOf(categoryLabel);
+  // Only the first row of tiles shows until the rest is asked for.
+  const more = group.locator('button[aria-expanded="false"]');
+  if (await more.isVisible()) await more.click();
   if (parent !== undefined && !(await option.isVisible())) {
     await group.getByText(parent, { exact: true }).first().click();
   }

@@ -3,6 +3,7 @@
 import { setPriceRequestSchema, type SetPriceRequest } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
 import { Button } from '@/components/ui/button';
 import { FormControl, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { readField } from '@/features/auth/read-field';
@@ -54,13 +55,21 @@ export function PriceForm({ language, pending, errors, onSubmit, onCancel }: Pri
   return (
     <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
       <FormErrorAlert error={form} />
-      <FormItem invalid={Boolean(priceError)}>
-        <FormLabel>{t('price.unitPrice')}</FormLabel>
-        <FormControl name="unitPrice" inputMode="decimal" autoComplete="off" />
-        <FormMessage>{priceError ? tErrors(priceError) : null}</FormMessage>
-      </FormItem>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={pending}>
+      <div className={heroFieldCardClass}>
+        <FormItem tone="hero" invalid={Boolean(priceError)}>
+          <FormLabel>{t('price.unitPrice')}</FormLabel>
+          <FormControl
+            className={heroAmountClass}
+            placeholder="0"
+            name="unitPrice"
+            inputMode="decimal"
+            autoComplete="off"
+          />
+          <FormMessage>{priceError ? tErrors(priceError) : null}</FormMessage>
+        </FormItem>
+      </div>
+      <div className="flex flex-wrap gap-2 *:flex-1">
+        <Button type="submit" size="lg" disabled={pending}>
           {pending ? t('price.pending') : t('price.submit')}
         </Button>
         {onCancel && (

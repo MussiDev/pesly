@@ -11,7 +11,7 @@ import {
   createAccountAndMovement,
   t as movementsCopy,
 } from './offline-visit';
-import { openMoreDetails } from './more-details';
+import { fillWhen, openMoreDetails } from './more-details';
 
 export const es = catalogs.es;
 
@@ -243,9 +243,7 @@ async function recordMovement(
   await chooseCategory(page, movementsCopy.fields.category, categoryOf(entry.type));
   await page.getByLabel(movementsCopy.fields.amount, { exact: true }).fill(entry.amount);
   if (entry.occurredAt !== undefined) {
-    await page
-      .getByLabel(movementsCopy.fields.occurredAt, { exact: true })
-      .fill(inputValue(entry.occurredAt));
+    await fillWhen(page, inputValue(entry.occurredAt));
   }
   if (entry.rate !== undefined) {
     await openMoreDetails(page);

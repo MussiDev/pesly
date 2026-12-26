@@ -117,6 +117,8 @@ test('records an installment purchase, sees the pending debt and the installment
   const { today, period } = openCycle();
   await page.getByLabel(t.installments.fields.amount, { exact: true }).fill('120.000,00');
   await page.getByLabel(t.installments.fields.installments, { exact: true }).fill('12');
+  // The date is folded into a row that already says today.
+  await page.getByRole('button', { name: t.installments.fields.purchasedOn }).click();
   await page.getByLabel(t.installments.fields.purchasedOn, { exact: true }).fill(today);
 
   // Before saving, the form shows each payment with its statement and dates (AC-02).

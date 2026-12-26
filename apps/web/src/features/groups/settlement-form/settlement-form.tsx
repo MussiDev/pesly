@@ -6,7 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type SubmitEvent } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { SegmentedField } from '@/components/ui/segmented-field';
@@ -93,40 +94,22 @@ export function SettlementForm({
     );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">{t('title')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
-          {notFound ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>{t('notFound')}</AlertDescription>
-            </Alert>
-          ) : issue ? (
-            <GroupIssue failure={issue} />
-          ) : null}
-          <SettlementDirectionSummary summary={summary} />
-          <MovementField label={t('fields.from')} error={errors.fromMember}>
-            {memberSelect('fromMemberId')}
-          </MovementField>
-          <MovementField label={t('fields.to')} error={errors.toMember}>
-            {memberSelect('toMemberId')}
-          </MovementField>
-          <SegmentedField
-            label={t('fields.currency')}
-            name="currency"
-            options={ACCOUNT_CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
-            value={values.currency}
-            onChange={(currency) => {
-              onChange('currency', currency);
-            }}
-            error={errors.currency ? tAll(errors.currency) : undefined}
-          />
-          <MovementField label={t('fields.amount')} error={errors.amount}>
+    <FormScreen as="h2" title={t('title')}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+        {notFound ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{t('notFound')}</AlertDescription>
+          </Alert>
+        ) : issue ? (
+          <GroupIssue failure={issue} />
+        ) : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('fields.amount')} tone="hero" error={errors.amount}>
             {(control) => (
               <Input
+                className={heroAmountClass}
+                placeholder="0"
                 name="amount"
                 inputMode="decimal"
                 autoComplete="off"
@@ -138,40 +121,58 @@ export function SettlementForm({
               />
             )}
           </MovementField>
-          <MovementField label={t('fields.occurredAt')} error={errors.occurredAt}>
-            {(control) => (
-              <Input
-                name="occurredAt"
-                type="datetime-local"
-                value={values.occurredAt}
-                onChange={(event) => {
-                  onChange('occurredAt', event.currentTarget.value);
-                }}
-                {...control}
-              />
-            )}
-          </MovementField>
-          {accounts === null ? null : (
-            <SettlementAccountField
-              state={accounts}
-              value={values.accountId}
-              error={errors.account}
-              onChange={(accountId) => {
-                onChange('accountId', accountId);
+          <SegmentedField
+            label={t('fields.currency')}
+            tone="hero"
+            name="currency"
+            options={ACCOUNT_CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
+            value={values.currency}
+            onChange={(currency) => {
+              onChange('currency', currency);
+            }}
+            error={errors.currency ? tAll(errors.currency) : undefined}
+          />
+        </div>
+        <SettlementDirectionSummary summary={summary} />
+        <MovementField label={t('fields.from')} error={errors.fromMember}>
+          {memberSelect('fromMemberId')}
+        </MovementField>
+        <MovementField label={t('fields.to')} error={errors.toMember}>
+          {memberSelect('toMemberId')}
+        </MovementField>
+        <MovementField label={t('fields.occurredAt')} error={errors.occurredAt}>
+          {(control) => (
+            <Input
+              name="occurredAt"
+              type="datetime-local"
+              value={values.occurredAt}
+              onChange={(event) => {
+                onChange('occurredAt', event.currentTarget.value);
               }}
-              onRetry={onRetryAccounts}
+              {...control}
             />
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending}>
-              {pending ? t('pending') : t('submit')}
-            </Button>
-            <Button type="button" variant="ghost" onClick={onCancel}>
-              {t('cancel')}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+        </MovementField>
+        {accounts === null ? null : (
+          <SettlementAccountField
+            state={accounts}
+            value={values.accountId}
+            error={errors.account}
+            onChange={(accountId) => {
+              onChange('accountId', accountId);
+            }}
+            onRetry={onRetryAccounts}
+          />
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>
+            {pending ? t('pending') : t('submit')}
+          </Button>
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {t('cancel')}
+          </Button>
+        </div>
+      </form>
+    </FormScreen>
   );
 }

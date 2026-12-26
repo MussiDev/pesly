@@ -7,9 +7,13 @@ import { cn } from '@/lib/utils';
 
 interface AccountPickerProps {
   id: string;
+  /** Said above the account, e.g. "From"; the field's own label is the accessible one. */
+  caption?: string;
   name: string;
   /** The picked account's name and currency, or `undefined` while none is picked. */
   picked: { name: string; currency: string } | undefined;
+  /** Shown while no account is picked. */
+  placeholder?: string;
   defaultValue: string;
   invalid: boolean;
   describedBy: string | undefined;
@@ -24,8 +28,10 @@ interface AccountPickerProps {
  */
 export function AccountPicker({
   id,
+  caption,
   name,
   picked,
+  placeholder,
   defaultValue,
   invalid,
   describedBy,
@@ -37,7 +43,7 @@ export function AccountPicker({
   return (
     <div
       className={cn(
-        'relative flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-4 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
+        'relative flex min-h-16 items-center gap-3 rounded-2xl border bg-card px-4 py-2 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background',
         invalid && 'ring-2 ring-destructive',
       )}
     >
@@ -48,8 +54,13 @@ export function AccountPicker({
         <Landmark className="size-4.5" />
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="truncate text-small font-semibold">
-          {picked === undefined ? t('accountPlaceholder') : picked.name}
+        {caption === undefined ? null : (
+          <span aria-hidden className="text-caption text-muted-foreground">
+            {caption}
+          </span>
+        )}
+        <span className="text-small font-semibold wrap-anywhere">
+          {picked === undefined ? (placeholder ?? t('accountPlaceholder')) : picked.name}
         </span>
         {picked === undefined ? null : (
           <span className="text-caption text-muted-foreground">{picked.currency}</span>

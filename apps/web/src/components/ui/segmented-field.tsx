@@ -26,6 +26,8 @@ interface SegmentedFieldProps<T extends string> {
   hint?: ReactNode;
   /** The already translated error, shown under the options and announced with the group. */
   error?: string | undefined;
+  /** `hero` for a field on the navy card; the label is then only read out. */
+  tone?: 'default' | 'hero';
   className?: string | undefined;
 }
 
@@ -45,6 +47,7 @@ export function SegmentedField<T extends string>({
   disabled = false,
   hint,
   error,
+  tone = 'default',
   className,
 }: SegmentedFieldProps<T>) {
   const id = useId();
@@ -52,6 +55,7 @@ export function SegmentedField<T extends string>({
   const describedBy =
     [hint ? `${id}-hint` : null, error ? `${id}-message` : null].filter(Boolean).join(' ') ||
     undefined;
+  const hero = tone === 'hero';
   const controlled = value !== undefined;
 
   return (
@@ -59,7 +63,11 @@ export function SegmentedField<T extends string>({
       <span
         id={labelId}
         data-error={Boolean(error)}
-        className="text-small leading-none font-medium data-[error=true]:text-destructive"
+        className={
+          hero
+            ? 'sr-only'
+            : 'text-small leading-none font-medium data-[error=true]:text-destructive'
+        }
       >
         {label}
       </span>
@@ -69,7 +77,8 @@ export function SegmentedField<T extends string>({
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         className={cn(
-          'grid auto-cols-fr grid-flow-col gap-1 rounded-pill bg-surface p-1',
+          'grid auto-cols-fr grid-flow-col gap-1 rounded-pill p-1',
+          hero ? 'bg-hero-foreground/12' : 'bg-surface',
           error && 'ring-2 ring-destructive',
         )}
       >
@@ -95,11 +104,11 @@ export function SegmentedField<T extends string>({
             />
             <span
               className={cn(
-                'flex min-h-11 items-center justify-center rounded-pill px-2 text-center text-small leading-tight font-semibold text-foreground transition-colors motion-reduce:transition-none',
-                'peer-checked:bg-primary peer-checked:text-primary-foreground',
-                'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
+                'flex min-h-11 items-center justify-center rounded-pill px-2 text-center text-small leading-tight font-semibold transition-colors motion-reduce:transition-none',
                 'peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
-                'hover:bg-card active:bg-card/60 peer-checked:hover:bg-primary/90',
+                hero
+                  ? 'text-hero-foreground peer-checked:bg-hero-foreground peer-checked:text-hero-from peer-focus-visible:ring-2 peer-focus-visible:ring-hero-foreground hover:bg-hero-foreground/15 peer-checked:hover:bg-hero-foreground'
+                  : 'text-foreground peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background hover:bg-card active:bg-card/60 peer-checked:hover:bg-primary/90',
               )}
             >
               {option.label}
@@ -113,7 +122,10 @@ export function SegmentedField<T extends string>({
         </div>
       ) : null}
       {error ? (
-        <p id={`${id}-message`} className="text-small text-destructive">
+        <p
+          id={`${id}-message`}
+          className={cn('text-small', hero ? 'text-hero-foreground' : 'text-destructive')}
+        >
           {error}
         </p>
       ) : null}

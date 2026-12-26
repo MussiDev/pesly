@@ -11,7 +11,7 @@ interface TypePillsProps {
   disabled?: boolean;
 }
 
-/** The four movement types as one segmented control, the first thing the screen asks for. */
+/** The four movement types as one segmented control, on the navy card that opens the form. */
 export function TypePills({ value, onChange, disabled = false }: TypePillsProps) {
   const t = useTranslations('movements');
 
@@ -19,7 +19,7 @@ export function TypePills({ value, onChange, disabled = false }: TypePillsProps)
     <div
       role="group"
       aria-label={t('fields.type')}
-      className="grid grid-cols-4 gap-1 rounded-pill bg-surface p-1"
+      className="-mx-1.5 flex rounded-pill bg-hero-foreground/12 p-1"
     >
       {CREATABLE_MOVEMENT_TYPES.map((type) => {
         const pressed = type === value;
@@ -34,10 +34,10 @@ export function TypePills({ value, onChange, disabled = false }: TypePillsProps)
               onChange(type);
             }}
             className={cn(
-              'min-h-11 min-w-0 rounded-pill px-1 text-center text-nav leading-tight font-semibold transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring enabled:active:bg-card/60 disabled:cursor-not-allowed',
+              'min-h-11 min-w-0 flex-auto rounded-pill px-1 text-center text-nav leading-tight font-semibold transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-hero-foreground disabled:cursor-not-allowed',
               pressed
-                ? 'bg-primary text-primary-foreground'
-                : 'text-foreground enabled:hover:bg-card disabled:opacity-50',
+                ? 'bg-hero-foreground text-hero-from'
+                : 'text-hero-foreground enabled:hover:bg-hero-foreground/15 disabled:opacity-50',
             )}
           >
             {t(`typesShort.${type}`)}

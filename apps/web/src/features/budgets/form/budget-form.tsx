@@ -7,7 +7,8 @@ import { useEffect, useId, useRef, useState, type ReactNode, type SubmitEvent } 
 import { FormActions } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -163,35 +164,20 @@ export function BudgetForm({
   const disabled = pending || categories.kind !== 'ready' || unchanged;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{mode === 'create' ? t('createTitle') : t('editTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
-          {errors.form ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>{tAll(errors.form)}</AlertDescription>
-            </Alert>
-          ) : null}
-          <MovementField label={t('name')} error={fieldErrors.name}>
-            {(control) => (
-              <Input
-                name="name"
-                autoComplete="off"
-                defaultValue={initial?.name}
-                maxLength={BUDGET_NAME_MAX_LENGTH * 2}
-                onChange={(event) => {
-                  update({ name: event.currentTarget.value }, 'name');
-                }}
-                {...control}
-              />
-            )}
-          </MovementField>
-          <MovementField label={t('amount')} error={fieldErrors.amount}>
+    <FormScreen title={mode === 'create' ? t('createTitle') : t('editTitle')}>
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-4">
+        {errors.form ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>{tAll(errors.form)}</AlertDescription>
+          </Alert>
+        ) : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('amount')} tone="hero" error={fieldErrors.amount}>
             {(control) => (
               <MoneyInput
+                className={heroAmountClass}
+                placeholder="0"
                 name="amount"
                 defaultValue={initial?.amount}
                 onChange={(event) => {
@@ -204,6 +190,7 @@ export function BudgetForm({
           {mode === 'create' ? (
             <SegmentedField
               label={t('currency')}
+              tone="hero"
               name="currency"
               options={ACCOUNT_CURRENCIES.map((value) => ({ value, label: value }))}
               value={state.currency}
@@ -211,50 +198,63 @@ export function BudgetForm({
                 update({ currency: value });
               }}
             />
-          ) : (
-            readOnly
-          )}
-          <BudgetCategoryPicker
-            categories={categories}
-            selected={state.categoryIds}
-            error={fieldErrors.categoryIds}
-            onToggle={toggleCategory}
-            onRetry={onRetryCategories}
-          />
-          <div className="flex min-h-11 items-center gap-3">
-            <Checkbox
-              id={rolloverId}
-              checked={state.rollover}
-              onChange={(event) => {
-                update({ rollover: event.currentTarget.checked });
-              }}
-            />
-            <Label htmlFor={rolloverId}>{t('rollover')}</Label>
-          </div>
-          <BudgetThresholdsEditor
-            thresholds={state.thresholds}
-            error={draftError ?? fieldErrors.thresholds}
-            draft={draft}
-            onDraftChange={(text) => {
-              setDraft(text);
-              setDraftError(undefined);
-            }}
-            onAdd={addDraft}
-            onChange={changeThresholds}
-          />
-          {mode === 'edit' ? (
-            <p className="text-small text-muted-foreground">{t('editNote')}</p>
           ) : null}
-          <FormActions>
-            <Button type="submit" disabled={disabled}>
-              {pending ? t('saving') : t('submit')}
-            </Button>
-            <Link href={cancelHref} className={buttonVariants({ variant: 'ghost' })}>
-              {t('cancel')}
-            </Link>
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+        <MovementField label={t('name')} error={fieldErrors.name}>
+          {(control) => (
+            <Input
+              name="name"
+              autoComplete="off"
+              defaultValue={initial?.name}
+              maxLength={BUDGET_NAME_MAX_LENGTH * 2}
+              onChange={(event) => {
+                update({ name: event.currentTarget.value }, 'name');
+              }}
+              {...control}
+            />
+          )}
+        </MovementField>
+        {mode === 'edit' ? readOnly : null}
+        <BudgetCategoryPicker
+          categories={categories}
+          selected={state.categoryIds}
+          error={fieldErrors.categoryIds}
+          onToggle={toggleCategory}
+          onRetry={onRetryCategories}
+        />
+        <div className="flex min-h-11 items-center gap-3">
+          <Checkbox
+            id={rolloverId}
+            checked={state.rollover}
+            onChange={(event) => {
+              update({ rollover: event.currentTarget.checked });
+            }}
+          />
+          <Label htmlFor={rolloverId}>{t('rollover')}</Label>
+        </div>
+        <BudgetThresholdsEditor
+          thresholds={state.thresholds}
+          error={draftError ?? fieldErrors.thresholds}
+          draft={draft}
+          onDraftChange={(text) => {
+            setDraft(text);
+            setDraftError(undefined);
+          }}
+          onAdd={addDraft}
+          onChange={changeThresholds}
+        />
+        {mode === 'edit' ? (
+          <p className="text-small text-muted-foreground">{t('editNote')}</p>
+        ) : null}
+        <FormActions>
+          <Button type="submit" disabled={disabled}>
+            {pending ? t('saving') : t('submit')}
+          </Button>
+          <Link href={cancelHref} className={buttonVariants({ variant: 'ghost' })}>
+            {t('cancel')}
+          </Link>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }

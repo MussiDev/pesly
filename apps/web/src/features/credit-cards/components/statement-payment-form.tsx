@@ -6,13 +6,15 @@ import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { FormActions } from '@/components/ui/form';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { heroAmountClass, heroFieldCardClass } from '@/components/ui/hero-field';
+import { FormScreen } from '@/components/ui/form-screen';
 import { Input } from '@/components/ui/input';
 import { MoneyInput } from '@/components/ui/money-input';
 import { Select } from '@/components/ui/select';
 import { SegmentedField } from '@/components/ui/segmented-field';
 import { readField } from '@/features/auth/read-field';
 import { MovementField } from '@/features/movements/components/movement-field';
+import { WhenField } from '@/features/movements/components/when-field';
 import { impliedRatePreview } from '@/features/movements/implied-rate-preview';
 import { Link } from '@/i18n/navigation';
 import type {
@@ -120,37 +122,34 @@ export function StatementPaymentForm({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
-          {errors.form ? (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription>
-                {tAll(errors.form.path, { seconds: errors.form.seconds ?? 0 })}
-              </AlertDescription>
-            </Alert>
-          ) : null}
-          {statements.length > 0 ? (
-            <MovementField label={t('fields.statement')} error={undefined}>
-              {(control) => (
-                <Select name="statementId" defaultValue={defaultStatementId} {...control}>
-                  {statements.map((statement) => (
-                    <option key={statement.id} value={statement.id}>
-                      {statement.label}
-                    </option>
-                  ))}
-                  <option value="">{t('fields.statementOldest')}</option>
-                </Select>
-              )}
-            </MovementField>
-          ) : null}
+    <FormScreen title={t('title')} description={t('description')}>
+      <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
+        {errors.form ? (
+          <Alert variant="destructive">
+            <CircleAlert aria-hidden />
+            <AlertDescription>
+              {tAll(errors.form.path, { seconds: errors.form.seconds ?? 0 })}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+        <div className={heroFieldCardClass}>
+          <MovementField label={t('fields.amount')} tone="hero" error={errors.fields?.amount}>
+            {(control) => (
+              <MoneyInput
+                className={heroAmountClass}
+                placeholder="0"
+                name="amount"
+                required
+                onChange={(event) => {
+                  setUsdAmount(event.target.value);
+                }}
+                {...control}
+              />
+            )}
+          </MovementField>
           <SegmentedField
             label={t('fields.currency')}
+            tone="hero"
             name="currency"
             options={CURRENCIES.map((value) => ({ value, label: value }))}
             value={currency}
@@ -161,89 +160,87 @@ export function StatementPaymentForm({
             }}
             error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
           />
-          <MovementField label={t('fields.sourceAccount')} error={errors.fields?.sourceAccount}>
+        </div>
+        {statements.length > 0 ? (
+          <MovementField label={t('fields.statement')} error={undefined}>
             {(control) => (
-              // Keyed by currency so a pick of the other currency never survives the change.
-              <Select
-                key={currency}
-                name="sourceAccountId"
-                defaultValue=""
-                required
-                onChange={(event) => {
-                  setSourceId(event.target.value);
-                }}
-                {...control}
-              >
-                <option value="">{t('fields.sourceAccountPlaceholder')}</option>
-                {accounts
-                  .filter((account) => currency === 'USD' || account.currency === currency)
-                  .map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.label}
-                    </option>
-                  ))}
+              <Select name="statementId" defaultValue={defaultStatementId} {...control}>
+                {statements.map((statement) => (
+                  <option key={statement.id} value={statement.id}>
+                    {statement.label}
+                  </option>
+                ))}
+                <option value="">{t('fields.statementOldest')}</option>
               </Select>
             )}
           </MovementField>
-          <MovementField label={t('fields.amount')} error={errors.fields?.amount}>
-            {(control) => (
-              <MoneyInput
-                name="amount"
-                required
-                onChange={(event) => {
-                  setUsdAmount(event.target.value);
-                }}
-                {...control}
-              />
-            )}
-          </MovementField>
-          {exchange ? (
-            <>
-              <MovementField label={t('fields.pesosAmount')} error={errors.fields?.pesosAmount}>
-                {(control) => (
-                  <MoneyInput
-                    name="pesosAmount"
-                    required
-                    onChange={(event) => {
-                      setPesosAmount(event.target.value);
-                    }}
-                    {...control}
-                  />
-                )}
-              </MovementField>
-              <p role="status" className="text-sm text-muted-foreground">
-                {preview.kind === 'rate'
-                  ? tExchange('impliedRate', { rate: preview.text })
-                  : preview.kind === 'empty'
-                    ? tExchange('impliedRateEmpty')
-                    : tExchange('impliedRateOutOfRange')}
-              </p>
-            </>
-          ) : null}
-          <MovementField label={t('fields.occurredAt')} error={errors.fields?.occurredAt}>
-            {(control) => (
-              <Input
-                name="occurredAt"
-                type="datetime-local"
-                defaultValue={defaultOccurredAt}
-                required
-                {...control}
-              />
-            )}
-          </MovementField>
-          <MovementField label={t('fields.note')} error={errors.fields?.note}>
-            {(control) => <Input name="note" type="text" autoComplete="off" {...control} />}
-          </MovementField>
-          <FormActions>
-            <Button type="submit" disabled={pending}>
-              {pending ? t('pending') : t('submit')}
-            </Button>
-            <Link href={`/cards/${cardId}`} className={buttonVariants({ variant: 'ghost' })}>
-              {t('back')}
-            </Link>
-          </FormActions>
-        </form>
-      </CardContent>
-    </Card>
+        ) : null}
+        <MovementField label={t('fields.sourceAccount')} error={errors.fields?.sourceAccount}>
+          {(control) => (
+            // Keyed by currency so a pick of the other currency never survives the change.
+            <Select
+              key={currency}
+              name="sourceAccountId"
+              defaultValue=""
+              required
+              onChange={(event) => {
+                setSourceId(event.target.value);
+              }}
+              {...control}
+            >
+              <option value="">{t('fields.sourceAccountPlaceholder')}</option>
+              {accounts
+                .filter((account) => currency === 'USD' || account.currency === currency)
+                .map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.label}
+                  </option>
+                ))}
+            </Select>
+          )}
+        </MovementField>
+        {exchange ? (
+          <>
+            <MovementField label={t('fields.pesosAmount')} error={errors.fields?.pesosAmount}>
+              {(control) => (
+                <MoneyInput
+                  name="pesosAmount"
+                  required
+                  onChange={(event) => {
+                    setPesosAmount(event.target.value);
+                  }}
+                  {...control}
+                />
+              )}
+            </MovementField>
+            <p role="status" className="text-sm text-muted-foreground">
+              {preview.kind === 'rate'
+                ? tExchange('impliedRate', { rate: preview.text })
+                : preview.kind === 'empty'
+                  ? tExchange('impliedRateEmpty')
+                  : tExchange('impliedRateOutOfRange')}
+            </p>
+          </>
+        ) : null}
+        <WhenField
+          label={t('fields.occurredAt')}
+          name="occurredAt"
+          type="datetime-local"
+          defaultValue={defaultOccurredAt}
+          error={errors.fields?.occurredAt}
+        />
+        <MovementField label={t('fields.note')} error={errors.fields?.note}>
+          {(control) => <Input name="note" type="text" autoComplete="off" {...control} />}
+        </MovementField>
+        <FormActions>
+          <Button type="submit" disabled={pending}>
+            {pending ? t('pending') : t('submit')}
+          </Button>
+          <Link href={`/cards/${cardId}`} className={buttonVariants({ variant: 'ghost' })}>
+            {t('back')}
+          </Link>
+        </FormActions>
+      </form>
+    </FormScreen>
   );
 }
