@@ -566,6 +566,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- Credit cards: when a card cannot be deleted because it has movements, the message shows next to the delete
+  button and says how to do it (restart the whole card first).
 - Groups: a long category name no longer widens the group and expenses screens on narrow phones.
 - Credit cards: an imported statement takes the closing and due dates of the file and holds every line of it,
   whatever day the purchase was made; totals, reports and budgets agree with the bank (migration 0043).

@@ -258,6 +258,19 @@ describe('GET and DELETE /credit-cards/:id/contents', () => {
     expect(again.body).toMatchObject({ created: 1, skipped: 0 });
   });
 
+  it('lets a card with movements be deleted once it was emptied', async () => {
+    const w = await twoPaidMonths();
+
+    const refused = await call(w.s.app, 'delete', w.base, w.s.ana);
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ code: 'CARD_HAS_MOVEMENTS' });
+
+    await call(w.s.app, 'delete', `${w.base}/contents`, w.s.ana);
+    expect((await call(w.s.app, 'delete', w.base, w.s.ana)).status).toBe(204);
+    expect((await call(w.s.app, 'get', w.base, w.s.ana)).status).toBe(404);
+    expect(await balanceOf(w.s, w.bank)).toBe('-19000');
+  });
+
   it('starts from the last statement alone, with the balance of the bank on every day', async () => {
     const w = await twoPaidMonths();
 

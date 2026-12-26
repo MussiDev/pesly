@@ -407,7 +407,7 @@
     "accountLinkedToCard": "This account is linked to a credit card, as its own account or as an automatic debit account, so it cannot be deleted. Delete the card or change its automatic debit first.",
     "debitAccountCurrencyMismatch": "The automatic debit account must have the same currency as the one it is linked for.",
     "debitAccountIsCardAccount": "A credit card account cannot be used as an automatic debit account.",
-    "cardHasMovements": "The accounts of this card have movements, so the card cannot be deleted.",
+    "cardHasMovements": "The card was not deleted because it has movements. To delete it, first use “Restart card” with the option “The whole card, from scratch”, which deletes everything recorded on it, and then delete it again.",
     "statementClosed": "This statement is already closed, so its dates can no longer change.",
     "recurringOccurrenceNotPending": "This occurrence was already resolved, so it can no longer be confirmed or skipped.",
     "recurringLimitReached": "You reached the limit of 200 recurring payments. Delete one to create another.",

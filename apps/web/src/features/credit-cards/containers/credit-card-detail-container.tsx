@@ -76,6 +76,8 @@ export function CreditCardDetailContainer({
     Partial<Record<keyof CardDaysValues, CardDaysMessage>>
   >({});
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  /** Shown next to the delete button: at the top of the page it would be out of view. */
+  const [deleteError, setDeleteError] = useState<ApiFailure['messageKey'] | undefined>();
   const [confirmingPurchaseId, setConfirmingPurchaseId] = useState<string | undefined>();
   const [notice, setNotice] = useState<Notice | undefined>(
     debitFailed ? 'creditCards.detail.debitNotSaved' : undefined,
@@ -276,14 +278,14 @@ export function CreditCardDetailContainer({
 
   async function remove() {
     setPending(true);
-    setNotice(undefined);
+    setDeleteError(undefined);
     const result = await api.deleteCreditCard(cardId);
     setPending(false);
     setConfirmingDelete(false);
     if (result.ok) {
       router.push('/cards');
     } else if (!handleShared(result)) {
-      setNotice(`errors.${result.messageKey}`);
+      setDeleteError(result.messageKey);
     }
   }
 
@@ -464,6 +466,7 @@ export function CreditCardDetailContainer({
             statements={state.statements}
             onRestarted={() => {
               setNotice(undefined);
+              setDeleteError(undefined);
               setRestarted(true);
               void reloadPurchases();
               window.scrollTo({ top: 0 });
@@ -473,7 +476,12 @@ export function CreditCardDetailContainer({
             }}
           />
         </section>
-        <section className="grid gap-3 px-4 pt-3">
+        <section aria-label={t('creditCards.detail.delete')} className="grid gap-3 px-4 pt-3">
+          {deleteError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{t(`errors.${deleteError}`)}</AlertDescription>
+            </Alert>
+          ) : null}
           {confirmingDelete ? (
             <div className="grid gap-3 rounded-card border border-destructive/40 p-4">
               <p>{t('creditCards.detail.confirmDelete', { name: state.card.name })}</p>
@@ -505,7 +513,7 @@ export function CreditCardDetailContainer({
                 variant="outline"
                 size="sm"
                 onClick={() => {
-                  setNotice(undefined);
+                  setDeleteError(undefined);
                   setConfirmingDelete(true);
                 }}
               >

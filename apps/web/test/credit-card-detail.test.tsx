@@ -443,7 +443,9 @@ describe('CreditCardDetailContainer', () => {
     await user.click(await screen.findByRole('button', { name: en.creditCards.detail.delete }));
     await user.click(screen.getByRole('button', { name: en.creditCards.detail.confirm }));
 
-    expect(await screen.findByText(en.errors.cardHasMovements)).toBeDefined();
+    // Next to the button that was pressed, not at the top of a long page.
+    const section = screen.getByRole('region', { name: en.creditCards.detail.delete });
+    expect(await within(section).findByText(en.errors.cardHasMovements)).toBeDefined();
     expect(router.push).not.toHaveBeenCalled();
   });
 

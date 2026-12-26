@@ -407,7 +407,7 @@
     "accountLinkedToCard": "Esta cuenta está vinculada a una tarjeta de crédito, como cuenta propia o como cuenta de débito automático, por eso no se puede eliminar. Elimina la tarjeta o cambia su débito automático primero.",
     "debitAccountCurrencyMismatch": "La cuenta de débito automático debe tener la misma moneda para la que se vincula.",
     "debitAccountIsCardAccount": "Una cuenta de tarjeta de crédito no se puede usar como cuenta de débito automático.",
-    "cardHasMovements": "Las cuentas de esta tarjeta tienen movimientos, por eso la tarjeta no se puede eliminar.",
+    "cardHasMovements": "La tarjeta no se eliminó porque tiene movimientos. Para eliminarla, usá primero «Reiniciar tarjeta» con la opción «Toda la tarjeta, desde cero», que borra todo lo cargado en ella, y después volvé a eliminarla.",
     "statementClosed": "Este resumen ya cerró, por eso sus fechas ya no pueden cambiar.",
     "recurringOccurrenceNotPending": "Este vencimiento ya se resolvió, por eso ya no se puede confirmar ni omitir.",
     "recurringLimitReached": "Llegaste al límite de 200 pagos recurrentes. Eliminá uno para crear otro.",
