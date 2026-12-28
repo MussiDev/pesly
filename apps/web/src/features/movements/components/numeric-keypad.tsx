@@ -15,10 +15,15 @@ export function NumericKeypad({ onKey }: NumericKeypadProps) {
   const t = useTranslations('movements.keypad');
   const decimal = useLocale() === 'en' ? '.' : ',';
   const keyClass =
-    'flex h-13 items-center justify-center rounded-2xl bg-surface text-title font-semibold text-foreground transition-colors outline-none motion-reduce:transition-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring';
+    'flex h-11 items-center justify-center rounded-2xl bg-surface text-title font-semibold text-foreground transition-colors outline-none motion-reduce:transition-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
-    <div role="group" aria-label={t('label')} className="grid grid-cols-3 gap-2 desk:hidden">
+    <div
+      role="group"
+      data-slot="numeric-keypad"
+      aria-label={t('label')}
+      className="grid min-w-0 grid-cols-3 gap-1.5 desk:hidden"
+    >
       {DIGITS.map((digit) => (
         <button
           key={digit}

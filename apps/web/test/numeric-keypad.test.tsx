@@ -107,3 +107,28 @@ describe('the on-screen keypad of the movement form', () => {
     expect(typeButton('expense').getAttribute('aria-pressed')).toBe('false');
   });
 });
+
+describe('where the keypad sits', () => {
+  const group = (catalog: typeof es) =>
+    screen.queryByRole('group', { name: catalog.movements.keypad.label });
+
+  it('sits with the submit button, in the form action row', () => {
+    const catalog = renderForm();
+    const actions = key(catalog.movements.form.submit).closest('[data-slot="form-actions"]');
+    expect(actions).not.toBeNull();
+    expect(actions?.contains(group(catalog))).toBe(true);
+  });
+
+  it('steps aside while another field is being typed in, and comes back after', async () => {
+    const catalog = renderForm();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByText(catalog.movements.form.moreDetails));
+    await user.click(screen.getByLabelText(catalog.movements.fields.note));
+    expect(group(catalog)).toBeNull();
+
+    await user.tab({ shift: true });
+    await user.click(screen.getByLabelText(catalog.movements.fields.amount));
+    expect(group(catalog)).not.toBeNull();
+  });
+});
