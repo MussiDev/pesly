@@ -2908,5 +2908,60 @@
     "viewMovements": "Ver los movimientos del mes de esta categoría",
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente"
+  },
+  "landing": {
+    "meta": {
+      "title": "Pesly: cuotas, gastos compartidos y pesos y dólares",
+      "description": "Anotá tus cuotas, los gastos que compartís y tu plata en pesos y dólares en un solo registro."
+    },
+    "nav": "Cuenta e idioma",
+    "language": "Idioma",
+    "signIn": "Ingresar",
+    "createAccount": "Crear cuenta",
+    "hero": {
+      "eyebrow": "Para la economía argentina",
+      "title": "Cuotas, gastos compartidos y dólares, en un solo registro.",
+      "lead": "Pesly junta lo que hoy anotás en lugares distintos: la compra en cuotas, la cena que dividiste y los dólares que compraste."
+    },
+    "sample": {
+      "badge": "Datos de ejemplo",
+      "title": "Tu registro",
+      "purchase": "Heladera",
+      "purchaseDetail": "Tarjeta · cuota {current} de {total}",
+      "shared": "Supermercado",
+      "sharedDetail": "Casa · tu parte de {amount}",
+      "foreign": "Auriculares",
+      "foreignDetail": "Cotización guardada: {rate} por dólar"
+    },
+    "installments": {
+      "title": "Sabé qué cuota vence cada mes",
+      "body": "Cargás la compra una vez y cada cuota cae en su resumen, según el cierre y el vencimiento de tu tarjeta.",
+      "sampleTitle": "Heladera en {total} cuotas",
+      "paid": "Pagada",
+      "current": "Este mes",
+      "pending": "Pendiente"
+    },
+    "shared": {
+      "title": "Dividí sin perder la cuenta",
+      "body": "Armá un grupo para tu casa, tu pareja o un viaje. Dividís en partes iguales, por porcentaje o por montos, y en tus gastos cuenta solo tu parte.",
+      "note": "Podés sumar a quien todavía no tiene cuenta.",
+      "sampleTitle": "Supermercado: {amount}",
+      "you": "Tu parte",
+      "other": "Parte de Sofi",
+      "owed": "Sofi te debe {amount}"
+    },
+    "currencies": {
+      "title": "Cada dólar con su cotización",
+      "body": "Tenés cuentas en pesos y en dólares. Cada movimiento en dólares guarda su cotización, y no cambia cuando el dólar se mueve.",
+      "note": "Elegís entre oficial, blue, MEP, contado con liqui, mayorista, cripto y tarjeta.",
+      "then": "El día de la compra",
+      "amount": "{amount} a {rate}",
+      "saved": "Queda registrado"
+    },
+    "offline": {
+      "title": "¿Sin señal en la caja?",
+      "body": "Anotá el movimiento de tu cuenta igual: queda en el dispositivo y se envía cuando recuperás la conexión."
+    },
+    "closing": "Empezá con la próxima compra."
   }
 }

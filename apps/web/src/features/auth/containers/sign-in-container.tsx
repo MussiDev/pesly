@@ -4,6 +4,7 @@ import { SIGN_IN_ERRORS, signInRequestSchema, type SignInError } from '@pesly/sh
 import { useEffect, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
+import { expectSession } from '@/lib/entry-hint';
 import { SignInForm, type SignInFormValues } from '../components/sign-in-form';
 import {
   toFormErrors,
@@ -74,6 +75,8 @@ export function SignInContainer() {
     }
     const { user } = result.data;
     // The app opens in the account's language (FR-11); unverified accounts go to verification.
+    // The root must open the app, not the landing: nothing is stored on the device yet.
+    expectSession();
     router.replace(user.emailVerified ? (readReturnPath() ?? '/') : '/check-your-email', {
       locale: user.language,
     });

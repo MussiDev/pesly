@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { ThemeProvider } from '@/components/theme-provider';
 import { routing } from '@/i18n/routing';
+import { ENTRY_SCRIPT } from '@/lib/entry-hint';
 import { ApiClientProvider } from '@/lib/api-client-provider';
 import { THEME_SCRIPT } from '@/lib/theme';
 import { THEME_COLORS } from '@/lib/theme-colors';
@@ -77,15 +78,18 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
       suppressHydrationWarning
     >
       <head>
-        {nonce ? (
-          // A plain script, not next/script: it must run before first paint. The browser hides the
-          // nonce attribute from the client render, hence the suppressed hydration warning.
-          <script
-            nonce={nonce}
-            suppressHydrationWarning
-            dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
-          />
-        ) : null}
+        {nonce
+          ? // Plain scripts, not next/script: they must run before first paint. The browser hides
+            // the nonce attribute from the client render, hence the suppressed hydration warning.
+            [THEME_SCRIPT, ENTRY_SCRIPT].map((script) => (
+              <script
+                key={script}
+                nonce={nonce}
+                suppressHydrationWarning
+                dangerouslySetInnerHTML={{ __html: script }}
+              />
+            ))
+          : null}
       </head>
       <body className="bg-background text-foreground min-h-dvh antialiased">
         <NextIntlClientProvider>

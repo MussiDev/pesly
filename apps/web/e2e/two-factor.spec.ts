@@ -186,7 +186,7 @@ test('password sign-in asks for the second factor; wrong codes and a reused reco
   await signInWithPassword(page, email);
   await expectSecondFactorScreen(page);
   await page.goto('/es');
-  await expect(page).toHaveURL(/\/es\/sign-in$/);
+  await expect(page.getByRole('heading', { level: 1, name: es.landing.hero.title })).toBeVisible();
   await signInWithPassword(page, email);
   await expectSecondFactorScreen(page);
   await submitSecondFactor(page, wrongCode(authenticator.secret));
