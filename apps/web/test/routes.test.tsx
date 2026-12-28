@@ -267,12 +267,26 @@ describe('routes', () => {
       'GET /accounts?archived=false&limit=100': {
         status: 200,
         body: {
-          items: [],
+          // Without an account the screen asks for one instead of showing the form.
+          items: [
+            {
+              id: '11111111-1111-4111-8111-111111111111',
+              name: 'Caja',
+              type: 'cash',
+              currency: 'ARS',
+              openingBalance: '0',
+              balance: '0',
+              includeInAvailable: true,
+              archived: false,
+              archivedAt: null,
+              createdAt: '2026-10-01T00:00:00.000Z',
+            },
+          ],
           availableTotals: { ARS: '0', USD: '0' },
           netWorthTotals: { ARS: '0', USD: '0' },
           debtTotals: { ARS: '0', USD: '0' },
           creditCardCount: 0,
-          total: 0,
+          total: 1,
           limit: 100,
           offset: 0,
         },
