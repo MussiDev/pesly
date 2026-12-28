@@ -1,5 +1,9 @@
 # PRD FEAT-010: Count card purchases in the month their statement is due
 
+> **Superseded in part by FEAT-020 (pending owner approval):** spending now counts a card
+> purchase on its own date and an installment purchase whole on its purchase date, not by the
+> statement's due date. See `prd-FEAT-020.md`.
+
 | Field | Value |
 |-------|-------|
 | Ticket | FEAT-010 |
