@@ -10,6 +10,7 @@ import {
   type ResendStatus,
   type VerificationStatus,
 } from '../components/verify-email-notice';
+import { markFirstExpense } from '../first-expense';
 import { toFormErrors, type FormErrors } from '../form-errors';
 import { takeUrlToken } from '../take-url-token';
 
@@ -69,6 +70,7 @@ export function VerifyEmailContainer() {
     }
     void api.verifyEmail(parsed.data).then((result) => {
       if (result.ok) {
+        markFirstExpense();
         setStatus('verified');
         return;
       }

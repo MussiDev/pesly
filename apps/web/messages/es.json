@@ -2754,7 +2754,10 @@
       "title": "Primeros pasos",
       "createAccount": "Crear una cuenta",
       "recordMovement": "Registrar un movimiento",
-      "done": "Hecho"
+      "done": "Hecho",
+      "ready": "Ya podés anotar tu primer gasto. Tus otras cuentas las sumás cuando quieras.",
+      "firstExpense": "Registrar mi primer gasto",
+      "addAccount": "Sumar otra cuenta"
     },
     "states": {
       "loading": "Cargando tu inicio",

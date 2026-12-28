@@ -5,6 +5,7 @@ import { resetAttemptLimits } from './support/database';
 import { signInWithGoogle, uniqueSubject } from './support/fake-google';
 import { emailLink, waitForSubject } from './support/mailpit';
 import { TestAuthenticator, wrongCode } from './support/totp';
+import { resetNewUserDefaults } from './support/onboarding';
 
 const PASSWORD = 'correct horse battery staple';
 const RECOVERY_CODE = /^[0-9A-Z]{5}-[0-9A-Z]{5}$/;
@@ -27,6 +28,7 @@ async function registerAndVerify(page: Page, email: string): Promise<void> {
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
 }
 
 async function signInWithPassword(page: Page, email: string): Promise<void> {
@@ -220,6 +222,8 @@ test('Google sign-in for a user with 2FA goes through the second-factor screen (
     emailVerified: true,
   };
   await signInWithGoogle(page, identity);
+  await expect(page).toHaveURL(/\/es\/movements\/new\?type=expense$/);
+  await page.goto('/es');
   await expectSignedIn(page);
   await openSecuritySettings(page);
   const { authenticator } = await enableTwoFactor(page);

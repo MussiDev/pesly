@@ -2754,7 +2754,10 @@
       "title": "First steps",
       "createAccount": "Create an account",
       "recordMovement": "Record a movement",
-      "done": "Done"
+      "done": "Done",
+      "ready": "You can record your first expense now. Add your other accounts whenever you like.",
+      "firstExpense": "Record my first expense",
+      "addAccount": "Add another account"
     },
     "states": {
       "loading": "Loading your dashboard",

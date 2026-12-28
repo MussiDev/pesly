@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page, type Route } from '@playw
 import { catalogs } from './support/catalogs';
 import { liveSessionCount, resetAttemptLimits } from './support/database';
 import { emailLink, waitForEmails } from './support/mailpit';
+import { resetNewUserDefaults } from './support/onboarding';
 
 const API_URL = 'http://localhost:4000';
 const PASSWORD = 'correct horse battery staple';
@@ -30,6 +31,7 @@ async function registerAndVerify(page: Page, email: string): Promise<void> {
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
 }
 
 async function signIn(page: Page, email: string, password = PASSWORD): Promise<void> {
@@ -67,6 +69,7 @@ test('register, verify through the email link, sign in and sign out (AC-01, AC-0
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
   // The token does not stay in the address bar or the history entry.
   expect(new URL(page.url()).search).toBe('');
 
@@ -339,6 +342,7 @@ test.describe('in an English browser', () => {
     await expect(
       page.getByRole('heading', { name: en.auth.verifyEmail.verifiedTitle }),
     ).toBeVisible();
+    await resetNewUserDefaults(page, email);
 
     await page.goto('/en/sign-in');
     await page.getByLabel(en.auth.fields.email).fill(email);

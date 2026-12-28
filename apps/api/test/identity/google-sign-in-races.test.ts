@@ -202,9 +202,14 @@ describe('concurrent Google callbacks', () => {
     expect(await count('users')).toBe(1);
     expect(await count('user_identities')).toBe(1);
     // Losers of the race retry once and sign in to the winner's account.
-    for (const response of responses) {
-      expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
-    }
+    // Only the winner created the account, so only it lands on the first expense (P-07).
+    expect(responses.map((response) => response.headers.location).sort()).toEqual(
+      responses
+        .map((_, index) =>
+          index === 0 ? `${LINK_BASE_URL}/en/movements/new?type=expense` : `${LINK_BASE_URL}/en`,
+        )
+        .sort(),
+    );
   });
 
   it('retries once, as a new transaction, when a concurrent callback created the user first', async () => {

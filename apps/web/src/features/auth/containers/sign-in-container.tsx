@@ -11,6 +11,7 @@ import {
   type FormErrors,
   type RedirectErrorKey,
 } from '../form-errors';
+import { takeFirstExpensePath } from '../first-expense';
 import { useGoogleStartUrl } from '../google-start-url';
 import { readReturnPath } from '../read-return-path';
 
@@ -74,9 +75,10 @@ export function SignInContainer() {
     }
     const { user } = result.data;
     // The app opens in the account's language (FR-11); unverified accounts go to verification.
-    router.replace(user.emailVerified ? (readReturnPath() ?? '/') : '/check-your-email', {
-      locale: user.language,
-    });
+    const target = user.emailVerified
+      ? (readReturnPath() ?? takeFirstExpensePath() ?? '/')
+      : '/check-your-email';
+    router.replace(target, { locale: user.language });
   }
 
   return (
