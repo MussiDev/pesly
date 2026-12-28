@@ -95,11 +95,17 @@ export const dashboardMonthSchema = z.object({
   }),
   unconvertedShareCount: z.number().int().min(0),
   unconvertedInstallmentCount: z.number().int().min(0),
-  unconvertedRefundCount: z.number().int().min(0),
+  /** Absent in the previous release. */
+  unconvertedRefundCount: z.number().int().min(0).default(0),
   /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
   pendingCard: z.object({
-    amounts: currencyAmountsSchema,
+    /** Null when the answer is from the previous release, which did not send it. */
+    amounts: currencyAmountsSchema.nullable().default(null),
     nextDueDate: localDateSchema.nullable(),
+    // Previous release: its web app requires both and hides its box at zero, so the API sends
+    // zero instead of an amount that app would explain with the old rule. Remove next release.
+    amount: exactIntegerStringSchema.default('0'),
+    unconvertedCount: z.number().int().min(0).default(0),
   }),
 });
 export type DashboardMonth = z.infer<typeof dashboardMonthSchema>;

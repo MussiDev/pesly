@@ -2982,6 +2982,7 @@
     "total": "Total del mes",
     "sources": {
       "movement": "Movimientos",
+      "cardPurchase": "Compras con tarjeta",
       "installment": "Compras en cuotas",
       "share": "Tu parte en grupos"
     },
@@ -2990,6 +2991,8 @@
     "items": "Detalle",
     "empty": "No hay gastos de esta categoría en el mes.",
     "installment": "Compra en {count} cuotas · {day}",
+    "installmentNumber": "Cuota {number} de {count} · {day}",
+    "cardPurchase": "Compra con tarjeta del {day}",
     "share": "Tu parte en {group} · {day}",
     "noRate": "Sin cotización",
     "viewMovements": "Ver los movimientos del mes de esta categoría",

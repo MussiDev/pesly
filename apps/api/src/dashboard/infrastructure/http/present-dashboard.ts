@@ -64,6 +64,8 @@ export function presentDashboard(sections: DashboardSections): DashboardResponse
           usd: month.month.pendingCard.amounts.usd.toString(),
         },
         nextDueDate: month.month.pendingCard.nextDueDate,
+        amount: '0',
+        unconvertedCount: 0,
       },
     },
     categories: month.categories.map((row) => ({ ...row, amount: row.amount.toString() })),

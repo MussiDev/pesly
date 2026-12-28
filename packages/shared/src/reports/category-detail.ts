@@ -17,7 +17,13 @@ export type CategoryDetailQuery = z.infer<typeof categoryDetailQuerySchema>;
  * installment purchase whole on its purchase day, and the caller's share of a group expense
  * instead of the payment.
  */
-export const CATEGORY_DETAIL_SOURCES = ['movement', 'installment', 'share'] as const;
+export const CATEGORY_DETAIL_SOURCES = [
+  'movement',
+  // Previous release only; never sent now. Remove next release.
+  'cardPurchase',
+  'installment',
+  'share',
+] as const;
 export type CategoryDetailSource = (typeof CATEGORY_DETAIL_SOURCES)[number];
 
 export const categoryDetailItemSchema = z.object({
@@ -41,8 +47,15 @@ export const categoryDetailItemSchema = z.object({
   movementId: z.uuid().nullable(),
   /** The card, for an installment. */
   cardId: z.uuid().nullable(),
+  /**
+   * Previous release: an installment of a purchase. Its web app requires `number`, which has no
+   * value for a whole purchase, so the API now sends null. Remove next release.
+   */
+  installment: z.object({ number: z.number().int(), count: z.number().int() }).nullable(),
   /** How many installments the purchase is paid in. */
-  installment: z.object({ count: z.number().int() }).nullable(),
+  installmentCount: z.number().int().nullable().default(null),
+  /** Previous release: its web app requires it; always null now. Remove next release. */
+  dueDate: localDateSchema.nullable().default(null),
   /** The group, for a share. */
   group: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 });

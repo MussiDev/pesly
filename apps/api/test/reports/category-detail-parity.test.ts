@@ -120,7 +120,7 @@ describe('GET /reports/category-detail', () => {
     const detail = categoryDetailResponseSchema.parse(response.body);
 
     // The dashboard month and the detail follow the same rule, whatever is still owed (P-08).
-    expect(dashboard.month.pendingCard.amounts.ars).not.toBe('0');
+    expect(dashboard.month.pendingCard.amounts?.ars).not.toBe('0');
     expect(food?.amount).toBe(detail.total);
     expect(detail.currency).toBe('ARS');
     const sources = detail.items.map((item) => item.source).sort();
@@ -139,7 +139,7 @@ describe('GET /reports/category-detail', () => {
     });
     expect(detail.items.find((item) => item.source === 'installment')).toMatchObject({
       day: '2026-10-03',
-      installment: { count: 2 },
+      installmentCount: 2,
       amount: '500000',
     });
     expect(detail.items.find((item) => item.source === 'share')).toMatchObject({

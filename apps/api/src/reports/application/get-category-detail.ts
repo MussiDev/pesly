@@ -59,6 +59,8 @@ const EMPTY = {
   movementId: null,
   cardId: null,
   installment: null,
+  installmentCount: null,
+  dueDate: null,
   group: null,
 } as const;
 
@@ -140,7 +142,7 @@ export class GetCategoryDetail {
         originalAmount: row.sum.toString(),
         amount: amountOf(row),
         cardId: row.cardId,
-        installment: { count: row.installmentCount },
+        installmentCount: row.installmentCount,
       })),
       ...sharesHere.map((row) => ({
         ...EMPTY,

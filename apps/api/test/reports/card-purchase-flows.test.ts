@@ -9,6 +9,7 @@ import { testDatabaseUrl } from '../helpers/test-database';
 import {
   linkTag,
   newAccount,
+  newCategory,
   newTag,
   newTransfer,
   newUserId,
@@ -179,5 +180,31 @@ describe('card purchases in the reports, on their own date (P-08)', () => {
 
     expect(await totalOf(mine, SEPTEMBER)).toBe('0');
     expect(await totalOf(other, SEPTEMBER)).toBe('9999');
+  });
+
+  it('keeps an income on a card account as income, never as spending', async () => {
+    const w = await world();
+    const salary = await newCategory(connection.pool, w.ana, 'income');
+    await newMovementAt(connection.pool, {
+      ownerId: w.ana,
+      accountId: w.cardArs,
+      categoryId: salary,
+      amount: 7000n,
+      occurredAt: '2026-09-20T15:00:00Z',
+      type: 'income',
+    });
+
+    const response = await incomeExpenses.execute(w.scope, SEPTEMBER);
+
+    expect(response.months).toEqual([{ month: '2026-09', income: '7000', expenses: '0' }]);
+  });
+
+  it('treats a tag holding SQL text as plain text that matches nothing (error path)', async () => {
+    const w = await world();
+    await spend(w, { amount: 100n, occurredAt: '2026-09-20T15:00:00Z' });
+
+    await expect(totalOf(w, SEPTEMBER, { tag: "x' or '1'='1" })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

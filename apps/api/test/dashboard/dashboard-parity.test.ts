@@ -52,7 +52,7 @@ describe('the dashboard against the 09a reports and the budgets endpoint', () =>
     expect(dashboard.today).toBe('2026-10-10');
     expect(expenses.total).not.toBe('0');
     // What is owed on the cards is shown apart and changes neither figure (P-08).
-    expect(dashboard.month.pendingCard.amounts.ars).not.toBe('0');
+    expect(dashboard.month.pendingCard.amounts?.ars).not.toBe('0');
     expect(dashboard.month.expenses).toBe(expenses.total);
     const last = netWorth.points.at(-1);
     expect(last?.date).toBe('2026-10-10');

@@ -52,7 +52,12 @@ function base(): DashboardResponse {
       unconvertedShareCount: 0,
       unconvertedInstallmentCount: 0,
       unconvertedRefundCount: 0,
-      pendingCard: { amounts: { ars: '0', usd: '0' }, nextDueDate: null },
+      pendingCard: {
+        amounts: { ars: '0', usd: '0' },
+        nextDueDate: null,
+        amount: '0',
+        unconvertedCount: 0,
+      },
     },
     categories: [
       { categoryId: null, defaultKey: 'food', name: null, amount: '12000000', sharePercent: 50 },
@@ -143,7 +148,12 @@ export const FIRST_STEPS_DASHBOARD: Partial<DashboardResponse> = {
     unconvertedShareCount: 0,
     unconvertedInstallmentCount: 0,
     unconvertedRefundCount: 0,
-    pendingCard: { amounts: { ars: '0', usd: '0' }, nextDueDate: null },
+    pendingCard: {
+      amounts: { ars: '0', usd: '0' },
+      nextDueDate: null,
+      amount: '0',
+      unconvertedCount: 0,
+    },
   },
   categories: [],
   budgets: [],

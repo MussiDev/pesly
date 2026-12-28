@@ -148,6 +148,8 @@ describe('GetDashboard', () => {
     expect(response.month.pendingCard).toEqual({
       amounts: { ars: '7000', usd: '0' },
       nextDueDate: '2026-10-09',
+      amount: '0',
+      unconvertedCount: 0,
     });
   });
 

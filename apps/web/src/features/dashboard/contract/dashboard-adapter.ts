@@ -190,7 +190,8 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
         month.unconvertedInstallmentCount +
         month.unconvertedRefundCount,
       pendingCard: {
-        amounts: owedAmounts(month.pendingCard.amounts),
+        // Unknown in an answer of the previous release, so nothing is shown as due.
+        amounts: month.pendingCard.amounts === null ? [] : owedAmounts(month.pendingCard.amounts),
         nextDueDate: month.pendingCard.nextDueDate,
       },
     },

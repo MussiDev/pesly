@@ -2982,6 +2982,7 @@
     "total": "Month total",
     "sources": {
       "movement": "Movements",
+      "cardPurchase": "Card purchases",
       "installment": "Installment purchases",
       "share": "Your share in groups"
     },
@@ -2990,6 +2991,8 @@
     "items": "Breakdown",
     "empty": "No spending in this category this month.",
     "installment": "Purchase in {count} installments · {day}",
+    "installmentNumber": "Installment {number} of {count} · {day}",
+    "cardPurchase": "Card purchase on {day}",
     "share": "Your share in {group} · {day}",
     "noRate": "No rate",
     "viewMovements": "See this category's movements of the month",

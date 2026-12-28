@@ -29,6 +29,7 @@ import { createIdentityHarness } from '../helpers/identity-harness';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { newAccount, newAdjustment, newCategory, newTransfer } from '../movements/db-fixtures';
 import { newCard, newInstallmentPurchase, newStatement } from './flow-fixtures';
+import * as previous from './previous-release-contracts';
 
 /**
  * One data set, every surface that shows "Gastado" (P-08). Spent is consumption by the date of the
@@ -224,7 +225,7 @@ describe('one definition of "spent" on every surface (P-08)', () => {
       none: (-DECEMBER_REFUND).toString(),
     });
     // Only the unpaid statement due this month: the paid one and next month's are not.
-    expect(home.month.pendingCard).toEqual({
+    expect(home.month.pendingCard).toMatchObject({
       amounts: { ars: '400000', usd: '0' },
       nextDueDate: '2026-12-28',
     });
@@ -291,5 +292,31 @@ describe('one definition of "spent" on every surface (P-08)', () => {
     // The USD purchase stays in dollars here; the other screens convert it to 10,000.00 ARS.
     expect(sum('USD')).toBe(1_000n);
     expect(sum('ARS')).toBe(DECEMBER - 1_000_000n);
+  });
+});
+
+// The web app of the previous release stays open in tabs and installed apps after the API changes.
+describe('the previous release reads the new answers', () => {
+  it('parses the dashboard, and shows no pending box it would explain with the old rule', async () => {
+    const home = previous.dashboardResponseSchema.parse(await get('/dashboard'));
+
+    expect(home.month.pendingCard).toMatchObject({ amount: '0', unconvertedCount: 0 });
+  });
+
+  it('parses both flow reports', async () => {
+    const byCategory = await get(`/reports/expenses-by-category?${MONTH}`);
+    const flows = await get(`/reports/income-expenses?${RANGE}`);
+
+    expect(previous.expensesByCategoryResponseSchema.safeParse(byCategory).error).toBeUndefined();
+    expect(previous.incomeExpensesResponseSchema.safeParse(flows).error).toBeUndefined();
+  });
+
+  it('parses the category detail, with no installment number to invent', async () => {
+    const detail = previous.categoryDetailResponseSchema.parse(
+      await get(`/reports/category-detail?categoryId=${food}&month=2026-12`),
+    );
+
+    const purchase = detail.items.find((item) => item.source === 'installment');
+    expect(purchase).toMatchObject({ installment: null, dueDate: null });
   });
 });

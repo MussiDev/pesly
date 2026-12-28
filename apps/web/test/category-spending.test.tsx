@@ -26,6 +26,8 @@ const BASE: Omit<CategoryDetailItem, 'key' | 'source' | 'day' | 'originalAmount'
   movementId: null,
   cardId: null,
   installment: null,
+  installmentCount: null,
+  dueDate: null,
   group: null,
 };
 
@@ -67,7 +69,7 @@ function detail(patch: Partial<CategoryDetailResponse> = {}): CategoryDetailResp
         originalAmount: '500000',
         amount: '500000',
         cardId: CARD,
-        installment: { count: 4 },
+        installmentCount: 4,
       },
       {
         ...BASE,

@@ -54,7 +54,12 @@ export const EMPTY_DASHBOARD_RESPONSE: DashboardResponse = {
     unconvertedShareCount: 0,
     unconvertedInstallmentCount: 0,
     unconvertedRefundCount: 0,
-    pendingCard: { amounts: { ars: '0', usd: '0' }, nextDueDate: null },
+    pendingCard: {
+      amounts: { ars: '0', usd: '0' },
+      nextDueDate: null,
+      amount: '0',
+      unconvertedCount: 0,
+    },
   },
   categories: [],
   budgets: [],

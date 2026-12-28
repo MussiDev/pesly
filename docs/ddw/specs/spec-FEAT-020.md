@@ -25,10 +25,20 @@ summary reads what the movement list does not hold through the `SpendingOutsideL
 
 ## Contract changes
 
-- `DashboardResponse.month`: `pendingCard` is `{ amounts: { ars, usd }, nextDueDate }`;
-  `unconvertedRefundCount` added.
-- Report responses: `unconvertedRefundCount` added.
-- Category detail: the `cardPurchase` source and `dueDate` are removed; `installment` is `{ count }`.
+- `DashboardResponse.month.pendingCard`: `amounts: { ars, usd } | null` and `nextDueDate`;
+  `unconvertedRefundCount` added to the month and to both flow reports.
+- Category detail: `installmentCount` added.
+
+## Compatibility for one release
+
+The web app is published before the API, and open tabs or installed apps keep the previous web app.
+
+- New web, previous API or saved copy: the new fields have defaults; `amounts` null hides "to pay".
+- Previous web, new API: the API still sends `pendingCard.amount: "0"` and `unconvertedCount: 0`
+  (that app hides its box), `dueDate: null` and `installment: null`.
+- Remove in the next release every field marked "previous release" in `packages/shared`, the
+  `cardPurchase` source, `installmentNumber` / `cardPurchase` messages and
+  `apps/api/test/reports/previous-release-contracts.ts`.
 
 ## Supersedes
 
