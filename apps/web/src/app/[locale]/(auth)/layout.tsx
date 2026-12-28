@@ -1,6 +1,7 @@
 import { BrandMark } from '@/components/ui/brand-mark';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { InvitationNotice } from '@/features/groups/components/invitation-notice';
 
 /** Public authentication screens: the wordmark on the navy card above one centered form, mobile first. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -11,6 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <BrandMark className="size-12" />
         {t('brand')}
       </p>
+      <InvitationNotice />
       {children}
     </main>
   );

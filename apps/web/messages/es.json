@@ -151,6 +151,11 @@
     }
   },
   "auth": {
+    "invitation": {
+      "title": "Te invitaron a un grupo",
+      "description": "Creá tu cuenta o iniciá sesión en este navegador para unirte. Guardamos la invitación durante una hora; si confirmás tu correo en otro dispositivo, volvé a abrir el enlace.",
+      "decline": "No quiero unirme"
+    },
     "fields": {
       "displayName": "Nombre para mostrar",
       "email": "Correo electrónico",
@@ -2092,18 +2097,23 @@
     },
     "join": {
       "backToGroups": "Volver a grupos",
+      "decline": "No quiero unirme",
       "alreadyMember": "Ya sos parte de este grupo.",
       "full": "Este grupo alcanzó su límite de miembros.",
       "signIn": "Tu sesión terminó. Iniciá sesión y abrí el enlace de nuevo.",
       "join": {
         "title": "Unirte a un grupo",
         "working": "Uniéndote al grupo",
-        "invalid": "Este enlace de invitación no es válido o venció. Pedí uno nuevo."
+        "invalid": "Este enlace de invitación no es válido o venció. Pedí uno nuevo.",
+        "confirm": "Te invitaron a un grupo. ¿Querés unirte con esta cuenta?",
+        "accept": "Unirme al grupo"
       },
       "claim": {
         "title": "Reclamar tu lugar",
         "working": "Reclamando tu lugar en el grupo",
-        "invalid": "Este enlace no es válido, venció o ya se usó. Pedí uno nuevo."
+        "invalid": "Este enlace no es válido, venció o ya se usó. Pedí uno nuevo.",
+        "confirm": "Te invitaron a ocupar un lugar en un grupo. ¿Querés reclamarlo con esta cuenta?",
+        "accept": "Reclamar mi lugar"
       }
     },
     "invite": {
