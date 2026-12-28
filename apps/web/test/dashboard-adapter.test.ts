@@ -40,7 +40,8 @@ function body(patch: Record<string, unknown> = {}) {
       change: { expenses: 20, income: null, net: -5 },
       unconvertedShareCount: 1,
       unconvertedInstallmentCount: 2,
-      pendingCard: { amount: '150000', nextDueDate: '2026-10-20', unconvertedCount: 1 },
+      unconvertedRefundCount: 0,
+      pendingCard: { amounts: { ars: '150000', usd: '0' }, nextDueDate: '2026-10-20' },
     },
     categories: [],
     budgets: [],
@@ -58,7 +59,7 @@ function raw(patch: Record<string, unknown> = {}) {
 }
 
 const view = (patch: Record<string, unknown> = {}, locale: 'es' | 'en' = 'en') =>
-  toDashboardView(raw(patch), { locale, otherLabel: OTHER });
+  toDashboardView(raw(patch), { locale, otherLabel: OTHER, uncategorizedLabel: 'Sin categoría' });
 
 describe('toDashboardView', () => {
   it('turns amount strings into bigint and keeps the currency, ARS and USD (AC-01, AC-50)', () => {
@@ -76,9 +77,8 @@ describe('toDashboardView', () => {
     expect(result.month.net.value).toBe(-5600n);
     expect(result.month.leftOutCount).toBe(3);
     expect(result.month.pendingCard).toEqual({
-      value: 150000n,
+      amounts: [{ currency: 'ARS', value: 150000n }],
       nextDueDate: '2026-10-20',
-      leftOutCount: 1,
     });
     expect(view({ currency: 'USD' }).currency).toBe('USD');
   });
@@ -138,7 +138,8 @@ describe('toDashboardView', () => {
     expect(es[0]?.label).toBe('Comida');
     expect(en[1]?.label).toBe('Mine');
     expect(en[2]?.label).toBe(OTHER);
-    expect(en[3]?.label).toBe(OTHER);
+    // A row with no category at all is the shares and card refunds (P-08).
+    expect(en[3]?.label).toBe('Sin categoría');
     expect(new Set(en.map((c) => c.key)).size).toBe(4);
     expect(en[0]?.amount).toBe(1n);
     // A category opens its spending detail of the month; a row without one only informs.

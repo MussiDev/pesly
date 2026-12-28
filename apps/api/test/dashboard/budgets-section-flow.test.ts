@@ -142,19 +142,20 @@ describe('budgets section over PostgreSQL', () => {
       closingDate: '2026-09-24',
       dueDate: '2026-10-05',
     });
-    // Dated in September, on the statement due 5 Oct: it belongs to October.
+    // Bought in October with the card: October spending, whenever its statement is due.
     await newMovementAt(pool, {
       ownerId: userId,
       accountId: cardArs,
       categoryId: food,
       amount: 6000n,
-      occurredAt: '2026-09-20T15:00:00Z',
+      occurredAt: '2026-10-02T15:00:00Z',
     });
     await newInstallmentPurchase(pool, {
       ownerId: userId,
       cardId,
       categoryId: food,
-      installments: [{ period: '2026-09', amount: 2500n }],
+      purchasedOn: '2026-10-01',
+      installments: [{ period: '2026-10', amount: 2500n }],
     });
 
     const scope = await readScope(userId);

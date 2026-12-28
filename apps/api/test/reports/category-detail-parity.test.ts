@@ -8,6 +8,7 @@ import {
   newMember,
   newMovementAt,
 } from '../budgets/spending-fixtures';
+import { newInstallmentPurchase } from './flow-fixtures';
 import { FixedClock } from '../dashboard/fakes';
 import { addRealUser, buildRealApp, getJson } from '../dashboard/real-app';
 import { seedGroup, seedRate, seedWorld } from '../dashboard/world-fixtures';
@@ -54,7 +55,7 @@ async function world() {
     accountId: cardArs,
     categoryId: seeded.food,
     amount: 300000n,
-    occurredAt: '2026-09-15T15:00:00Z',
+    occurredAt: '2026-10-04T12:00:00Z',
   });
   const groceries = await idOf(
     `insert into categories (owner_id, kind, name, icon, color, parent_id)
@@ -67,6 +68,17 @@ async function world() {
     categoryId: groceries,
     amount: 150000n,
     occurredAt: '2026-10-05T15:00:00Z',
+  });
+
+  await newInstallmentPurchase(connection.pool, {
+    ownerId: ana.id,
+    cardId: seeded.cardId,
+    categoryId: seeded.food,
+    purchasedOn: '2026-10-03',
+    installments: [
+      { period: '2026-10', amount: 250000n },
+      { period: '2026-11', amount: 250000n },
+    ],
   });
 
   const foodName = await idOf('select name as id from categories where id = $1', [seeded.food]);
@@ -107,33 +119,27 @@ describe('GET /reports/category-detail', () => {
     expect(response.status).toBe(200);
     const detail = categoryDetailResponseSchema.parse(response.body);
 
-    // The dashboard month leaves the purchase and the installment of the unpaid statement due
-    // 2026-10-09 out as pending on cards (FEAT-015); the detail lists every part of the due month.
-    const pendingOnCards = detail.items
-      .filter((item) => item.source === 'cardPurchase' || item.source === 'installment')
-      .reduce((sum, item) => sum + BigInt(item.amount ?? '0'), 0n);
-    expect(pendingOnCards).toBe(800000n);
-    expect(dashboard.month.pendingCard.amount).toBe('800000');
-    expect((BigInt(food?.amount ?? '0') + pendingOnCards).toString()).toBe(detail.total);
+    // The dashboard month and the detail follow the same rule, whatever is still owed (P-08).
+    expect(dashboard.month.pendingCard.amounts.ars).not.toBe('0');
+    expect(food?.amount).toBe(detail.total);
     expect(detail.currency).toBe('ARS');
     const sources = detail.items.map((item) => item.source).sort();
     expect(sources).toEqual([
-      'cardPurchase',
       'installment',
+      'movement',
       'movement',
       'movement',
       'movement',
       'share',
     ]);
-    expect(detail.items.find((item) => item.source === 'cardPurchase')).toMatchObject({
-      movementId: cardPurchase,
-      day: '2026-09-15',
-      dueDate: '2026-10-09',
+    expect(detail.items.find((item) => item.movementId === cardPurchase)).toMatchObject({
+      source: 'movement',
+      day: '2026-10-04',
       amount: '300000',
     });
     expect(detail.items.find((item) => item.source === 'installment')).toMatchObject({
-      dueDate: '2026-10-09',
-      installment: { number: 1, count: 4 },
+      day: '2026-10-03',
+      installment: { count: 2 },
       amount: '500000',
     });
     expect(detail.items.find((item) => item.source === 'share')).toMatchObject({

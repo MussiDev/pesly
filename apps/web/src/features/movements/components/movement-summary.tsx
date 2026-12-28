@@ -121,7 +121,9 @@ export function MovementSummary({
               {t('retry')}
             </Button>
           </div>
-        ) : null}
+        ) : (
+          <p className="text-caption text-hero-muted">{t('howCounted')}</p>
+        )}
       </HeroCard>
       {state.kind === 'ready' ? (
         <SummaryBreakdown

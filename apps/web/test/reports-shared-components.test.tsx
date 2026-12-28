@@ -289,27 +289,62 @@ describe('ReportPeriod and ReportFootnote', () => {
 
 describe('ReportNotices', () => {
   it('shows both counts for 2 and 1 (AC-37)', () => {
-    show(<ReportNotices unconvertedShares={2} unconvertedInstallments={1} filtered={false} />);
+    show(
+      <ReportNotices
+        unconvertedShares={2}
+        unconvertedInstallments={1}
+        unconvertedRefunds={0}
+        filtered={false}
+      />,
+    );
     expect(screen.getByText(/2 group shares and 1 installment/)).toBeTruthy();
   });
 
   it('shows nothing for 0 and 0 (AC-37)', () => {
     const { container } = render(
-      wrap(<ReportNotices unconvertedShares={0} unconvertedInstallments={0} filtered={false} />),
+      wrap(
+        <ReportNotices
+          unconvertedShares={0}
+          unconvertedInstallments={0}
+          unconvertedRefunds={0}
+          filtered={false}
+        />,
+      ),
     );
     expect(container.textContent).toBe('');
   });
 
   it('shows the counts notice when only one count is above 0', () => {
-    show(<ReportNotices unconvertedShares={0} unconvertedInstallments={3} filtered={false} />);
+    show(
+      <ReportNotices
+        unconvertedShares={0}
+        unconvertedInstallments={3}
+        unconvertedRefunds={0}
+        filtered={false}
+      />,
+    );
     expect(screen.getByText(/3 installments/)).toBeTruthy();
   });
 
   it('shows the filtered notice only with a filter (AC-38, AC-39)', () => {
-    show(<ReportNotices unconvertedShares={0} unconvertedInstallments={0} filtered />);
+    show(
+      <ReportNotices
+        unconvertedShares={0}
+        unconvertedInstallments={0}
+        unconvertedRefunds={0}
+        filtered
+      />,
+    );
     expect(screen.getByText(/not part of a report filtered by account or tag/)).toBeTruthy();
     cleanup();
-    show(<ReportNotices unconvertedShares={0} unconvertedInstallments={0} filtered={false} />);
+    show(
+      <ReportNotices
+        unconvertedShares={0}
+        unconvertedInstallments={0}
+        unconvertedRefunds={0}
+        filtered={false}
+      />,
+    );
     expect(screen.queryByText(/not part of a report filtered/)).toBeNull();
   });
 });

@@ -23,7 +23,6 @@ import {
   newMember,
   newMovementAt,
   newNamedCategory,
-  newStatement,
 } from './flow-fixtures';
 
 const BUENOS_AIRES = 'America/Argentina/Buenos_Aires';
@@ -361,58 +360,36 @@ describe('DrizzleFlowReader.installmentRows', () => {
     });
   }
 
-  it('returns the stored due date of a stored statement, in the category of its purchase (AC-23)', async () => {
+  it('returns a purchase whole in the month it was bought, in its category (AC-23)', async () => {
     const w = await world();
     const cardId = await cardOf(w);
-    await newStatement(connection.pool, {
-      cardId,
-      ownerId: w.ana,
-      period: '2026-10',
-      closingDate: '2026-10-26',
-      dueDate: '2026-11-10',
-    });
     await newInstallmentPurchase(connection.pool, {
       ownerId: w.ana,
       cardId,
       categoryId: w.food,
-      installments: [{ period: '2026-10', amount: 1000000n }],
+      purchasedOn: '2026-10-20',
+      installments: [
+        { period: '2026-10', amount: 1000000n },
+        { period: '2026-11', amount: 1000000n },
+      ],
     });
 
-    const rows = await reader.installmentRows(w.scope, '2026-09', '2026-12');
+    const rows = await reader.installmentRows(w.scope, { from: '2026-10-01', to: '2026-10-31' });
 
     expect(rows).toEqual([
       {
-        cardId,
-        period: '2026-10',
-        dueDate: '2026-11-10',
-        closingDay: 25,
-        dueDay: 10,
+        month: '2026-10',
         topCategoryId: w.food,
+        categoryId: w.food,
         currency: 'ARS',
         rate: null,
-        sum: 1000000n,
+        sum: 2000000n,
         count: 1,
       },
     ]);
   });
 
-  it('returns a null due date when no statement is stored and the card days to derive it (AC-23)', async () => {
-    const w = await world();
-    const cardId = await cardOf(w);
-    await newInstallmentPurchase(connection.pool, {
-      ownerId: w.ana,
-      cardId,
-      categoryId: w.food,
-      installments: [{ period: '2026-10', amount: 1000000n }],
-    });
-
-    const [row] = await reader.installmentRows(w.scope, '2026-10', '2026-10');
-
-    expect(row?.dueDate).toBeNull();
-    expect([row?.closingDay, row?.dueDay]).toEqual([25, 10]);
-  });
-
-  it('keeps an installment in USD with its currency so the use case can count it (AC-25)', async () => {
+  it('keeps a USD purchase with its currency so the use case can count it (AC-25)', async () => {
     const w = await world();
     const cardId = await cardOf(w);
     await newInstallmentPurchase(connection.pool, {
@@ -423,32 +400,35 @@ describe('DrizzleFlowReader.installmentRows', () => {
       installments: [{ period: '2026-10', amount: 100n }],
     });
 
-    const rows = await reader.installmentRows(w.scope, '2026-10', '2026-10');
+    const rows = await reader.installmentRows(w.scope, { from: '2026-09-01', to: '2026-09-01' });
 
     expect(rows.map((row) => [row.currency, row.count])).toEqual([['USD', 1]]);
   });
 
-  it('limits the periods and rolls a subcategory into its top-level category', async () => {
+  it('reads only the days asked and rolls a subcategory into its top-level category', async () => {
     const w = await world();
     const cardId = await cardOf(w);
     const child = await newChildCategory(connection.pool, w.ana, w.food);
-    await newInstallmentPurchase(connection.pool, {
-      ownerId: w.ana,
-      cardId,
-      categoryId: child,
-      installments: [
-        { period: '2026-08', amount: 1n },
-        { period: '2026-09', amount: 20n },
-        { period: '2026-10', amount: 300n },
-        { period: '2026-11', amount: 4000n },
-      ],
-    });
+    for (const [purchasedOn, amount] of [
+      ['2026-08-31', 2n],
+      ['2026-09-01', 20n],
+      ['2026-10-31', 300n],
+      ['2026-11-01', 4000n],
+    ] as const) {
+      await newInstallmentPurchase(connection.pool, {
+        ownerId: w.ana,
+        cardId,
+        categoryId: child,
+        purchasedOn,
+        installments: [{ period: '2026-11', amount }],
+      });
+    }
 
-    const rows = await reader.installmentRows(w.scope, '2026-09', '2026-10');
+    const rows = await reader.installmentRows(w.scope, { from: '2026-09-01', to: '2026-10-31' });
 
-    expect(rows.map((row) => [row.period, row.topCategoryId, row.sum])).toEqual([
-      ['2026-09', w.food, 20n],
-      ['2026-10', w.food, 300n],
+    expect(rows.map((row) => [row.month, row.topCategoryId, row.categoryId, row.sum])).toEqual([
+      ['2026-09', w.food, child, 20n],
+      ['2026-10', w.food, child, 300n],
     ]);
   });
 
@@ -462,7 +442,8 @@ describe('DrizzleFlowReader.installmentRows', () => {
       installments: [{ period: '2026-10', amount: 777n }],
     });
 
-    expect(await reader.installmentRows(w.scope, '2026-01', '2026-12')).toEqual([]);
+    const days = { from: '2026-01-01', to: '2026-12-31' };
+    expect(await reader.installmentRows(w.scope, days)).toEqual([]);
   });
 });
 

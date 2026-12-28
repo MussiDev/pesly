@@ -158,7 +158,7 @@ describe('budget spending flow over PostgreSQL', () => {
     expect(await budgetSpending(app, ana, foodBudget, '2026-10')).toEqual(byName.get('Groceries'));
   });
 
-  it('counts card purchases and installments in the month their statement is due, once, with rollover and the left-out USD installment (AC-01, AC-02, AC-07, AC-10, AC-27)', async () => {
+  it('counts card purchases and whole installment purchases on their purchase date, once, with rollover and the left-out USD installment (AC-01, AC-02, AC-07, AC-10, AC-27)', async () => {
     const clock = new MovableClock(new Date('2026-08-15T16:00:00.000Z'));
     const { app, ana } = await world(clock);
     const pool = connection.pool;
@@ -189,7 +189,6 @@ describe('budget spending flow over PostgreSQL', () => {
     }
     const spend = (accountId: string, amount: bigint, occurredAt: string) =>
       newMovementAt(pool, { ownerId: ana.id, accountId, categoryId: food, amount, occurredAt });
-    // The August statement is due 5 Sep; the September one, 5 Oct.
     await spend(cardArs, 13000000n, '2026-08-20T15:00:00Z');
     await spend(cardArs, 3000000n, '2026-09-20T15:00:00Z');
     await spend(cash, 500000n, '2026-10-02T15:00:00Z');
@@ -214,15 +213,15 @@ describe('budget spending flow over PostgreSQL', () => {
     const october = await budgetSpending(app, ana, budgetId, '2026-10');
     const september = await budgetSpending(app, ana, budgetId, '2026-09');
 
-    // October: the 30,000.00 purchase of 20 Sep, the first 10,000.00 installment and the cash expense.
+    // September: the 30,000.00 purchase of 20 Sep and the whole 20,000.00 installment purchase.
+    expect(september).toMatchObject({ spent: '5000000', unconvertedInstallmentCount: 1 });
+    // October: only the cash expense; no installment counts again when its statement is due.
     expect(october).toMatchObject({
-      spent: '4500000',
-      rolloverAmount: '2000000',
-      available: '17000000',
-      unconvertedInstallmentCount: 1,
+      spent: '500000',
+      rolloverAmount: '10000000',
+      available: '25000000',
+      unconvertedInstallmentCount: 0,
     });
-    // September: only the purchase of 20 Aug, whose statement is due 5 Sep.
-    expect(september).toMatchObject({ spent: '13000000', unconvertedInstallmentCount: 0 });
     const listed = (await listSpending(app, ana, '2026-10')).budgets[0];
     expect(listed).toEqual(october);
   });

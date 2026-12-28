@@ -107,7 +107,7 @@ describe('spending query plans (NFR-01)', () => {
   );
 
   it(
-    'serves the card purchase and installment reads from indexes, with no sequential scan of movements, installments or the statements',
+    'serves the installment purchase read from indexes, with no sequential scan of installments',
     async () => {
       const ownerId = await newUserId(connection.db);
       const noiseId = await newUserId(connection.db);
@@ -127,11 +127,10 @@ describe('spending query plans (NFR-01)', () => {
         previous: monthBounds(previousMonth('2026-10'), ZONE),
       };
       const spy = vi.spyOn(connection.pool, 'query');
-      await reader.cardPurchaseSpending(scope, window, [mine.categoryId], ZONE);
-      await reader.installmentSpending(scope, window, [mine.categoryId]);
+      await reader.installmentSpending(scope, window, [mine.categoryId], ZONE);
       const statements = statementsOf(spy.mock.calls);
       spy.mockRestore();
-      expect(statements).toHaveLength(2);
+      expect(statements).toHaveLength(1);
 
       for (const statement of statements) {
         const explained = await connection.pool.query<{ 'QUERY PLAN': { Plan: PlanNode }[] }>(

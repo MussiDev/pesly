@@ -12,6 +12,7 @@ const categories = {
   categories: [{ categoryId: null, name: null, defaultKey: 'food', amount: '20000000' }],
   unconvertedShareCount: 0,
   unconvertedInstallmentCount: 0,
+  unconvertedRefundCount: 0,
 };
 
 const incomeExpenses = {
@@ -21,6 +22,7 @@ const incomeExpenses = {
   months: [{ month: '2026-10', income: '80000000', expenses: '24000000' }],
   unconvertedShareCount: 2,
   unconvertedInstallmentCount: 1,
+  unconvertedRefundCount: 0,
 };
 
 const netWorth = {

@@ -30,6 +30,7 @@ function report(total: string, categories: Row[], extra: Record<string, unknown>
       categories,
       unconvertedShareCount: 0,
       unconvertedInstallmentCount: 0,
+      unconvertedRefundCount: 0,
       ...extra,
     },
   };
@@ -148,7 +149,7 @@ describe('categories screen', () => {
     expect(tiny?.textContent).toContain('0.01');
   });
 
-  it('names default keys in English and Spanish and the null id as group shares (AC-13, AC-14)', async () => {
+  it('names default keys in English and Spanish and the null id as no category (AC-13, AC-14)', async () => {
     const rows = [
       food('600'),
       { categoryId: null, name: null, defaultKey: null, amount: '400' } satisfies Row,
@@ -156,13 +157,13 @@ describe('categories screen', () => {
     const en = show({ [REPORT]: report('1000', rows) });
     const enList = await screen.findByRole('list', { name: 'Expenses by category' });
     expect(enList.textContent).toContain('Food');
-    expect(enList.textContent).toContain('Group shares');
+    expect(enList.textContent).toContain('No category');
     en.unmount();
 
     show({ [REPORT]: report('1000', rows) }, { locale: 'es' });
     const esList = await screen.findByRole('list', { name: 'Gastos por categoría' });
     expect(esList.textContent).toContain('Comida');
-    expect(esList.textContent).toContain('Partes de grupo');
+    expect(esList.textContent).toContain('Sin categoría');
   });
 
   it('filtering by the tag vacations2026 requests the report with that tag (AC-26)', async () => {
@@ -199,6 +200,7 @@ describe('categories screen', () => {
         [REPORT]: report('20000000', [food('12000000'), transport('8000000')], {
           unconvertedShareCount: 2,
           unconvertedInstallmentCount: 1,
+          unconvertedRefundCount: 0,
         }),
       },
       { locale: 'es' },

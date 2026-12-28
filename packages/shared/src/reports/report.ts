@@ -41,6 +41,7 @@ export const expensesByCategoryResponseSchema = z.object({
   categories: z.array(expensesByCategoryRowSchema),
   unconvertedShareCount: z.number().int().min(0),
   unconvertedInstallmentCount: z.number().int().min(0),
+  unconvertedRefundCount: z.number().int().min(0),
 });
 export type ExpensesByCategoryResponse = z.infer<typeof expensesByCategoryResponseSchema>;
 
@@ -57,6 +58,7 @@ export const incomeExpensesResponseSchema = z.object({
   months: z.array(incomeExpensesMonthSchema),
   unconvertedShareCount: z.number().int().min(0),
   unconvertedInstallmentCount: z.number().int().min(0),
+  unconvertedRefundCount: z.number().int().min(0),
 });
 export type IncomeExpensesResponse = z.infer<typeof incomeExpensesResponseSchema>;
 

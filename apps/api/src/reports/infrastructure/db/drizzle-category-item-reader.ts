@@ -1,24 +1,20 @@
 import { databaseTimeZone } from '@pesly/shared';
-import { and, desc, eq, gte, lt, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
 import type {
-  CardPurchaseItemRow,
   CategoryItemReader,
   InstallmentItemRow,
   PersonalItemRow,
   ShareItemRow,
 } from '../../application/ports/category-item-reader';
-import type { FlowWindow } from '../../application/ports/flow-reader';
-import { cardPurchaseSource } from './card-purchase-source';
-import { instant, ownedFlowConditions, personalConditions } from './flow-conditions';
+import type { DayRange, FlowWindow } from '../../application/ports/flow-reader';
+import { instant, personalConditions } from './flow-conditions';
 import {
   accounts,
   categories,
-  creditCardStatements,
-  creditCards,
   groupCategories,
   groupExpenseShares,
   groupExpenses,
@@ -33,24 +29,6 @@ const dayIn = (column: AnyPgColumn, timeZone: string) =>
   sql<string>`to_char(${column} at time zone ${databaseTimeZone(timeZone)}, 'YYYY-MM-DD')`;
 
 const topOf = sql`coalesce(${categories.parentId}, ${categories.id})`;
-
-interface CardPurchaseItemSqlRow extends Record<string, unknown> {
-  movement_id: string;
-  day: string;
-  note: string | null;
-  category_id: string;
-  category_name: string | null;
-  category_default_key: string | null;
-  card_id: string;
-  period: string;
-  due_date: string | null;
-  closing_day: number;
-  due_day: number;
-  top_category_id: string;
-  currency: 'ARS' | 'USD';
-  rate: string | null;
-  amount: string;
-}
 
 /** The reads of `DrizzleFlowReader`, one item per row and narrowed to one category. */
 export class DrizzleCategoryItemReader implements CategoryItemReader {
@@ -110,90 +88,23 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
     });
   }
 
-  async cardPurchaseItems(
-    scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-    options: { timeZone: string; topCategoryId: string },
-  ): Promise<CardPurchaseItemRow[]> {
-    const source = cardPurchaseSource(options.timeZone);
-    const conditions = and(
-      ...ownedFlowConditions(this.db, scope, {}),
-      eq(movements.type, 'expense'),
-      sql`${topOf} = ${options.topCategoryId}`,
-    );
-    const result = await this.db.execute<CardPurchaseItemSqlRow>(sql`
-      select * from (
-        select
-          ${movements.id} as movement_id,
-          ${source.day} as day,
-          ${movements.note} as note,
-          ${categories.id} as category_id,
-          ${categories.name} as category_name,
-          ${categories.defaultKey} as category_default_key,
-          ${creditCards.id} as card_id,
-          ${source.period} as period,
-          ${source.dueDate} as due_date,
-          ${creditCards.closingDay} as closing_day,
-          ${creditCards.dueDay} as due_day,
-          ${topOf} as top_category_id,
-          ${accounts.currency} as currency,
-          ${movements.rate}::text as rate,
-          ${movements.amount}::text as amount,
-          ${movements.occurredAt} as occurred_at
-        from ${source.from}
-        where ${conditions}
-      ) items
-      where items.period between ${periodFrom} and ${periodTo}
-      order by items.occurred_at desc, items.movement_id desc
-    `);
-
-    return result.rows.map((row) => {
-      if (row.rate === null) throw new Error('A flow movement has no frozen rate');
-      return {
-        movementId: row.movement_id,
-        day: row.day,
-        note: row.note,
-        categoryId: row.category_id,
-        categoryName: row.category_name,
-        categoryDefaultKey: row.category_default_key,
-        cardId: row.card_id,
-        period: row.period,
-        dueDate: row.due_date,
-        closingDay: row.closing_day,
-        dueDay: row.due_day,
-        topCategoryId: row.top_category_id,
-        currency: row.currency,
-        rate: BigInt(row.rate),
-        sum: BigInt(row.amount),
-        count: 1,
-      };
-    });
-  }
-
   async installmentItems(
     scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
+    days: DayRange,
     topCategoryId: string,
   ): Promise<InstallmentItemRow[]> {
     const rows = await this.db
       .select({
         purchaseId: installmentPurchases.id,
         cardId: installmentPurchases.cardId,
-        number: installments.number,
         installmentCount: installmentPurchases.installmentCount,
         day: sql<string>`to_char(${installmentPurchases.purchasedOn}, 'YYYY-MM-DD')`,
         note: installmentPurchases.note,
         categoryId: categories.id,
         categoryName: categories.name,
         categoryDefaultKey: categories.defaultKey,
-        period: installments.period,
-        dueDate: sql<string | null>`to_char(${creditCardStatements.dueDate}, 'YYYY-MM-DD')`,
-        closingDay: creditCards.closingDay,
-        dueDay: creditCards.dueDay,
         currency: installmentPurchases.currency,
-        amount: installments.amount,
+        sum: sql<string>`sum(${installments.amount})::text`,
       })
       .from(installments)
       .innerJoin(
@@ -204,42 +115,27 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
         ),
       )
       .innerJoin(
-        creditCards,
-        and(
-          eq(creditCards.id, installmentPurchases.cardId),
-          eq(creditCards.ownerId, installmentPurchases.ownerId),
-        ),
-      )
-      .innerJoin(
         categories,
         and(
           eq(categories.id, installmentPurchases.categoryId),
           eq(categories.ownerId, installmentPurchases.ownerId),
         ),
       )
-      .leftJoin(
-        creditCardStatements,
-        and(
-          eq(creditCardStatements.cardId, installmentPurchases.cardId),
-          eq(creditCardStatements.ownerId, installmentPurchases.ownerId),
-          eq(creditCardStatements.period, installments.period),
-        ),
-      )
       .where(
         and(
           scopedTo(scope, { owner: installments.ownerId }),
-          gte(installments.period, periodFrom),
-          lte(installments.period, periodTo),
+          sql`${installmentPurchases.purchasedOn} between ${days.from}::date and ${days.to}::date`,
           sql`${topOf} = ${topCategoryId}`,
         ),
       )
-      .orderBy(desc(installmentPurchases.purchasedOn), desc(installments.number));
+      .groupBy(installmentPurchases.id, categories.id)
+      .orderBy(desc(installmentPurchases.purchasedOn), desc(installmentPurchases.id));
 
     return rows.map((row) => ({
       ...row,
       topCategoryId,
       rate: null,
-      sum: row.amount,
+      sum: BigInt(row.sum),
       count: 1,
     }));
   }

@@ -1,46 +1,31 @@
-import { and, asc, eq, gte, isNull, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
 import type {
-  CardPurchaseFlowRow,
-  CardPurchaseOptions,
+  DayRange,
   FlowReader,
   FlowWindow,
   InstallmentFlowRow,
   PersonalFlowRow,
+  RefundFlowRow,
   ShareFlowRow,
 } from '../../application/ports/flow-reader';
 import type { TopCategory } from '../../domain/flows';
-import { cardPurchaseSource } from './card-purchase-source';
 import { instant, monthIn, ownedFlowConditions, personalConditions } from './flow-conditions';
 import {
   accounts,
   categories,
-  creditCardStatements,
-  creditCards,
   groupCategories,
   groupExpenseShares,
   groupExpenses,
   groupMembers,
   installmentPurchases,
   installments,
+  movementCardStatements,
   movements,
 } from './foreign-relations';
-
-interface CardPurchaseSqlRow extends Record<string, unknown> {
-  card_id: string;
-  period: string;
-  due_date: string | null;
-  closing_day: number;
-  due_day: number;
-  top_category_id: string | null;
-  currency: 'ARS' | 'USD';
-  rate: string | null;
-  sum: string;
-  count: number;
-}
 
 export class DrizzleFlowReader implements FlowReader {
   constructor(private readonly db: Database) {}
@@ -139,22 +124,15 @@ export class DrizzleFlowReader implements FlowReader {
     }));
   }
 
-  async installmentRows(
-    scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-  ): Promise<InstallmentFlowRow[]> {
+  async installmentRows(scope: AccessScope, days: DayRange): Promise<InstallmentFlowRow[]> {
     const rows = await this.db
       .select({
-        cardId: creditCards.id,
-        period: installments.period,
-        dueDate: creditCardStatements.dueDate,
-        closingDay: creditCards.closingDay,
-        dueDay: creditCards.dueDay,
+        month: sql<string>`to_char(${installmentPurchases.purchasedOn}, 'YYYY-MM')`,
         topCategoryId: sql<string>`coalesce(${categories.parentId}, ${categories.id})`,
+        categoryId: categories.id,
         currency: installmentPurchases.currency,
         sum: sql<string>`sum(${installments.amount})::text`,
-        count: sql<number>`count(*)::int`,
+        count: sql<number>`count(distinct ${installmentPurchases.id})::int`,
       })
       .from(installments)
       .innerJoin(
@@ -165,116 +143,55 @@ export class DrizzleFlowReader implements FlowReader {
         ),
       )
       .innerJoin(
-        creditCards,
-        and(
-          eq(creditCards.id, installmentPurchases.cardId),
-          eq(creditCards.ownerId, installmentPurchases.ownerId),
-        ),
-      )
-      .innerJoin(
         categories,
         and(
           eq(categories.id, installmentPurchases.categoryId),
           eq(categories.ownerId, installmentPurchases.ownerId),
         ),
       )
-      .leftJoin(
-        creditCardStatements,
+      .where(
         and(
-          eq(creditCardStatements.cardId, installmentPurchases.cardId),
-          eq(creditCardStatements.ownerId, installmentPurchases.ownerId),
-          eq(creditCardStatements.period, installments.period),
+          scopedTo(scope, { owner: installments.ownerId }),
+          sql`${installmentPurchases.purchasedOn} between ${days.from}::date and ${days.to}::date`,
+        ),
+      )
+      .groupBy(sql.raw('1'), categories.id, installmentPurchases.currency)
+      .orderBy(sql.raw('1'), asc(categories.id), asc(installmentPurchases.currency));
+
+    return rows.map((row) => ({ ...row, rate: null, sum: BigInt(row.sum) }));
+  }
+
+  async refundRows(scope: AccessScope, window: FlowWindow): Promise<RefundFlowRow[]> {
+    const rows = await this.db
+      .select({
+        month: monthIn(movements.occurredAt, window.timeZone),
+        currency: accounts.currency,
+        sum: sql<string>`sum(${movements.amount})::text`,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(movements)
+      .innerJoin(
+        accounts,
+        and(eq(accounts.id, movements.accountId), eq(accounts.ownerId, movements.ownerId)),
+      )
+      .innerJoin(
+        movementCardStatements,
+        and(
+          eq(movementCardStatements.movementId, movements.id),
+          eq(movementCardStatements.kind, 'refund'),
         ),
       )
       .where(
         and(
-          scopedTo(scope, { owner: installments.ownerId }),
-          gte(installments.period, periodFrom),
-          lte(installments.period, periodTo),
+          ...ownedFlowConditions(this.db, scope, window),
+          gte(movements.occurredAt, instant(window.from)),
+          lt(movements.occurredAt, instant(window.before)),
         ),
       )
-      .groupBy(
-        creditCards.id,
-        installments.period,
-        creditCardStatements.dueDate,
-        creditCards.closingDay,
-        creditCards.dueDay,
-        categories.id,
-        installmentPurchases.currency,
-      )
-      .orderBy(
-        asc(installments.period),
-        asc(categories.id),
-        asc(installmentPurchases.currency),
-        asc(creditCards.closingDay),
-        asc(creditCards.dueDay),
-        asc(creditCards.id),
-      );
+      .groupBy(sql.raw('1, 2'))
+      .orderBy(sql.raw('1, 2'));
 
-    return rows.map((row) => ({
-      cardId: row.cardId,
-      period: row.period,
-      dueDate: row.dueDate,
-      closingDay: row.closingDay,
-      dueDay: row.dueDay,
-      topCategoryId: row.topCategoryId,
-      currency: row.currency,
-      rate: null,
-      sum: BigInt(row.sum),
-      count: row.count,
-    }));
-  }
-
-  async cardPurchaseRows(
-    scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-    options: CardPurchaseOptions,
-  ): Promise<CardPurchaseFlowRow[]> {
-    const source = cardPurchaseSource(options.timeZone);
-    const conditions = and(
-      ...ownedFlowConditions(this.db, scope, options),
-      eq(movements.type, 'expense'),
-    );
-    // One grouped read, then the exact period filter on the outside: the period is a computed
-    // column, so filtering it in HAVING would repeat the expression under other placeholders.
-    const result = await this.db.execute<CardPurchaseSqlRow>(sql`
-      select * from (
-        select
-          ${creditCards.id} as card_id,
-          ${source.period} as period,
-          ${source.dueDate} as due_date,
-          ${creditCards.closingDay} as closing_day,
-          ${creditCards.dueDay} as due_day,
-          coalesce(${categories.parentId}, ${categories.id}) as top_category_id,
-          ${accounts.currency} as currency,
-          ${movements.rate}::text as rate,
-          sum(${movements.amount})::text as sum,
-          count(*)::int as count
-        from ${source.from}
-        where ${conditions}
-        group by 1, 2, 3, 4, 5, 6, 7, 8
-      ) grouped
-      where grouped.period between ${periodFrom} and ${periodTo}
-      order by grouped.period, grouped.top_category_id, grouped.currency, grouped.rate, grouped.card_id
-    `);
-
-    return result.rows.map((row) => {
-      if (row.top_category_id === null) throw new Error('A flow movement has no category');
-      if (row.rate === null) throw new Error('A flow movement has no frozen rate');
-      return {
-        cardId: row.card_id,
-        period: row.period,
-        dueDate: row.due_date,
-        closingDay: row.closing_day,
-        dueDay: row.due_day,
-        topCategoryId: row.top_category_id,
-        currency: row.currency,
-        rate: BigInt(row.rate),
-        sum: BigInt(row.sum),
-        count: row.count,
-      };
-    });
+    return rows.map((row) => ({ ...row, rate: null, sum: BigInt(row.sum) }));
   }
 
   async topCategories(scope: AccessScope): Promise<TopCategory[]> {

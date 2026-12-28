@@ -95,17 +95,17 @@ export const dashboardMonthSchema = z.object({
   }),
   unconvertedShareCount: z.number().int().min(0),
   unconvertedInstallmentCount: z.number().int().min(0),
-  /** Card amounts of this month's statements that still owe money, left out of the expenses. */
+  unconvertedRefundCount: z.number().int().min(0),
+  /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
   pendingCard: z.object({
-    amount: exactIntegerStringSchema,
+    amounts: currencyAmountsSchema,
     nextDueDate: localDateSchema.nullable(),
-    unconvertedCount: z.number().int().min(0),
   }),
 });
 export type DashboardMonth = z.infer<typeof dashboardMonthSchema>;
 
 export const dashboardCategorySchema = z.object({
-  /** Null for the shares that match no personal category. */
+  /** Null for what has no personal category: unmatched shares and card refunds. */
   categoryId: z.uuid().nullable(),
   name: z.string().nullable(),
   defaultKey: z.string().nullable(),

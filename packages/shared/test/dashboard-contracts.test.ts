@@ -40,10 +40,10 @@ function base() {
       },
       unconvertedShareCount: 0,
       unconvertedInstallmentCount: 1,
+      unconvertedRefundCount: 0,
       pendingCard: {
-        amount: '150000',
+        amounts: { ars: '150000', usd: '0' },
         nextDueDate: '2026-10-20' as string | null,
-        unconvertedCount: 0,
       },
     },
     categories: [
@@ -248,7 +248,7 @@ describe('dashboard contracts', () => {
     expect(valid(without)).toBe(false);
   });
 
-  it('requires the pending card total and rejects a bad due date or count (FEAT-015)', () => {
+  it('requires the pending card total and rejects a bad due date or amount (FEAT-015)', () => {
     const body = base();
     const without = { ...body, month: { ...body.month, pendingCard: undefined } };
     expect(valid(without)).toBe(false);
@@ -257,16 +257,19 @@ describe('dashboard contracts', () => {
       month: { ...body.month, pendingCard: { ...body.month.pendingCard, nextDueDate: '20/10' } },
     };
     expect(valid(badDate)).toBe(false);
-    const negative = {
+    const badAmount = {
       ...body,
-      month: { ...body.month, pendingCard: { ...body.month.pendingCard, unconvertedCount: -1 } },
+      month: {
+        ...body.month,
+        pendingCard: { ...body.month.pendingCard, amounts: { ars: '1.5', usd: '0' } },
+      },
     };
-    expect(valid(negative)).toBe(false);
+    expect(valid(badAmount)).toBe(false);
     const none = {
       ...body,
       month: {
         ...body.month,
-        pendingCard: { amount: '0', nextDueDate: null, unconvertedCount: 0 },
+        pendingCard: { amounts: { ars: '0', usd: '0' }, nextDueDate: null },
       },
     };
     expect(valid(none)).toBe(true);

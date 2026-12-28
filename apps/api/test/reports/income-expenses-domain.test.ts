@@ -44,6 +44,7 @@ describe('presentIncomeExpenses', () => {
       months: [{ month: '2026-10', income: 9007199254740993n, expenses: 0n }],
       unconvertedShareCount: 2,
       unconvertedInstallmentCount: 1,
+      unconvertedRefundCount: 0,
     });
 
     expect(response.months).toEqual([

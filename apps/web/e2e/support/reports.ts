@@ -115,6 +115,7 @@ export function categoriesFixture(
     ],
     unconvertedShareCount: 0,
     unconvertedInstallmentCount: 0,
+    unconvertedRefundCount: 0,
   };
   return checked(expensesByCategoryResponseSchema, 'expenses by category', {
     ...base,
@@ -147,6 +148,7 @@ export function incomeExpensesFixture(
     months,
     unconvertedShareCount: 0,
     unconvertedInstallmentCount: 0,
+    unconvertedRefundCount: 0,
     ...overrides,
   });
 }

@@ -16,6 +16,8 @@ export interface AdapterOptions {
   locale: Locale;
   /** The catalog's generic category label, used when a row has neither a known key nor a name. */
   otherLabel: string;
+  /** The label of the row with no category at all: unmatched shares and card refunds. */
+  uncategorizedLabel: string;
 }
 
 function resolveLabel(
@@ -146,12 +148,15 @@ function toCategoryViews(
     const color = DEFAULT_CATEGORIES.find((entry) => entry.key === row.defaultKey)?.color;
     return {
       key: `${index}:${row.categoryId ?? row.defaultKey ?? 'row'}`,
-      label: resolveLabel(row.defaultKey, row.name, options),
+      label: resolveLabel(row.defaultKey, row.name, {
+        ...options,
+        otherLabel: row.categoryId === null ? options.uncategorizedLabel : options.otherLabel,
+      }),
       amount: BigInt(row.amount),
       share: shares[index]?.percent ?? 0,
       underOne: shares[index]?.underOne ?? false,
       ...(color === undefined ? {} : { color }),
-      // The detail counts like the ring (card purchases by due month, group shares), which the
+      // The detail counts like the ring (whole installment purchases, group shares), which the
       // movement list cannot. Ids are validated UUIDs and the month is YYYY-MM: no escaping.
       ...(row.categoryId === null
         ? {}
@@ -180,11 +185,13 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
       expenses: { value: BigInt(month.expenses), change: month.change.expenses },
       income: { value: BigInt(month.income), change: month.change.income },
       net: { value: BigInt(month.net), change: month.change.net },
-      leftOutCount: month.unconvertedShareCount + month.unconvertedInstallmentCount,
+      leftOutCount:
+        month.unconvertedShareCount +
+        month.unconvertedInstallmentCount +
+        month.unconvertedRefundCount,
       pendingCard: {
-        value: BigInt(month.pendingCard.amount),
+        amounts: owedAmounts(month.pendingCard.amounts),
         nextDueDate: month.pendingCard.nextDueDate,
-        leftOutCount: month.pendingCard.unconvertedCount,
       },
     },
     categories: toCategoryViews(raw, shares, options),

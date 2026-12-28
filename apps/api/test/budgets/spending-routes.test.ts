@@ -7,7 +7,7 @@ import type {
 import type {
   BucketedPersonalRow,
   SpendingReader,
-  StatementInstallmentRow,
+  BucketedInstallmentRow,
 } from '../../src/budgets/application/ports/spending-reader';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
 import { testDatabaseUrl } from '../helpers/test-database';
@@ -50,7 +50,7 @@ function monthVersions(months: readonly string[]): BudgetVersions {
 }
 
 /** Scripted readers: the budget belongs to `ownerId` only, and every read is counted. */
-function readers(ownerId: string, sum: bigint, installments: StatementInstallmentRow[] = []) {
+function readers(ownerId: string, sum: bigint, installments: BucketedInstallmentRow[] = []) {
   const calls = { versions: 0, spending: 0 };
   const versionReader: BudgetVersionReader = {
     forMonths(scope, months, budgetId) {
@@ -76,13 +76,12 @@ function readers(ownerId: string, sum: bigint, installments: StatementInstallmen
       calls.spending += 1;
       return Promise.resolve([]);
     },
-    cardPurchaseSpending: () => Promise.resolve([]),
     installmentSpending: () => Promise.resolve(installments),
   };
   return { calls, versionReader, spendingReader };
 }
 
-async function setup(sum = 12000000n, installments: StatementInstallmentRow[] = []) {
+async function setup(sum = 12000000n, installments: BucketedInstallmentRow[] = []) {
   // Resolved after the users exist: the scripted budget belongs to the first one.
   const probe = buildApp(connection);
   const ana = await addUser(connection, probe.app, 'ana');

@@ -21,6 +21,7 @@ export interface CategoriesView {
   rows: CategoryRowView[];
   unconvertedShareCount: number;
   unconvertedInstallmentCount: number;
+  unconvertedRefundCount: number;
 }
 
 export interface MonthView {
@@ -39,6 +40,7 @@ export interface IncomeExpensesView {
   months: MonthView[];
   unconvertedShareCount: number;
   unconvertedInstallmentCount: number;
+  unconvertedRefundCount: number;
 }
 
 /** `ars` and `usd` are in their own currencies; `total` is in the display currency, null with a reason. */

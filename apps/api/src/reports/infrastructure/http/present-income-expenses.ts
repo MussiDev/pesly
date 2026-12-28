@@ -14,5 +14,6 @@ export function presentIncomeExpenses(result: IncomeExpensesResult): IncomeExpen
     })),
     unconvertedShareCount: result.unconvertedShareCount,
     unconvertedInstallmentCount: result.unconvertedInstallmentCount,
+    unconvertedRefundCount: result.unconvertedRefundCount,
   };
 }

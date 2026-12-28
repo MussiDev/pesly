@@ -20,7 +20,6 @@ const CARD = '00000000-0000-4000-8000-000000000004';
 const GROUP = '00000000-0000-4000-8000-000000000005';
 
 const BASE: Omit<CategoryDetailItem, 'key' | 'source' | 'day' | 'originalAmount' | 'amount'> = {
-  dueDate: null,
   label: null,
   category: { id: FOOD, name: 'Comida', defaultKey: null },
   currency: 'ARS',
@@ -62,24 +61,13 @@ function detail(patch: Partial<CategoryDetailResponse> = {}): CategoryDetailResp
       },
       {
         ...BASE,
-        key: 'card:c',
-        source: 'cardPurchase',
-        day: '2026-09-15',
-        dueDate: '2026-10-09',
-        originalAmount: '300000',
-        amount: '300000',
-        movementId: MOVEMENT,
-      },
-      {
-        ...BASE,
-        key: 'installment:d:1',
+        key: 'installment:d',
         source: 'installment',
         day: '2026-09-10',
-        dueDate: '2026-10-09',
         originalAmount: '500000',
         amount: '500000',
         cardId: CARD,
-        installment: { number: 1, count: 4 },
+        installment: { count: 4 },
       },
       {
         ...BASE,
@@ -134,7 +122,6 @@ describe('CategorySpendingScreen', () => {
     expect(sources).toEqual([
       es.categorySpending.total,
       es.categorySpending.sources.movement,
-      es.categorySpending.sources.cardPurchase,
       es.categorySpending.sources.installment,
       es.categorySpending.sources.share,
     ]);
@@ -153,7 +140,6 @@ describe('CategorySpendingScreen', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       `/es/movements/edit?id=${MOVEMENT}`,
       `/es/movements/edit?id=${MOVEMENT}`,
-      `/es/movements/edit?id=${MOVEMENT}`,
       `/es/cards/${CARD}`,
       `/es/groups/${GROUP}`,
     ]);
@@ -163,10 +149,8 @@ describe('CategorySpendingScreen', () => {
     // A foreign movement shows the converted amount and the original.
     expect(text[1]).toContain('Almuerzo');
     expect(text[1]).toContain(norm(formatMoney(2000n, 'USD', 'es')));
-    expect(text[2]).toContain('Compra con tarjeta del 15 sept');
-    expect(text[2]).toContain('vence el 9 oct');
-    expect(text[3]).toContain('Cuota 1 de 4');
-    expect(text[4]).toContain('Tu parte en Viaje');
+    expect(text[2]).toContain('Compra en 4 cuotas · 10 sept');
+    expect(text[3]).toContain('Tu parte en Viaje');
   });
 
   it('links to the movements of the month and to the next and previous month', () => {

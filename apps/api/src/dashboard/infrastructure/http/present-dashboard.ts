@@ -57,10 +57,13 @@ export function presentDashboard(sections: DashboardSections): DashboardResponse
       change: month.month.change,
       unconvertedShareCount: month.month.unconvertedShareCount,
       unconvertedInstallmentCount: month.month.unconvertedInstallmentCount,
+      unconvertedRefundCount: month.month.unconvertedRefundCount,
       pendingCard: {
-        amount: month.month.pendingCard.amount.toString(),
+        amounts: {
+          ars: month.month.pendingCard.amounts.ars.toString(),
+          usd: month.month.pendingCard.amounts.usd.toString(),
+        },
         nextDueDate: month.month.pendingCard.nextDueDate,
-        unconvertedCount: month.month.pendingCard.unconvertedCount,
       },
     },
     categories: month.categories.map((row) => ({ ...row, amount: row.amount.toString() })),

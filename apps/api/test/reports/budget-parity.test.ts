@@ -204,7 +204,7 @@ describe('budgets and reports agree on card purchases and installments (FR-08, A
       ...(rate === undefined ? {} : { rate }),
     });
 
-  it('count the same card purchases, installments and fallback cycles in the same months', async () => {
+  it('count card purchases on their date and installment purchases whole in the month bought', async () => {
     const w = await world();
     const stored = await w.newCardWith({ closingDay: 24, dueDay: 5 });
     for (const [period, closingDate, dueDate] of [
@@ -219,18 +219,18 @@ describe('budgets and reports agree on card purchases and installments (FR-08, A
         dueDate,
       });
     }
-    // The 30,000.00 ARS purchase of 2026-09-20 is due on 5 Oct.
+    // 30,000.00 ARS bought on 2026-09-20: September, although its statement is due in October.
     await expense(w, stored.ars, 3000000n, '2026-09-20T15:00:00Z');
     // 20.00 USD frozen at 1,500.0000 on the same statement: 30,000.00 ARS.
     await expense(w, stored.usd, 2000n, '2026-09-21T15:00:00Z', 15000000n);
-    // After the 24 Sep closing: the next statement, due 5 Nov.
+    // After the 24 Sep closing: still September spending.
     await expense(w, stored.ars, 1200000n, '2026-09-25T15:00:00Z');
-    // After the last stored closing (24 Oct): the computed cycle, due 5 Dec.
+    // Bought on 30 Oct: October.
     await expense(w, stored.ars, 700000n, '2026-10-30T15:00:00Z');
-    // A card with no stored statement at all: the cycle its days give, due 5 Oct.
+    // A card with no stored statement at all.
     const bare = await w.newCardWith({ closingDay: 24, dueDay: 5 });
     await expense(w, bare.ars, 500000n, '2026-09-20T15:00:00Z');
-    // 60,000.00 ARS in 6 payments of 10,000.00: Oct and Nov stored, Dec computed, then 2027.
+    // 60,000.00 ARS in 6 payments of 10,000.00, bought on 2026-09-01: all of it in September.
     await newInstallmentPurchase(connection.pool, {
       ownerId: w.ana,
       cardId: stored.cardId,
@@ -246,13 +246,15 @@ describe('budgets and reports agree on card purchases and installments (FR-08, A
 
     for (const spent of Object.values(months)) expect(spent.budget).toBe(spent.report);
     expect(months['2026-08']?.budget).toBe(0n);
-    expect(months['2026-09']?.budget).toBe(800000n);
-    expect(months['2026-10']?.budget).toBe(3000000n + 3000000n + 500000n + 1000000n);
-    expect(months['2026-11']?.budget).toBe(1200000n + 1000000n);
-    expect(months['2026-12']?.budget).toBe(700000n + 1000000n);
+    expect(months['2026-09']?.budget).toBe(
+      3000000n + 3000000n + 1200000n + 500000n + 6000000n + 800000n,
+    );
+    expect(months['2026-10']?.budget).toBe(700000n);
+    expect(months['2026-11']?.budget).toBe(0n);
+    expect(months['2026-12']?.budget).toBe(0n);
   });
 
-  it('count the 6 installments of a purchase in the same statement months', async () => {
+  it('count the 6 installments of a purchase once, whole, in the month it was bought', async () => {
     const w = await world();
     const card = await w.newCardWith({ closingDay: 24, dueDay: 5 });
     await newInstallmentPurchase(connection.pool, {
@@ -266,12 +268,10 @@ describe('budgets and reports agree on card purchases and installments (FR-08, A
 
     const months = await everyMonth(w);
 
-    // No statement is stored: each period is due the month after it.
-    expect(months['2026-08']).toEqual({ budget: 1000000n, report: 1000000n });
-    expect(months['2026-09']).toEqual({ budget: 1000000n, report: 1000000n });
-    expect(months['2026-10']).toEqual({ budget: 1000000n, report: 1000000n });
-    expect(months['2026-11']).toEqual({ budget: 1000000n, report: 1000000n });
-    expect(months['2026-12']).toEqual({ budget: 1000000n, report: 1000000n });
+    expect(months['2026-09']).toEqual({ budget: 6000000n, report: 6000000n });
+    for (const [month, spent] of Object.entries(months)) {
+      if (month !== '2026-09') expect(spent).toEqual({ budget: 0n, report: 0n });
+    }
   });
 
   it('count a statement payment, a transfer to the card, in neither (AC-08)', async () => {
@@ -288,9 +288,9 @@ describe('budgets and reports agree on card purchases and installments (FR-08, A
 
     const months = await everyMonth(w);
 
-    expect(months['2026-10']).toEqual({ budget: 1000000n, report: 1000000n });
+    expect(months['2026-09']).toEqual({ budget: 1000000n, report: 1000000n });
     for (const [month, spent] of Object.entries(months)) {
-      if (month !== '2026-10') expect(spent).toEqual({ budget: 0n, report: 0n });
+      if (month !== '2026-09') expect(spent).toEqual({ budget: 0n, report: 0n });
     }
   });
 });

@@ -170,54 +170,24 @@ describe('income and expenses over PostgreSQL', () => {
       closingDate: '2026-10-02',
       dueDate: '2026-10-10',
     });
-    await newInstallmentPurchase(connection.pool, {
-      ownerId: w.ana,
-      cardId: card,
-      categoryId: w.food,
-      installments: [{ period: '2026-10', amount: 3000n }],
-    });
-    const useCase = useCaseFor(
-      new FakeFilterReader([w.ars], ['Vacations2026']),
-      new Date('2026-10-31T15:00:00Z'),
-    );
-    const query = { from: '2026-10-01', to: '2026-10-31' };
-
-    const byAccount = await useCase.execute(w.scope, { ...query, accountId: w.ars });
-    const byTag = await useCase.execute(w.scope, { ...query, tag: 'vacations2026' });
-
-    expect(byAccount.months).toEqual([{ month: '2026-10', income: '0', expenses: '1000' }]);
-    expect(byTag.months).toEqual([{ month: '2026-10', income: '0', expenses: '1000' }]);
-  });
-
-  it('adds the installments of the due month to the expenses (AC-23)', async () => {
-    const w = await world();
-    const card = await newCard(connection.pool, {
-      ownerId: w.ana,
-      arsAccountId: w.ars,
-      usdAccountId: w.usd,
-    });
-    await newStatement(connection.pool, {
-      cardId: card,
-      ownerId: w.ana,
-      period: '2026-10',
-      closingDate: '2026-10-25',
-      dueDate: '2026-11-10',
-    });
-    await newInstallmentPurchase(connection.pool, {
-      ownerId: w.ana,
-      cardId: card,
-      categoryId: w.food,
-      installments: [
-        { period: '2026-10', amount: 1000000n },
-        // No stored statement: derived, closing 25 and due 10 put 2026-11 due on 2026-12-10.
-        { period: '2026-11', amount: 555n },
-      ],
-    });
+    for (const [purchasedOn, amount] of [
+      ['2026-11-05', 1000000n],
+      ['2026-12-02', 555n],
+    ] as const) {
+      await newInstallmentPurchase(connection.pool, {
+        ownerId: w.ana,
+        cardId: card,
+        categoryId: w.food,
+        purchasedOn,
+        installments: [{ period: '2026-11', amount }],
+      });
+    }
     await newInstallmentPurchase(connection.pool, {
       ownerId: w.ana,
       cardId: card,
       categoryId: w.food,
       currency: 'USD',
+      purchasedOn: '2026-11-06',
       installments: [{ period: '2026-10', amount: 4000n }],
     });
     const useCase = useCaseFor(new FakeFilterReader(), new Date('2026-12-20T15:00:00Z'));

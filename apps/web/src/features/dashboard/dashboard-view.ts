@@ -27,18 +27,17 @@ export interface MonthView {
   expenses: ChangedAmount;
   income: ChangedAmount;
   net: ChangedAmount;
-  /** Shares and installments left out of the figures for lack of a frozen rate. */
+  /** Shares, installment purchases and refunds left out of the figures for lack of a frozen rate. */
   leftOutCount: number;
-  /** Card amounts of this month's statements not paid yet, left out of the figures (FEAT-015). */
+  /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
   pendingCard: PendingCardView;
 }
 
 export interface PendingCardView {
-  value: bigint;
-  /** `YYYY-MM-DD` of the earliest pending statement; null when nothing is pending. */
+  /** Only the currencies that owe something, pesos first. */
+  amounts: { currency: Currency; value: bigint }[];
+  /** `YYYY-MM-DD` of the earliest of those statements; null when nothing is owed. */
   nextDueDate: string | null;
-  /** Pending installments with no rate to the display currency. */
-  leftOutCount: number;
 }
 
 export interface CategoryView {
@@ -53,7 +52,7 @@ export interface CategoryView {
   underOne?: boolean;
   /** The colour key of a default category; custom ones take a neutral palette. */
   color?: string | undefined;
-  /** The month's expenses of this category in the movements list; absent for unmatched shares. */
+  /** The month's expenses of this category in the movements list; absent for what has no category. */
   href?: string | undefined;
 }
 

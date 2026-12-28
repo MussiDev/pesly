@@ -33,12 +33,7 @@ export interface CategorySpendingScreenProps {
   onRetry: () => void;
 }
 
-const SOURCES: readonly CategoryDetailSource[] = [
-  'movement',
-  'cardPurchase',
-  'installment',
-  'share',
-];
+const SOURCES: readonly CategoryDetailSource[] = ['movement', 'installment', 'share'];
 
 function hrefOf(item: CategoryDetailItem): string | undefined {
   if (item.movementId !== null) return `/movements/edit?id=${item.movementId}`;
@@ -149,16 +144,9 @@ export function CategorySpendingScreen({
                   const name = item.label ?? subcategory ?? title;
                   const detail = [
                     item.source === 'movement' ? day(item.day) : null,
-                    item.source === 'cardPurchase'
-                      ? t('cardPurchase', { day: day(item.day) })
-                      : null,
-                    item.installment !== null
-                      ? t('installment', {
-                          number: item.installment.number,
-                          count: item.installment.count,
-                        })
-                      : null,
-                    item.dueDate === null ? null : t('due', { day: day(item.dueDate) }),
+                    item.installment === null
+                      ? null
+                      : t('installment', { count: item.installment.count, day: day(item.day) }),
                     item.group === null
                       ? null
                       : t('share', { group: item.group.name, day: day(item.day) }),

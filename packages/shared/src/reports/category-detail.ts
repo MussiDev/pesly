@@ -13,26 +13,19 @@ export const categoryDetailQuerySchema = z.strictObject({
 export type CategoryDetailQuery = z.infer<typeof categoryDetailQuerySchema>;
 
 /**
- * What the month counts for a category, as the dashboard does: a movement by its day, a card
- * purchase and an installment by the month their statement is due, and the caller's share of a
- * group expense instead of the payment.
+ * What the month counts for a category, as the dashboard does: a movement by its day, an
+ * installment purchase whole on its purchase day, and the caller's share of a group expense
+ * instead of the payment.
  */
-export const CATEGORY_DETAIL_SOURCES = [
-  'movement',
-  'cardPurchase',
-  'installment',
-  'share',
-] as const;
+export const CATEGORY_DETAIL_SOURCES = ['movement', 'installment', 'share'] as const;
 export type CategoryDetailSource = (typeof CATEGORY_DETAIL_SOURCES)[number];
 
 export const categoryDetailItemSchema = z.object({
   /** Unique within the response. */
   key: z.string(),
   source: z.enum(CATEGORY_DETAIL_SOURCES),
-  /** The movement's or the group expense's day, or the purchase day of an installment. */
+  /** The movement's or the group expense's day, or the day of an installment purchase. */
   day: localDateSchema,
-  /** `YYYY-MM-DD` the statement is due, for a card purchase or an installment. */
-  dueDate: localDateSchema.nullable(),
   /** The movement or purchase note, or the group expense description. */
   label: z.string().nullable(),
   /** The item's own category (a subcategory or the category itself); null for a share. */
@@ -44,11 +37,12 @@ export const categoryDetailItemSchema = z.object({
   originalAmount: exactIntegerStringSchema,
   /** In the display currency; null when it needs a rate there is not. */
   amount: exactIntegerStringSchema.nullable(),
-  /** The movement to open, for a movement or a card purchase. */
+  /** The movement to open, for a movement. */
   movementId: z.uuid().nullable(),
   /** The card, for an installment. */
   cardId: z.uuid().nullable(),
-  installment: z.object({ number: z.number().int(), count: z.number().int() }).nullable(),
+  /** How many installments the purchase is paid in. */
+  installment: z.object({ count: z.number().int() }).nullable(),
   /** The group, for a share. */
   group: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 });

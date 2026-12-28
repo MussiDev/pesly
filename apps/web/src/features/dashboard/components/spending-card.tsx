@@ -55,7 +55,7 @@ export function SpendingCard({
             ))}
           </ul>
         )}
-        {pending.value > 0n || pending.leftOutCount > 0 ? (
+        {pending.amounts.length > 0 ? (
           <div
             role="note"
             data-slot="pending-card-note"
@@ -63,8 +63,10 @@ export function SpendingCard({
           >
             <p className="font-medium text-foreground">
               {t('month.pendingCard.label')}{' '}
-              <span className="font-semibold tabular-nums">
-                {formatMoney(pending.value, currency, locale)}
+              <span className="font-semibold wrap-anywhere tabular-nums">
+                {pending.amounts
+                  .map((amount) => formatMoney(amount.value, amount.currency, locale))
+                  .join(' + ')}
               </span>
             </p>
             {pending.nextDueDate === null ? null : (
@@ -74,13 +76,10 @@ export function SpendingCard({
                 })}
               </p>
             )}
-            {pending.leftOutCount > 0 ? (
-              <p>{t('month.pendingCard.leftOut', { count: pending.leftOutCount })}</p>
-            ) : null}
             <p>{t('month.pendingCard.reason')}</p>
           </div>
         ) : (
-          <CardPurchasesNote rule="paid" />
+          <CardPurchasesNote />
         )}
         <MonthNotice count={month.leftOutCount} />
         <Link

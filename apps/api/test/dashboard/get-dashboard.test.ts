@@ -54,7 +54,7 @@ function setup(overrides: Partial<GetDashboardDependencies> = {}) {
         personalRows: () => Promise.resolve([]),
         shareRows: () => Promise.resolve([]),
         installmentRows: () => Promise.resolve([]),
-        cardPurchaseRows: () => Promise.resolve([]),
+        refundRows: () => Promise.resolve([]),
         topCategories: () => Promise.resolve([]),
       },
     },
@@ -63,7 +63,6 @@ function setup(overrides: Partial<GetDashboardDependencies> = {}) {
       spending: {
         personalSpending: () => Promise.resolve([]),
         shareSpending: () => Promise.resolve([]),
-        cardPurchaseSpending: () => Promise.resolve([]),
         installmentSpending: () => Promise.resolve([]),
       },
       clock: new FixedClock(),
@@ -147,9 +146,8 @@ describe('GetDashboard', () => {
       { today: '2026-10-06', timeZone: 'America/Argentina/Buenos_Aires' },
     ]);
     expect(response.month.pendingCard).toEqual({
-      amount: '0',
-      nextDueDate: null,
-      unconvertedCount: 0,
+      amounts: { ars: '7000', usd: '0' },
+      nextDueDate: '2026-10-09',
     });
   });
 

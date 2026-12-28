@@ -60,6 +60,7 @@ export const EMPTY_CATEGORY_RESPONSE: ExpensesByCategoryResponse = {
   categories: [],
   unconvertedShareCount: 0,
   unconvertedInstallmentCount: 0,
+  unconvertedRefundCount: 0,
 };
 
 export const EMPTY_FLOW_RESPONSE: IncomeExpensesResponse = {
@@ -69,6 +70,7 @@ export const EMPTY_FLOW_RESPONSE: IncomeExpensesResponse = {
   months: [],
   unconvertedShareCount: 0,
   unconvertedInstallmentCount: 0,
+  unconvertedRefundCount: 0,
 };
 
 export const EMPTY_NET_WORTH_RESPONSE: NetWorthResponse = {

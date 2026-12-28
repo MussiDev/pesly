@@ -23,6 +23,7 @@ describe('report adapters', () => {
         ],
         unconvertedShareCount: 2,
         unconvertedInstallmentCount: 1,
+        unconvertedRefundCount: 0,
       },
       'en',
       labels,
@@ -46,6 +47,7 @@ describe('report adapters', () => {
         categories: [{ categoryId: null, name: null, defaultKey: null, amount: '0' }],
         unconvertedShareCount: 0,
         unconvertedInstallmentCount: 0,
+        unconvertedRefundCount: 0,
       },
       'es',
       labels,
@@ -66,6 +68,7 @@ describe('report adapters', () => {
       ],
       unconvertedShareCount: 0,
       unconvertedInstallmentCount: 0,
+      unconvertedRefundCount: 0,
     });
     expect(view.months.map((month) => month.net)).toEqual([-2000n, 56_000_000n]);
   });

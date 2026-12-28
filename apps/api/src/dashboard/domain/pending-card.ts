@@ -1,23 +1,29 @@
 import type { DueStatement } from './agenda';
 
-const CURRENCIES = ['ARS', 'USD'] as const;
-
-/** The key of one statement and currency: what a flow row is matched against. */
-export function pendingKey(cardId: string, period: string, currency: 'ARS' | 'USD'): string {
-  return `${cardId}|${period}|${currency}`;
+export interface PendingCard {
+  /** Never added across currencies, so no rate is guessed. */
+  amounts: { ars: bigint; usd: bigint };
+  /** The earliest due date among the statements included. */
+  nextDueDate: string | null;
 }
 
 /**
- * The statements that still owe money, per currency, with their due date (FEAT-015 FR-04): a
- * statement paid in one currency and owing the other is pending only in the one it owes.
+ * What is still owed on the statements due between `from` and `to` (both `YYYY-MM-DD`), closed or
+ * open. It is money to pay, apart from what was spent (P-08). A credit in one currency of a
+ * statement does not pay for the other.
  */
-export function pendingKeys(statements: readonly DueStatement[]): Map<string, string> {
-  const keys = new Map<string, string>();
-  for (const statement of statements) {
-    for (const currency of CURRENCIES) {
-      if (statement.owed[currency] <= 0n) continue;
-      keys.set(pendingKey(statement.cardId, statement.period, currency), statement.dueDate);
-    }
+export function pendingCardOf(
+  statements: readonly DueStatement[],
+  from: string,
+  to: string,
+): PendingCard {
+  const amounts = { ars: 0n, usd: 0n };
+  let nextDueDate: string | null = null;
+  for (const { dueDate, owed } of statements) {
+    if (dueDate < from || dueDate > to || (owed.ARS <= 0n && owed.USD <= 0n)) continue;
+    if (owed.ARS > 0n) amounts.ars += owed.ARS;
+    if (owed.USD > 0n) amounts.usd += owed.USD;
+    if (nextDueDate === null || dueDate < nextDueDate) nextDueDate = dueDate;
   }
-  return keys;
+  return { amounts, nextDueDate };
 }

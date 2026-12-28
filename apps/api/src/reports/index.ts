@@ -85,15 +85,16 @@ export { DrizzleInstallmentDebtReader } from './infrastructure/db/drizzle-instal
 export { DrizzleNetWorthRateReader } from './infrastructure/db/drizzle-net-worth-rate-reader';
 export { DrizzleReportPreferences } from './infrastructure/db/drizzle-report-preferences';
 export { addToCategory, orderCategoryTotals } from './domain/category-totals';
-export { convertRows, installmentMonthOf, matchShareCategory } from './domain/flows';
+export { convertRefunds, convertRows, matchShareCategory } from './domain/flows';
 export type { TopCategory } from './domain/flows';
+export { notAGroupPayment } from './infrastructure/db/spending-rule';
 export { installmentDebt } from './domain/installment-debt';
 export type { CurrencyAmounts } from './domain/installment-debt';
 export { accumulate, assemblePoints } from './domain/net-worth';
 export type {
-  CardPurchaseFlowRow,
-  CardPurchaseOptions,
+  DayRange,
   FlowReader,
+  InstallmentFlowRow,
   FlowWindow,
 } from './application/ports/flow-reader';
 export type { NetWorthRateReader } from './application/ports/net-worth-rate-reader';
