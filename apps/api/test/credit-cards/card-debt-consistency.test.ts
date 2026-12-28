@@ -118,13 +118,13 @@ async function scenario(purchases: Purchase[]) {
   // Every paid amount comes out of a cash account funded with it, so net worth is the debt alone.
   return {
     myMoneyCards: {
-      ARS: -BigInt(accounts.debtTotals.ARS ?? '0'),
-      USD: -BigInt(accounts.debtTotals.USD ?? '0'),
+      ARS: -BigInt(accounts.debtTotals.ARS),
+      USD: -BigInt(accounts.debtTotals.USD),
     },
     cardDetails,
     myMoneyNet: {
-      ARS: -BigInt(accounts.netWorthTotals.ARS ?? '0'),
-      USD: -BigInt(accounts.netWorthTotals.USD ?? '0'),
+      ARS: -BigInt(accounts.netWorthTotals.ARS),
+      USD: -BigInt(accounts.netWorthTotals.USD),
     },
     dashboard: { ARS: -BigInt(dashboard.netWorth.ars), USD: -BigInt(dashboard.netWorth.usd) },
     report: { ARS: -BigInt(last?.ars ?? 'x'), USD: -BigInt(last?.usd ?? 'x') },

@@ -19,7 +19,7 @@ export interface NextStatementDue {
 
 function leftToPay(statement: StatementResponse, currency: 'ARS' | 'USD'): bigint {
   const left =
-    BigInt(statement.totals[currency] ?? '0') - BigInt(statement.payments?.[currency].paid ?? '0');
+    BigInt(statement.totals[currency]) - BigInt(statement.payments?.[currency].paid ?? '0');
   return left > 0n ? left : 0n;
 }
 
