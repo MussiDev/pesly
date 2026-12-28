@@ -504,3 +504,16 @@ export async function automaticDebitRows(
     amount: nullableText(row.amount),
   }));
 }
+
+/**
+ * Undoes what a new account starts with (P-07): the default cash account. Specs that are not about
+ * onboarding start from a user with no accounts.
+ */
+export async function removeDefaultAccount(email: string): Promise<void> {
+  await withE2eDatabase((client) =>
+    client.query(
+      'delete from accounts where owner_id = (select id from users where email = lower($1))',
+      [email],
+    ),
+  );
+}

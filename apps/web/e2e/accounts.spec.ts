@@ -6,6 +6,7 @@ import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
 import { openRowsUntil } from './support/rows';
 import { chooseSegmentValue } from './support/segmented';
+import { resetNewUserDefaults } from './support/onboarding';
 
 const API_URL = 'http://localhost:4000';
 const PASSWORD = 'correct horse battery staple';
@@ -36,6 +37,7 @@ async function signedInUser(page: Page, label: string): Promise<string> {
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
   await page.goto('/es/sign-in');
   await page.getByLabel(es.auth.fields.email).fill(email);
   await page.getByLabel(es.auth.fields.password).fill(PASSWORD);

@@ -12,6 +12,7 @@ import { catalogs } from './support/catalogs';
 import { chooseCategory } from './support/movement-type';
 import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
+import { resetNewUserDefaults } from './support/onboarding';
 
 const PASSWORD = 'correct horse battery staple';
 const es = catalogs.es;
@@ -36,6 +37,7 @@ async function signedInUser(page: Page, label: string): Promise<void> {
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
   await page.goto('/es/sign-in');
   await page.getByLabel(es.auth.fields.email).fill(email);
   await page.getByLabel(es.auth.fields.password).fill(PASSWORD);

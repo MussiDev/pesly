@@ -30,6 +30,7 @@ describe('VerifyEmailContainer', () => {
       screen.getByRole('link', { name: es.auth.verifyEmail.continue }).getAttribute('href'),
     ).toBe('/es');
     expect(window.location.search).toBe('');
+    expect(window.localStorage.getItem('pesly.firstExpense')).toBe('1');
     expect(calls).toEqual([
       { method: 'POST', path: '/auth/verify-email', body: { token: VALID_TOKEN } },
     ]);

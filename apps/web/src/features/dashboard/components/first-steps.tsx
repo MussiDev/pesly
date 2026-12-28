@@ -15,9 +15,34 @@ interface Step {
   done: boolean;
 }
 
-/** The two-step guide for a user with no account or no movement yet (FR-15). */
+const SECONDARY_LINK =
+  'inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2';
+
+/**
+ * The guide for a user with no account or no movement yet (FR-15). A new user already has a cash
+ * account, so with an account the only step left is the first expense (P-07).
+ */
 export function FirstSteps({ firstSteps }: { firstSteps: FirstStepsView }) {
   const t = useTranslations('dashboard.firstSteps');
+  if (firstSteps.hasAccount && !firstSteps.hasMovement) {
+    return (
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle as="h2">{t('title')}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid justify-items-start gap-2">
+          <p>{t('ready')}</p>
+          <Link href="/movements/new?type=expense" className={PRIMARY_LINK}>
+            {t('firstExpense')}
+          </Link>
+          <Link href="/accounts/new" className={SECONDARY_LINK}>
+            {t('addAccount')}
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
+
   const steps: Step[] = [
     { key: 'createAccount', href: '/accounts/new', done: firstSteps.hasAccount },
     { key: 'recordMovement', href: '/movements/new', done: firstSteps.hasMovement },

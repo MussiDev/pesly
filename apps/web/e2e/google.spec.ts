@@ -9,6 +9,7 @@ import {
   uniqueSubject,
   type FakeGoogleIdentity,
 } from './support/fake-google';
+import { resetNewUserDefaults } from './support/onboarding';
 
 const API_URL = 'http://localhost:4000';
 const PASSWORD = 'correct horse battery staple';
@@ -52,6 +53,7 @@ async function registerAndVerify(page: Page, email: string): Promise<void> {
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
 }
 
 async function signInWithPassword(page: Page, email: string): Promise<void> {
@@ -79,6 +81,13 @@ async function sessionUser(page: Page): Promise<Record<string, unknown>> {
   return ((await response.json()) as { user: Record<string, unknown> }).user;
 }
 
+/** A new account lands on the first expense (P-07); from there the flow goes on at home. */
+async function expectNewAccountThenHome(page: Page, locale: 'es' | 'en' = 'es'): Promise<void> {
+  await expect(page).toHaveURL(new RegExp(`/${locale}/movements/new\\?type=expense$`));
+  await page.goto(`/${locale}`);
+  await expectSignedIn(page, locale);
+}
+
 /** Back on sign-in with the Google error, and the `?error=` parameter gone from the URL. */
 async function expectGoogleError(page: Page): Promise<void> {
   await expect(page.getByText(es.errors.googleFailed)).toBeVisible();
@@ -98,7 +107,7 @@ test('a new Google user with a verified gmail.com email lands signed in, then si
 
   await signInWithGoogle(page, identity);
 
-  await expectSignedIn(page);
+  await expectNewAccountThenHome(page);
   expect(await sessionUser(page)).toMatchObject({
     email: identity.email,
     emailVerified: true,
@@ -125,7 +134,7 @@ test('a Google sign-up shows the name from the Google profile on the profile scr
 
   await signInWithGoogle(page, identity);
 
-  await expectSignedIn(page);
+  await expectNewAccountThenHome(page);
   await page.getByRole('link', { name: es.app.nav.settings }).click();
   await expect(page).toHaveURL(/\/es\/settings\/profile$/);
   await expect(page.getByLabel(es.profile.account.displayName, { exact: true })).toHaveValue(
@@ -176,7 +185,7 @@ test('the callback navigation starts on the fake Google site and carries the Lax
 
   expect(headers['sec-fetch-site']).toBe('cross-site');
   expect(headers.cookie ?? '').toContain(`${BINDING_COOKIE}=`);
-  await expectSignedIn(page);
+  await expectNewAccountThenHome(page);
   // Single use: the binding cookie is gone once the callback is handled.
   expect(
     (await context.cookies(`${API_URL}/auth/google/callback`)).map((cookie) => cookie.name),
@@ -186,7 +195,7 @@ test('the callback navigation starts on the fake Google site and carries the Lax
 test('the same Google user signing in again reaches the same account (AC-03)', async ({ page }) => {
   const identity = googleUser('again');
   await signInWithGoogle(page, identity);
-  await expectSignedIn(page);
+  await expectNewAccountThenHome(page);
   const first = await sessionUser(page);
   await signOut(page);
 
@@ -300,7 +309,7 @@ test.describe('in an English browser', () => {
 
     await signInWithGoogle(page, identity, { path: '/en/register', locale: 'en' });
 
-    await expectSignedIn(page, 'en');
+    await expectNewAccountThenHome(page, 'en');
     expect(await sessionUser(page)).toMatchObject({
       email: identity.email,
       language: 'en',

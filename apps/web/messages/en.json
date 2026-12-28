@@ -151,6 +151,11 @@
     }
   },
   "auth": {
+    "invitation": {
+      "title": "You've been invited to a group",
+      "description": "Create your account or sign in on this browser to join. We keep the invitation for one hour; if you confirm your email on another device, open the link again.",
+      "decline": "I don't want to join"
+    },
     "fields": {
       "displayName": "Display name",
       "email": "Email",
@@ -2092,18 +2097,23 @@
     },
     "join": {
       "backToGroups": "Back to groups",
+      "decline": "I don't want to join",
       "alreadyMember": "You are already a member of this group.",
       "full": "This group has reached its member limit.",
       "signIn": "Your session has ended. Sign in and open the link again.",
       "join": {
         "title": "Join a group",
         "working": "Joining the group",
-        "invalid": "This invitation link is invalid or has expired. Ask for a new one."
+        "invalid": "This invitation link is invalid or has expired. Ask for a new one.",
+        "confirm": "You've been invited to a group. Do you want to join with this account?",
+        "accept": "Join the group"
       },
       "claim": {
         "title": "Claim your place",
         "working": "Claiming your place in the group",
-        "invalid": "This claim link is invalid, has expired or has already been used. Ask for a new one."
+        "invalid": "This claim link is invalid, has expired or has already been used. Ask for a new one.",
+        "confirm": "You've been invited to take a place in a group. Do you want to claim it with this account?",
+        "accept": "Claim my place"
       }
     },
     "invite": {
@@ -2744,7 +2754,10 @@
       "title": "First steps",
       "createAccount": "Create an account",
       "recordMovement": "Record a movement",
-      "done": "Done"
+      "done": "Done",
+      "ready": "You can record your first expense now. Add your other accounts whenever you like.",
+      "firstExpense": "Record my first expense",
+      "addAccount": "Add another account"
     },
     "states": {
       "loading": "Loading your dashboard",

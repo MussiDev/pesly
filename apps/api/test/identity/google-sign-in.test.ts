@@ -28,6 +28,9 @@ import { testDatabaseUrl } from '../helpers/test-database';
 let connection: DatabaseConnection;
 let google: FakeGoogleOidc;
 
+/** Where a callback that created the account sends it (P-07). */
+const FIRST_EXPENSE = '/movements/new?type=expense';
+
 beforeAll(async () => {
   connection = createDatabase(testDatabaseUrl);
   google = await startFakeGoogleOidc();
@@ -317,7 +320,7 @@ describe('GET /auth/google/callback', () => {
     const response = await googleSignIn(harness, gmail('sub-ana', 'Ana@Gmail.com'));
 
     expect(response.status).toBe(302);
-    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
+    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     expectBindingCleared(response);
     const [user, ...others] = await userRows();
     expect(others).toEqual([]);
@@ -354,7 +357,7 @@ describe('GET /auth/google/callback', () => {
     );
 
     expect(response.status).toBe(302);
-    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
+    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     expect(await displayNameOf('ana@gmail.com')).toBe('Ana Gómez');
     const profile = await profileOf(harness, response);
     expect(profile.status).toBe(200);
@@ -381,7 +384,7 @@ describe('GET /auth/google/callback', () => {
       );
 
       expect(response.status).toBe(302);
-      expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
+      expect(response.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
       expect(await displayNameOf('ana@gmail.com')).toBeNull();
       expect((await profileOf(harness, response)).body).toMatchObject({
         displayName: null,
@@ -413,7 +416,7 @@ describe('GET /auth/google/callback', () => {
     const response = await callback(harness, prepared.continueUrl, prepared.binding);
 
     expect(response.status).toBe(302);
-    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
+    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     expect(await displayNameOf('ana@gmail.com')).toBeNull();
   });
 
@@ -433,7 +436,7 @@ describe('GET /auth/google/callback', () => {
 
     const response = await googleSignIn(harness, gmail('sub-bob', 'bob@example.com'));
 
-    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
+    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     const [user] = await userRows();
     expect(user).toMatchObject({ email: 'bob@example.com', password_hash: null });
     expect(await identityRows()).toEqual([
@@ -452,7 +455,7 @@ describe('GET /auth/google/callback', () => {
       hd: 'corp.example',
     });
 
-    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en`);
+    expect(response.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     expect((await identityRows()).map((row) => row.email_authoritative)).toEqual([true]);
   });
 
@@ -696,14 +699,14 @@ describe('GET /auth/google/callback', () => {
       expect(await userRows()).toEqual([]);
       // The victim's own flow still completes: a foreign binding does not burn the state.
       const own = await callback(harness, mine.continueUrl, mine.binding);
-      expect(own.headers.location).toBe(`${LINK_BASE_URL}/en`);
+      expect(own.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     });
 
     it('fails with a reused state', async () => {
       const harness = harnessFor();
       const { continueUrl, binding } = await prepare(harness, gmail('sub-ana', 'ana@gmail.com'));
       expect((await callback(harness, continueUrl, binding)).headers.location).toBe(
-        `${LINK_BASE_URL}/en`,
+        `${LINK_BASE_URL}/en${FIRST_EXPENSE}`,
       );
       const tokenRequests = google.tokenRequests;
 
@@ -754,7 +757,7 @@ describe('GET /auth/google/callback', () => {
       expect(noState.status).toBe(302);
       expect(noState.headers.location).toBe(failureUrl('es'));
       expect(emptyHd.status).toBe(302);
-      expect(emptyHd.headers.location).toBe(`${LINK_BASE_URL}/en`);
+      expect(emptyHd.headers.location).toBe(`${LINK_BASE_URL}/en${FIRST_EXPENSE}`);
     });
 
     it('answers 400 VALIDATION_FAILED only for a value over 2048 characters or over 5 repeats', async () => {

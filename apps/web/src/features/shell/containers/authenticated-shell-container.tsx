@@ -2,6 +2,11 @@
 
 import { NextIntlClientProvider, useLocale } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  invitationKindOf,
+  keepInvitationFromAddress,
+  readPendingInvitation,
+} from '@/features/groups/pending-invitation';
 import { signInHref } from '@/lib/return-path';
 import { userTimeZone } from '@/features/home/time-zone';
 import { UnreadBadgeContainer } from '@/features/notices/containers/unread-badge-container';
@@ -130,9 +135,13 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
     let active = true;
     void api.getSession().then((result) => {
       if (!active) return;
+      // An invitation link is kept before any redirect drops its fragment (P-02).
+      const invitationPage = invitationKindOf(pathRef.current);
       if (!result.ok) {
-        if (result.code === 'UNAUTHENTICATED') router.replace(signInHref(pathRef.current ?? ''));
-        else if (result.code === 'NETWORK' && openFromPointer()) return;
+        if (result.code === 'UNAUTHENTICATED') {
+          keepInvitationFromAddress(invitationPage);
+          router.replace(signInHref(pathRef.current ?? ''));
+        } else if (result.code === 'NETWORK' && openFromPointer()) return;
         else setState({ kind: 'failed', error: result.messageKey });
         return;
       }
@@ -144,8 +153,13 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
         timeZone: result.data.user.timeZone,
       });
       setTimeZone(userTimeZone(result.data.user.timeZone));
-      if (!result.data.user.emailVerified) router.replace('/check-your-email');
-      else {
+      if (!result.data.user.emailVerified) {
+        keepInvitationFromAddress(invitationPage);
+        router.replace('/check-your-email');
+      } else {
+        // A waiting invitation is shown for confirmation; a link page handles its own.
+        const pending = invitationPage === null ? readPendingInvitation() : null;
+        if (pending !== null) router.replace(`/groups/${pending.kind}`);
         setConfirmedUser(result.data.user.id);
         setState({ kind: 'ready' });
       }

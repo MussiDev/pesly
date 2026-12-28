@@ -110,7 +110,8 @@ test('a Google-created user re-authenticates with Google, confirms and is delete
     emailVerified: true,
   };
   await signInWithGoogle(page, identity);
-  await expect(page).toHaveURL(/\/es$/);
+  await expect(page).toHaveURL(/\/es\/movements\/new\?type=expense$/);
+  await page.goto('/es');
   expect(await accountRecord(identity.email)).toMatchObject({
     users: 1,
     googleIdentities: 1,

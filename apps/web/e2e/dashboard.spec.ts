@@ -266,8 +266,7 @@ test.describe('states (AC-03, AC-05, AC-29, AC-30, AC-34, AC-35)', () => {
     await page.goto('/es');
 
     await expect(page.getByRole('heading', { name: t.firstSteps.title })).toBeVisible();
-    await expect(page.getByText(t.firstSteps.done, { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: t.firstSteps.recordMovement })).toBeVisible();
+    await expect(page.getByRole('link', { name: t.firstSteps.firstExpense })).toBeVisible();
     await expect(page.getByRole('link', { name: t.firstSteps.createAccount })).toHaveCount(0);
   });
 
