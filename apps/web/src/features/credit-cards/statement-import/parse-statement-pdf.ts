@@ -1,5 +1,6 @@
 import { extractPdfLines } from './extract-pdf-lines';
 import { isMercadoPagoStatement, parseMercadoPagoLines } from './parse-mercado-pago';
+import { isMacroResumenStatement, parseMacroResumenLines } from './parse-macro-resumen';
 import { isMacroVisaStatement, parseMacroVisaLines } from './parse-macro-visa';
 import { isSantanderVisaStatement, parseSantanderVisaLines } from './parse-santander-visa';
 import type { PdfLine } from './pdf-lines';
@@ -22,6 +23,7 @@ interface BankFormat {
 const FORMATS: readonly BankFormat[] = [
   { matches: isSantanderVisaStatement, parse: parseSantanderVisaLines },
   { matches: isMacroVisaStatement, parse: parseMacroVisaLines },
+  { matches: isMacroResumenStatement, parse: parseMacroResumenLines },
   { matches: isMercadoPagoStatement, parse: parseMercadoPagoLines },
 ];
 
@@ -51,10 +53,17 @@ export async function parseStatementPdf(
   } catch {
     throw new StatementParseError('unreadable');
   }
-  return parsePdfStatementLines(await extractPdfLines(data, undefined, options.password), {
-    fileName: file.name,
-    today: new Date().toISOString().slice(0, 10),
-  });
+  const context = { fileName: file.name, today: new Date().toISOString().slice(0, 10) };
+  const lines = await extractPdfLines(data, undefined, options.password);
+  if (lines.length > 0) return parsePdfStatementLines(lines, context);
+  // No text layer: the pages are pictures, recognised here on the device (loaded only now).
+  const { readPageImages } = await import('./read-page-images');
+  const read = await readPageImages(data, options);
+  return {
+    ...parsePdfStatementLines(read.lines, context),
+    source: 'image',
+    sourceImage: read.image,
+  };
 }
 
 export const pdfStatementParser: StatementParser = {

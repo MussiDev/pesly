@@ -23,6 +23,10 @@ vi.mock('../src/features/credit-cards/statement-import/extract-pdf-lines', () =>
   extractPdfLines: vi.fn(),
 }));
 
+vi.mock('../src/features/credit-cards/statement-import/read-page-images', () => ({
+  readPageImages: () => Promise.resolve({ lines: [], image: '' }),
+}));
+
 const extract = vi.mocked(extractPdfLines);
 const t = CATALOGS.es.creditCards.import;
 
@@ -136,7 +140,7 @@ describe('StatementImportContainer with a PDF statement', () => {
     ).toHaveLength(0);
   });
 
-  it('shows the no-text-layer error for a scanned PDF', async () => {
+  it('shows the no-text error for pictures where nothing could be recognised', async () => {
     extract.mockResolvedValue([]);
     const { input } = await open();
     await userEvent.upload(input, PDF);

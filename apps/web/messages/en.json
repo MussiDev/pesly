@@ -556,7 +556,7 @@
       "description": "Upload the statement file of this card. Its purchases, installments, fees and refunds stay on that statement, with the dates of the file, and lines that were imported before are skipped.",
       "file": {
         "label": "Statement file",
-        "hint": "Excel (.xlsx, up to 2 MB) or PDF (up to 5 MB) statements. The file is read on your device."
+        "hint": "Excel (.xlsx, up to 2 MB) or PDF (up to 5 MB) statements, including Banco Macro's PDFs that are pictures. The file is read on your device."
       },
       "password": {
         "description": "This PDF is protected with a password. Enter it to read the statement; it is used only on this device and is not saved.",
@@ -567,14 +567,54 @@
       },
       "parsing": "Reading the file…",
       "errors": {
-        "tooLarge": "The file is too large. Excel files can be up to 2 MB and PDF files up to 5 MB.",
+        "tooLarge": "The file is too large. Excel files can be up to 2 MB, and PDF files up to 5 MB and, when they are pictures, 8 pages.",
         "unreadable": "The file could not be read. Choose an Excel (.xlsx) or PDF statement file.",
-        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa, Santander Visa and Mercado Pago PDF statements and Excel files are supported.",
-        "noTextLayer": "This PDF has no selectable text (it looks like a scanned image). Download the statement from your bank again and upload that file.",
+        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa (also as a picture), Santander Visa and Mercado Pago PDF statements and Excel files are supported.",
+        "ocrFailed": "The text of the image could not be read. Check your connection and try again, or download the statement again.",
+        "cancelled": "The reading was cancelled.",
+        "noTextLayer": "No text could be read in this PDF. Download the statement from your bank again and upload that file.",
         "unrecognized": "The file does not look like a card statement: the closing and due dates were not found.",
         "invalidRow": "A row of the statement could not be understood. Check the file and try again.",
         "invalidAmount": "An amount of the statement could not be read. Check the file and try again.",
         "noLines": "The statement has no purchases or fees to import."
+      },
+      "ocr": {
+        "label": "Reading the pictures of the statement on your device",
+        "cancel": "Cancel reading"
+      },
+      "review": {
+        "title": "Check what was read",
+        "readFromImage": "This statement was read from an image.",
+        "description": "This PDF is a picture, so its text was recognised on your device and can have mistakes. Compare every field with your statement before continuing.",
+        "image": "Show the image that was read",
+        "imageAlt": "The statement as it was read",
+        "closing": "Closing date",
+        "due": "Due date",
+        "previousARS": "Previous balance ($)",
+        "previousUSD": "Previous balance (US$)",
+        "totalARS": "Statement balance ($)",
+        "totalUSD": "Statement balance (US$)",
+        "line": "Line {number}",
+        "currency": "Currency",
+        "kind": "Type",
+        "kinds": {
+          "purchase": "Purchase",
+          "fee": "Tax or fee",
+          "refund": "Refund",
+          "payment": "Payment"
+        },
+        "installmentNumber": "Installment",
+        "installmentCount": "of",
+        "remove": "Remove line",
+        "add": "Add a missing line",
+        "unread": "These lines of the image were not fully understood. Check that nothing is missing from the list:",
+        "unreadChecked": "I checked these lines against the list",
+        "missing": "Some fields are empty because they could not be read. Complete the dates, balances and lines.",
+        "difference": "The {currency} lines and balances do not add up: previous balance plus lines differs from the statement balance by {amount}. Look for a wrong or missing line.",
+        "reconciled": "Previous balance plus lines matches the statement balance.",
+        "confirm": "Confirm the reading",
+        "discard": "Discard",
+        "correct": "Correct the reading"
       },
       "preview": {
         "title": "Preview",

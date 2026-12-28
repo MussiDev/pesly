@@ -25,6 +25,7 @@ import { resolveMerchant } from '@/lib/logos/resolve-merchant';
 import { formatCalendarDate } from '../format-dates';
 import { reconcile, selectedLines } from '../statement-import/import-request';
 import type { ParsedStatement, ParsedStatementLine } from '../statement-import/statement-types';
+import { StatementReview } from './statement-review';
 
 /** A full catalog path, plus the wait in seconds for the write limit message. */
 export interface StatementImportAlert {
@@ -44,6 +45,14 @@ export interface StatementImportViewProps {
   /** Catalog path of why the chosen file could not be read, if it could not. */
   fileError: string | undefined;
   parsing: boolean;
+  /** How far the recognition of a picture is, from 0 to 1; `undefined` for other files. */
+  progress: number | undefined;
+  onCancelReading: () => void;
+  /** A statement read from a picture, waiting for the person to check it. */
+  draft: ParsedStatement | undefined;
+  onConfirmDraft: (statement: ParsedStatement) => void;
+  onDiscardDraft: () => void;
+  onCorrectReading: () => void;
   statement: ParsedStatement | undefined;
   includeFees: boolean;
   categoryId: string;
@@ -119,14 +128,37 @@ export function StatementImportView(props: StatementImportViewProps) {
               onCancel={props.onPasswordCancel}
             />
           ) : null}
-          {props.parsing ? (
+          {props.parsing && props.progress === undefined ? (
             <p role="status" className="text-small text-muted-foreground">
               {t('parsing')}
             </p>
           ) : null}
+          {props.parsing && props.progress !== undefined ? (
+            <div className="grid gap-2">
+              <p role="status" className="text-small text-muted-foreground">
+                {t('ocr.label')}
+              </p>
+              <progress
+                className="h-2 w-full accent-primary"
+                max={1}
+                value={props.progress}
+                aria-label={t('ocr.label')}
+              />
+              <Button type="button" variant="ghost" onClick={props.onCancelReading}>
+                {t('ocr.cancel')}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </FormScreen>
 
+      {props.draft && result === undefined ? (
+        <StatementReview
+          initial={props.draft}
+          onConfirm={props.onConfirmDraft}
+          onDiscard={props.onDiscardDraft}
+        />
+      ) : null}
       {statement && result === undefined ? <Preview {...props} statement={statement} /> : null}
 
       {result ? (
@@ -261,6 +293,18 @@ function Preview({
             <CircleAlert aria-hidden />
             <AlertDescription>
               {tAll(props.alert.path, { seconds: props.alert.seconds ?? 0 })}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {statement.source === 'image' ? (
+          <Alert>
+            <CircleAlert aria-hidden />
+            <AlertDescription>
+              {t('review.readFromImage')}{' '}
+              <Button type="button" variant="ghost" size="sm" onClick={props.onCorrectReading}>
+                {t('review.correct')}
+              </Button>
             </AlertDescription>
           </Alert>
         ) : null}

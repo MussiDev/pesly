@@ -66,6 +66,7 @@ export default defineConfig(
       '**/dist/**',
       '**/coverage/**',
       '**/next-env.d.ts',
+      '**/public/ocr/**',
       'playwright-report/**',
       'test-results/**',
       'apps/api/drizzle/**',

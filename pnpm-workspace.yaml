@@ -8,6 +8,7 @@ allowBuilds:
   esbuild: true
   '@parcel/watcher': false
   '@swc/core': false
+  tesseract.js: false
 
 # Security overrides for dev-only transitive dependencies (SAST F-SAST-16, DISC-001-01a):
 # esbuild <=0.24.2 (GHSA-67mh-4wv8-2f99) via drizzle-kit > @esbuild-kit/core-utils, and

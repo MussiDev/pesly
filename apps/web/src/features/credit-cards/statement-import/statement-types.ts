@@ -36,6 +36,15 @@ export interface ParsedStatement {
   previousBalance?: Record<StatementCurrency, string>;
   /** The file prints no year: it was worked out, and the person can correct it. */
   yearAssumed?: boolean;
+  /**
+   * Read by text recognition: it is reviewed and completed by the person before it can be
+   * imported. In this state a date or an amount may still be `''`.
+   */
+  source?: 'image';
+  /** Lines of the image that were not understood, or only in part, shown in the review. */
+  unreadLines?: string[];
+  /** The image that was read, as a data URL kept in memory, to compare against. */
+  sourceImage?: string;
 }
 
 export type StatementParseErrorCode =
@@ -44,6 +53,8 @@ export type StatementParseErrorCode =
   | 'unrecognized'
   | 'unrecognizedFormat'
   | 'noTextLayer'
+  | 'ocrFailed'
+  | 'cancelled'
   | 'passwordRequired'
   | 'wrongPassword'
   | 'invalidRow'
@@ -60,6 +71,10 @@ export class StatementParseError extends Error {
 /** The password of an encrypted file; it lives only for the one parse call and is never stored. */
 export interface StatementParseOptions {
   password?: string;
+  /** Called while a file without text is recognised, from 0 to 1. */
+  onProgress?: (ratio: number) => void;
+  /** Cancels the recognition. */
+  signal?: AbortSignal;
 }
 
 /** What a layout parser may need besides the text: only Mercado Pago, which prints no year. */

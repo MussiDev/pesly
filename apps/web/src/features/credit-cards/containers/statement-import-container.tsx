@@ -9,7 +9,7 @@ import type {
   StatementImportResponse,
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
@@ -79,6 +79,10 @@ export function StatementImportContainer({
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [parsing, setParsing] = useState(false);
+  const [progress, setProgress] = useState<number | undefined>();
+  const [draft, setDraft] = useState<ParsedStatement | undefined>();
+  /** The reading in course: choosing another file, cancelling or leaving stops it. */
+  const reading = useRef<AbortController | null>(null);
   const [fileError, setFileError] = useState<string | undefined>();
   const [passwordFile, setPasswordFile] = useState<{ file: File; wrong: boolean } | undefined>();
   const [statement, setStatement] = useState<ParsedStatement | undefined>();
@@ -99,6 +103,13 @@ export function StatementImportContainer({
   const [pending, setPending] = useState(false);
   const [alert, setAlert] = useState<StatementImportAlert | undefined>();
   const [result, setResult] = useState<StatementImportResponse | undefined>();
+
+  useEffect(
+    () => () => {
+      reading.current?.abort();
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -183,26 +194,50 @@ export function StatementImportContainer({
     setStatement(parsed);
   }
 
-  /** The password is handed to the parser for this one attempt and kept nowhere. */
-  async function chooseFile(file: File | undefined, password?: string) {
+  /** Asked before the preview, so it never changes under the person's hands. */
+  async function preview(parsed: ParsedStatement) {
+    await check(parsed);
+    setAssumedYear(Number(parsed.closingDate.slice(0, 4)));
+    showStatement(parsed);
+  }
+
+  function clearReading() {
     setStatement(undefined);
     setSuggestions(new Map());
     setLineCategories(new Map());
     setChecked(new Map());
     setCheckFailed(false);
     setDistinct(new Set());
+  }
+
+  /** The password is handed to the parser for this one attempt and kept nowhere. */
+  async function chooseFile(file: File | undefined, password?: string) {
+    reading.current?.abort();
+    const controller = new AbortController();
+    reading.current = controller;
+    clearReading();
+    setDraft(undefined);
+    setProgress(undefined);
     setFileError(undefined);
     setAlert(undefined);
     setPasswordFile(undefined);
     if (file === undefined) return;
     setParsing(true);
     try {
-      const parsed = await parser.parse(file, password === undefined ? undefined : { password });
-      // Asked before the preview, so it never changes under the person's hands.
-      await check(parsed);
-      setAssumedYear(Number(parsed.closingDate.slice(0, 4)));
-      showStatement(parsed);
+      const parsed = await parser.parse(file, {
+        signal: controller.signal,
+        onProgress: (ratio) => {
+          if (!controller.signal.aborted) setProgress(ratio);
+        },
+        ...(password === undefined ? {} : { password }),
+      });
+      if (controller.signal.aborted) return;
+      // What was recognised in a picture is checked by the person before anything else.
+      if (parsed.source === 'image') setDraft(parsed);
+      else await preview(parsed);
     } catch (error) {
+      // A cancelled reading says nothing, and a replaced one must not touch the newer one.
+      if (controller.signal.aborted) return;
       // Any unexpected failure reads as an unreadable file: the person can only pick another one.
       const code = error instanceof StatementParseError ? error.code : 'unreadable';
       if (code === 'passwordRequired' || code === 'wrongPassword') {
@@ -211,7 +246,10 @@ export function StatementImportContainer({
         setFileError(`creditCards.import.errors.${code}`);
       }
     } finally {
-      setParsing(false);
+      if (reading.current === controller) {
+        setParsing(false);
+        setProgress(undefined);
+      }
     }
   }
 
@@ -307,6 +345,25 @@ export function StatementImportContainer({
       }}
       fileError={fileError}
       parsing={parsing}
+      progress={progress}
+      onCancelReading={() => {
+        reading.current?.abort();
+        setParsing(false);
+        setProgress(undefined);
+      }}
+      draft={draft}
+      onConfirmDraft={(confirmed) => {
+        setDraft(undefined);
+        void preview(confirmed);
+      }}
+      onDiscardDraft={() => {
+        setDraft(undefined);
+      }}
+      onCorrectReading={() => {
+        if (!statement) return;
+        clearReading();
+        setDraft(statement);
+      }}
       statement={statement}
       includeFees={includeFees}
       categoryId={categoryId}
