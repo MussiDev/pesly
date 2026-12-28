@@ -10,7 +10,10 @@ import {
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MONTH = '(Ene|Feb|Mar|Abr|May|Jun|Jul|Ago|Sep|Set|Oct|Nov|Dic)\\p{L}*';
 /** `11 Mayo 26`; the day is loose so a misread one still marks the line as a movement. */
-const ROW_DATE = new RegExp(`^\\W*(\\d{1,2}|\\S{1,3}(?=\\s))\\s*${MONTH}\\s+(\\S{2,3})(?=\\s|$)`, 'iu');
+const ROW_DATE = new RegExp(
+  `^\\W*(\\d{1,2}|\\S{1,3}(?=\\s))\\s*${MONTH}\\s+(\\S{2,3})(?=\\s|$)`,
+  'iu',
+);
 const HEADER_DATE = `(\\S{1,3})\\s+${MONTH}\\s+(\\S{2,3})`;
 const CLOSING = new RegExp(`ERRE\\s+${HEADER_DATE}`, 'iu');
 const DUE = new RegExp(`VENCIMIENTO\\s+${HEADER_DATE}`, 'iu');
