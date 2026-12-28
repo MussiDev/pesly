@@ -895,6 +895,11 @@
     }
   },
   "movements": {
+    "noAccount": {
+      "title": "You need an account first",
+      "description": "Create the account the money leaves or enters, then come back to your movement.",
+      "action": "Create account"
+    },
     "title": "Movements",
     "sendToGroup": {
       "title": "Send to a group",

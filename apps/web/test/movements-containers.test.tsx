@@ -1302,3 +1302,22 @@ describe('CreateMovementContainer: tags (DISC-001-03d AC-03 to AC-06)', () => {
     expect(screen.getByLabelText(en.movements.tags.label)).toBeDefined();
   });
 });
+
+describe('CreateMovementContainer without an account (A4)', () => {
+  it.each(['es', 'en'] as const)(
+    'asks for an account first and offers to create one that returns to the expense (%s)',
+    async (locale) => {
+      stubApi(routes({ [ACCOUNTS]: accountPage([]) }));
+      renderApp(<CreateMovementContainer initialType="expense" />, { locale });
+      const catalog = CATALOGS[locale].movements.noAccount;
+
+      expect(await screen.findByRole('heading', { name: catalog.title })).toBeDefined();
+      expect(screen.getByRole('link', { name: catalog.action }).getAttribute('href')).toContain(
+        '/accounts/new?for=expense',
+      );
+      expect(
+        screen.queryByRole('button', { name: CATALOGS[locale].movements.form.submit }),
+      ).toBeNull();
+    },
+  );
+});

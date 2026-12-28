@@ -1267,3 +1267,23 @@ describe('AccountsContainer without a connection', () => {
     expect(await screen.findByText(es.errors.network)).toBeDefined();
   });
 });
+
+describe('CreateAccountContainer opened from a new movement (A4)', () => {
+  it.each([
+    ['?for=expense', '/es/movements/new?type=expense'],
+    ['?for=https://example.com', '/es/accounts'],
+  ])('goes back after creating (%s)', async (query, target) => {
+    window.history.replaceState(null, '', `/accounts/new${query}`);
+    stubApi({ 'POST /accounts': { status: 201, body: account() } });
+    const { router } = renderApp(<CreateAccountContainer />);
+    const user = userEvent.setup();
+    await fillName(user, 'Caja');
+    await choose(user, 'bank_account', 'ARS');
+    await submit(user);
+
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith(target);
+    });
+    window.history.replaceState(null, '', '/');
+  });
+});

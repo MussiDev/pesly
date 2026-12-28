@@ -895,6 +895,11 @@
     }
   },
   "movements": {
+    "noAccount": {
+      "title": "Primero necesitás una cuenta",
+      "description": "Creá la cuenta de donde sale o entra la plata y volvés a cargar el movimiento.",
+      "action": "Crear cuenta"
+    },
     "title": "Movimientos",
     "sendToGroup": {
       "title": "Enviar a un grupo",
