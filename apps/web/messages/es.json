@@ -556,7 +556,7 @@
       "description": "Subí el archivo del resumen de esta tarjeta. Sus compras, cuotas, cargos y devoluciones quedan en ese resumen, con las fechas del archivo, y las líneas que ya se importaron antes se omiten.",
       "file": {
         "label": "Archivo del resumen",
-        "hint": "Resúmenes en Excel (.xlsx, hasta 2 MB) o PDF (hasta 5 MB). El archivo se lee en tu dispositivo."
+        "hint": "Resúmenes en Excel (.xlsx, hasta 2 MB) o PDF (hasta 5 MB), incluidos los PDF de Banco Macro que son una imagen. El archivo se lee en tu dispositivo."
       },
       "password": {
         "description": "Este PDF está protegido con contraseña. Ingresala para leer el resumen; se usa solo en este dispositivo y no se guarda.",
@@ -567,14 +567,54 @@
       },
       "parsing": "Leyendo el archivo…",
       "errors": {
-        "tooLarge": "El archivo es demasiado grande. Los de Excel pueden pesar hasta 2 MB y los PDF hasta 5 MB.",
+        "tooLarge": "El archivo es demasiado grande. Los de Excel admiten hasta 2 MB; los PDF, hasta 5 MB y, cuando son imágenes, 8 páginas.",
         "unreadable": "No se pudo leer el archivo. Elegí un resumen en formato Excel (.xlsx) o PDF.",
-        "unrecognizedFormat": "Formato de resumen no reconocido. Se admiten los resúmenes PDF de Banco Macro Visa y Santander Visa y los archivos de Excel.",
-        "noTextLayer": "Este PDF no tiene texto seleccionable (parece una imagen escaneada). Volvé a descargar el resumen desde tu banco y subí ese archivo.",
+        "unrecognizedFormat": "Formato de resumen no reconocido. Se admiten los resúmenes PDF de Banco Macro Visa (también como imagen), Santander Visa y Mercado Pago y los archivos de Excel.",
+        "ocrFailed": "No se pudo leer el texto de la imagen. Revisá tu conexión y volvé a intentar, o descargá el resumen de nuevo.",
+        "cancelled": "La lectura se canceló.",
+        "noTextLayer": "No se pudo leer texto en este PDF. Volvé a descargar el resumen de tu banco y subí ese archivo.",
         "unrecognized": "El archivo no parece un resumen de tarjeta: no se encontraron las fechas de cierre y vencimiento.",
         "invalidRow": "No se pudo entender una fila del resumen. Revisá el archivo y probá de nuevo.",
         "invalidAmount": "No se pudo leer un importe del resumen. Revisá el archivo y probá de nuevo.",
         "noLines": "El resumen no tiene compras ni cargos para importar."
+      },
+      "ocr": {
+        "label": "Leyendo las imágenes del resumen en tu dispositivo",
+        "cancel": "Cancelar la lectura"
+      },
+      "review": {
+        "title": "Revisá lo que se leyó",
+        "readFromImage": "Este resumen se leyó de una imagen.",
+        "description": "Este PDF es una imagen: su texto se reconoció en tu dispositivo y puede tener errores. Compará cada campo con tu resumen antes de continuar.",
+        "image": "Ver la imagen que se leyó",
+        "imageAlt": "El resumen tal como se leyó",
+        "closing": "Fecha de cierre",
+        "due": "Fecha de vencimiento",
+        "previousARS": "Saldo anterior ($)",
+        "previousUSD": "Saldo anterior (US$)",
+        "totalARS": "Saldo del resumen ($)",
+        "totalUSD": "Saldo del resumen (US$)",
+        "line": "Línea {number}",
+        "currency": "Moneda",
+        "kind": "Tipo",
+        "kinds": {
+          "purchase": "Consumo",
+          "fee": "Impuesto o cargo",
+          "refund": "Reintegro",
+          "payment": "Pago"
+        },
+        "installmentNumber": "Cuota",
+        "installmentCount": "de",
+        "remove": "Quitar línea",
+        "add": "Agregar una línea faltante",
+        "unread": "Estas líneas de la imagen no se entendieron del todo. Revisá que no falte nada en la lista:",
+        "unreadChecked": "Comparé estas líneas con la lista",
+        "missing": "Hay campos vacíos porque no se pudieron leer. Completá las fechas, los saldos y las líneas.",
+        "difference": "Las líneas y los saldos en {currency} no concilian: saldo anterior más líneas difiere del saldo del resumen en {amount}. Buscá una línea mal leída o faltante.",
+        "reconciled": "Saldo anterior más líneas coincide con el saldo del resumen.",
+        "confirm": "Confirmar la lectura",
+        "discard": "Descartar",
+        "correct": "Corregir la lectura"
       },
       "preview": {
         "title": "Vista previa",
@@ -586,7 +626,9 @@
         "installments": "Cuota",
         "installmentOf": "{number} de {count}",
         "amount": "Importe",
-        "status": "Estado"
+        "status": "Estado",
+        "year": "Año del cierre",
+        "yearHint": "Este resumen no imprime el año. Revisá que sea el correcto."
       },
       "status": {
         "purchase": "Se importará",

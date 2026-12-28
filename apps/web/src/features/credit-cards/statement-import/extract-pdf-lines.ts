@@ -10,7 +10,7 @@ import { StatementParseError } from './statement-types';
 type PdfJs = typeof PdfJsModule;
 
 /** pdf.js is loaded on demand so it never weighs on the other pages. */
-async function loadPdfJs(): Promise<PdfJs> {
+export async function loadPdfJs(): Promise<PdfJs> {
   const pdfjs = await import('pdfjs-dist');
   // The worker is a bundled asset served from the app's own origin (allowed by `worker-src 'self'`).
   if (pdfjs.GlobalWorkerOptions.workerSrc === '') {
@@ -23,7 +23,7 @@ async function loadPdfJs(): Promise<PdfJs> {
 }
 
 /** pdf.js signals an encrypted file with a `PasswordException`: code 1 needs one, code 2 is wrong. */
-function statementErrorOf(error: unknown): StatementParseError {
+export function statementErrorOf(error: unknown): StatementParseError {
   if (
     typeof error === 'object' &&
     error !== null &&

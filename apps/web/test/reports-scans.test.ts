@@ -12,6 +12,8 @@ const SCANNED = ['src/features/reports', 'src/app/[locale]/(app)/reports'];
 /** The dependency lists of `apps/web/package.json` on main: the slice adds no library (NFR-07). */
 const RUNTIME_DEPENDENCIES = {
   '@pesly/shared': 'workspace:*',
+  // On-device text recognition of image-only statements (docs/ddw/specs/spec-statement-ocr.md).
+  '@tesseract.js-data/spa': '1.0.0',
   '@serwist/turbopack': '9.5.12',
   'class-variance-authority': '^0.7.1',
   clsx: '^2.1.1',
@@ -26,6 +28,8 @@ const RUNTIME_DEPENDENCIES = {
   'read-excel-file': '9.3.10',
   serwist: '9.5.12',
   'tailwind-merge': '^3.7.0',
+  'tesseract.js': '7.0.0',
+  'tesseract.js-core': '7.0.0',
   zod: '^4.6.6',
 };
 
