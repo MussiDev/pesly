@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RATE_MAX_SCALED } from '../exchange-rates/scaled-rate';
 import {
   INSTRUMENT_NAME_MAX_LENGTH,
   IMPORT_MAX_HOLDINGS,
@@ -169,9 +170,27 @@ export const importHoldingSchema = z.object({
 
 export type ImportHolding = z.infer<typeof importHoldingSchema>;
 
-export const importHoldingsRequestSchema = z.object({
-  holdings: z.array(importHoldingSchema).min(1).max(IMPORT_MAX_HOLDINGS),
+/** What an import of the account summary PDF adds to the rows, which arrive in MEP dollars. */
+const statementImportSchema = z.object({
+  /** ARS per USD scaled by 10,000: the statement's own MEP rate. */
+  mepRate: boundedIntegerString(RATE_MAX_SCALED),
+  /** The holdings the preview said would lose their stored cost. */
+  erasedCosts: z.array(tickerSchema).max(IMPORT_MAX_HOLDINGS),
 });
+
+export const importHoldingsRequestSchema = z
+  .object({
+    holdings: z.array(importHoldingSchema).min(1).max(IMPORT_MAX_HOLDINGS),
+    statement: statementImportSchema.optional(),
+  })
+  .refine(
+    (request) =>
+      request.statement === undefined ||
+      request.holdings.every(
+        (holding) => holding.totalCost === null && holding.valuationCurrency === 'USD',
+      ),
+    { path: ['statement'] },
+  );
 
 export type ImportHoldingsRequest = z.infer<typeof importHoldingsRequestSchema>;
 

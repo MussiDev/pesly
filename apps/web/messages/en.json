@@ -1572,8 +1572,8 @@
       "action": "Import from Balanz",
       "actionFor": "Import holdings from Balanz into {name}",
       "title": "Import holdings from Balanz",
-      "description": "Choose the Excel file (.xlsx) that Balanz exports from My Instruments. It is read on your device and never uploaded.",
-      "fileLabel": "Balanz Excel file",
+      "description": "Choose the My Instruments Excel file (.xlsx) or the Balanz account summary PDF («Resumen de cuenta»). It is read on your device and never uploaded.",
+      "fileLabel": "Balanz file (Excel or PDF)",
       "reading": "Reading the file…",
       "preview": {
         "heading": "Review before importing",
@@ -1585,14 +1585,24 @@
         "removeWarning": "These holdings are not in the file. Importing deletes them from this portfolio, including any you added by hand.",
         "currencyFor": "Currency of {ticker}",
         "typeLabel": "Type: {type}",
-        "currencyNote": "Balanz does not say the currency of each holding. Every holding starts in pesos; change the ones in dollars."
+        "currencyNote": "Balanz does not say the currency of each holding. Every holding starts in pesos; change the ones in dollars.",
+        "dollarNote": "The summary is valued in MEP dollars. New holdings come in as USD; the ones you keep in pesos, with the same quantity, stay in pesos.",
+        "cashNote": "Cash balances are not holdings and are not imported.",
+        "costWarning": "Importing erases the stored cost of the holdings marked below, because it no longer applies. Cancel if you want to write it down first.",
+        "cost": {
+          "new": "No cost: the summary has no purchase price.",
+          "kept": "Keeps its stored cost.",
+          "none": "Still without a cost.",
+          "quantityChanged": "Cost erased: the quantity changed."
+        },
+        "converted": "Approximate price: {price}, converted at the statement MEP rate ({rate})."
       },
       "confirm": "Import",
       "pending": "Importing…",
       "cancel": "Cancel",
       "done": "Imported: {created} added, {updated} updated, {removed} removed.",
       "errors": {
-        "notExcel": "This is not an Excel file. Export your holdings from Balanz as Excel (.xlsx).",
+        "notExcel": "This file is not a Balanz Excel or PDF. Choose the Excel file (.xlsx) or the account summary PDF.",
         "tooLarge": "The file is too large. It can have at most 1 MB.",
         "wrongSheet": "The file has no \"Mis Instrumentos\" sheet. Export your holdings from Balanz as Excel.",
         "missingColumns": "The file is missing these columns: {detail}.",
@@ -1601,7 +1611,20 @@
         "empty": "The file has no holdings.",
         "unreadable": "We could not read the file. Export it again from Balanz.",
         "duplicateTicker": "The file repeats a ticker. Nothing was imported.",
-        "rejected": "We could not import these holdings. Nothing was changed."
+        "rejected": "We could not import these holdings. Nothing was changed.",
+        "pdfUnreadable": "We could not read the PDF. Download it again from Balanz. Nothing was changed.",
+        "pdfProtected": "The PDF is password protected. Download it from Balanz without a password.",
+        "pdfTooLarge": "The PDF is too large. It can have at most 5 MB.",
+        "pdfNoText": "The PDF has no text: it looks like a picture. Download the original from Balanz.",
+        "notStatement": "This PDF is not a Balanz account summary.",
+        "notDollars": "The PDF does not say it is valued in MEP dollars. Nothing was imported.",
+        "unknownSection": "The summary has a section we do not recognize (line {detail}). Nothing was imported.",
+        "badLine": "We did not understand line {detail} of the summary. Nothing was imported.",
+        "collateral": "Line {detail} has units held as collateral, which we cannot import yet. Nothing was imported.",
+        "incomplete": "The summary is missing a part (date, totals, rate or a section). Nothing was imported or removed.",
+        "notReconciled": "The amounts do not match the totals of the summary. Nothing was imported or removed.",
+        "noRate": "We could not read the MEP rate of the summary. Nothing was imported or removed.",
+        "changed": "Your holdings changed while you were reviewing. Review again and confirm. Nothing was changed."
       }
     },
     "errors": {
