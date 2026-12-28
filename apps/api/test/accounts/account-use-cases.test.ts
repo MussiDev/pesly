@@ -314,7 +314,7 @@ describe('list totals (AC-12)', () => {
       netWorthTotals: { ARS: 0n, USD: 0n },
       debtTotals: { ARS: 0n, USD: 0n },
       creditCardCount: 0,
-      installmentTotals: new Map(),
+      pendingInstallments: new Map(),
     });
   });
 
@@ -700,6 +700,6 @@ describe('ListAccounts with installment purchases', () => {
     expect(list.netWorthTotals.ARS).toBe(6_500n);
     expect(list.debtTotals.ARS).toBe(-3_500n);
     expect(list.availableTotals.ARS).toBe(10_000n);
-    expect([...list.installmentTotals]).toEqual([[card.id, 3_000n]]);
+    expect([...list.pendingInstallments]).toEqual([[card.id, 3_000n]]);
   });
 });

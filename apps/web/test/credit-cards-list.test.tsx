@@ -140,7 +140,7 @@ describe('CreditCardsContainer: balances and the copy on the device', () => {
     renderApp(
       <CreditCardsContainer
         balances={new Map([[card().arsAccountId, '-4567800']])}
-        installmentTotals={new Map([[card().arsAccountId, '180000000']])}
+        pendingInstallments={new Map([[card().arsAccountId, '180000000']])}
       />,
     );
 

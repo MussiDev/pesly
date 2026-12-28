@@ -1,12 +1,12 @@
 import type { StatementResponse } from './credit-card';
 
 /**
- * What a card owes in one currency, in minor units: every installment bought, minus the balance of
- * its account, which holds the single purchases (negative) and the payments (positive). Negative
- * means the card is in credit.
+ * What a card owes in one currency, in minor units: the installments of statements not yet closed,
+ * minus the balance of its account, which holds everything else (single purchases and closed
+ * installments negative, payments positive). Negative means the card is in credit.
  */
-export function cardDebt(installmentTotal: bigint, balance: bigint): bigint {
-  return installmentTotal - balance;
+export function cardDebt(pendingInstallments: bigint, balance: bigint): bigint {
+  return pendingInstallments - balance;
 }
 
 export interface NextStatementDue {

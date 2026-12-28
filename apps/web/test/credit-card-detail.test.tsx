@@ -645,7 +645,7 @@ describe('CreditCardDetailContainer total debt', () => {
             account(card.usdAccountId, 'USD', '0'),
           ],
           total: 2,
-          installmentTotals: { [card.arsAccountId]: '600000' },
+          pendingInstallments: { [card.arsAccountId]: '600000' },
         },
       },
     });

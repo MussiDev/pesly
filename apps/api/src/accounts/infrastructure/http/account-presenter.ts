@@ -41,8 +41,8 @@ export function presentAccountList(
     items: list.items.map(presentAccount),
     availableTotals: presentTotals(list.availableTotals),
     netWorthTotals: presentTotals(list.netWorthTotals),
-    installmentTotals: Object.fromEntries(
-      [...list.installmentTotals].map(([accountId, total]) => [accountId, total.toString()]),
+    pendingInstallments: Object.fromEntries(
+      [...list.pendingInstallments].map(([accountId, total]) => [accountId, total.toString()]),
     ),
     debtTotals: presentTotals(list.debtTotals),
     creditCardCount: list.creditCardCount,

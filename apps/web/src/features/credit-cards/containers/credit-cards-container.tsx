@@ -35,11 +35,11 @@ export interface CreditCardsContainerProps {
    */
   balances?: ReadonlyMap<string, string>;
   /** The installments of each card account, read with the balances. */
-  installmentTotals?: ReadonlyMap<string, string>;
+  pendingInstallments?: ReadonlyMap<string, string>;
 }
 
 /** Loads the signed-in user's cards (AC-01, AC-11). */
-export function CreditCardsContainer({ balances, installmentTotals }: CreditCardsContainerProps) {
+export function CreditCardsContainer({ balances, pendingInstallments }: CreditCardsContainerProps) {
   const online = useOnlineStatus();
   const api = useApiClient();
   const router = useRouter();
@@ -118,7 +118,7 @@ export function CreditCardsContainer({ balances, installmentTotals }: CreditCard
     <CreditCardList
       cards={state.cards}
       balances={balances}
-      installmentTotals={installmentTotals}
+      pendingInstallments={pendingInstallments}
       nextDue={nextDue}
     />
   );

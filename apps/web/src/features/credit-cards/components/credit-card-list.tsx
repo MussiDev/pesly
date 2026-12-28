@@ -18,7 +18,7 @@ interface CreditCardListProps {
   /** The balance of each card account, by account id, when the screen already has them. */
   balances?: ReadonlyMap<string, string> | undefined;
   /** The installments of each card account, which its balance does not hold. */
-  installmentTotals?: ReadonlyMap<string, string> | undefined;
+  pendingInstallments?: ReadonlyMap<string, string> | undefined;
   /** The statement to pay next of each card, by card id. */
   nextDue?: ReadonlyMap<string, NextStatementDue> | undefined;
 }
@@ -32,7 +32,7 @@ interface CurrencyDebt {
 function debtsOf(
   card: CreditCardResponse,
   balances: CreditCardListProps['balances'],
-  installmentTotals: CreditCardListProps['installmentTotals'],
+  pendingInstallments: CreditCardListProps['pendingInstallments'],
 ): CurrencyDebt[] {
   return (
     [
@@ -42,7 +42,7 @@ function debtsOf(
   ).flatMap(([currency, accountId]) => {
     const balance = parseMinor(balances?.get(accountId));
     if (balance === undefined) return [];
-    const debt = cardDebt(parseMinor(installmentTotals?.get(accountId)) ?? 0n, balance);
+    const debt = cardDebt(parseMinor(pendingInstallments?.get(accountId)) ?? 0n, balance);
     return currency === 'USD' && debt === 0n ? [] : [{ currency, debt }];
   });
 }
@@ -51,7 +51,7 @@ function debtsOf(
 export function CreditCardList({
   cards,
   balances,
-  installmentTotals,
+  pendingInstallments,
   nextDue,
 }: CreditCardListProps) {
   const t = useTranslations('creditCards');
@@ -73,7 +73,7 @@ export function CreditCardList({
     <section className="grid gap-3" aria-label={t('list.label')}>
       <ul className="divide-y divide-border/70 rounded-card bg-card px-4">
         {cards.map((card) => {
-          const debts = debtsOf(card, balances, installmentTotals);
+          const debts = debtsOf(card, balances, pendingInstallments);
           const next = nextDue?.get(card.id);
           return (
             <li key={card.id} aria-label={card.name}>

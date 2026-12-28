@@ -1,7 +1,7 @@
 import type { AccessScope } from '../../../shared/access';
 
-/** The installments bought on each card account, which are not movements on it. */
+/** Card installments still to be charged: closed statements are already in the account balance. */
 export interface InstallmentDebts {
-  /** Every installment of the caller's cards, in minor units, by card account id. */
+  /** The caller's installments in statements not yet closed, in minor units, by card account id. */
   totalsByAccount(scope: AccessScope): Promise<ReadonlyMap<string, bigint>>;
 }

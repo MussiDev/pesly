@@ -26,8 +26,8 @@ export interface AccountList {
   debtTotals: Record<AccountCurrency, bigint>;
   /** Active credit cards across all pages. */
   creditCardCount: number;
-  /** The installments of each card account, in minor units; its balance does not hold them. */
-  installmentTotals: ReadonlyMap<string, bigint>;
+  /** Each card account's installments not yet charged to its balance, in minor units. */
+  pendingInstallments: ReadonlyMap<string, bigint>;
 }
 
 export class ListAccounts {
@@ -45,7 +45,7 @@ export class ListAccounts {
       throw new AppError('VALIDATION_FAILED', 'limit or offset out of range');
     }
 
-    const [page, active, installmentTotals] = await Promise.all([
+    const [page, active, pendingInstallments] = await Promise.all([
       this.deps.accounts.list(scope, options),
       this.deps.accounts.listActive(scope),
       this.deps.installments?.totalsByAccount(scope) ?? new Map<string, bigint>(),
@@ -64,7 +64,7 @@ export class ListAccounts {
     );
 
     for (const account of active) {
-      const owed = installmentTotals.get(account.id) ?? 0n;
+      const owed = pendingInstallments.get(account.id) ?? 0n;
       totals.netWorth[account.currency] -= owed;
       totals.debt[account.currency] -= owed;
     }
@@ -76,7 +76,7 @@ export class ListAccounts {
       netWorthTotals: totals.netWorth,
       debtTotals: totals.debt,
       creditCardCount: totals.creditCardCount,
-      installmentTotals,
+      pendingInstallments,
     };
   }
 }

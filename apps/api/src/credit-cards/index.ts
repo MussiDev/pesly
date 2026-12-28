@@ -1,4 +1,5 @@
 import type { Database } from '../shared/db/client';
+import type { Clock } from './application/ports/clock';
 import { DrizzleCardAccountLinks } from './infrastructure/db/drizzle-card-account-links';
 import { DrizzleCardInstallmentDebts } from './infrastructure/db/drizzle-card-installment-debts';
 
@@ -17,8 +18,11 @@ export { DrizzleCreditCardRepository } from './infrastructure/db/drizzle-credit-
 export { DrizzleInstallmentRepository } from './infrastructure/db/drizzle-installment-repository';
 
 /** The accounts module's `InstallmentDebts` port, answered from the installment purchases. */
-export function createCardInstallmentDebts(db: Database): DrizzleCardInstallmentDebts {
-  return new DrizzleCardInstallmentDebts(db);
+export function createCardInstallmentDebts(
+  db: Database,
+  clock?: Clock,
+): DrizzleCardInstallmentDebts {
+  return new DrizzleCardInstallmentDebts(db, clock);
 }
 
 /** The accounts module's `AccountLinks` port, answered from the cards table (spec D2). */

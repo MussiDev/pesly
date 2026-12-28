@@ -165,8 +165,8 @@ export const listAccountsResponseSchema = z.object({
   items: z.array(accountResponseSchema),
   availableTotals: z.record(accountCurrencySchema, exactIntegerStringSchema),
   netWorthTotals: z.record(accountCurrencySchema, exactIntegerStringSchema),
-  /** Installments by card account id; the account balance does not hold them. */
-  installmentTotals: z.record(z.string(), exactIntegerStringSchema).optional(),
+  /** Installments of statements not yet closed, by card account id; the balance holds the rest. */
+  pendingInstallments: z.record(z.string(), exactIntegerStringSchema).optional(),
   debtTotals: z.record(accountCurrencySchema, exactIntegerStringSchema),
   creditCardCount: z.number().int().min(0),
   total: z.number().int().min(0),

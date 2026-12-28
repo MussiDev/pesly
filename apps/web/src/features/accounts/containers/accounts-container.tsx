@@ -62,7 +62,7 @@ export interface AccountsContainerProps {
   onAccounts?: (
     accounts: readonly AccountResponse[],
     /** Installments by card account id, which the balances do not hold. */
-    installmentTotals: Readonly<Record<string, string>>,
+    pendingInstallments: Readonly<Record<string, string>>,
   ) => void;
 }
 
@@ -105,14 +105,14 @@ export function AccountsContainer({ cardsElsewhere = false, onAccounts }: Accoun
         if (!isActive()) return;
         if (copy !== null) {
           setState(readyState(copy.data, copy.savedAt));
-          onAccounts?.(copy.data.items, copy.data.installmentTotals ?? {});
+          onAccounts?.(copy.data.items, copy.data.pendingInstallments ?? {});
           return;
         }
       }
       if (result.ok) {
         setState(readyState(result.data));
         if (!showArchived) {
-          onAccounts?.(result.data.items, result.data.installmentTotals ?? {});
+          onAccounts?.(result.data.items, result.data.pendingInstallments ?? {});
           void writeScreenCopy(userId, 'screen:accounts', result.data);
         }
       } else if (result.code === 'UNAUTHENTICATED') {

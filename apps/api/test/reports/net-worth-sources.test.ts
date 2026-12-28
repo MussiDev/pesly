@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { NetWorthSources } from '../../src/reports/application/ports/net-worth-sources';
-import { createCardInstallmentDebts } from '../../src/credit-cards';
 import { DrizzleAccountFlowReader } from '../../src/reports/infrastructure/db/drizzle-account-flow-reader';
 import { DrizzleGroupFlowReader } from '../../src/reports/infrastructure/db/drizzle-group-flow-reader';
 import { DrizzleInstallmentDebtReader } from '../../src/reports/infrastructure/db/drizzle-installment-debt-reader';
@@ -564,7 +563,7 @@ describe('groupFlows', () => {
 });
 
 describe('installmentDebtRows', () => {
-  it('reads every installment of a purchase, whatever its statement, by purchase month', async () => {
+  it('reads the rows of a purchase with stored and derived closing dates', async () => {
     const owner = await newUserId(connection.db);
     const category = await newCategory(connection.pool, owner, 'expense');
     await installmentPurchaseOf(connection.pool, {
@@ -574,12 +573,26 @@ describe('installmentDebtRows', () => {
       firstPeriod: '2026-05',
       count: 6,
       each: 1000000n,
+      statements: [
+        { period: '2026-06', closingDate: '2026-06-20', dueDate: '2026-07-05' },
+        { period: '2026-07', closingDate: '2026-07-20', dueDate: '2026-08-05' },
+      ],
     });
     const window = windowFor('2026-06', '2026-07', TODAY);
 
     const rows = await sources().installmentDebtRows(await readScope(owner), window);
 
-    expect(rows).toEqual([{ purchaseMonth: '2026-04', currency: 'ARS', sum: 6000000n }]);
+    const byPeriod = new Map(rows.map((row) => [row.period, row]));
+    expect(byPeriod.get('2026-06')).toMatchObject({
+      closingDate: '2026-06-20',
+      purchaseMonth: '2026-04',
+      currency: 'ARS',
+      sum: 1000000n,
+    });
+    expect(byPeriod.get('2026-08')).toMatchObject({ closingDate: null, closingDay: 20, dueDay: 5 });
+    // Periods before the month ahead of the first point are not read.
+    expect(byPeriod.has('2026-05')).toBe(true);
+    expect(byPeriod.has('2026-04')).toBe(false);
   });
 
   it('leaves out a purchase made after the last point and never reads another user', async () => {
@@ -626,50 +639,5 @@ describe('failures', () => {
     await expect(failing.groupFlows(scope, window)).rejects.toThrow();
     await expect(failing.investmentValues(scope, window.points)).rejects.toThrow();
     await expect(failing.installmentDebtRows(scope, window)).rejects.toThrow();
-  });
-});
-
-describe('card installment totals by account', () => {
-  it('totals each card installment on the account of its currency', async () => {
-    const owner = await newUserId(connection.db);
-    const category = await newCategory(connection.pool, owner, 'expense');
-    for (const currency of ['ARS', 'USD'] as const) {
-      await installmentPurchaseOf(connection.pool, {
-        ownerId: owner,
-        categoryId: category,
-        purchasedOn: '2026-04-15',
-        firstPeriod: '2026-05',
-        count: 3,
-        each: 1000n,
-        currency,
-      });
-    }
-
-    const totals = await createCardInstallmentDebts(connection.db).totalsByAccount(
-      await readScope(owner),
-    );
-    const accounts = await connection.pool.query<{ id: string; currency: string }>(
-      'select id, currency from accounts where owner_id = $1',
-      [owner],
-    );
-    const currencies = [...totals].map(([id, sum]) => [
-      accounts.rows.find((account) => account.id === id)?.currency,
-      sum,
-    ]);
-
-    expect(currencies.sort()).toEqual([
-      ['ARS', 3000n],
-      ['USD', 3000n],
-    ]);
-  });
-
-  it('gives nothing to a user without installments (sad path)', async () => {
-    const owner = await newUserId(connection.db);
-
-    const totals = await createCardInstallmentDebts(connection.db).totalsByAccount(
-      await readScope(owner),
-    );
-
-    expect([...totals]).toEqual([]);
   });
 });

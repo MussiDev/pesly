@@ -51,7 +51,7 @@ type PageState =
       accounts: AccountResponse[];
       pendingDebt: { ARS: string; USD: string };
       /** Installments by card account id, which the account balances do not hold. */
-      installmentTotals: Readonly<Record<string, string>>;
+      pendingInstallments: Readonly<Record<string, string>>;
     };
 
 /** A full catalog path: API errors live in `errors`, the card page ones in `creditCards.detail`. */
@@ -92,7 +92,7 @@ export function CreditCardDetailContainer({
 
   useEffect(() => {
     let active = true;
-    let installmentTotals: Readonly<Record<string, string>> = {};
+    let pendingInstallments: Readonly<Record<string, string>> = {};
     void Promise.all([
       api.getCreditCard(cardId),
       api.listStatements(cardId),
@@ -103,7 +103,7 @@ export function CreditCardDetailContainer({
           limit: PAGE_SIZE,
           ...(offset > 0 ? { offset } : {}),
         });
-        if (page.ok) installmentTotals = page.data.installmentTotals ?? {};
+        if (page.ok) pendingInstallments = page.data.pendingInstallments ?? {};
         return page;
       }),
     ]).then(([card, statements, purchases, accounts]) => {
@@ -116,7 +116,7 @@ export function CreditCardDetailContainer({
           purchases: purchases.data.items,
           accounts: accounts.data,
           pendingDebt: purchases.data.pendingDebt,
-          installmentTotals,
+          pendingInstallments,
         });
         return;
       }
@@ -375,7 +375,7 @@ export function CreditCardDetailContainer({
         cardName={state.card.name}
         statements={state.statements}
         pendingDebt={state.pendingDebt}
-        totalDebt={totalDebtOf(state.card, state.accounts, state.installmentTotals)}
+        totalDebt={totalDebtOf(state.card, state.accounts, state.pendingInstallments)}
       />
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -564,13 +564,13 @@ function debitOptions(
 function totalDebtOf(
   card: CreditCardResponse,
   accounts: readonly AccountResponse[],
-  installmentTotals: Readonly<Record<string, string>>,
+  pendingInstallments: Readonly<Record<string, string>>,
 ): { ARS: bigint; USD: bigint } | undefined {
   const of = (accountId: string): bigint | undefined => {
     const balance = parseMinor(accounts.find((account) => account.id === accountId)?.balance);
     return balance === undefined
       ? undefined
-      : cardDebt(parseMinor(installmentTotals[accountId]) ?? 0n, balance);
+      : cardDebt(parseMinor(pendingInstallments[accountId]) ?? 0n, balance);
   };
   const ARS = of(card.arsAccountId);
   const USD = of(card.usdAccountId);
