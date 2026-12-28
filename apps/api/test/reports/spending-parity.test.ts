@@ -4,6 +4,7 @@ import {
   dashboardResponseSchema,
   expensesByCategoryResponseSchema,
   incomeExpensesResponseSchema,
+  listMovementsResponseSchema,
   movementSummaryResponseSchema,
 } from '@pesly/shared';
 import type { Express } from 'express';
@@ -318,5 +319,107 @@ describe('the previous release reads the new answers', () => {
 
     const purchase = detail.items.find((item) => item.source === 'installment');
     expect(purchase).toMatchObject({ installment: null, dueDate: null });
+  });
+});
+
+describe('the movement list explains the total (P-08)', () => {
+  const list = async (query: string) =>
+    listMovementsResponseSchema.parse(await get(`/movements?${query}&withCardPurchases=true`));
+  const spentIn = async (query: string) =>
+    movementSummaryResponseSchema
+      .parse(await get(`/movements/summary?${query}`))
+      .rows.filter((row) => row.type === 'expense' && row.currency === 'ARS')
+      .reduce((total, row) => total + BigInt(row.amount), 0n);
+  const DECEMBER_QUERY = 'from=2026-12-01&to=2026-12-31';
+
+  it('lists an installment purchase once, whole, on its purchase date, with its card', async () => {
+    const page = await list(DECEMBER_QUERY);
+
+    expect(page.installmentPurchases).toEqual([
+      expect.objectContaining({
+        amount: '12000000',
+        currency: 'ARS',
+        installmentCount: 6,
+        purchasedOn: '2026-12-10',
+        categoryId: food,
+      }),
+    ]);
+    expect(page.installmentPurchases[0]?.cardName).not.toBe('');
+  });
+
+  it('adds its visible rows up to the total, counting only the share of a group payment', async () => {
+    const query = `${DECEMBER_QUERY}&type=expense`;
+    const page = await list(query);
+    const rows = page.items.reduce((total, item) => {
+      if (page.cardRefundIds.includes(item.id)) return total - BigInt(item.amount);
+      // The row of a group payment shows the whole payment and says that only the share counts.
+      if (page.groupLinks[item.id] !== undefined) return total + 1_000_000n;
+      // The dollar purchase is in its own currency.
+      return item.amount === '1000' ? total : total + BigInt(item.amount);
+    }, 0n);
+    const purchases = page.installmentPurchases.reduce(
+      (total, purchase) => total + BigInt(purchase.amount),
+      0n,
+    );
+
+    expect(page.cardRefundIds).toHaveLength(1);
+    expect(rows + purchases).toBe(await spentIn(query));
+  });
+
+  it('keeps the refund in sight when balance adjustments are hidden', async () => {
+    const page = await list(`${DECEMBER_QUERY}&hideAdjustments=true`);
+
+    expect(page.cardRefundIds).toHaveLength(1);
+    expect(page.items.filter((item) => item.type === 'adjustment').map((item) => item.id)).toEqual(
+      page.cardRefundIds,
+    );
+  });
+
+  it.each([
+    ['type=income', 0],
+    ['type=transfer', 0],
+    [`accountId=00000000-0000-4000-8000-000000000000`, 0],
+    ['tag=trip', 0],
+    ['type=expense', 1],
+  ])('narrows the purchases by %s as the total does', async (filter, expected) => {
+    const page = await list(`${DECEMBER_QUERY}&${filter}`);
+
+    expect(page.installmentPurchases).toHaveLength(expected);
+  });
+
+  it('narrows the purchases by category and by period', async () => {
+    expect((await list(`${DECEMBER_QUERY}&categoryId=${food}`)).installmentPurchases).toHaveLength(
+      1,
+    );
+    expect((await list('from=2026-12-11&to=2026-12-31')).installmentPurchases).toHaveLength(0);
+    expect((await list('limit=100')).installmentPurchases.map((row) => row.purchasedOn)).toEqual([
+      '2026-12-10',
+      '2026-10-10',
+    ]);
+  });
+
+  it.each([1, 2, 3, 100])(
+    'splits them across pages of %i with no repeat and no gap',
+    async (limit) => {
+      const seen: string[] = [];
+      let offset = 0;
+      for (;;) {
+        const page = await list(`limit=${limit}&offset=${offset}`);
+        seen.push(...page.installmentPurchases.map((row) => row.id));
+        offset += page.items.length;
+        if (page.items.length === 0 || offset >= page.total) break;
+      }
+
+      expect(seen).toHaveLength(2);
+      expect(new Set(seen).size).toBe(2);
+    },
+  );
+
+  it('sends the previous release the same rows as before and no purchases', async () => {
+    const body = await get(`/movements?${DECEMBER_QUERY}&type=expense`);
+    const parsed = previous.listMovementsResponseSchema.parse(body);
+
+    expect(parsed.items.every((item) => item.type === 'expense')).toBe(true);
+    expect(body).toMatchObject({ installmentPurchases: [], cardRefundIds: [] });
   });
 });

@@ -8,6 +8,8 @@ import {
   ACCOUNT_CURRENCIES,
   exactIntegerStringSchema,
   localDateSchema,
+  movementGroupLinkSchema,
+  movementResponseSchema,
   rateTypeSchema,
 } from '@pesly/shared';
 import { z } from 'zod';
@@ -313,3 +315,12 @@ export {
   expensesByCategoryResponseSchema,
   incomeExpensesResponseSchema,
 };
+
+export const listMovementsResponseSchema = z.object({
+  // The movement shape itself did not change in this release.
+  items: z.array(movementResponseSchema),
+  total: z.number().int().min(0),
+  limit: z.number().int().min(1),
+  offset: z.number().int().min(0),
+  groupLinks: z.record(z.uuid(), movementGroupLinkSchema),
+});

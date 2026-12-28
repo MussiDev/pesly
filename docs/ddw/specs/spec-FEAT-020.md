@@ -40,6 +40,16 @@ The web app is published before the API, and open tabs or installed apps keep th
   `cardPurchase` source, `installmentNumber` / `cardPurchase` messages and
   `apps/api/test/reports/previous-release-contracts.ts`.
 
+## The movement list explains the total
+
+- `GET /movements?withCardPurchases=true` adds `installmentPurchases` (read only, whole amount on
+  the purchase date, not movements) and `cardRefundIds`; card refunds are then listed with
+  expenses and when adjustments are hidden. Without the parameter the answer is unchanged, so the
+  previous web app sees the same rows. `total` and `offset` still count movements only: each page
+  also answers the purchases of its days.
+- Not explained by a row: the caller's share of a group expense paid by someone else, and the exact
+  share of a payment (the row says that only the share counts).
+
 ## Supersedes
 
 The due-month counting of DISC-001-10c (FR-05), FEAT-010, FEAT-011 and FEAT-015.

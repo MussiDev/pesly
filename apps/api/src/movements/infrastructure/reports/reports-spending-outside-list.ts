@@ -1,10 +1,16 @@
+import { and, eq, inArray } from 'drizzle-orm';
 import { DrizzleFlowReader, matchShareCategory, type FlowWindow } from '../../../reports';
+import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { AccessScope } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
 import { localDayRange } from '../../application/local-day-range';
 import type { MovementFilterOptions } from '../../application/movement-filter-options';
+import { movementCardStatements } from '../db/schema';
 import type { MovementSummaryRow } from '../../application/ports/movement-summary-reader';
-import type { SpendingOutsideList } from '../../application/ports/spending-outside-list';
+import type {
+  InstallmentPurchaseRow,
+  SpendingOutsideList,
+} from '../../application/ports/spending-outside-list';
 import type { UserPreferences } from '../../application/ports/user-preferences';
 
 /** The bounds of a filter that was not given. */
@@ -12,14 +18,72 @@ const FIRST_DAY = '0001-01-01';
 const LAST_DAY = '9999-12-31';
 
 /** The installment purchases, shares and refunds of the reports, as summary rows. */
+/** As in the reports: an installment purchase has no account or tag, and is an expense. */
+function countsPurchases({ type, accountId, tag }: MovementFilterOptions): boolean {
+  return (type === undefined || type === 'expense') && accountId === undefined && tag === undefined;
+}
+
+function inCategory(
+  purchase: { categoryId: string; topCategoryId: string },
+  categoryId: string | undefined,
+): boolean {
+  return (
+    categoryId === undefined ||
+    purchase.categoryId === categoryId ||
+    purchase.topCategoryId === categoryId
+  );
+}
+
 export class ReportsSpendingOutsideList implements SpendingOutsideList {
   private readonly flows: DrizzleFlowReader;
 
   constructor(
-    db: Database,
+    private readonly db: Database,
     private readonly preferences: UserPreferences,
   ) {
     this.flows = new DrizzleFlowReader(db);
+  }
+
+  async installmentPurchases(
+    scope: AccessScope<'read'>,
+    options: MovementFilterOptions,
+  ): Promise<InstallmentPurchaseRow[]> {
+    if (!countsPurchases(options)) return [];
+    const rows = await this.flows.installmentPurchaseRows(scope, {
+      from: options.from ?? FIRST_DAY,
+      to: options.to ?? LAST_DAY,
+    });
+    return rows
+      .filter((row) => inCategory(row, options.categoryId))
+      .map((row) => ({
+        id: row.id,
+        cardId: row.cardId,
+        cardName: row.cardName,
+        categoryId: row.categoryId,
+        currency: row.currency,
+        amount: row.sum,
+        installmentCount: row.installmentCount,
+        purchasedOn: row.purchasedOn,
+        note: row.note,
+      }));
+  }
+
+  async cardRefundIds(
+    scope: AccessScope<'read'>,
+    movementIds: readonly string[],
+  ): Promise<string[]> {
+    if (movementIds.length === 0) return [];
+    const rows = await this.db
+      .select({ id: movementCardStatements.movementId })
+      .from(movementCardStatements)
+      .where(
+        and(
+          scopedTo(scope, { owner: movementCardStatements.ownerId }),
+          eq(movementCardStatements.kind, 'refund'),
+          inArray(movementCardStatements.movementId, [...movementIds]),
+        ),
+      );
+    return rows.map((row) => row.id);
   }
 
   async rows(
@@ -40,7 +104,7 @@ export class ReportsSpendingOutsideList implements SpendingOutsideList {
     // As in the reports: a share and an installment purchase have no account or tag to filter by.
     const filtered = accountId !== undefined || tag !== undefined;
     const [installments, shares, refunds, categories] = await Promise.all([
-      filtered
+      !countsPurchases(options)
         ? []
         : this.flows.installmentRows(scope, { from: from ?? FIRST_DAY, to: to ?? LAST_DAY }),
       filtered ? [] : this.flows.shareRows(scope, window),
@@ -62,12 +126,7 @@ export class ReportsSpendingOutsideList implements SpendingOutsideList {
     });
     return [
       ...installments
-        .filter(
-          (item) =>
-            categoryId === undefined ||
-            item.categoryId === categoryId ||
-            item.topCategoryId === categoryId,
-        )
+        .filter((item) => inCategory(item, categoryId))
         .map((item) => row(item.categoryId, item, item.sum)),
       ...shares.flatMap((item) => {
         const matched = matchShareCategory(

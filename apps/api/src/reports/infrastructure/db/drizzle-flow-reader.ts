@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
@@ -17,6 +17,7 @@ import { instant, monthIn, ownedFlowConditions, personalConditions } from './flo
 import {
   accounts,
   categories,
+  creditCards,
   groupCategories,
   groupExpenseShares,
   groupExpenses,
@@ -159,6 +160,55 @@ export class DrizzleFlowReader implements FlowReader {
       .orderBy(sql.raw('1'), asc(categories.id), asc(installmentPurchases.currency));
 
     return rows.map((row) => ({ ...row, rate: null, sum: BigInt(row.sum) }));
+  }
+
+  /** The purchases `installmentRows` adds up, one row each, for the movement list. */
+  async installmentPurchaseRows(scope: AccessScope, days: DayRange) {
+    const rows = await this.db
+      .select({
+        id: installmentPurchases.id,
+        cardId: installmentPurchases.cardId,
+        cardName: creditCards.name,
+        categoryId: categories.id,
+        topCategoryId: sql<string>`coalesce(${categories.parentId}, ${categories.id})`,
+        currency: installmentPurchases.currency,
+        sum: sql<string>`sum(${installments.amount})::text`,
+        installmentCount: installmentPurchases.installmentCount,
+        purchasedOn: installmentPurchases.purchasedOn,
+        note: installmentPurchases.note,
+      })
+      .from(installments)
+      .innerJoin(
+        installmentPurchases,
+        and(
+          eq(installmentPurchases.id, installments.purchaseId),
+          eq(installmentPurchases.ownerId, installments.ownerId),
+        ),
+      )
+      .innerJoin(
+        creditCards,
+        and(
+          eq(creditCards.id, installmentPurchases.cardId),
+          eq(creditCards.ownerId, installmentPurchases.ownerId),
+        ),
+      )
+      .innerJoin(
+        categories,
+        and(
+          eq(categories.id, installmentPurchases.categoryId),
+          eq(categories.ownerId, installmentPurchases.ownerId),
+        ),
+      )
+      .where(
+        and(
+          scopedTo(scope, { owner: installments.ownerId }),
+          sql`${installmentPurchases.purchasedOn} between ${days.from}::date and ${days.to}::date`,
+        ),
+      )
+      .groupBy(installmentPurchases.id, categories.id, creditCards.name)
+      .orderBy(desc(installmentPurchases.purchasedOn), desc(installmentPurchases.id));
+
+    return rows.map(({ sum, ...row }) => ({ ...row, sum: BigInt(sum) }));
   }
 
   async refundRows(scope: AccessScope, window: FlowWindow): Promise<RefundFlowRow[]> {

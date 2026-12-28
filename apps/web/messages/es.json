@@ -958,7 +958,12 @@
         "cancel": "Cancelar",
         "retry": "Reintentar",
         "discard": "Descartar"
-      }
+      },
+      "installments": "Compra en {count, plural, one {# cuota} other {# cuotas}}",
+      "cardRefund": "Reembolso de tarjeta",
+      "lowersSpent": "Resta de lo gastado",
+      "onlyShare": "En el total cuenta solo tu parte",
+      "notInTotal": "No suma en el total con este filtro"
     },
     "filters": {
       "title": "Filtros",
@@ -2405,17 +2410,16 @@
       "yearly": "Anual"
     },
     "weekday": {
-      "label": "Día de la semana",
       "0": "Lunes",
       "1": "Martes",
       "2": "Miércoles",
       "3": "Jueves",
       "4": "Viernes",
       "5": "Sábado",
-      "6": "Domingo"
+      "6": "Domingo",
+      "label": "Día de la semana"
     },
     "month": {
-      "label": "Mes",
       "1": "Enero",
       "2": "Febrero",
       "3": "Marzo",
@@ -2427,7 +2431,8 @@
       "9": "Septiembre",
       "10": "Octubre",
       "11": "Noviembre",
-      "12": "Diciembre"
+      "12": "Diciembre",
+      "label": "Mes"
     },
     "mode": {
       "label": "Cuando vence",

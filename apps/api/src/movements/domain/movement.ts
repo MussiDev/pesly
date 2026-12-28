@@ -73,6 +73,8 @@ export interface MovementFilters {
   tag?: string;
   /** `true` leaves adjustments out; absent or `false` keeps them. */
   hideAdjustments?: boolean;
+  /** A card refund is stored as an adjustment but the total subtracts it: list it with expenses. */
+  refundsAsSpending?: boolean;
   occurredFrom?: Date;
   occurredBefore?: Date;
 }

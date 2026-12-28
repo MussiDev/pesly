@@ -91,6 +91,20 @@ async function spend(page: Page, cardId: string, amount: string): Promise<void> 
   await expect(page).toHaveURL(new RegExp(`/es/cards/${cardId}$`));
 }
 
+async function buyInInstallments(
+  page: Page,
+  cardId: string,
+  amount: string,
+  count: string,
+): Promise<void> {
+  await page.goto(`/es/cards/${cardId}/installments/new`);
+  await page.getByLabel(t.installments.fields.amount, { exact: true }).fill(amount);
+  await page.getByLabel(t.installments.fields.installments, { exact: true }).fill(count);
+  await chooseCategory(page, t.installments.fields.category, EXPENSE_CATEGORY);
+  await page.getByRole('button', { name: t.installments.submit }).click();
+  await expect(page).toHaveURL(new RegExp(`/es/cards/${cardId}$`));
+}
+
 const note = es.cardPurchasesNote.text;
 
 test('a card purchase counts as spent on its date, and its statement as money to pay (P-08)', async ({
@@ -138,4 +152,24 @@ test('a budget counts a card purchase in the month of the purchase (P-08)', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Tarjeta' })).toBeVisible();
   await expect(page.getByText(ars(3000000n))).toBeVisible();
   await expect(page.getByText(note)).toBeVisible();
+});
+
+test('the movement list shows an installment purchase the total counts (P-08)', async ({
+  page,
+}) => {
+  await signedInUser(page, 'card-list-installments');
+  await createBank(page);
+  const cardId = await createVisa(page);
+  await spend(page, cardId, '30.000,00');
+  await buyInInstallments(page, cardId, '120.000,00', '6');
+
+  await page.goto('/es/movements');
+  const row = page.getByRole('link', { name: /Compra en 6 cuotas/ });
+  await expect(row).toContainText('Visa');
+  await expect(row).toContainText(ars(12000000n));
+  await expect(page.getByText(ars(15000000n)).first()).toBeVisible();
+
+  await row.click();
+  await expect(page).toHaveURL(new RegExp(`/es/cards/${cardId}#purchase-`));
+  await expect(page.locator('li[aria-current="true"]')).toContainText(ars(12000000n));
 });

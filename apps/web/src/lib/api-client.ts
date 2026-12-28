@@ -1923,10 +1923,12 @@ export function createApiClient({
         const value = params[key];
         if (value !== undefined) query.set(key, String(value));
       }
+      // The list shows the card purchases its total counts; an older API ignores this.
+      query.set('withCardPurchases', 'true');
       const queryString = query.toString();
       return request({
         method: 'GET',
-        path: queryString ? `/movements?${queryString}` : '/movements',
+        path: `/movements?${queryString}`,
         response: listMovementsResponseSchema,
         refreshOnUnauthenticated: true,
       });

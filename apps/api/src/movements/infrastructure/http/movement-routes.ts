@@ -209,14 +209,16 @@ export function createMovementRoutes({
     { createMovement, movements, limiter, clock, reportReleaseFailure },
     deviceWriteLimit,
   );
+  const outside = new ReportsSpendingOutsideList(db, new DrizzleUserPreferences(db));
   const listMovements = new ListMovements({
     movements,
     preferences: new DrizzleUserPreferences(db),
+    outside,
   });
   const summarizeMovements = new SummarizeMovements({
     summaries: new DrizzleMovementSummaryReader(db),
     preferences: new DrizzleUserPreferences(db),
-    outside: new ReportsSpendingOutsideList(db, new DrizzleUserPreferences(db)),
+    outside,
   });
   const getMovement = new GetMovement({ movements });
   const updateMovement = new UpdateMovement({
