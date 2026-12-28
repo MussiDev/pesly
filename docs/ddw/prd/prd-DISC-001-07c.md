@@ -44,6 +44,18 @@ one.
 - FR-07: The system must accept every instrument type of the file, mapping the type to one of the
   instrument types of PRD 07a and using "other" for a type it does not recognize.
 
+- FR-08: The system must also import the holdings of a Balanz account summary PDF ("Resumen de
+  cuenta") read from its text layer, valued in USD at the MEP dollar and priced at its date.
+- FR-09: The system must reject the whole PDF when a section or line is not understood or when the
+  amounts do not reconcile with the summary's totals.
+- FR-10: The system must not import the cash balances of the PDF, and the preview must say so.
+- FR-11: With the same quantity, the system must keep the stored cost and currency of a holding
+  imported from the PDF, converting the price of a peso holding at the MEP rate of the PDF and
+  saying in the preview that it is approximate and which rate was used; with another quantity it
+  must leave the cost empty and say so before the confirm. It must decide with the holdings as
+  stored at confirm time.
+- FR-12: The system must give a new holding imported from the PDF no cost, and say so.
+
 ## Non-Functional Requirements
 - NFR-01: An import of an Excel file of up to 1 MB and 1,000 rows must produce its preview in
   < 5 s.
@@ -65,7 +77,7 @@ one.
   SHALL reject it with the reason and leave the portfolio unchanged.
 - AC-06 (FR-05): WHEN an import is applied or cancelled, THE system SHALL delete the uploaded
   file.
-- AC-07 (FR-04): IF the uploaded file is a CSV, a PDF or an Excel file without the "Mis
+- AC-07 (FR-04): IF the uploaded file is a CSV or an Excel file without the "Mis
   Instrumentos" sheet and its header columns, THEN THE system SHALL reject it with the reason and
   leave the portfolio unchanged.
 - AC-08 (NFR-03): IF the uncompressed content of the uploaded file exceeds 10 MB, THEN THE system
@@ -78,7 +90,7 @@ one.
 
 ## Out of Scope
 - Storing broker credentials, scraping, or any login on behalf of the user (concept decision).
-- Importing PDF or CSV files (PDF parsing is fragile; the real export is Excel); only `.xlsx`.
+- Importing CSV files, scanned or image PDFs, or PDFs other than the account summary.
 - Importing the Balanz results report (`resultados_por_info_completa`), which lists purchase lots;
   lot-level cost is a different data model and a future PRD.
 - Importing from brokers other than Balanz (a future PRD per broker).
@@ -128,3 +140,5 @@ one.
   instrument type is accepted, unknown ones as "other"; (3) the total cost always comes from the
   file's "Valor inicial", with no keep-the-old-cost rule. FR-03 and AC-03 changed; FR-06, FR-07,
   AC-09 and AC-10 added.
+- 2026-12-28: The owner asked to import the account summary PDF too (FR-08 to FR-12, spec
+  FEAT-019). FR-11 is the owner's decision.

@@ -7,6 +7,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Added
 
+- FEAT-019 Balanz holdings can also be imported from the account summary PDF, read on the device:
+  holdings in MEP dollars, checked against the statement's totals; a stored cost is kept only
+  while quantity and currency are unchanged.
 - DISC-001-01a Monorepo foundation: pnpm workspaces with `apps/web` (Next.js 16, next-intl es/en,
   Tailwind, shadcn/ui), `apps/api` (Express 5, hexagonal) and `packages/shared` (Zod schemas),
   PostgreSQL with Drizzle migrations, Vitest, Playwright, ESLint and CI.
