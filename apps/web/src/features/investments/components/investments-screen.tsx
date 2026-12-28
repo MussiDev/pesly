@@ -55,6 +55,7 @@ export type InvestmentsNotice =
 export interface ImportDraft {
   reading: boolean;
   plan: HoldingsImportPlan | null;
+  mepRate?: string | null;
   error: ImportDialogError | null;
 }
 
@@ -444,6 +445,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
                       pending={pending}
                       reading={props.importDraft?.reading ?? false}
                       plan={props.importDraft?.plan ?? null}
+                      mepRate={props.importDraft?.mepRate ?? null}
                       error={props.importDraft?.error ?? null}
                       onFile={(file) => {
                         props.onImportFile?.(portfolio.id, file);

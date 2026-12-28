@@ -232,3 +232,69 @@ describe('ImportHoldingsDialog errors (FR-04)', () => {
     expect(screen.getByRole('button', { name: labels('en').confirm })).toBeTruthy();
   });
 });
+
+describe('ImportHoldingsDialog with the PDF summary', () => {
+  const MEP = '10005000';
+  const stored = (ticker: string, overrides: Partial<HoldingResponse> = {}): HoldingResponse => ({
+    ...CURRENT,
+    id: ticker,
+    ticker,
+    quantity: '1200000000',
+    valuationCurrency: 'USD',
+    totalCost: '100',
+    ...overrides,
+  });
+  const fromPdf = (ticker: string) =>
+    incoming(ticker, {
+      quantity: '1200000000',
+      valuationCurrency: 'USD',
+      totalCost: null,
+      unitPrice: '300',
+    });
+
+  it.each(['en', 'es'] as const)(
+    'decides the currency, excludes cash and says what happens to each cost (%s)',
+    (locale) => {
+      render(locale, {
+        mepRate: MEP,
+        plan: planHoldingsImport(
+          [
+            stored('SAME'),
+            stored('MORE', { quantity: '100000000' }),
+            stored('PESO', { valuationCurrency: 'ARS' }),
+            stored('BARE', { totalCost: null }),
+          ],
+          ['SAME', 'MORE', 'PESO', 'BARE', 'NEW'].map(fromPdf),
+        ),
+      });
+      const t = labels(locale).preview;
+
+      expect(screen.queryByRole('combobox')).toBeNull();
+      expect(screen.getByText(t.dollarNote)).toBeTruthy();
+      expect(screen.getByText(t.cashNote)).toBeTruthy();
+      expect(screen.getByText(t.costWarning)).toBeTruthy();
+      expect(screen.getAllByText(t.cost.kept)).toHaveLength(2);
+      for (const note of [t.cost.new, t.cost.none, t.cost.quantityChanged]) {
+        expect(screen.getByText(note)).toBeTruthy();
+      }
+      const peso = screen.getByText('PESO').closest('li')?.textContent ?? '';
+      // 3.00 USD at 1,000.50 is 3,001.50 pesos.
+      expect(peso).toMatch(locale === 'es' ? /3\.001,50.*1\.000,50/ : /3,001\.50.*1,000\.50/);
+      expect(peso).toContain('ARS');
+    },
+  );
+
+  it('does not warn when no stored cost is erased', () => {
+    render('en', { mepRate: MEP, plan: planHoldingsImport([], [fromPdf('NEW')]) });
+
+    expect(screen.queryByText(labels('en').preview.costWarning)).toBeNull();
+  });
+
+  it('takes both file kinds', () => {
+    render('en', { plan: null });
+
+    const input = screen.getByLabelText<HTMLInputElement>(labels('en').fileLabel);
+    expect(input.accept).toContain('.pdf');
+    expect(input.accept).toContain('.xlsx');
+  });
+});

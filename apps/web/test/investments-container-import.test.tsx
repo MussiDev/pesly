@@ -4,11 +4,15 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BalanzParseError } from '../src/features/investments/balanz-import/balanz-types';
+import { parseBalanzPdf } from '../src/features/investments/balanz-import/parse-balanz-pdf';
 import { parseBalanzXlsx } from '../src/features/investments/balanz-import/parse-balanz-xlsx';
 import { InvestmentsContainer } from '../src/features/investments/containers/investments-container';
 import { HOLDING } from './support/holding-fixture';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
+vi.mock('../src/features/investments/balanz-import/parse-balanz-pdf', () => ({
+  parseBalanzPdf: vi.fn(),
+}));
 vi.mock('../src/features/investments/balanz-import/parse-balanz-xlsx', () => ({
   parseBalanzXlsx: vi.fn(),
 }));
@@ -224,5 +228,75 @@ describe('InvestmentsContainer import (DISC-001-07c)', () => {
     expect(setItem).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
+describe('InvestmentsContainer import of the PDF summary', () => {
+  const statement = (quantity: string) => ({
+    mepRate: '10000000',
+    holdings: [{ ...row('AAPL'), quantity, valuationCurrency: 'USD' as const, totalCost: null }],
+  });
+  const costly = { ...HOLDING, ticker: 'AAPL', totalCost: '100' };
+
+  async function choosePdf(user: ReturnType<typeof userEvent.setup>) {
+    await openImport(user);
+    await user.upload(screen.getByLabelText(t.fileLabel), new File(['x'], 'RESUMEN.PDF'));
+  }
+
+  it('reads a .pdf with the PDF parser and sends its rate and the costs it announced', async () => {
+    vi.mocked(parseBalanzPdf).mockResolvedValue(statement('1'));
+    const { calls } = stubApi({
+      'GET /auth/session': session,
+      [LIST]: [list(portfolio([costly])), list(portfolio([]))],
+      [IMPORT]: importAnswer,
+    });
+    renderApp(<InvestmentsContainer />);
+    const user = userEvent.setup();
+
+    await choosePdf(user);
+    expect(await screen.findByText(t.preview.cost.quantityChanged)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === 'POST')).toBe(true);
+    });
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      statement: { mepRate: '10000000', erasedCosts: ['AAPL'] },
+    });
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it('reloads and says so when the holdings changed after the preview', async () => {
+    vi.mocked(parseBalanzPdf).mockResolvedValue(statement(costly.quantity));
+    const { calls } = stubApi({
+      'GET /auth/session': session,
+      [LIST]: [list(portfolio([costly])), list(portfolio([{ ...costly, quantity: '7' }]))],
+      [IMPORT]: {
+        status: 400,
+        body: { code: 'VALIDATION_FAILED', fields: ['body.statement'] },
+      },
+    });
+    renderApp(<InvestmentsContainer />);
+    const user = userEvent.setup();
+
+    await choosePdf(user);
+    expect(await screen.findByText(t.preview.cost.kept)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(t.errors.changed);
+    expect(await screen.findByText(t.preview.cost.quantityChanged)).toBeDefined();
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
+  });
+
+  it('shows why a PDF was rejected and offers no confirm', async () => {
+    vi.mocked(parseBalanzPdf).mockRejectedValue(new BalanzParseError('noRate'));
+    stubApi({ 'GET /auth/session': session, [LIST]: list(portfolio()) });
+    renderApp(<InvestmentsContainer />);
+    const user = userEvent.setup();
+
+    await choosePdf(user);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(t.errors.noRate);
+    expect(screen.queryByRole('button', { name: t.confirm })).toBeNull();
   });
 });
