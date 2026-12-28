@@ -569,7 +569,7 @@
       "errors": {
         "tooLarge": "The file is too large. Excel files can be up to 2 MB and PDF files up to 5 MB.",
         "unreadable": "The file could not be read. Choose an Excel (.xlsx) or PDF statement file.",
-        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa and Santander Visa PDF statements and Excel files are supported.",
+        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa, Santander Visa and Mercado Pago PDF statements and Excel files are supported.",
         "noTextLayer": "This PDF has no selectable text (it looks like a scanned image). Download the statement from your bank again and upload that file.",
         "unrecognized": "The file does not look like a card statement: the closing and due dates were not found.",
         "invalidRow": "A row of the statement could not be understood. Check the file and try again.",
@@ -586,7 +586,9 @@
         "installments": "Installment",
         "installmentOf": "{number} of {count}",
         "amount": "Amount",
-        "status": "Status"
+        "status": "Status",
+        "year": "Year of the closing date",
+        "yearHint": "This statement prints no year. Check that this is the right one."
       },
       "status": {
         "purchase": "Will be imported",

@@ -59,6 +59,9 @@ export interface StatementImportViewProps {
   /** The possible duplicates kept as a different purchase. */
   distinct: ReadonlySet<number>;
   onDuplicate: (index: number, same: boolean) => void;
+  /** The years offered when the file prints none. */
+  yearOptions: readonly number[];
+  onYear: (year: number) => void;
   onLineCategory: (index: number, categoryId: string) => void;
   pending: boolean;
   tooMany: boolean;
@@ -273,6 +276,27 @@ function Preview({
             <CircleAlert aria-hidden />
             <AlertDescription>{t('duplicates.found', { count: duplicates })}</AlertDescription>
           </Alert>
+        ) : null}
+
+        {statement.yearAssumed ? (
+          <MovementField label={t('preview.year')} hint={t('preview.yearHint')} error={undefined}>
+            {(control) => (
+              <Select
+                value={statement.closingDate.slice(0, 4)}
+                disabled={props.pending}
+                onChange={(event) => {
+                  props.onYear(Number(event.currentTarget.value));
+                }}
+                {...control}
+              >
+                {props.yearOptions.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </MovementField>
         ) : null}
 
         <div className="overflow-x-auto rounded-xl border">

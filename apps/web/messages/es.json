@@ -569,7 +569,7 @@
       "errors": {
         "tooLarge": "El archivo es demasiado grande. Los de Excel pueden pesar hasta 2 MB y los PDF hasta 5 MB.",
         "unreadable": "No se pudo leer el archivo. Elegí un resumen en formato Excel (.xlsx) o PDF.",
-        "unrecognizedFormat": "Formato de resumen no reconocido. Se admiten los resúmenes PDF de Banco Macro Visa y Santander Visa y los archivos de Excel.",
+        "unrecognizedFormat": "Formato de resumen no reconocido. Se admiten los resúmenes PDF de Banco Macro Visa, Santander Visa y Mercado Pago y los archivos de Excel.",
         "noTextLayer": "Este PDF no tiene texto seleccionable (parece una imagen escaneada). Volvé a descargar el resumen desde tu banco y subí ese archivo.",
         "unrecognized": "El archivo no parece un resumen de tarjeta: no se encontraron las fechas de cierre y vencimiento.",
         "invalidRow": "No se pudo entender una fila del resumen. Revisá el archivo y probá de nuevo.",
@@ -586,7 +586,9 @@
         "installments": "Cuota",
         "installmentOf": "{number} de {count}",
         "amount": "Importe",
-        "status": "Estado"
+        "status": "Estado",
+        "year": "Año del cierre",
+        "yearHint": "Este resumen no imprime el año. Revisá que sea el correcto."
       },
       "status": {
         "purchase": "Se importará",

@@ -32,6 +32,10 @@ export interface ParsedStatement {
   /** The file's "Total a pagar" per currency, minor-unit integer strings. */
   totals: Record<StatementCurrency, string | null>;
   lines: ParsedStatementLine[];
+  /** What was owed before this cycle, per currency, when the file says it. */
+  previousBalance?: Record<StatementCurrency, string>;
+  /** The file prints no year: it was worked out, and the person can correct it. */
+  yearAssumed?: boolean;
 }
 
 export type StatementParseErrorCode =
@@ -56,6 +60,13 @@ export class StatementParseError extends Error {
 /** The password of an encrypted file; it lives only for the one parse call and is never stored. */
 export interface StatementParseOptions {
   password?: string;
+}
+
+/** What a layout parser may need besides the text: only Mercado Pago, which prints no year. */
+export interface StatementContext {
+  fileName: string;
+  /** Calendar day, `YYYY-MM-DD`. */
+  today: string;
 }
 
 /**

@@ -29,6 +29,7 @@ import {
 import {
   buildCheckRequest,
   buildStatementImportRequest,
+  shiftStatementYears,
   needsGeneralCategory,
   suggestLineCategories,
   tooManyLines,
@@ -81,6 +82,8 @@ export function StatementImportContainer({
   const [fileError, setFileError] = useState<string | undefined>();
   const [passwordFile, setPasswordFile] = useState<{ file: File; wrong: boolean } | undefined>();
   const [statement, setStatement] = useState<ParsedStatement | undefined>();
+  /** The closing year the parser assumed, the middle of the years offered. */
+  const [assumedYear, setAssumedYear] = useState(0);
   const [includeFees, setIncludeFees] = useState(true);
   const [categoryId, setCategoryId] = useState('');
   const [lineCategories, setLineCategories] = useState<ReadonlyMap<number, string>>(new Map());
@@ -197,6 +200,7 @@ export function StatementImportContainer({
       const parsed = await parser.parse(file, password === undefined ? undefined : { password });
       // Asked before the preview, so it never changes under the person's hands.
       await check(parsed);
+      setAssumedYear(Number(parsed.closingDate.slice(0, 4)));
       showStatement(parsed);
     } catch (error) {
       // Any unexpected failure reads as an unreadable file: the person can only pick another one.
@@ -209,6 +213,16 @@ export function StatementImportContainer({
     } finally {
       setParsing(false);
     }
+  }
+
+  /** Moves the statement to another year and asks again what the card already has of it. */
+  async function changeYear(parsed: ParsedStatement, year: number) {
+    const moved = shiftStatementYears(parsed, year - Number(parsed.closingDate.slice(0, 4)));
+    setStatement(moved);
+    setChecked(new Map());
+    setCheckFailed(false);
+    setDistinct(new Set());
+    await check(moved);
   }
 
   async function submit(parsed: ParsedStatement) {
@@ -277,6 +291,10 @@ export function StatementImportContainer({
           return next;
         });
         setCategoryError(false);
+      }}
+      yearOptions={[1, 0, -1, -2, -3].map((offset) => assumedYear + offset)}
+      onYear={(year) => {
+        if (statement) void changeYear(statement, year);
       }}
       onLineCategory={(index, id) => {
         setLineCategories((current) => {

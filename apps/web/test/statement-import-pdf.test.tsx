@@ -9,6 +9,7 @@ import {
   macroVisaLines,
   monospacedLines,
 } from '../src/features/credit-cards/statement-import/macro-visa-fixture';
+import { mercadoPagoLines } from '../src/features/credit-cards/statement-import/mercado-pago-fixture';
 import {
   parserForFile,
   statementParser,
@@ -103,6 +104,25 @@ describe('StatementImportContainer with a PDF statement', () => {
     expect(
       calls.filter((call) => call.method === 'POST' && !call.path.endsWith('/check')),
     ).toHaveLength(0);
+  });
+
+  it('lets the year of a Mercado Pago statement be corrected, and sends the chosen one', async () => {
+    extract.mockResolvedValue(mercadoPagoLines());
+    const { input, calls } = await open();
+    await userEvent.upload(
+      input,
+      new File(['%PDF-1.4'], 'resumen-2026-03.pdf', { type: 'application/pdf' }),
+    );
+
+    const year = await screen.findByLabelText<HTMLSelectElement>(t.preview.year);
+    expect(year.value).toBe('2026');
+    await userEvent.selectOptions(year, '2025');
+
+    const table = screen.getByRole('table', { name: t.preview.caption });
+    expect(within(table).getAllByText(/2025/).length).toBeGreaterThan(0);
+    expect(within(table).queryByText(/2026/)).toBeNull();
+    const checks = calls.filter((call) => call.path.endsWith('/check'));
+    expect(checks.at(-1)?.body).toMatchObject({ closingDate: '2025-03-27' });
   });
 
   it('shows the unrecognized-format error for another layout and sends nothing', async () => {
