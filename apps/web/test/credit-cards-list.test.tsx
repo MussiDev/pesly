@@ -115,6 +115,44 @@ describe('CreditCardsContainer: balances and the copy on the device', () => {
     expect(visa.textContent).not.toContain('USD');
   });
 
+  it('shows the total debt, installments included, and the next statement to pay (A3)', async () => {
+    stubApi({
+      'GET /credit-cards': { status: 200, body: { items: [card()] } },
+      [`GET /credit-cards/${card().id}/statements`]: {
+        status: 200,
+        body: {
+          items: [
+            {
+              id: 's1',
+              cardId: card().id,
+              period: '2027-01',
+              closingDate: '2027-01-24',
+              dueDate: '2027-02-05',
+              status: 'open',
+              totals: { ARS: '19567800', USD: '0' },
+              installments: [],
+              payments: null,
+            },
+          ],
+        },
+      },
+    });
+    renderApp(
+      <CreditCardsContainer
+        balances={new Map([[card().arsAccountId, '-4567800']])}
+        installmentTotals={new Map([[card().arsAccountId, '180000000']])}
+      />,
+    );
+
+    const visa = await screen.findByRole('listitem', { name: 'Visa' });
+    expect(visa.textContent).toContain(es.creditCards.list.totalDebt);
+    expect(visa.textContent).toMatch(/1\.845\.678/);
+    await waitFor(() => {
+      expect(visa.textContent).toMatch(/195\.678/);
+    });
+    expect(visa.textContent).toContain('5 feb');
+  });
+
   it('shows the last cards read when there is no connection, and says so', async () => {
     stubApi({ 'GET /credit-cards': [{ status: 200, body: { items: [card()] } }, 'network-error'] });
     const first = renderApp(<CreditCardsContainer />);

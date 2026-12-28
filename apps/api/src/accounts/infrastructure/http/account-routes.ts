@@ -26,6 +26,7 @@ import { validate } from '../../../shared/http/validate';
 import type { Logger } from '../../../shared/logging/logger';
 import type { AccountMovements } from '../../application/ports/account-movements';
 import type { BalanceAdjuster } from '../../application/ports/balance-adjuster';
+import type { InstallmentDebts } from '../../application/ports/installment-debts';
 import { CreateAccount } from '../../application/create-account';
 import { DeleteAccount } from '../../application/delete-account';
 import { GetAccount } from '../../application/get-account';
@@ -50,6 +51,8 @@ export interface AccountRoutesOptions {
   links?: AccountLinks;
   /** Defaults to an adapter that fails loudly; the movements module provides the real one. */
   balanceAdjuster?: BalanceAdjuster;
+  /** The credit-cards module provides it; without it no installments are counted. */
+  installments?: InstallmentDebts;
   /** Required so the audit trail cannot silently disappear. */
   logger: Logger;
 }
@@ -70,13 +73,18 @@ export function createAccountRoutes({
   movements = new NoMovementsAdapter(),
   links = new NoLinksAdapter(),
   balanceAdjuster = new NoBalanceAdjusterAdapter(),
+  installments,
   logger,
 }: AccountRoutesOptions): RouterFactory {
   const policy = new OwnerOrGroupMemberAccessPolicy(new DenyAllGroupMembershipReader());
   const accounts = new DrizzleAccountRepository(db);
   const createAccount = new CreateAccount({ accounts });
   const getAccount = new GetAccount({ accounts, movements });
-  const listAccounts = new ListAccounts({ accounts, movements });
+  const listAccounts = new ListAccounts({
+    accounts,
+    movements,
+    ...(installments ? { installments } : {}),
+  });
   const renameAccount = new RenameAccount({ accounts, movements });
   const setArchived = new SetAccountArchived({ accounts, movements });
   const setIncludeInAvailable = new SetIncludeInAvailable({ accounts, movements });

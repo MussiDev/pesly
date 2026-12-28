@@ -1,6 +1,11 @@
 'use client';
 
-import { listCreditCardsResponseSchema, type CreditCardResponse } from '@pesly/shared';
+import {
+  listCreditCardsResponseSchema,
+  nextStatementDue,
+  type CreditCardResponse,
+  type NextStatementDue,
+} from '@pesly/shared';
 import { useEffect, useState } from 'react';
 import { SavedCopyNotice } from '@/components/saved-copy-notice';
 import { useRouter } from '@/i18n/navigation';
@@ -29,15 +34,18 @@ export interface CreditCardsContainerProps {
    * page also says when its figures are a saved copy, so it is not said twice.
    */
   balances?: ReadonlyMap<string, string>;
+  /** The installments of each card account, read with the balances. */
+  installmentTotals?: ReadonlyMap<string, string>;
 }
 
 /** Loads the signed-in user's cards (AC-01, AC-11). */
-export function CreditCardsContainer({ balances }: CreditCardsContainerProps) {
+export function CreditCardsContainer({ balances, installmentTotals }: CreditCardsContainerProps) {
   const online = useOnlineStatus();
   const api = useApiClient();
   const router = useRouter();
   const [state, setState] = useState<ListState>({ kind: 'loading' });
   const [request, setRequest] = useState(0);
+  const [nextDue, setNextDue] = useState<ReadonlyMap<string, NextStatementDue>>(new Map());
 
   useEffect(() => {
     let active = true;
@@ -72,6 +80,29 @@ export function CreditCardsContainer({ balances }: CreditCardsContainerProps) {
     };
   }, [api, router, request, online]);
 
+  // Only where the figures show; offline the request fails and the rows keep the debt alone.
+  const showsFigures = balances !== undefined;
+  const cards = state.kind === 'ready' && state.savedAt === undefined ? state.cards : undefined;
+  useEffect(() => {
+    if (!showsFigures || cards === undefined) return;
+    let active = true;
+    void Promise.all(cards.map((card) => api.listStatements(card.id))).then((results) => {
+      if (!active) return;
+      setNextDue(
+        new Map(
+          results.flatMap((result, index) => {
+            const id = cards[index]?.id;
+            const next = result.ok ? nextStatementDue(result.data.items) : null;
+            return id === undefined || next === null ? [] : [[id, next] as const];
+          }),
+        ),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [api, showsFigures, cards]);
+
   if (state.kind !== 'ready') {
     return (
       <CreditCardsLoadStateView
@@ -83,7 +114,14 @@ export function CreditCardsContainer({ balances }: CreditCardsContainerProps) {
       />
     );
   }
-  const list = <CreditCardList cards={state.cards} balances={balances} />;
+  const list = (
+    <CreditCardList
+      cards={state.cards}
+      balances={balances}
+      installmentTotals={installmentTotals}
+      nextDue={nextDue}
+    />
+  );
   if (state.savedAt === undefined || balances !== undefined) return list;
   return (
     <div className="grid gap-4">

@@ -4,6 +4,7 @@ import { createBudgetAlertListener, createBudgetRoutes } from './budgets';
 import { createCategoryRoutes, seedDefaultCategories } from './categories';
 import {
   createCardAccountLinks,
+  createCardInstallmentDebts,
   createCreditCardRoutes,
   createInstallmentCategoryUsage,
   eraseUserCreditCards,
@@ -87,6 +88,7 @@ const app = createApp({
       movements: createAccountMovements(db),
       links: createCardAccountLinks(db),
       balanceAdjuster: createBalanceAdjuster(db),
+      installments: createCardInstallmentDebts(db),
     }),
     createBudgetRoutes({ db, logger }),
     createCategoryRoutes({ db, logger, usage: categoryUsage }),

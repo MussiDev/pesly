@@ -314,6 +314,7 @@ describe('list totals (AC-12)', () => {
       netWorthTotals: { ARS: 0n, USD: 0n },
       debtTotals: { ARS: 0n, USD: 0n },
       creditCardCount: 0,
+      installmentTotals: new Map(),
     });
   });
 
@@ -676,5 +677,29 @@ describe('include-in-available audit gaps', () => {
     expect(list.netWorthTotals).toEqual({ ARS: 10n, USD: 0n });
     expect(list.debtTotals).toEqual({ ARS: 0n, USD: 0n });
     expect(list.creditCardCount).toBe(0);
+  });
+});
+
+describe('ListAccounts with installment purchases', () => {
+  it('takes the installments of the card accounts off the net total and adds them to the debt', async () => {
+    await create(ALICE, 'Cash', 10_000n);
+    const card = await createAccount.execute(await writeScopeFor(ALICE), {
+      name: 'Visa ARS',
+      type: 'credit_card',
+      currency: 'ARS',
+      openingBalance: -500n,
+    });
+    const listing = new ListAccounts({
+      accounts,
+      movements,
+      installments: { totalsByAccount: () => Promise.resolve(new Map([[card.id, 3_000n]])) },
+    });
+
+    const list = await listing.execute(await readScopeFor(ALICE), defaultList);
+
+    expect(list.netWorthTotals.ARS).toBe(6_500n);
+    expect(list.debtTotals.ARS).toBe(-3_500n);
+    expect(list.availableTotals.ARS).toBe(10_000n);
+    expect([...list.installmentTotals]).toEqual([[card.id, 3_000n]]);
   });
 });

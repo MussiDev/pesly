@@ -469,7 +469,8 @@
       "netWorth": "Accounts minus cards"
     },
     "debt": {
-      "title": "Debt"
+      "title": "Debt",
+      "includesInstallments": "The total includes the installments you have not paid yet."
     },
     "fields": {
       "includeInAvailable": "Include in available",
@@ -714,7 +715,10 @@
       "emptyTitle": "No credit cards yet",
       "emptyDescription": "Add a card to follow its statements.",
       "payStatement": "I paid the statement",
-      "payStatementFor": "I paid the statement of {name}"
+      "payStatementFor": "I paid the statement of {name}",
+      "totalDebt": "Total debt",
+      "inCredit": "In credit",
+      "nextStatement": "Next statement {amount} · due {date}"
     },
     "form": {
       "title": "New credit card",
@@ -792,7 +796,9 @@
       "settleSubmit": "Mark as paid",
       "debitOn": "Paid on its own on the due date, from {accounts}",
       "debitOff": "Off. Choose an account and it is debited on its own on the due date",
-      "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\"."
+      "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\".",
+      "totalDebt": "Total debt",
+      "nextStatement": "Next statement · due {date}"
     },
     "installments": {
       "title": "Add purchase",

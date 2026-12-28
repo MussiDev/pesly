@@ -787,6 +787,20 @@ describe('AccountList Debt section', () => {
     }
   });
 
+  it('says the total includes unpaid installments only when it exceeds the card balances (A3)', () => {
+    const props = { accounts: [VISA], creditCardCount: 1 };
+    renderIntl(
+      <AccountList {...listProps({ ...props, debtTotals: { ARS: '-645000', USD: '0' } })} />,
+    );
+    expect(screen.getByText(es.accounts.debt.includesInstallments)).toBeDefined();
+    cleanup();
+
+    renderIntl(
+      <AccountList {...listProps({ ...props, debtTotals: { ARS: '-45000', USD: '0' } })} />,
+    );
+    expect(screen.queryByText(es.accounts.debt.includesInstallments)).toBeNull();
+  });
+
   it('is absent when creditCardCount is 0 (AC-19)', () => {
     renderIntl(<AccountList {...listProps({ creditCardCount: 0 })} />);
 

@@ -39,10 +39,6 @@ describe('net worth now: parts', () => {
       },
       debtRows: [
         {
-          period: '2026-11',
-          closingDate: '2026-11-20',
-          closingDay: 20,
-          dueDay: 5,
           purchaseMonth: '2026-09',
           currency: 'ARS',
           sum: 11000000n,

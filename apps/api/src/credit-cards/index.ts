@@ -1,5 +1,6 @@
 import type { Database } from '../shared/db/client';
 import { DrizzleCardAccountLinks } from './infrastructure/db/drizzle-card-account-links';
+import { DrizzleCardInstallmentDebts } from './infrastructure/db/drizzle-card-installment-debts';
 
 export * from './infrastructure/http/credit-card-routes';
 export { createInstallmentCategoryUsage } from './infrastructure/db/drizzle-installment-category-usage';
@@ -14,6 +15,11 @@ export type { CardPurchases } from './application/ports/card-purchases';
 export type { InstallmentRepository } from './application/ports/installment-repository';
 export { DrizzleCreditCardRepository } from './infrastructure/db/drizzle-credit-card-repository';
 export { DrizzleInstallmentRepository } from './infrastructure/db/drizzle-installment-repository';
+
+/** The accounts module's `InstallmentDebts` port, answered from the installment purchases. */
+export function createCardInstallmentDebts(db: Database): DrizzleCardInstallmentDebts {
+  return new DrizzleCardInstallmentDebts(db);
+}
 
 /** The accounts module's `AccountLinks` port, answered from the cards table (spec D2). */
 export function createCardAccountLinks(db: Database): DrizzleCardAccountLinks {

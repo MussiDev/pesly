@@ -19,9 +19,16 @@ export function MyMoneyPage() {
   const tCards = useTranslations('creditCards');
 
   const [balances, setBalances] = useState<ReadonlyMap<string, string>>(new Map());
-  const readBalances = useCallback((accounts: readonly AccountResponse[]) => {
-    setBalances(new Map(accounts.map((account) => [account.id, account.balance])));
-  }, []);
+  const [installmentTotals, setInstallmentTotals] = useState<ReadonlyMap<string, string>>(
+    new Map(),
+  );
+  const readBalances = useCallback(
+    (accounts: readonly AccountResponse[], installments: Readonly<Record<string, string>>) => {
+      setBalances(new Map(accounts.map((account) => [account.id, account.balance])));
+      setInstallmentTotals(new Map(Object.entries(installments)));
+    },
+    [],
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 p-4 md:p-8">
@@ -40,7 +47,7 @@ export function MyMoneyPage() {
           </h2>
           <CreateLink href="/cards/new">{tCards('new')}</CreateLink>
         </div>
-        <CreditCardsContainer balances={balances} />
+        <CreditCardsContainer balances={balances} installmentTotals={installmentTotals} />
       </section>
     </main>
   );
