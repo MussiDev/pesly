@@ -17,7 +17,7 @@ import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import type { Locale } from '@/i18n/routing';
 import type { AccountFieldMessage } from '../account-form-errors';
-import type { CurrencyTotals } from '../totals';
+import { parseMinor, type CurrencyTotals } from '../totals';
 import { AccountRow } from './account-row';
 import { AccountsHeadline, MinorAmount } from './accounts-headline';
 
@@ -108,9 +108,11 @@ interface DebtSectionProps {
   cards: readonly AccountResponse[];
   debtTotals: CurrencyTotals;
   renderRow: (account: AccountResponse) => ReactNode;
+  /** The total holds installments that no listed balance does. */
+  includesInstallments: boolean;
 }
 
-function DebtSection({ cards, debtTotals, renderRow }: DebtSectionProps) {
+function DebtSection({ cards, debtTotals, renderRow, includesInstallments }: DebtSectionProps) {
   const t = useTranslations('accounts');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const titleId = useId();
@@ -141,6 +143,11 @@ function DebtSection({ cards, debtTotals, renderRow }: DebtSectionProps) {
               </div>
             ))}
           </dl>
+          {includesInstallments ? (
+            <p className="pt-2 text-caption text-muted-foreground">
+              {t('debt.includesInstallments')}
+            </p>
+          ) : null}
         </Card>
       )}
       {cards.length === 0 ? null : <RowList>{cards.map(renderRow)}</RowList>}
@@ -244,7 +251,18 @@ export function AccountList(props: AccountListProps) {
         </>
       )}
       {showDebt ? (
-        <DebtSection cards={cards} debtTotals={debtTotals} renderRow={renderRow} />
+        <DebtSection
+          cards={cards}
+          debtTotals={debtTotals}
+          renderRow={renderRow}
+          includesInstallments={ACCOUNT_CURRENCIES.some((currency) => {
+            const listed = cards
+              .filter((card) => card.currency === currency)
+              .reduce((sum, card) => sum + (parseMinor(card.balance) ?? 0n), 0n);
+            const total = parseMinor(debtTotals[currency] ?? '0');
+            return total !== undefined && total !== listed;
+          })}
+        />
       ) : null}
       <Button variant="outline" disabled={pending} onClick={props.onToggleArchived}>
         {showArchived ? t('list.showActive') : t('list.showArchived')}

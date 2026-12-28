@@ -59,7 +59,11 @@ export interface AccountsContainerProps {
   /** The page lists the credit cards on its own: no Debt section repeats them. */
   cardsElsewhere?: boolean;
   /** Receives every active account each time the list is read, cards included. */
-  onAccounts?: (accounts: readonly AccountResponse[]) => void;
+  onAccounts?: (
+    accounts: readonly AccountResponse[],
+    /** Installments by card account id, which the balances do not hold. */
+    pendingInstallments: Readonly<Record<string, string>>,
+  ) => void;
 }
 
 interface BalanceDialogState {
@@ -101,14 +105,14 @@ export function AccountsContainer({ cardsElsewhere = false, onAccounts }: Accoun
         if (!isActive()) return;
         if (copy !== null) {
           setState(readyState(copy.data, copy.savedAt));
-          onAccounts?.(copy.data.items);
+          onAccounts?.(copy.data.items, copy.data.pendingInstallments ?? {});
           return;
         }
       }
       if (result.ok) {
         setState(readyState(result.data));
         if (!showArchived) {
-          onAccounts?.(result.data.items);
+          onAccounts?.(result.data.items, result.data.pendingInstallments ?? {});
           void writeScreenCopy(userId, 'screen:accounts', result.data);
         }
       } else if (result.code === 'UNAUTHENTICATED') {

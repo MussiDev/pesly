@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type FocusEvent,
   type ReactNode,
   type SubmitEvent,
 } from 'react';
@@ -185,6 +186,8 @@ export function MovementForm({
       ? (initialValues?.amount ?? '')
       : formatMoney(lockedMinor, source.currency, locale === 'en' ? 'en' : 'es');
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
+  // The system keyboard is up while another field is typed in, so the keypad leaves the room to it.
+  const [typingElsewhere, setTypingElsewhere] = useState(false);
   // A missing or old stored rate must be seen: the section stays open while it is the case.
   const rateNeedsAttention =
     categorized && mode === 'create' && (defaultRate === '' || rateAgeHours !== undefined);
@@ -230,6 +233,14 @@ export function MovementForm({
     if (next !== 'expense' && next !== 'income') setRateEdited(false);
   }
 
+  function handleFocus(event: FocusEvent<HTMLFormElement>) {
+    setTypingElsewhere(isTextEntry(event.target));
+  }
+
+  function handleBlur(event: FocusEvent<HTMLFormElement>) {
+    if (event.relatedTarget === null) setTypingElsewhere(false);
+  }
+
   function handleSourceChange(event: ChangeEvent<HTMLSelectElement>) {
     setSourceId(event.currentTarget.value);
     clearError('account', 'destinationAccount');
@@ -257,7 +268,14 @@ export function MovementForm({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
       <PageHeader title={t(mode === 'edit' ? 'edit.title' : 'new.title')} />
-      <form ref={formRef} className="grid min-w-0 gap-4" noValidate onSubmit={handleSubmit}>
+      <form
+        ref={formRef}
+        className="grid min-w-0 gap-4"
+        noValidate
+        onSubmit={handleSubmit}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+      >
         {groupNotice}
         <FormAlert error={errors.form} />
         <RateLimitAlert rateLimit={errors.rateLimit} />
@@ -538,8 +556,9 @@ export function MovementForm({
               : null}
           </div>
         </details>
-        {locked ? null : <NumericKeypad onKey={pressKey} />}
+        {/* The keys sit with the submit button, so both stay in reach on a phone without a scroll. */}
         <FormActions className="grid">
+          {locked || typingElsewhere ? null : <NumericKeypad onKey={pressKey} />}
           <Button type="submit" size="lg" disabled={pending} className="h-14 text-body font-bold">
             {pending ? t('form.pending') : t(mode === 'edit' ? 'form.save' : 'form.submit')}
           </Button>
@@ -550,6 +569,14 @@ export function MovementForm({
       </form>
     </div>
   );
+}
+
+/** Whether focusing `element` raises the system keyboard; the amounts are typed on the keypad. */
+function isTextEntry(element: Element): boolean {
+  if (element instanceof HTMLTextAreaElement) return true;
+  if (!(element instanceof HTMLInputElement)) return false;
+  if (element.name === 'amount' || element.name === 'destinationAmount') return false;
+  return !['radio', 'checkbox', 'button', 'submit', 'hidden'].includes(element.type);
 }
 
 /** The destinations a source allows: another account of the same currency, or of the other one. */

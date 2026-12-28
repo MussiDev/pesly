@@ -40,17 +40,19 @@ export async function accountWith(
     currency?: 'ARS' | 'USD';
     opening?: bigint;
     archived?: boolean;
+    type?: 'cash' | 'credit_card';
   },
 ): Promise<string> {
   const result = await pool.query<{ id: string }>(
     `insert into accounts (owner_id, name, type, currency, opening_balance, include_in_available, archived_at)
-     values ($1, $2, 'cash', $3, $4, true, $5) returning id`,
+     values ($1, $2, $6, $3, $4, $6 <> 'credit_card', $5) returning id`,
     [
       fixture.ownerId,
       `Caja ${randomUUID()}`,
       fixture.currency ?? 'ARS',
       (fixture.opening ?? 0n).toString(),
       fixture.archived === true ? new Date() : null,
+      fixture.type ?? 'cash',
     ],
   );
   return firstId(result.rows);
@@ -258,10 +260,13 @@ export async function installmentPurchaseOf(
     closingDay?: number;
     dueDay?: number;
     statements?: { period: string; closingDate: string; dueDate: string }[];
+    /** The type of the card's two accounts; the real card flow makes them `credit_card`. */
+    accountType?: 'cash' | 'credit_card';
   },
 ): Promise<void> {
-  const ars = await accountWith(pool, { ownerId: fixture.ownerId, currency: 'ARS' });
-  const usd = await accountWith(pool, { ownerId: fixture.ownerId, currency: 'USD' });
+  const owned = { ownerId: fixture.ownerId, type: fixture.accountType ?? 'cash' } as const;
+  const ars = await accountWith(pool, { ...owned, currency: 'ARS' });
+  const usd = await accountWith(pool, { ...owned, currency: 'USD' });
   const card = await pool.query<{ id: string }>(
     `insert into credit_cards (owner_id, name, closing_day, due_day, ars_account_id, usd_account_id)
      values ($1, $2, $3, $4, $5, $6) returning id`,

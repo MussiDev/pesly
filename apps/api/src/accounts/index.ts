@@ -4,6 +4,7 @@ export * from './application/ports/account-repository';
 export * from './application/ports/account-movements';
 export * from './application/ports/account-links';
 export * from './application/ports/balance-adjuster';
+export * from './application/ports/installment-debts';
 export * from './application/ports/second-factor-gate';
 export * from './application/create-account';
 export * from './application/get-account';

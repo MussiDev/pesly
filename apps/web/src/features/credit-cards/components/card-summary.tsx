@@ -1,6 +1,6 @@
 'use client';
 
-import type { StatementResponse } from '@pesly/shared';
+import { nextStatementDue, type StatementResponse } from '@pesly/shared';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { userTimeZone } from '@/features/home/time-zone';
 import type { Locale } from '@/i18n/routing';
@@ -13,6 +13,8 @@ interface CardSummaryProps {
   /** Newest first, as the API returns them. */
   statements: readonly StatementResponse[];
   pendingDebt: { ARS: string; USD: string };
+  /** Everything the card owes, installments included; absent when it could not be read. */
+  totalDebt?: { ARS: bigint; USD: bigint } | undefined;
 }
 
 /** Today as `YYYY-MM-DD` in the person's zone (the en-CA layout is sortable and locale-free). */
@@ -26,7 +28,7 @@ function todayInZone(timeZone: string): string {
 }
 
 /** The card's open statement as the one saturated surface, with its cycle and two figures below. */
-export function CardSummary({ cardName, statements, pendingDebt }: CardSummaryProps) {
+export function CardSummary({ cardName, statements, pendingDebt, totalDebt }: CardSummaryProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.detail');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
@@ -40,6 +42,12 @@ export function CardSummary({ cardName, statements, pendingDebt }: CardSummaryPr
   const usd =
     BigInt(open.totals.USD) === 0n ? null : formatMoney(BigInt(open.totals.USD), 'USD', locale);
   const status = previous?.payments?.ARS.status;
+  const next = nextStatementDue(statements);
+  const amounts = (figures: { ARS: bigint; USD: bigint }) =>
+    (['ARS', 'USD'] as const)
+      .filter((currency) => currency === 'ARS' || figures[currency] !== 0n)
+      .map((currency) => formatMoney(figures[currency], currency, locale))
+      .join(' + ');
 
   return (
     <div className="grid gap-4">
@@ -77,6 +85,24 @@ export function CardSummary({ cardName, statements, pendingDebt }: CardSummaryPr
           </div>
         </div>
       </section>
+      {totalDebt === undefined && next === null ? null : (
+        <dl className="grid gap-2">
+          {totalDebt === undefined ? null : (
+            <div className="grid gap-1 rounded-2xl bg-card p-4">
+              <dt className="text-caption text-muted-foreground">{t('totalDebt')}</dt>
+              <dd className="text-title font-bold tabular-nums">{amounts(totalDebt)}</dd>
+            </div>
+          )}
+          {next === null ? null : (
+            <div className="grid gap-1 rounded-2xl bg-card p-4">
+              <dt className="text-caption text-muted-foreground">
+                {t('nextStatement', { date: formatShortDate(next.dueDate, locale) })}
+              </dt>
+              <dd className="text-heading font-bold tabular-nums">{amounts(next)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       <dl className={cn('grid gap-2', previous === undefined ? 'grid-cols-1' : 'grid-cols-2')}>
         <div className="grid gap-1 rounded-2xl bg-card p-4">
           <dt className="text-caption text-muted-foreground">{t('futureInstallments')}</dt>

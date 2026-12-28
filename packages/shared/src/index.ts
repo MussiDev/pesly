@@ -41,6 +41,7 @@ export * from './time/zoned-time';
 export * from './credit-cards/statement-cycle';
 export * from './credit-cards/statement-month';
 export * from './credit-cards/credit-card';
+export * from './credit-cards/card-debt';
 export * from './credit-cards/installment';
 export * from './credit-cards/statement-assignment';
 export * from './credit-cards/installment-schedule';

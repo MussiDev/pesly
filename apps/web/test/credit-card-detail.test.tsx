@@ -618,3 +618,42 @@ describe('reconciling a card with the bank', () => {
     expect(screen.getByText(d.debitOff)).toBeDefined();
   });
 });
+
+describe('CreditCardDetailContainer total debt', () => {
+  const account = (id: string, currency: 'ARS' | 'USD', balance: string) => ({
+    id,
+    name: `Visa ${currency}`,
+    currency,
+    type: 'credit_card',
+    openingBalance: '0',
+    balance,
+    includeInAvailable: false,
+    archived: false,
+    archivedAt: null,
+    createdAt: '2026-10-06T12:00:00.000Z',
+  });
+
+  it('counts every installment and the card balance in the total debt', async () => {
+    stubApi({
+      ...loaded(),
+      [ACCOUNTS_PATH]: {
+        status: 200,
+        body: {
+          ...NO_ACCOUNTS.body,
+          items: [
+            account(card.arsAccountId, 'ARS', '-200000'),
+            account(card.usdAccountId, 'USD', '0'),
+          ],
+          total: 2,
+          pendingInstallments: { [card.arsAccountId]: '600000' },
+        },
+      },
+    });
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+
+    const tile = (await screen.findByText(en.creditCards.detail.totalDebt)).parentElement;
+
+    // 6,000 in installments plus 2,000 in single purchases.
+    expect(tile?.textContent).toContain('8,000');
+  });
+});

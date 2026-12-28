@@ -316,6 +316,13 @@
   }
 }
 
+/* A docked keypad covers the foot of the screen: a focused field scrolls to above it (WCAG 2.4.11). */
+@media (max-width: 63.9975rem) and (min-height: 30.01rem) {
+  html:has([data-slot='numeric-keypad']) {
+    scroll-padding-bottom: 19rem;
+  }
+}
+
 /*
  * The balance card background and its lift; a gradient cannot be a colour utility. The solid colour
  * under it is what shows if the gradient does not paint, and what a contrast check reads.

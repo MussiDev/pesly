@@ -23,6 +23,7 @@ import { queuedToMovement, type QueuedRequest } from '@/lib/local-store/queue';
 import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { notifyMovementQueued } from '@/lib/sync/sync-events';
 import { MovementForm, type MovementFormValues } from '../components/movement-form';
+import { NoAccountState } from '../components/no-account-state';
 import { MovementSaved } from '../components/movement-saved';
 import { formatRate } from '../format-rate';
 import { impliedRatePreview, type ImpliedRatePreviewInput } from '../implied-rate-preview';
@@ -215,6 +216,7 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
 
   const { data } = state;
   const openAccounts = data.accounts.filter((item) => !item.archived);
+  if (openAccounts.length === 0) return <NoAccountState type={initialType ?? 'expense'} />;
   return (
     <div className="grid gap-4">
       {saved === undefined ? null : (

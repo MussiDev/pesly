@@ -469,7 +469,8 @@
       "netWorth": "Cuentas menos tarjetas"
     },
     "debt": {
-      "title": "Deudas"
+      "title": "Deudas",
+      "includesInstallments": "El total incluye las cuotas que todavía no pagaste."
     },
     "fields": {
       "includeInAvailable": "Incluir en disponible",
@@ -714,7 +715,10 @@
       "emptyTitle": "Todavía no hay tarjetas",
       "emptyDescription": "Agregá una tarjeta para seguir sus resúmenes.",
       "payStatement": "Ya pagué el resumen",
-      "payStatementFor": "Ya pagué el resumen de {name}"
+      "payStatementFor": "Ya pagué el resumen de {name}",
+      "totalDebt": "Deuda total",
+      "inCredit": "A favor",
+      "nextStatement": "Próximo resumen {amount} · vence {date}"
     },
     "form": {
       "title": "Nueva tarjeta de crédito",
@@ -792,7 +796,9 @@
       "settleSubmit": "Marcar como pagado",
       "debitOn": "Se paga solo el día que vence, desde {accounts}",
       "debitOff": "Apagado. Elegí una cuenta y se descuenta sola el día que vence",
-      "debitNotSaved": "La tarjeta se creó, pero no pudimos guardar el débito automático. Elegí la cuenta acá abajo, en \"Débito automático\"."
+      "debitNotSaved": "La tarjeta se creó, pero no pudimos guardar el débito automático. Elegí la cuenta acá abajo, en \"Débito automático\".",
+      "totalDebt": "Deuda total",
+      "nextStatement": "Próximo resumen · vence {date}"
     },
     "installments": {
       "title": "Agregar compra",
@@ -889,6 +895,11 @@
     }
   },
   "movements": {
+    "noAccount": {
+      "title": "Primero necesitás una cuenta",
+      "description": "Creá la cuenta de donde sale o entra la plata y volvés a cargar el movimiento.",
+      "action": "Crear cuenta"
+    },
     "title": "Movimientos",
     "sendToGroup": {
       "title": "Enviar a un grupo",
