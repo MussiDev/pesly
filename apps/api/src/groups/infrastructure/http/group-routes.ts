@@ -687,14 +687,24 @@ export function createGroupRoutes({
         {
           params: groupIdParamsSchema,
           body: createSettlementRequestSchema,
+          headers: idempotencyHeadersSchema,
           response: settlementResponseSchema,
         },
-        async ({ params, body }, { res, auth, requestId }) => {
-          const settlement = await recordSettlement.execute(userIdOf(auth), params.id, body);
-          audit('group settlement created', requestId, auth, params.id, {
-            settlementId: settlement.id,
-          });
-          res.status(201).json(presentSettlement(settlement));
+        async ({ params, body, headers }, { res, auth, requestId }) => {
+          const settlement = await recordSettlement.execute(
+            userIdOf(auth),
+            params.id,
+            body,
+            headers['idempotency-key'],
+          );
+          audit(
+            settlement.replayed ? 'group settlement replayed' : 'group settlement created',
+            requestId,
+            auth,
+            params.id,
+            { settlementId: settlement.id },
+          );
+          res.status(settlement.replayed ? 200 : 201).json(presentSettlement(settlement));
         },
       ),
     );

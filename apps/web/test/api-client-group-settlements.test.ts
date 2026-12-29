@@ -133,6 +133,17 @@ describe('api client: group balances and settlements (DISC-001-05g Block 1)', ()
     expect(JSON.parse(requestAt(fetch, 1).init.body as string)).toEqual(CONSOLIDATED);
   });
 
+  it('createSettlement sends the identifier as a header, leaving the body as it was', async () => {
+    const { client, fetch } = clientWith(jsonResponse(201, SETTLEMENT_RECORD));
+    const key = '5a1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
+
+    await client.createSettlement(GROUP, SINGLE, key);
+
+    const { init } = requestAt(fetch, 0);
+    expect(new Headers(init.headers).get('Idempotency-Key')).toBe(key);
+    expect(JSON.parse(init.body as string)).toEqual(SINGLE);
+  });
+
   it('getConsolidationPreview sends memberA, memberB and currency and returns the preview (AC-01)', async () => {
     const withRate = {
       legs: { ARS: '-100000', USD: '500' },

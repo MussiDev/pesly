@@ -1,4 +1,9 @@
-import type { AccountCurrency, CreateSettlementRequest, RateType } from '@pesly/shared';
+import {
+  AppError,
+  type AccountCurrency,
+  type CreateSettlementRequest,
+  type RateType,
+} from '@pesly/shared';
 import { ResourceNotFound } from '../../shared/access';
 import {
   GroupSettlementAccountInvalid,
@@ -8,6 +13,8 @@ import {
   SettlementRateRequired,
 } from '../domain/errors';
 import { isTooFarAhead } from '../domain/group-expense';
+import type { Member } from '../domain/member';
+import { isSameSettlement } from '../domain/same-settlement';
 import {
   balancesByCurrency,
   consolidate,
@@ -62,13 +69,51 @@ export class RecordSettlement {
    * Any member may record a payment between two active members (spec D4). Checks what needs state
    * (parties, account, legs, rate), converts a consolidation, and hands the repository one write
    * that includes the legs and the log row.
+   *
+   * With an `id`, the stored settlement is looked up first, so a retry never fails for something
+   * that changed since (a consolidation leaves nothing to consolidate); a concurrent attempt that
+   * fails reads the winner's.
    */
   async execute(
     userId: string,
     groupId: string,
     data: CreateSettlementRequest,
-  ): Promise<GroupSettlement> {
+    id?: string,
+  ): Promise<GroupSettlement & { replayed?: true }> {
     const caller = await this.access.member(userId, groupId);
+    if (id === undefined) return this.record(userId, caller, groupId, data);
+
+    const before = await this.deps.settlements.getSettlement(groupId, id);
+    if (before !== null) return this.replay(caller, before, data);
+    try {
+      return await this.record(userId, caller, groupId, data, id);
+    } catch (error) {
+      const stored = await this.deps.settlements.getSettlement(groupId, id);
+      if (stored === null) throw error;
+      return this.replay(caller, stored, data);
+    }
+  }
+
+  /** Another member's id answers like an unknown one; the caller's own must name the same values. */
+  private replay(
+    caller: Member,
+    stored: GroupSettlement,
+    data: CreateSettlementRequest,
+  ): GroupSettlement & { replayed: true } {
+    if (stored.createdByMemberId !== caller.id) throw new ResourceNotFound();
+    if (!isSameSettlement(stored, data)) {
+      throw new AppError('REQUEST_ID_REUSED', 'This id already recorded another settlement');
+    }
+    return { ...stored, replayed: true };
+  }
+
+  private async record(
+    userId: string,
+    caller: Member,
+    groupId: string,
+    data: CreateSettlementRequest,
+    id?: string,
+  ): Promise<GroupSettlement> {
     const occurredAt = new Date(data.occurredAt);
     const now = this.deps.clock.now();
     if (isTooFarAhead(occurredAt, now)) throw new SettlementDateTooFarAhead();
@@ -97,6 +142,7 @@ export class RecordSettlement {
     }
 
     return this.deps.settlements.saveSettlement({
+      ...(id === undefined ? {} : { id }),
       groupId,
       fromMemberId: plan.fromMemberId,
       toMemberId: plan.toMemberId,

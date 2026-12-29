@@ -64,6 +64,7 @@ const AMOUNT_KEYS: readonly (string | undefined)[] = [
   'group_settlements_amount_or_rate_check',
 ];
 const RATE_KEY = 'group_settlements_rate_positive_check';
+const PRIMARY_KEY = 'group_settlements_pkey';
 const LEG_KEYS: readonly (string | undefined)[] = [
   'group_settlement_legs_pkey',
   'group_settlement_legs_amount_check',
@@ -99,6 +100,7 @@ function mapWriteError(error: unknown): unknown {
   if (ACCOUNT_KEYS.includes(check)) return new GroupSettlementAccountInvalid();
   if (AMOUNT_KEYS.includes(check)) return new SettlementAmountNotPositive();
   if (check === RATE_KEY) return new SettlementRateNotPositive();
+  if (violatedConstraint(error, '23505') === PRIMARY_KEY) return new ResourceNotFound();
   if (LEG_KEYS.includes(check) || LEG_KEYS.includes(violatedConstraint(error, '23505'))) {
     return new AppError('VALIDATION_FAILED', 'Invalid settlement legs', ['body.legs']);
   }
@@ -304,6 +306,7 @@ export class DrizzleGroupSettlementRepository implements GroupSettlementReposito
         const [row] = await tx
           .insert(groupSettlements)
           .values({
+            ...(data.id === undefined ? {} : { id: data.id }),
             groupId: data.groupId,
             fromMemberId: data.fromMemberId,
             toMemberId: data.toMemberId,

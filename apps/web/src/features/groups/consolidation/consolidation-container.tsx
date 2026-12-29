@@ -37,6 +37,7 @@ import { ConsolidationPreviewView } from './consolidation-preview';
 import { ConsolidationRateField } from './consolidation-rate-field';
 import { ConsolidationResult } from './consolidation-result';
 import { useLoadErrorText } from '@/lib/use-load-error-text';
+import { useRequestIds } from '@/lib/use-request-ids';
 
 type ScreenState =
   GroupsLoadState | { kind: 'not-found' } | { kind: 'ready'; group: GroupDetailResponse };
@@ -89,6 +90,9 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
   const [done, setDone] = useState<Done>();
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
+  const requestIds = useRequestIds();
+  // A settlement is sent with the instant of saving: a retry has to repeat that instant.
+  const [savedAt] = useState(() => new Map<string, Date>());
   const formRef = useFocusInvalid({ fields });
 
   useEffect(() => {
@@ -202,7 +206,9 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
 
   async function record() {
     if (busyRef.current || preview === undefined) return;
-    const now = new Date();
+    const chosen = JSON.stringify([memberA, memberB, currency, rateText, preview.legs]);
+    const now = savedAt.get(chosen) ?? new Date();
+    savedAt.set(chosen, now);
     const built = buildConsolidationRequest(
       preview,
       {
@@ -223,10 +229,16 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
     setFields(undefined);
     busyRef.current = true;
     setBusy(true);
-    const result = await api.createSettlement(groupId, built.request);
+    const result = await api.createSettlement(
+      groupId,
+      built.request,
+      requestIds.idFor(built.request),
+    );
     busyRef.current = false;
     setBusy(false);
     if (result.ok) {
+      requestIds.forget(built.request);
+      savedAt.delete(chosen);
       setDone({
         payerId: result.data.fromMemberId,
         payeeId: result.data.toMemberId,
