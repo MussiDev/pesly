@@ -116,6 +116,19 @@ async function requireMember(tx: Tx, groupId: string, memberId: string): Promise
   return row;
 }
 
+/**
+ * A group where no member has an account has nobody to administer it, so whoever joins it next is
+ * its admin. Read under the group lock.
+ */
+async function joiningRole(tx: Tx, groupId: string): Promise<'admin' | 'member'> {
+  const [registered] = await tx
+    .select({ id: groupMembers.id })
+    .from(groupMembers)
+    .where(and(eq(groupMembers.groupId, groupId), isNotNull(groupMembers.userId), active))
+    .limit(1);
+  return registered ? 'member' : 'admin';
+}
+
 /** Maps the unique index that backs "one membership per user" to its typed error. */
 function mapAlreadyMember(error: unknown): never {
   if (violatedConstraint(error, '23505') === MEMBER_PER_USER_INDEX) throw new GroupAlreadyMember();
@@ -257,24 +270,34 @@ export class DrizzleGroupRepository implements GroupRepository {
   async acceptInvitation(data: AcceptInvitationData): Promise<Member> {
     try {
       return await this.db.transaction(async (tx) => {
-        const [invitation] = await tx
-          .select({ groupId: groupInvitations.groupId })
-          .from(groupInvitations)
-          .where(
-            and(
-              eq(groupInvitations.tokenHash, data.tokenHash),
-              sql`${groupInvitations.expiresAt} > ${data.now}`,
-            ),
-          )
-          .limit(1);
-        if (!invitation) throw new TokenInvalid();
+        const findInvitation = async () => {
+          const [found] = await tx
+            .select({ groupId: groupInvitations.groupId })
+            .from(groupInvitations)
+            .where(
+              and(
+                eq(groupInvitations.tokenHash, data.tokenHash),
+                sql`${groupInvitations.expiresAt} > ${data.now}`,
+              ),
+            )
+            .limit(1);
+          if (!found) throw new TokenInvalid();
+          return found;
+        };
+        const invitation = await findInvitation();
         // Lock first so the membership check and the count see every earlier add.
         await lockGroup(tx, invitation.groupId);
+        // Read again: it may have been replaced or deleted while this request waited.
+        await findInvitation();
         if (await isMember(tx, invitation.groupId, data.userId)) throw new GroupAlreadyMember();
         await assertRoom(tx, invitation.groupId, data.limit);
         const [row] = await tx
           .insert(groupMembers)
-          .values({ groupId: invitation.groupId, userId: data.userId })
+          .values({
+            groupId: invitation.groupId,
+            userId: data.userId,
+            role: await joiningRole(tx, invitation.groupId),
+          })
           .returning({ id: groupMembers.id });
         if (!row) throw new Error('Inserting a member returned no row');
         return requireMember(tx, invitation.groupId, row.id);
@@ -332,7 +355,11 @@ export class DrizzleGroupRepository implements GroupRepository {
         if (await isMember(tx, link.groupId, data.userId)) throw new GroupAlreadyMember();
         const claimed = await tx
           .update(groupMembers)
-          .set({ userId: data.userId, displayName: null })
+          .set({
+            userId: data.userId,
+            displayName: null,
+            role: await joiningRole(tx, link.groupId),
+          })
           .where(
             and(
               eq(groupMembers.id, link.memberId),
@@ -354,7 +381,15 @@ export class DrizzleGroupRepository implements GroupRepository {
     const updated = await this.db
       .update(groupMembers)
       .set({ role: 'admin' })
-      .where(and(eq(groupMembers.groupId, groupId), eq(groupMembers.id, memberId), active))
+      // The member may have become a ghost since the caller read it.
+      .where(
+        and(
+          eq(groupMembers.groupId, groupId),
+          eq(groupMembers.id, memberId),
+          isNotNull(groupMembers.userId),
+          active,
+        ),
+      )
       .returning({ id: groupMembers.id });
     if (updated.length === 0) return null;
     return this.findMemberById(groupId, memberId);

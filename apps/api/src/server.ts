@@ -13,7 +13,7 @@ import { createDashboardRoutes } from './dashboard';
 // Deep import on purpose: the exchange-rates barrel would load the providers and the sync job into the API process (NFR-03, R-08).
 import { createExchangeRateRoutes } from './exchange-rates/infrastructure/http/exchange-rate-routes';
 import { createGoalRoutes, eraseUserGoals } from './goals';
-import { createGroupRoutes, eraseUserGroups } from './groups';
+import { createGroupRoutes, eraseUserGroups, lockUserGroups } from './groups';
 import { createInvestmentsRoutes } from './investments';
 import {
   BestEffortExpenseSavedHook,
@@ -73,6 +73,7 @@ const app = createApp({
   identity: {
     db,
     onUserCreated: [seedDefaultCategories, seedDefaultAccount],
+    beforeUserLocked: [lockUserGroups],
     beforeUserErased: [
       eraseUserRecurring,
       eraseUserGoals,

@@ -40,6 +40,8 @@ export interface IdentityModuleOptions {
   onUserCreated?: readonly UserCreatedHook[];
   /** Steps run inside the erasure transaction before the user is deleted; the composition root registers them. */
   beforeUserErased?: readonly UserErasureStep[];
+  /** Steps run in the erasure transaction before the user row is locked. */
+  beforeUserLocked?: readonly UserErasureStep[];
 }
 
 /** What the app hands to other modules' router factories. */
@@ -155,6 +157,7 @@ export function createApp({
       breachedPasswordChecker: identity.breachedPasswordChecker,
       ...(identity.onUserCreated ? { onUserCreated: identity.onUserCreated } : {}),
       ...(identity.beforeUserErased ? { beforeUserErased: identity.beforeUserErased } : {}),
+      ...(identity.beforeUserLocked ? { beforeUserLocked: identity.beforeUserLocked } : {}),
     });
     for (const router of identityModule.routers) app.use(router);
     for (const router of routers) app.use(router);
