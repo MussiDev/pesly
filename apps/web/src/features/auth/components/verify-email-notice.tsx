@@ -76,7 +76,11 @@ export function VerifyEmailStatus({
         </CardHeader>
         <CardContent>
           {/* Without the mark a visitor with no session would get the public landing here. */}
-          <Link href="/" onClick={expectSession} className={buttonVariants({ className: 'w-full' })}>
+          <Link
+            href="/"
+            onClick={expectSession}
+            className={buttonVariants({ className: 'w-full' })}
+          >
             {t('continue')}
           </Link>
         </CardContent>
