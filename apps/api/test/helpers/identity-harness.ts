@@ -45,6 +45,8 @@ export interface IdentityHarnessOptions {
   onUserCreated?: readonly UserCreatedHook[];
   /** Ordered steps run inside the erasure transaction, before the user is deleted (default none). */
   beforeUserErased?: readonly UserErasureStep[];
+  /** Steps run before the user row is locked (default none). */
+  beforeUserLocked?: readonly UserErasureStep[];
 }
 
 /** The API with the identity routes and an email worker, sharing one clock and one transport. */
@@ -72,6 +74,7 @@ export function createIdentityHarness(
         : {}),
       ...(options.onUserCreated ? { onUserCreated: options.onUserCreated } : {}),
       ...(options.beforeUserErased ? { beforeUserErased: options.beforeUserErased } : {}),
+      ...(options.beforeUserLocked ? { beforeUserLocked: options.beforeUserLocked } : {}),
     },
     ...(options.routerFactories ? { routerFactories: options.routerFactories } : {}),
     ...(options.testRouterFactories ? { testRouterFactories: options.testRouterFactories } : {}),

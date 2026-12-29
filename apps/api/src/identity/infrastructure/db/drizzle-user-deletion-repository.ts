@@ -19,6 +19,7 @@ export class DrizzleUserDeletionRepository implements UserDeletionRepository {
   constructor(
     private readonly db: IdentityDb,
     private readonly steps: readonly UserErasureStep[] = [],
+    private readonly lockSteps: readonly UserErasureStep[] = [],
   ) {}
 
   /**
@@ -75,6 +76,10 @@ export class DrizzleUserDeletionRepository implements UserDeletionRepository {
             .returning({ tokenHash: deletionGrants.tokenHash });
           if (consumed.length === 0) throw new ErasureAborted('grant_invalid');
         }
+
+        // Rows that other write paths lock before they touch the user row are locked first, in
+        // their order, or the two transactions deadlock.
+        for (const lock of this.lockSteps) await lock(tx, userId);
 
         // Locks the user row (outbox first, user second, the order the email worker uses). A
         // movement insert in flight holds a key-share lock on it, so this waits for that insert and

@@ -156,6 +156,11 @@ export interface IdentityInfrastructureDependencies {
    * other modules can delete rows whose keys restrict; a rejection rolls the erasure back.
    */
   beforeUserErased?: readonly UserErasureStep[];
+  /**
+   * Run in the same transaction before the user row is locked, for rows that other write paths
+   * lock ahead of it.
+   */
+  beforeUserLocked?: readonly UserErasureStep[];
 }
 
 export interface IdentityInfrastructure {
@@ -195,6 +200,7 @@ export function createIdentityInfrastructure({
   clock = systemClock,
   onUserCreated,
   beforeUserErased,
+  beforeUserLocked,
 }: IdentityInfrastructureDependencies): IdentityInfrastructure {
   const attemptLimiter = new PostgresAttemptLimiter(db, clock);
   const oauthStates = new DrizzleOAuthStateRepository(db);
@@ -225,7 +231,7 @@ export function createIdentityInfrastructure({
     signInChallengePurger: signInChallenges,
     deletionGrants,
     deletionGrantPurger: deletionGrants,
-    userDeletion: new DrizzleUserDeletionRepository(db, beforeUserErased),
+    userDeletion: new DrizzleUserDeletionRepository(db, beforeUserErased, beforeUserLocked),
     totp: new RfcTotpEngine(),
     secretBox: env.TOTP_ENCRYPTION_KEY
       ? new AesGcmSecretBox(env.TOTP_ENCRYPTION_KEY)

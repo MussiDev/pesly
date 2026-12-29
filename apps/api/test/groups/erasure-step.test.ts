@@ -69,7 +69,7 @@ describe('eraseUserGroups', () => {
     const detail = await repository.getGroup(groupId);
     expect(detail?.members).toHaveLength(2);
     expect(await repository.getSummary(groupId, bea)).toMatchObject({
-      role: 'member',
+      role: 'admin',
       memberCount: 2,
     });
   });

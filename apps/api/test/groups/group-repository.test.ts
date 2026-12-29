@@ -506,7 +506,7 @@ describe('claim links', () => {
 });
 
 describe('roles and rate type', () => {
-  it('promotes a registered member and refuses a ghost at the database (sad path)', async () => {
+  it('promotes a registered member and finds no ghost to promote (sad path)', async () => {
     const ana = await newUserId(connection.db);
     const bea = await newUserId(connection.db);
     const { group } = await newGroup(ana);
@@ -520,7 +520,8 @@ describe('roles and rate type', () => {
     const ghost = await repository.addGhost({ groupId: group.id, displayName: 'Pedro', limit: 50 });
 
     expect(await repository.setAdmin(group.id, member.id)).toMatchObject({ role: 'admin' });
-    await expect(repository.setAdmin(group.id, ghost.id)).rejects.toThrow();
+    expect(await repository.setAdmin(group.id, ghost.id)).toBeNull();
+    expect(await repository.findMemberById(group.id, ghost.id)).toMatchObject({ role: 'member' });
     expect(await repository.setAdmin(group.id, '00000000-0000-4000-8000-000000000000')).toBeNull();
   });
 

@@ -63,7 +63,7 @@ export {
   DrizzlePayerMovementRecorder,
   type PayerTx,
 } from './infrastructure/movements/drizzle-payer-movement-recorder';
-export { eraseUserGroups } from './infrastructure/db/erase-user-groups';
+export { eraseUserGroups, lockUserGroups } from './infrastructure/db/erase-user-groups';
 export { RandomTokenSource } from './infrastructure/crypto/random-token-source';
 export { SystemClock } from './infrastructure/clock/system-clock';
 export { createGroupRoutes, type GroupRoutesOptions } from './infrastructure/http/group-routes';

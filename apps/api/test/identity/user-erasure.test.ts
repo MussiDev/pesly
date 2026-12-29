@@ -7,7 +7,7 @@ import { DrizzleOAuthStateRepository } from '../../src/identity/infrastructure/d
 import { DrizzleSessionRepository } from '../../src/identity/infrastructure/db/drizzle-session-repository';
 import { eraseUserCreditCards } from '../../src/credit-cards';
 import { eraseUserGoals } from '../../src/goals/infrastructure/db/erase-user-goals';
-import { eraseUserGroups } from '../../src/groups';
+import { eraseUserGroups, lockUserGroups } from '../../src/groups';
 import { eraseUserMovements } from '../../src/movements';
 import { eraseUserRecurring } from '../../src/recurring';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
@@ -1262,8 +1262,10 @@ describe('deleting an account leaves no row of the user behind (NFR-01, AC-01)',
     const cardsStep = vi.fn(eraseUserCreditCards);
     const groupsStep = vi.fn(eraseUserGroups);
     const goalsStep = vi.fn(eraseUserGoals);
+    const groupsLock = vi.fn(lockUserGroups);
     const harness = createIdentityHarness(connection, {
       realSessions: true,
+      beforeUserLocked: [groupsLock],
       beforeUserErased: [recurringStep, goalsStep, movementsStep, cardsStep, groupsStep],
     });
     const other = await seeded(harness, 'bea@example.com');
@@ -1294,6 +1296,8 @@ describe('deleting an account leaves no row of the user behind (NFR-01, AC-01)',
     });
 
     expect(response.status).toBe(204);
+    expect(groupsLock).toHaveBeenCalledTimes(1);
+    expect(groupsLock.mock.calls[0]?.[1]).toBe(userId);
     expect(recurringStep).toHaveBeenCalledTimes(1);
     expect(recurringStep.mock.calls[0]?.[1]).toBe(userId);
     expect(movementsStep).toHaveBeenCalledTimes(1);
