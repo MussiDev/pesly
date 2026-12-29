@@ -2493,7 +2493,8 @@
     "form": {
       "editTitle": "Edit recurring payment",
       "placeholder": "Choose…",
-      "noAccounts": "You need an open account before you can add a recurring payment."
+      "noAccounts": "You need an open account before you can add a recurring payment.",
+      "createAccount": "Create account"
     },
     "detail": {
       "dayOfMonthValue": "Day {day}",

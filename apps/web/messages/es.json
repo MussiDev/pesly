@@ -2493,7 +2493,8 @@
     "form": {
       "editTitle": "Editar pago recurrente",
       "placeholder": "Elegí…",
-      "noAccounts": "Necesitás una cuenta abierta para agregar un pago recurrente."
+      "noAccounts": "Necesitás una cuenta abierta para agregar un pago recurrente.",
+      "createAccount": "Crear cuenta"
     },
     "detail": {
       "dayOfMonthValue": "Día {day}",
