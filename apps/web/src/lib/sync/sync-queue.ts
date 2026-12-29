@@ -1,7 +1,17 @@
-import { movementResponseSchema } from '@pesly/shared';
+import { movementResponseSchema, type MovementResponse } from '@pesly/shared';
 import type { ApiClient, ApiResult } from '@/lib/api-client';
 import { isOffline } from '@/lib/connectivity';
-import { loadQueue, markRejected, settleSent, type QueuedMovement } from '@/lib/local-store/queue';
+import {
+  compareStored,
+  createAsEdit,
+  EDITED_ELSEWHERE,
+  failStoredCreate,
+  loadQueue,
+  markRejected,
+  settleSent,
+  type QueuedCreate,
+  type QueuedMovement,
+} from '@/lib/local-store/queue';
 import { putRecentMovement, removeRecentMovement } from '@/lib/local-store/reference-cache';
 import { openLocalStore, type LocalStore } from '@/lib/local-store/stores';
 import { retryDelaySeconds } from './backoff';
@@ -66,9 +76,47 @@ function planRetry(userId: string, api: SyncApi, outcome: SyncPassOutcome): void
   else scheduleRetry(userId, api, retryDelaySeconds(attempt));
 }
 
+/** Why a creation the server already has could not be completed, and the movement it has. */
+interface Diverged {
+  code: string;
+  stored: MovementResponse;
+}
+
+/**
+ * Sends a queued creation. A repeated id answers with the stored movement, not with this request,
+ * so an edit made before the answer arrived is sent after it. The record stays a creation until the
+ * edit lands, so every attempt checks the stored movement again.
+ */
+async function sendCreate(
+  api: SyncApi,
+  item: QueuedCreate,
+  diverged: Map<string, Diverged>,
+): Promise<ApiResult<unknown>> {
+  const created = await api.createMovement(item.request);
+  if (!created.ok) return created;
+  const stored = movementResponseSchema.safeParse(created.data);
+  if (!stored.success) return created;
+  const verdict = compareStored(item, stored.data);
+  if (verdict === 'done') return created;
+  if (verdict === 'send-edit') {
+    const updated = await api.updateMovement(item.id, createAsEdit(item.request));
+    // Deleted since the creation answered: sending the creation again would bring it back.
+    if (!updated.ok && updated.code === 'NOT_FOUND') {
+      diverged.set(item.id, { code: updated.code, stored: stored.data });
+    }
+    return updated;
+  }
+  diverged.set(item.id, { code: EDITED_ELSEWHERE, stored: stored.data });
+  return { ok: false, code: 'REQUEST_ID_REUSED', messageKey: 'unexpected' };
+}
+
 /** Sends one queued change with the request its operation needs. */
-async function send(api: SyncApi, item: QueuedMovement): Promise<ApiResult<unknown>> {
-  if (item.operation === 'create') return api.createMovement(item.request);
+async function send(
+  api: SyncApi,
+  item: QueuedMovement,
+  diverged: Map<string, Diverged>,
+): Promise<ApiResult<unknown>> {
+  if (item.operation === 'create') return sendCreate(api, item, diverged);
   if (item.operation === 'update') return api.updateMovement(item.id, item.request);
   const result = await api.deleteMovement(item.id);
   // Already gone, on another device or by an earlier attempt whose answer was lost: done.
@@ -101,11 +149,12 @@ async function runLocked(userId: string, api: SyncApi): Promise<SyncPassOutcome 
     const items = await loadQueue(store);
     const byId = new Map(items.map((item) => [item.id, item]));
     let changed = false;
+    const diverged = new Map<string, Diverged>();
     // A function, not the variable: TypeScript would narrow `changed` to `false` across the awaits.
     const hasChanged = () => changed;
     const outcome = await runSyncPass({
       items,
-      send: (item) => send(api, item),
+      send: (item) => send(api, item, diverged),
       onSent: async (id, data) => {
         const item = byId.get(id);
         if (item === undefined) return;
@@ -115,8 +164,14 @@ async function runLocked(userId: string, api: SyncApi): Promise<SyncPassOutcome 
         await updateCopy(store, item, data);
       },
       onRejected: async (id, code) => {
-        await markRejected(store, id, code, byId.get(id)?.revision);
+        const found = diverged.get(id);
+        if (found === undefined) await markRejected(store, id, code, byId.get(id)?.revision);
+        else await failStoredCreate(store, id, found.code, found.stored);
         changed = true;
+        const item = byId.get(id);
+        if (item !== undefined && found?.code === EDITED_ELSEWHERE) {
+          await updateCopy(store, item, found.stored);
+        }
       },
     });
     // A pass that stopped says nothing about one record, and the group records would hit the same

@@ -12,7 +12,7 @@ import { MovementAvatar } from './movement-avatar';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { formatRate } from '../format-rate';
-import { failureMessageKey } from '../sync-failure';
+import { failureMessageKey, isSyncMessage, type SyncMessageKey } from '../sync-failure';
 import type { SyncFailure, SyncState } from '../sync-overlay';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
@@ -191,12 +191,12 @@ export function MovementRow({
   const failureText =
     syncState === 'failed' && failure !== undefined ? (
       <p className="px-1 text-small text-destructive">
-        {failureMessageKey(failure) === 'deletedElsewhere'
-          ? tSync('deletedElsewhere')
+        {isSyncMessage(failureMessageKey(failure))
+          ? tSync(failureMessageKey(failure) as SyncMessageKey)
           : tErrors(
               failureMessageKey(failure) as Exclude<
                 ReturnType<typeof failureMessageKey>,
-                'deletedElsewhere'
+                SyncMessageKey
               >,
             )}
       </p>

@@ -16,6 +16,9 @@ export type QueuedRequest = z.input<typeof createMovementRequestSchema> & { id: 
 /** An edit, as the edit form builds it for `PUT /movements/:id`. */
 export type QueuedEditRequest = z.input<typeof updateMovementRequestSchema>;
 
+/** The code of a change left aside because the movement was also edited somewhere else. */
+export const EDITED_ELSEWHERE = 'EDITED_ELSEWHERE';
+
 /** The longest error code kept on a rejected item: a short code, never a message. */
 const REJECTION_CODE_MAX_LENGTH = 64;
 
@@ -34,6 +37,9 @@ const queuedChangeShape = z
       operation: z.literal('create'),
       ...commonFields,
       request: createMovementRequestSchema,
+      // The versions this creation had before each local edit: any of them may be on the server,
+      // sent by an attempt whose answer was lost. Absent on a record queued before this was kept.
+      earlier: z.array(createMovementRequestSchema).optional(),
     }),
     z.object({
       operation: z.literal('update'),
@@ -102,6 +108,7 @@ export async function enqueueMovement(
     request,
     createdAt: now.toISOString(),
     revision: 1,
+    earlier: [],
   });
   await store.putItem(QUEUE_STORE, record);
 }
@@ -181,6 +188,9 @@ export async function queueEdit(
         current.operation === 'create'
           ? editedCreate(current.request, edit)
           : keptRate(edit, previous),
+      ...(current.operation === 'create'
+        ? { earlier: [...(current.earlier ?? []), current.request] }
+        : {}),
       revision: current.revision + 1,
     });
   });
@@ -250,7 +260,7 @@ export async function discardQueued(store: LocalStore, id: string): Promise<bool
 }
 
 /** The edit a create becomes when it changed while it was being sent (D3 of the spec). */
-function createAsEdit(create: QueuedCreate['request']): unknown {
+export function createAsEdit(create: QueuedCreate['request']): QueuedEditRequest {
   const fields = { ...create };
   delete fields.id;
   if (
@@ -264,9 +274,92 @@ function createAsEdit(create: QueuedCreate['request']): unknown {
 }
 
 /**
+ * Whether the stored movement holds what a creation request asks for, over the fields the form
+ * edits. Instants, missing values and tag spelling are compared by meaning, not by how they are
+ * written.
+ */
+function holds(stored: MovementResponse, request: QueuedCreate['request']): boolean {
+  if (
+    stored.type !== request.type ||
+    stored.accountId !== request.accountId ||
+    stored.amount !== request.amount ||
+    Date.parse(stored.occurredAt) !== Date.parse(request.occurredAt) ||
+    (stored.note ?? '') !== (request.note ?? '')
+  ) {
+    return false;
+  }
+  if (request.type === 'transfer') {
+    return stored.destinationAccountId === request.destinationAccountId;
+  }
+  if (request.type === 'exchange') {
+    return (
+      stored.destinationAccountId === request.destinationAccountId &&
+      stored.destinationAmount === request.destinationAmount
+    );
+  }
+  const tags = (list: readonly string[] | undefined) =>
+    JSON.stringify((list ?? []).map((tag) => tag.toLowerCase()).sort());
+  return (
+    stored.categoryId === request.categoryId &&
+    tags(stored.tags) === tags(request.tags) &&
+    stored.rateSource === request.rate.source &&
+    (request.rate.source !== 'manual' || stored.rate === request.rate.value)
+  );
+}
+
+/**
+ * What is left to do once the server answered a creation with its stored movement, which for a
+ * repeated id is the one saved before, whatever this request says:
+ * - `done`: it holds this version, or there was no local edit to lose;
+ * - `send-edit`: it holds an earlier version of this device, so the edit is still missing;
+ * - `diverged`: it holds something else, so someone changed it and neither side is overwritten.
+ */
+export function compareStored(
+  create: QueuedCreate,
+  stored: MovementResponse,
+): 'done' | 'send-edit' | 'diverged' {
+  const edited = create.earlier === undefined ? create.revision > 1 : create.earlier.length > 0;
+  if (!edited || holds(stored, create.request)) return 'done';
+  return create.earlier?.some((version) => holds(stored, version)) === true
+    ? 'send-edit'
+    : 'diverged';
+}
+
+/** A creation the server already has, turned into the edit of the stored movement. */
+function asEditOf(create: QueuedCreate, stored: MovementResponse): object {
+  return {
+    operation: 'update',
+    id: create.id,
+    request: createAsEdit(create.request),
+    base: stored,
+    createdAt: create.createdAt,
+    revision: create.revision,
+  };
+}
+
+/**
+ * Keeps a creation the server already has as a failed edit: retrying sends the version of this
+ * device over the stored one, discarding keeps the stored one. A record that is no longer a
+ * creation is left alone.
+ */
+export async function failStoredCreate(
+  store: LocalStore,
+  id: string,
+  code: string,
+  stored: MovementResponse,
+): Promise<void> {
+  await store.updateItem(QUEUE_STORE, id, (raw) => {
+    const current = parseRecord(raw);
+    if (current?.operation !== 'create') return undefined;
+    return checked({ ...asEditOf(current, stored), rejection: { code } });
+  });
+}
+
+/**
  * Settles a change the server accepted, in one transaction: the record goes only if it is still the
  * revision that was sent. A create that changed meanwhile becomes an edit of the stored movement
- * (`stored`); any other changed record waits for the next pass with its new values.
+ * (`stored`), failed when that movement is not a version of this device; any other changed record
+ * waits for the next pass with its new values.
  */
 export async function settleSent(
   store: LocalStore,
@@ -279,13 +372,11 @@ export async function settleSent(
     if (current === undefined) return undefined;
     if (current.revision === revision) return null;
     if (current.operation !== 'create' || stored === undefined) return undefined;
+    const verdict = compareStored(current, stored);
+    if (verdict === 'done') return null;
     return checked({
-      operation: 'update',
-      id: current.id,
-      request: createAsEdit(current.request),
-      base: stored,
-      createdAt: current.createdAt,
-      revision: current.revision,
+      ...asEditOf(current, stored),
+      ...(verdict === 'diverged' ? { rejection: { code: EDITED_ELSEWHERE } } : {}),
     });
   });
 }

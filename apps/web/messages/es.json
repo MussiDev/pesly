@@ -1164,7 +1164,8 @@
       }
     },
     "sync": {
-      "deletedElsewhere": "Este movimiento se eliminó en otro dispositivo."
+      "deletedElsewhere": "Este movimiento se eliminó en otro dispositivo.",
+      "editedElsewhere": "Este movimiento también se editó en otro lugar. Reintentar guarda tu versión; descartar conserva la guardada."
     }
   },
   "categories": {
