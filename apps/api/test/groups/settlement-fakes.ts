@@ -153,7 +153,7 @@ export class InMemoryGroupSettlementRepository implements GroupSettlementReposit
       }
     }
     const settlement: GroupSettlement = {
-      id: randomUUID(),
+      id: data.id ?? randomUUID(),
       groupId: data.groupId,
       fromMemberId: data.fromMemberId,
       toMemberId: data.toMemberId,

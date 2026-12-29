@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
 import type { ApiFailure } from '@/lib/api-client';
+import { useRequestIds } from '@/lib/use-request-ids';
 import { formatMoney } from '@/lib/format-amount';
 import {
   buildSettlementRequest,
@@ -74,6 +75,7 @@ export function SettlementFormContainer({
   const [accounts, setAccounts] = useState<LoadedAccounts>({ kind: 'idle' });
   // A ref, not state: a second click in the same tick must see the first one.
   const locked = useRef(false);
+  const requestIds = useRequestIds();
   const accountsRequested = useRef(false);
 
   const isParty = values.fromMemberId === selfMemberId || values.toMemberId === selfMemberId;
@@ -172,8 +174,13 @@ export function SettlementFormContainer({
     setNotFound(false);
     locked.current = true;
     setPending(true);
-    const response = await api.createSettlement(groupId, result.request);
+    const response = await api.createSettlement(
+      groupId,
+      result.request,
+      requestIds.idFor(result.request),
+    );
     if (response.ok) {
+      requestIds.forget(result.request);
       // Stays locked: the form is about to close and must not record twice.
       onRecorded();
       return;

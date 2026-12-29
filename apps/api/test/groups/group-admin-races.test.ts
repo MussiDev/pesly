@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { RecordSettlement } from '../../src/groups/application/record-settlement';
 import { TokenInvalid } from '../../src/groups/domain/errors';
 import { DrizzleGroupExpenseRepository } from '../../src/groups/infrastructure/db/drizzle-group-expense-repository';
 import { DrizzleGroupSettlementRepository } from '../../src/groups/infrastructure/db/drizzle-group-settlement-repository';
@@ -224,4 +226,48 @@ describe('account erasure beside other changes of the group', () => {
     expect(results.map(outcome)).toEqual(['fulfilled', 'fulfilled']);
     expect(await world.admins(groupId)).toEqual([bea.id]);
   });
+
+  it.each(['settlement first', 'erasure first'])(
+    'records an identified settlement once beside the other side deleting their account (%s)',
+    async (order) => {
+      const { groupId, ana, bea } = await threeMembers();
+      const id = randomUUID();
+      const record = new RecordSettlement({
+        groups: world.repository,
+        settlements: new DrizzleGroupSettlementRepository(connection.db, () => 'notice'),
+        accounts: { isUsable: () => Promise.resolve(false) },
+        rates: { latestSell: () => Promise.resolve(null) },
+        clock: { now: () => NOW },
+      });
+      const settle = () =>
+        record.execute(
+          bea.userId,
+          groupId,
+          {
+            kind: 'single',
+            fromMemberId: bea.id,
+            toMemberId: ana.id,
+            currency: 'ARS',
+            amount: '100',
+            occurredAt: NOW.toISOString(),
+          },
+          id,
+        );
+      const erase = () => world.erase(ana.userId);
+
+      const results =
+        order === 'settlement first'
+          ? await queued(groupId, settle, erase)
+          : await queued(groupId, erase, settle);
+      const retry = await settle();
+
+      expect(results.map(outcome)).toEqual(['fulfilled', 'fulfilled']);
+      expect(retry).toMatchObject({ id, replayed: true });
+      const stored = await connection.pool.query(
+        'select id from group_settlements where group_id = $1',
+        [groupId],
+      );
+      expect(stored.rows).toEqual([{ id }]);
+    },
+  );
 });

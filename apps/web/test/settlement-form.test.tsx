@@ -390,3 +390,31 @@ describe('single settlement form', () => {
     expect(document.body.textContent).toContain(`Bruno te paga $${NBSP}1.500`);
   });
 });
+
+describe('single settlement form request identifier', () => {
+  it('keeps the identifier on a retry and takes another one only while the data differs', async () => {
+    const { calls, fetch } = stubApi({
+      [ACCOUNTS]: { status: 200, body: accountList },
+      [SETTLE]: 'network-error',
+    });
+    open();
+
+    for (const [index, amount] of ['1000', '1000', '2000', '1000'].entries()) {
+      await userEvent.clear(field(f.amount));
+      await userEvent.type(field(f.amount), amount);
+      await userEvent.click(submit());
+      await waitFor(() => {
+        expect(post(calls)).toHaveLength(index + 1);
+        expect((submit() as HTMLButtonElement).disabled).toBe(false);
+      });
+    }
+    const [first, retry, changed, back] = fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+});

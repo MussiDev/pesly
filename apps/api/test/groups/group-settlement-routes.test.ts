@@ -874,3 +874,219 @@ describe('GET /groups/:id/settlements/:settlementId', () => {
     expect((await call(w.api.app, 'get', `${path}/${created.id}`)).status).toBe(401);
   });
 });
+
+describe('POST /groups/:id/settlements with an Idempotency-Key', () => {
+  const HEADER = 'Idempotency-Key';
+
+  const send = (
+    w: World,
+    key: string,
+    body: Record<string, unknown>,
+    user: TestUser = w.ana,
+    groupId = w.groupId,
+  ) =>
+    call(w.api.app, 'post', `/groups/${groupId}/settlements`, user.cookies, body).set(HEADER, key);
+
+  async function stored(groupId: string) {
+    const count = async (table: string, where = 'group_id = $1') =>
+      Number(
+        (
+          await connection.pool.query<{ n: string }>(
+            `select count(*) as n from ${table} where ${where}`,
+            [groupId],
+          )
+        ).rows[0]?.n,
+      );
+    return {
+      settlements: await count('group_settlements'),
+      legs: await count('group_settlement_legs'),
+      activity: await count('group_activity_log', `group_id = $1 and action like 'settlement%'`),
+      notices: await count('notices', `group_id = $1 and kind = 'group_settlement'`),
+    };
+  }
+
+  async function ready(kind: 'single' | 'consolidated') {
+    const w = await world();
+    if (kind === 'single') return { w, body: singleBody(w.anaMember, w.bobMember) };
+    await crossedDebts(w);
+    const seen = await preview(w);
+    return { w, body: consolidatedBody(w, seen.legs) };
+  }
+
+  /** Both requests pass the first lookup: one waits to insert, the other on the group lock. */
+  async function together(one: () => Promise<{ status: number; body: unknown }>) {
+    const blocker = await connection.pool.connect();
+    try {
+      await blocker.query('begin');
+      await blocker.query('lock table group_settlements in share mode');
+      const both = Promise.all([one(), one()]);
+      await expect
+        .poll(
+          async () =>
+            (
+              await connection.pool.query(
+                `select 1 from pg_stat_activity
+                  where datname = current_database() and wait_event_type = 'Lock'`,
+              )
+            ).rowCount,
+          { timeout: 5000 },
+        )
+        .toBe(2);
+      await blocker.query('commit');
+      return await both;
+    } finally {
+      blocker.release();
+    }
+  }
+
+  it.each(['single', 'consolidated'] as const)(
+    'answers a retried %s settlement with the stored one and writes nothing more',
+    async (kind) => {
+      const { w, body } = await ready(kind);
+      const key = randomUUID();
+
+      const first = await send(w, key, body);
+      const before = await stored(w.groupId);
+      const retry = await send(w, key, body);
+
+      expect(first.status).toBe(201);
+      expect(first.body).toMatchObject({ id: key });
+      expect(retry.status).toBe(200);
+      expect(retry.body).toEqual(first.body);
+      expect(await stored(w.groupId)).toEqual(before);
+      expect(before.settlements).toBe(1);
+      expect(before.notices).toBe(1);
+    },
+  );
+
+  it.each(['single', 'consolidated'] as const)(
+    'records one %s settlement when two requests arrive together',
+    async (kind) => {
+      const { w, body } = await ready(kind);
+      const key = randomUUID();
+
+      const responses = await together(() => send(w, key, body).then((response) => response));
+
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+      expect(responses[0]?.body).toEqual(responses[1]?.body);
+      expect(await stored(w.groupId)).toMatchObject({ settlements: 1, activity: 1, notices: 1 });
+    },
+  );
+
+  it('answers 409 REQUEST_ID_REUSED when the key comes with other data, also after an edit', async () => {
+    const w = await world();
+    const key = randomUUID();
+    const body = singleBody(w.anaMember, w.bobMember);
+    const accountId = await newAccount(connection.pool, w.ana.id, false, 'ARS');
+    expect((await send(w, key, body)).status).toBe(201);
+
+    for (const overrides of [
+      { fromMemberId: w.pedro },
+      { toMemberId: w.pedro },
+      { currency: 'USD' },
+      { amount: '100001' },
+      { occurredAt: '2026-10-10T09:00:00.000Z' },
+      { accountId },
+    ]) {
+      const response = await send(w, key, { ...body, ...overrides });
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'REQUEST_ID_REUSED' });
+    }
+
+    const edited = await call(
+      w.api.app,
+      'patch',
+      `/groups/${w.groupId}/settlements/${key}`,
+      w.ana.cookies,
+      { amount: '200000', baseVersion: 1 },
+    );
+    expect(edited.status).toBe(200);
+    expect((await send(w, key, body)).status).toBe(409);
+    expect((await stored(w.groupId)).settlements).toBe(1);
+  });
+
+  it('compares the kind, the legs and the rate of a consolidated settlement', async () => {
+    const { w, body } = await ready('consolidated');
+    const legs = body.legs as { ARS: string; USD: string };
+    const key = randomUUID();
+    expect((await send(w, key, body)).status).toBe(201);
+
+    for (const other of [
+      { ...body, legs: { ...legs, ARS: `${legs.ARS}0` } },
+      { ...body, memberIds: [w.anaMember, w.pedro] },
+      { ...body, currency: 'ARS' },
+      { ...body, rate: '12000000' },
+      singleBody(w.anaMember, w.bobMember),
+    ]) {
+      const response = await send(w, key, other);
+      expect(response.status).toBe(409);
+    }
+    // The same pair named the other way round, with the legs seen from that side.
+    const swapped = {
+      ...body,
+      memberIds: [w.bobMember, w.anaMember],
+      legs: { ARS: (-BigInt(legs.ARS)).toString(), USD: (-BigInt(legs.USD)).toString() },
+    };
+    expect((await send(w, key, swapped)).status).toBe(200);
+  });
+
+  it('answers 404 to the id of another member, another group or a member who left', async () => {
+    const w = await world();
+    const key = randomUUID();
+    const body = singleBody(w.anaMember, w.bobMember);
+    expect((await send(w, key, body)).status).toBe(201);
+
+    expect((await send(w, key, body, w.bob)).status).toBe(404);
+
+    const other = await createGroup(w.api.app, w.ana);
+    const ghost = await call(
+      w.api.app,
+      'post',
+      `/groups/${other.id}/ghost-members`,
+      w.ana.cookies,
+      {
+        displayName: 'Rita',
+      },
+    );
+    const me = (await readGroup(w.api.app, w.ana, other.id)).selfMemberId;
+    const elsewhere = singleBody(me, (ghost.body as { id: string }).id);
+    expect((await send(w, key, elsewhere, w.ana, other.id)).status).toBe(404);
+    expect((await stored(other.id)).settlements).toBe(0);
+
+    await connection.pool.query('update group_members set left_at = now() where id = $1', [
+      w.anaMember,
+    ]);
+    expect((await send(w, key, body)).status).toBe(404);
+    expect((await stored(w.groupId)).settlements).toBe(1);
+  });
+
+  it('answers 400 to a key that is not a UUID', async () => {
+    const w = await world();
+
+    const response = await send(w, 'nope', singleBody(w.anaMember, w.bobMember));
+
+    expect(response.status).toBe(400);
+    expect((await stored(w.groupId)).settlements).toBe(0);
+  });
+
+  // Accepted behaviour: the settlement is deleted for good, so a retry from a stale screen records
+  // it again. The others keep the first notice: the id is part of its key.
+  it('records a deleted settlement again when it is retried', async () => {
+    const w = await world();
+    const key = randomUUID();
+    const body = singleBody(w.anaMember, w.bobMember);
+    expect((await send(w, key, body)).status).toBe(201);
+    const deleted = await call(
+      w.api.app,
+      'delete',
+      `/groups/${w.groupId}/settlements/${key}?baseVersion=1`,
+      w.ana.cookies,
+    );
+    expect(deleted.status).toBe(204);
+
+    const retry = await send(w, key, body);
+
+    expect(retry.status).toBe(201);
+    expect(await stored(w.groupId)).toMatchObject({ settlements: 1, notices: 1 });
+  });
+});

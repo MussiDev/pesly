@@ -919,6 +919,8 @@ export interface ApiClient {
   createSettlement(
     groupId: string,
     body: CreateSettlementRequest,
+    /** Repeating it on a retry makes the API answer the stored settlement. */
+    idempotencyKey?: string,
   ): Promise<ApiResult<SettlementResponse>>;
   /** A query that fails the shared schema (equal members) is refused before any request. */
   getConsolidationPreview(
@@ -2190,13 +2192,14 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         });
       }),
-    createSettlement: (groupId, body) =>
+    createSettlement: (groupId, body, idempotencyKey) =>
       onGroup(groupId, (path) =>
         createSettlementRequestSchema.safeParse(body).success
           ? request({
               method: 'POST',
               path: `${path}/settlements`,
               body,
+              ...idempotencyHeader(idempotencyKey),
               response: settlementResponseSchema,
               refreshOnUnauthenticated: true,
             })

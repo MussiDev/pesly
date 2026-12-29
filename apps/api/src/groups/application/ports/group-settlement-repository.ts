@@ -57,6 +57,8 @@ export interface DeleteGroupSettlementData {
 }
 
 export interface NewGroupSettlement {
+  /** Chosen by the client; generated when absent. */
+  id?: string;
   groupId: string;
   fromMemberId: string;
   toMemberId: string;
@@ -106,7 +108,7 @@ export interface GroupSettlementRepository {
    * involved members (`from`, `to`, `createdBy` and the account member) and throws
    * `GroupSettlementMemberInvalid` when one is no longer active (spec D10); when `consolidation`
    * is set it recomputes the pair legs and throws `GroupSettlementStale` on a difference (D6).
-   * Any failure leaves nothing behind.
+   * An `id` already taken throws `ResourceNotFound`. Any failure leaves nothing behind.
    */
   saveSettlement(data: NewGroupSettlement): Promise<GroupSettlement>;
   /** Null when the settlement does not exist or belongs to another group. */

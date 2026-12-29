@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConsolidationContainer } from '../src/features/groups/consolidation/consolidation-container';
 import { formatMoney } from '../src/lib/format-amount';
 import { API_ORIGIN, CATALOGS, renderApp, stubApi } from './support/render-app';
@@ -437,5 +437,70 @@ describe('ConsolidationContainer', () => {
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: es.groups.consolidate.record })).toBeTruthy();
     expect(screen.getByRole('heading', { name: es.groups.consolidate.title })).toBeTruthy();
+  });
+});
+
+describe('ConsolidationContainer request identifier', () => {
+  const NOW = '2026-10-10T12:00:00.000Z';
+
+  async function send(answers: Parameters<typeof stubApi>[0][string]) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(NOW));
+    const stub = stubApi({
+      [GET_GROUP]: { status: 200, body: group },
+      [PREVIEW(ANA, BRUNO)]: { status: 200, body: preview() },
+      [POST]: answers,
+    });
+    open();
+    await choose();
+    await screen.findByText('Default rate type: Blue');
+    const posts = () => stub.calls.filter((call) => call.method === 'POST');
+    const keys = () =>
+      stub.fetch.mock.calls
+        .filter(([, init]) => init?.method === 'POST')
+        .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+    const record = async () => {
+      const sent = posts().length;
+      await userEvent.click(
+        await screen.findByRole('button', { name: en.groups.consolidate.record }),
+      );
+      await waitFor(() => {
+        expect(posts()).toHaveLength(sent + 1);
+      });
+      await waitFor(() => {
+        expect((recordButton() as HTMLButtonElement | null)?.disabled).toBe(false);
+      });
+    };
+    const later = () => {
+      vi.setSystemTime(new Date(Date.now() + 60_000));
+    };
+    return { posts, keys, record, later };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('repeats the identifier and the instant when the retry comes a minute later', async () => {
+    const { posts, keys, record, later } = await send('network-error');
+
+    await record();
+    later();
+    await record();
+
+    expect(keys()[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys()[1]).toBe(keys()[0]);
+    expect(posts()[1]?.body).toEqual(posts()[0]?.body);
+  });
+
+  it('takes a new identifier and instant once saved', async () => {
+    const { posts, keys, record, later } = await send({ status: 201, body: settlement });
+
+    await record();
+    later();
+    await record();
+
+    expect(keys()[1]).not.toBe(keys()[0]);
+    expect(posts()[1]?.body).not.toEqual(posts()[0]?.body);
   });
 });
