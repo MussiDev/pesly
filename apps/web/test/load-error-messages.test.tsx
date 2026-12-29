@@ -20,6 +20,10 @@ describe('load errors (B1)', () => {
     expect(catalog.ui.error.advice).not.toMatch(/algo salió mal|something went wrong/i);
   });
 
+  it.each([es, en])('does not send the person after a connection problem', (catalog) => {
+    expect(catalog.ui.error.advice).not.toMatch(/conexión|conectá|connection/i);
+  });
+
   it('keeps the specific message of a known failure', () => {
     renderApp(
       <AccountsLoadStateView state={{ kind: 'failed', error: 'network' }} onRetry={() => 0} />,

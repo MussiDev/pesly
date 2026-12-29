@@ -265,7 +265,7 @@
     },
     "error": {
       "title": "We couldn't load this information",
-      "advice": "Check your connection and try again.",
+      "advice": "Try again. If it keeps failing, try again in a few minutes.",
       "description": "We could not load this content. Check your connection and try again."
     },
     "designSystem": {

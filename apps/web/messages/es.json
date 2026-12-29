@@ -265,7 +265,7 @@
     },
     "error": {
       "title": "No pudimos cargar esta información",
-      "advice": "Revisá tu conexión y volvé a intentarlo.",
+      "advice": "Volvé a intentarlo. Si sigue fallando, probá de nuevo en unos minutos.",
       "description": "No pudimos cargar este contenido. Revisá tu conexión e intentalo de nuevo."
     },
     "designSystem": {
