@@ -968,7 +968,7 @@ describe('POST /groups/:id/settlements with an Idempotency-Key', () => {
       const responses = await together(() => send(w, key, body).then((response) => response));
 
       expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
-      expect(responses[0]?.body).toEqual(responses[1]?.body);
+      expect(responses[0].body).toEqual(responses[1].body);
       expect(await stored(w.groupId)).toMatchObject({ settlements: 1, activity: 1, notices: 1 });
     },
   );
