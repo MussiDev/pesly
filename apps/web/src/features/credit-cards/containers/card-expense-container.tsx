@@ -16,6 +16,7 @@ import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useRequestIds } from '@/lib/use-request-ids';
 import { buildCardExpenseRequest, type CardExpenseFormValues } from '../card-expense-request';
 import {
   CardExpenseForm,
@@ -66,6 +67,7 @@ export function CardExpenseContainer({ cardId }: { cardId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<CardExpenseFormErrors>({});
+  const requestIds = useRequestIds();
 
   useEffect(() => {
     let active = true;
@@ -122,9 +124,10 @@ export function CardExpenseContainer({ cardId }: { cardId: string }) {
     }
     setPending(true);
     setErrors({});
-    const result = await api.createCardExpense(cardId, request);
+    const result = await api.createCardExpense(cardId, request, requestIds.idFor(request));
     setPending(false);
     if (result.ok) {
+      requestIds.forget(request);
       router.push(`/cards/${cardId}`);
     } else if (result.code === 'UNAUTHENTICATED') {
       router.replace('/sign-in');

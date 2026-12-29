@@ -593,3 +593,111 @@ describe('the installment catalogs', () => {
     );
   });
 });
+
+describe('InstallmentPurchaseContainer request identifier', () => {
+  /** The `Idempotency-Key` of every creation sent, in order. */
+  const keys = (fetch: Awaited<ReturnType<typeof open>>['fetch']) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+
+  async function sendAmounts(amounts: string[], fetch: Awaited<ReturnType<typeof open>>['fetch']) {
+    const user = await fill('', '3');
+    for (const [index, amount] of amounts.entries()) {
+      await user.clear(field(t.fields.amount));
+      await user.type(field(t.fields.amount), amount);
+      await user.click(submit());
+      await waitFor(() => {
+        expect(keys(fetch)).toHaveLength(index + 1);
+        expect((submit() as HTMLButtonElement).disabled).toBe(false);
+      });
+    }
+    return keys(fetch);
+  }
+
+  it('keeps the identifier on a retry and takes another one only while the data differs', async () => {
+    const { fetch } = await open(formRoutes({ [POST]: 'network-error' }));
+
+    const [first, retry, changed, back] = await sendAmounts(
+      ['1000', '1000', '2000', '1000'],
+      fetch,
+    );
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+
+  it('forgets the identifier once saved, so the same data again is a new record', async () => {
+    const { fetch } = await open(formRoutes());
+
+    const [first, second] = await sendAmounts(['1000', '1000'], fetch);
+
+    expect(second).not.toBe(first);
+  });
+});
+
+describe('InstallmentPurchaseContainer request identifier for one payment', () => {
+  // A one-payment purchase dated today is sent with the instant of saving.
+  it('keeps the identifier and the instant when the retry comes a minute later', async () => {
+    const { calls, fetch } = await open(formRoutes({ [POST_EXPENSE]: 'network-error' }));
+    const user = await fill('1000', '1');
+    await user.click(submit());
+    await screen.findByRole('alert');
+
+    vi.setSystemTime(new Date(Date.parse(NOW) + 60_000));
+    await user.click(submit());
+
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(2);
+    });
+    expect(posts(calls)[1]?.body).toEqual(posts(calls)[0]?.body);
+    const sent = fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+    expect(sent[1]).toBe(sent[0]);
+  });
+
+  /** The `Idempotency-Key` of every creation sent, in order. */
+  const keys = (fetch: Awaited<ReturnType<typeof open>>['fetch']) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+
+  async function sendAmounts(amounts: string[], fetch: Awaited<ReturnType<typeof open>>['fetch']) {
+    const user = await fill('', '1');
+    for (const [index, amount] of amounts.entries()) {
+      await user.clear(field(t.fields.amount));
+      await user.type(field(t.fields.amount), amount);
+      await user.click(submit());
+      await waitFor(() => {
+        expect(keys(fetch)).toHaveLength(index + 1);
+        expect((submit() as HTMLButtonElement).disabled).toBe(false);
+      });
+    }
+    return keys(fetch);
+  }
+
+  it('keeps the identifier on a retry and takes another one only while the data differs', async () => {
+    const { fetch } = await open(formRoutes({ [POST_EXPENSE]: 'network-error' }));
+
+    const [first, retry, changed, back] = await sendAmounts(
+      ['1000', '1000', '2000', '1000'],
+      fetch,
+    );
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+
+  it('forgets the identifier once saved, so the same data again is a new record', async () => {
+    const { fetch } = await open(formRoutes());
+
+    const [first, second] = await sendAmounts(['1000', '1000'], fetch);
+
+    expect(second).not.toBe(first);
+  });
+});

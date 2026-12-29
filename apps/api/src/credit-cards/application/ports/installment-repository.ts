@@ -7,6 +7,8 @@ import type {
 } from '../../domain/installment';
 
 export interface NewInstallmentPurchase {
+  /** Chosen by the client; generated when absent. */
+  id?: string;
   cardId: string;
   categoryId: string;
   totalAmount: bigint;
@@ -27,8 +29,13 @@ export interface InstallmentPurchaseChange {
  * or `false`.
  */
 export interface InstallmentRepository {
-  /** Stores the purchase and all its installments atomically. */
+  /**
+   * Stores the purchase and all its installments atomically. An `id` already taken throws
+   * `ResourceNotFound` and stores nothing.
+   */
   create(scope: AccessScope<'write'>, data: NewInstallmentPurchase): Promise<InstallmentPurchase>;
+  /** The caller's purchase with that id on any card, cancelled ones included, or `null`. */
+  findAnyPurchase(scope: AccessScope, purchaseId: string): Promise<InstallmentPurchase | null>;
   /** The card's purchases that were not cancelled, newest first. */
   listPurchases(scope: AccessScope, cardId: string): Promise<InstallmentPurchase[]>;
   /** `null` when the purchase is missing, cancelled or not the caller's. */

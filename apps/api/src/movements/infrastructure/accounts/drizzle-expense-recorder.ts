@@ -1,6 +1,7 @@
 import type {
   ExpenseRecorder,
   ExpenseToRecord,
+  StoredExpense,
 } from '../../../credit-cards/application/ports/expense-recorder';
 import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
@@ -55,9 +56,30 @@ export class MovementsExpenseRecorder implements ExpenseRecorder {
   async record(
     scope: AccessScope<'write'>,
     expense: ExpenseToRecord,
+    id?: string,
   ): Promise<{ id: string; occurredAt: Date }> {
-    const movement = await this.recordManualMovement.execute(scope, toInput(expense));
-    return { id: movement.id, occurredAt: movement.occurredAt };
+    try {
+      const movement = await this.recordManualMovement.execute(scope, toInput(expense), id);
+      return { id: movement.id, occurredAt: movement.occurredAt };
+    } catch (error) {
+      // Only reaches the caller when the movement is not theirs to read.
+      if (error instanceof DuplicateMovementId) throw new ResourceNotFound();
+      throw error;
+    }
+  }
+
+  async find(scope: AccessScope, id: string): Promise<StoredExpense | null> {
+    const movement = await this.movements.findById(scope, id);
+    if (movement === null) return null;
+    return {
+      type: movement.type,
+      accountId: movement.accountId,
+      categoryId: 'categoryId' in movement ? movement.categoryId : null,
+      amount: movement.amount,
+      occurredAt: movement.occurredAt,
+      note: movement.note,
+      rate: 'rate' in movement ? { source: movement.rateSource, value: movement.rate } : null,
+    };
   }
 
   async recordUnmetered(

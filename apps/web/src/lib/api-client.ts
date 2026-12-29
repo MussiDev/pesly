@@ -758,6 +758,8 @@ export interface ApiClient {
   createCardExpense(
     cardId: string,
     body: CreateCardExpenseRequest,
+    /** Repeating it on a retry makes the API answer the stored expense. */
+    idempotencyKey?: string,
   ): Promise<ApiResult<CardExpenseResponse>>;
   /** Uploads the lines of a parsed card statement; needs a connection. */
   createStatementImport(
@@ -788,6 +790,8 @@ export interface ApiClient {
   createInstallmentPurchase(
     cardId: string,
     body: CreateInstallmentPurchaseRequest,
+    /** Repeating it on a retry makes the API answer the stored purchase. */
+    idempotencyKey?: string,
   ): Promise<ApiResult<InstallmentPurchaseResponse>>;
   /** The card's active installment purchases and its pending debt. */
   listInstallmentPurchases(cardId: string): Promise<ApiResult<ListInstallmentPurchasesResponse>>;
@@ -1615,12 +1619,13 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         }),
       ),
-    createCardExpense: (cardId, body) =>
+    createCardExpense: (cardId, body, idempotencyKey) =>
       onCreditCard(cardId, (path) =>
         request({
           method: 'POST',
           path: `${path}/expenses`,
           body,
+          ...idempotencyHeader(idempotencyKey),
           response: cardExpenseResponseSchema,
           refreshOnUnauthenticated: true,
         }),
@@ -1694,12 +1699,13 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         }),
       ),
-    createInstallmentPurchase: (cardId, body) =>
+    createInstallmentPurchase: (cardId, body, idempotencyKey) =>
       onCreditCard(cardId, (path) =>
         request({
           method: 'POST',
           path: `${path}/installment-purchases`,
           body,
+          ...idempotencyHeader(idempotencyKey),
           response: installmentPurchaseResponseSchema,
           refreshOnUnauthenticated: true,
         }),

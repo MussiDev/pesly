@@ -1,9 +1,9 @@
-import { dateInTimeZone } from '@pesly/shared';
+import { AppError, dateInTimeZone } from '@pesly/shared';
 import { notFoundUnlessAllowed, type AccessScope } from '../../shared/access';
 import { assignStatement } from '../domain/statement-assignment';
 import { zoneAndToday, type CreditCardDependencies } from './dependencies';
 import { ensureStatements } from './ensure-statements';
-import type { ExpenseToRecord } from './ports/expense-recorder';
+import type { ExpenseToRecord, StoredExpense } from './ports/expense-recorder';
 
 export interface CardExpenseInput {
   currency: 'ARS' | 'USD';
@@ -14,6 +14,8 @@ export interface CardExpenseInput {
   rate: ExpenseToRecord['rate'];
   /** The statement a bank file billed it on; its day places it otherwise. */
   period?: string;
+  /** Chosen by the client; a repeated one answers the stored expense instead of recording it. */
+  id?: string;
 }
 
 export interface RecordedCardExpense {
@@ -23,6 +25,23 @@ export interface RecordedCardExpense {
   amount: bigint;
   occurredAt: Date;
   statementId: string | null;
+  /** Set when the expense already existed and nothing was written. */
+  replayed?: true;
+}
+
+/** Whether the stored movement is the one this request would have recorded. */
+function isSameExpense(stored: StoredExpense, expense: ExpenseToRecord): boolean {
+  return (
+    stored.type === 'expense' &&
+    stored.accountId === expense.accountId &&
+    stored.categoryId === expense.categoryId &&
+    stored.amount === expense.amount &&
+    stored.occurredAt.getTime() === expense.occurredAt.getTime() &&
+    (stored.note ?? '') === (expense.note ?? '') &&
+    // An automatic rate is whatever was current then, so only its source is compared.
+    stored.rate?.source === expense.rate.source &&
+    (expense.rate.source === 'automatic' || stored.rate.value === expense.rate.value)
+  );
 }
 
 export class RecordCardExpense {
@@ -59,7 +78,7 @@ export class RecordCardExpense {
         ? {}
         : { statement: { cardId: card.id, period: input.period } }),
     };
-    const recorded = await this.deps.expenses.record(scope, expense);
+    const { recorded, replayed } = await this.recordOrReplay(scope, expense, input.id);
 
     const billed = statements.find((candidate) => candidate.period === input.period);
     const statement =
@@ -71,6 +90,32 @@ export class RecordCardExpense {
       amount: input.amount,
       occurredAt: recorded.occurredAt,
       statementId: statement?.id ?? null,
+      ...(replayed ? { replayed } : {}),
     };
+  }
+
+  /**
+   * The stored expense is looked up first, so a retry never fails for something that changed since
+   * and spends no write limit unit. A concurrent attempt that loses the id reads the winner's.
+   */
+  private async recordOrReplay(
+    scope: AccessScope<'write'>,
+    expense: ExpenseToRecord,
+    id: string | undefined,
+  ): Promise<{ recorded: { id: string; occurredAt: Date }; replayed?: true }> {
+    const lookup = async () => (id === undefined ? null : await this.deps.expenses.find(scope, id));
+    let stored = await lookup();
+    if (stored === null) {
+      try {
+        return { recorded: await this.deps.expenses.record(scope, expense, id) };
+      } catch (error) {
+        stored = await lookup();
+        if (stored === null) throw error;
+      }
+    }
+    if (!isSameExpense(stored, expense)) {
+      throw new AppError('REQUEST_ID_REUSED', 'This id already recorded another movement');
+    }
+    return { recorded: { id: id as string, occurredAt: stored.occurredAt }, replayed: true };
   }
 }

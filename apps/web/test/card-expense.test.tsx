@@ -262,3 +262,47 @@ describe('card expense catalogs', () => {
     }
   });
 });
+
+describe('CardExpenseContainer request identifier', () => {
+  /** The `Idempotency-Key` of every creation sent, in order. */
+  const keys = (fetch: Awaited<ReturnType<typeof open>>['fetch']) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+
+  async function sendAmounts(amounts: string[], fetch: Awaited<ReturnType<typeof open>>['fetch']) {
+    const user = await fill('');
+    for (const [index, amount] of amounts.entries()) {
+      await user.clear(field(es.creditCards.expense.fields.amount));
+      await user.type(field(es.creditCards.expense.fields.amount), amount);
+      await user.click(submit());
+      await waitFor(() => {
+        expect(keys(fetch)).toHaveLength(index + 1);
+        expect((submit() as HTMLButtonElement).disabled).toBe(false);
+      });
+    }
+    return keys(fetch);
+  }
+
+  it('keeps the identifier on a retry and takes another one only while the data differs', async () => {
+    const { fetch } = await open(routes({ [POST]: 'network-error' }));
+
+    const [first, retry, changed, back] = await sendAmounts(
+      ['1000', '1000', '2000', '1000'],
+      fetch,
+    );
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+
+  it('forgets the identifier once saved, so the same data again is a new record', async () => {
+    const { fetch } = await open(routes());
+
+    const [first, second] = await sendAmounts(['1000', '1000'], fetch);
+
+    expect(second).not.toBe(first);
+  });
+});
