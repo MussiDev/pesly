@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
+import { expectSession } from '@/lib/entry-hint';
 import type { FormErrors } from '../form-errors';
 import { FormAlert } from './form-alert';
 
@@ -74,7 +75,8 @@ export function VerifyEmailStatus({
           <CardDescription>{t('verified')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Link href="/" className={buttonVariants({ className: 'w-full' })}>
+          {/* Without the mark a visitor with no session would get the public landing here. */}
+          <Link href="/" onClick={expectSession} className={buttonVariants({ className: 'w-full' })}>
             {t('continue')}
           </Link>
         </CardContent>

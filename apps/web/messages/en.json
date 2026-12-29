@@ -3003,7 +3003,7 @@
       "title": "Pesly: installments, shared expenses, pesos and dollars",
       "description": "Keep your installments, the expenses you share and your money in pesos and dollars in a single record."
     },
-    "nav": "Account and language",
+    "nav": "Account",
     "language": "Language",
     "signIn": "Sign in",
     "createAccount": "Create account",
@@ -3014,7 +3014,7 @@
     },
     "sample": {
       "badge": "Example data",
-      "title": "Your record",
+      "title": "A month in Pesly",
       "purchase": "Fridge",
       "purchaseDetail": "Card · installment {current} of {total}",
       "shared": "Groceries",

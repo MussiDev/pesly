@@ -4,11 +4,12 @@ import { IDBFactory } from 'fake-indexeddb';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { runInThisContext } from 'node:vm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { VerifyEmailStatus } from '../src/features/auth/components/verify-email-notice';
 import { GoogleSignInButton } from '../src/features/auth/components/google-sign-in-button';
 import { EntryGate, HomeEntry } from '../src/features/landing/containers/entry-gate';
 import { ENTRY_SCRIPT, expectSession, readEntryHint } from '../src/lib/entry-hint';
 import { SESSION_POINTER_KEY, writeSessionPointer } from '../src/lib/local-store/session-pointer';
-import { renderApp, stubApi } from './support/render-app';
+import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const ANONYMOUS = { status: 401, body: { code: 'UNAUTHENTICATED' } };
 const SIGNED_IN = {
@@ -112,6 +113,21 @@ describe('entry hint', () => {
     renderApp(<GoogleSignInButton href="#google" />);
 
     fireEvent.click(screen.getByRole('link'));
+
+    expect(readEntryHint()).toBe(true);
+  });
+
+  it('is set on continuing from a verified email, so the root sends to sign-in or the app', () => {
+    renderApp(
+      <VerifyEmailStatus
+        status="verified"
+        resendStatus="idle"
+        errors={{}}
+        onResend={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: CATALOGS.es.auth.verifyEmail.continue }));
 
     expect(readEntryHint()).toBe(true);
   });

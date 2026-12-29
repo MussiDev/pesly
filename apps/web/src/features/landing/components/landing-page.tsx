@@ -1,5 +1,5 @@
 import { CreditCard, DollarSign, Users, WifiOff, type LucideIcon } from 'lucide-react';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { buttonVariants } from '@/components/ui/button';
@@ -19,16 +19,18 @@ const SAMPLE = {
   converted: 87_000,
 } as const;
 
-/** The months the installment sample spans, starting two before the current one. */
-const SAMPLE_MONTHS = [0, 1, 2, 3, 4, 5].map((month) => new Date(Date.UTC(2027, month, 1)));
-
 /** Each language names itself, whatever the page's language is. */
 const LANGUAGE_NAMES = { es: 'Español', en: 'English' } as const;
 
 function useMoney() {
   const format = useFormatter();
   return (amount: number, currency: 'ARS' | 'USD' = 'ARS') =>
-    format.number(amount, { style: 'currency', currency, maximumFractionDigits: 0 });
+    format.number(amount, {
+      style: 'currency',
+      currency,
+      currencyDisplay: 'code',
+      maximumFractionDigits: 0,
+    });
 }
 
 /**
@@ -265,10 +267,17 @@ function InstallmentSample() {
   const t = useTranslations('landing.installments');
   const format = useFormatter();
   const money = useMoney();
+  const now = useNow();
+  // The months the sample spans: the current one is the installment marked as this month.
+  const months = Array.from(
+    { length: SAMPLE.installments },
+    (_, index) =>
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + index + 1 - SAMPLE.current, 1)),
+  );
   return (
     <SampleCard title={t('sampleTitle', { total: SAMPLE.installments })}>
       <ol className="grid grid-cols-3 gap-2">
-        {SAMPLE_MONTHS.map((date, index) => {
+        {months.map((date, index) => {
           const number = index + 1;
           const state =
             number < SAMPLE.current ? 'paid' : number === SAMPLE.current ? 'current' : 'pending';

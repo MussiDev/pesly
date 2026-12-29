@@ -3003,7 +3003,7 @@
       "title": "Pesly: cuotas, gastos compartidos y pesos y dólares",
       "description": "Anotá tus cuotas, los gastos que compartís y tu plata en pesos y dólares en un solo registro."
     },
-    "nav": "Cuenta e idioma",
+    "nav": "Cuenta",
     "language": "Idioma",
     "signIn": "Ingresar",
     "createAccount": "Crear cuenta",
@@ -3014,7 +3014,7 @@
     },
     "sample": {
       "badge": "Datos de ejemplo",
-      "title": "Tu registro",
+      "title": "Un mes en Pesly",
       "purchase": "Heladera",
       "purchaseDetail": "Tarjeta · cuota {current} de {total}",
       "shared": "Supermercado",
