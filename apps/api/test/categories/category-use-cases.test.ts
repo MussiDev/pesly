@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CATEGORIES, defaultCategoryNames } from '@pesly/shared';
 import {
+  CategoryHasSubcategories,
   CategoryInUse,
   CategoryNameTaken,
   CategoryNestingTooDeep,
@@ -355,11 +356,11 @@ describe('delete (AC-09, AC-10)', () => {
     expect(categories.rows.has(created.id)).toBe(true);
   });
 
-  it('fails with CategoryInUse when it has subcategories, and the row stays', async () => {
+  it('fails with CategoryHasSubcategories when it has subcategories, and the row stays', async () => {
     const food = await categoryOf(ALICE);
     await expect(
       deleteCategory.execute(await writeScopeFor(ALICE), food.id),
-    ).rejects.toBeInstanceOf(CategoryInUse);
+    ).rejects.toBeInstanceOf(CategoryHasSubcategories);
     expect(categories.rows.has(food.id)).toBe(true);
   });
 

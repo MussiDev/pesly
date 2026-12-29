@@ -754,6 +754,23 @@ describe('Balanz import catalog (DISC-001-07c)', () => {
   );
 });
 
+describe('refused deletion messages', () => {
+  const DELETE_ERRORS: Record<string, string> = {
+    ACCOUNT_USED_BY_RECURRING: 'accountUsedByRecurring',
+    CATEGORY_USED_BY_RECURRING: 'categoryUsedByRecurring',
+    CATEGORY_USED_BY_BUDGET: 'categoryUsedByBudget',
+    CATEGORY_HAS_SUBCATEGORIES: 'categoryHasSubcategories',
+  };
+
+  it('has each message in both catalogs', () => {
+    for (const key of Object.values(DELETE_ERRORS)) {
+      for (const locale of LOCALES) {
+        expect(readString(loadCatalog(locale), `errors.${key}`)?.length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
 describe('goal error messages (DISC-001-06a)', () => {
   const GOAL_ERRORS: Record<string, string> = {
     GOAL_ACCOUNT_CURRENCY_MISMATCH: 'goalAccountCurrencyMismatch',

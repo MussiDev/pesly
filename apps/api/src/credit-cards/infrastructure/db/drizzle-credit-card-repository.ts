@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
-import { violatedConstraint } from '../../../shared/db/pg-errors';
+import { violatedConstraint, violatedForeignKeyOnDelete } from '../../../shared/db/pg-errors';
 import type {
   CardSettings,
   CreateCreditCardData,
@@ -277,7 +277,7 @@ export class DrizzleCreditCardRepository implements CreditCardRepository {
       });
     } catch (error) {
       // A movement recorded on a linked account between the check and the delete.
-      if (violatedConstraint(error, '23503') !== undefined) throw new CardHasMovements();
+      if (violatedForeignKeyOnDelete(error) !== undefined) throw new CardHasMovements();
       throw error;
     }
   }

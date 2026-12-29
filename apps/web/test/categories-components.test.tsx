@@ -51,7 +51,7 @@ function listProps(overrides: Partial<CategoryListProps> = {}): CategoryListProp
     pending: false,
     editingId: undefined,
     confirmingDeleteId: undefined,
-    blockedDeleteId: undefined,
+    blockedDelete: undefined,
     editError: undefined,
     actionError: undefined,
     onToggleArchived: vi.fn(),
@@ -375,7 +375,7 @@ describe('CategoryList', () => {
   });
 
   it('shows the in-use message with archive-instead only on active rows (AC-10)', async () => {
-    const props = listProps({ blockedDeleteId: uuid(1) });
+    const props = listProps({ blockedDelete: { id: uuid(1), messageKey: 'categoryInUse' } });
     const { rerender } = renderList(<CategoryList {...props} />);
 
     expect(screen.getByText(es.errors.categoryInUse)).toBeDefined();
@@ -387,7 +387,11 @@ describe('CategoryList', () => {
     const archived = defaultRow('food', { archived: true, archivedAt: ARCHIVED_AT });
     rerender(
       <CategoryList
-        {...listProps({ categories: [archived], showArchived: true, blockedDeleteId: uuid(1) })}
+        {...listProps({
+          categories: [archived],
+          showArchived: true,
+          blockedDelete: { id: uuid(1), messageKey: 'categoryInUse' },
+        })}
       />,
     );
     expect(screen.getByText(es.errors.categoryInUse)).toBeDefined();

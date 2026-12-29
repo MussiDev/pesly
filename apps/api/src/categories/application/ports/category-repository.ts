@@ -40,7 +40,7 @@ export interface CategoryTransaction {
 
 /**
  * Every method takes the scope first; a row outside it is indistinguishable from a missing one
- * (`null` / `false`). A foreign-key violation on delete raises `CategoryInUse`.
+ * (`null` / `false`). A foreign-key violation on delete raises the error of what holds the row.
  */
 export interface CategoryRepository {
   /**

@@ -7,7 +7,7 @@ const MAX_CAUSE_DEPTH = 5;
  */
 export function violatedConstraint(
   error: unknown,
-  code: '23505' | '23503' | '23514',
+  code: '23505' | '23503' | '23514' | '23001',
 ): string | undefined {
   let current: unknown = error;
   for (let depth = 0; depth <= MAX_CAUSE_DEPTH && current instanceof Error; depth += 1) {
@@ -18,4 +18,13 @@ export function violatedConstraint(
     current = current.cause;
   }
   return undefined;
+}
+
+/**
+ * The foreign-key constraint that refused a delete, or undefined for any other error. A RESTRICT
+ * key answers 23001 from PostgreSQL 18 on and 23503 before it; NO ACTION keys always answer 23503.
+ * Only for deletes: a refused insert or update is 23503 on every version.
+ */
+export function violatedForeignKeyOnDelete(error: unknown): string | undefined {
+  return violatedConstraint(error, '23503') ?? violatedConstraint(error, '23001');
 }

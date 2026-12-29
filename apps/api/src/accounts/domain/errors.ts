@@ -28,6 +28,13 @@ export class AccountLinkedToGoal extends AppError {
   }
 }
 
+/** A recurring payment charges or credits the account, so it must be moved or deleted first. */
+export class AccountUsedByRecurring extends AppError {
+  constructor() {
+    super('ACCOUNT_USED_BY_RECURRING');
+  }
+}
+
 /** A credit card is never part of the available total, so its setting cannot be changed. */
 export class CreditCardSettingLocked extends AppError {
   constructor() {

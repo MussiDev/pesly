@@ -15,11 +15,15 @@ import { Button } from '@/components/ui/button';
 import { PillTabs } from '@/components/ui/pill-tabs';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { useRouter } from '@/i18n/navigation';
-import type { ApiFailure, UpdateCategoryInput } from '@/lib/api-client';
+import type { ApiFailure, ApiFailureCode, UpdateCategoryInput } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { categoryLabel } from '../category-display';
 import { nameErrorMessage, type CategoryFieldMessage } from '../category-form-errors';
-import { CategoryList, type CategoryEditValues } from '../components/category-list';
+import {
+  CategoryList,
+  type BlockedDelete,
+  type CategoryEditValues,
+} from '../components/category-list';
 import {
   CategoriesLoadStateView,
   type CategoriesLoadState,
@@ -28,6 +32,15 @@ import { CreateCategoryContainer } from './create-category-container';
 
 /** The API's largest page; the container keeps asking until `total` is reached. */
 const PAGE_SIZE = 100;
+
+/**
+ * Refusals that archiving gets around. A recurring payment is not one: recording against an
+ * archived category is refused, so that one only shows its message.
+ */
+const isArchivableRefusal = (code: ApiFailureCode): boolean =>
+  code === 'CATEGORY_IN_USE' ||
+  code === 'CATEGORY_USED_BY_BUDGET' ||
+  code === 'CATEGORY_HAS_SUBCATEGORIES';
 
 type ListState = CategoriesLoadState | { kind: 'ready'; categories: CategoryResponse[] };
 
@@ -51,7 +64,7 @@ export function CategoriesContainer() {
   const [pending, setPending] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>();
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | undefined>();
-  const [blockedDeleteId, setBlockedDeleteId] = useState<string | undefined>();
+  const [blockedDelete, setBlockedDelete] = useState<BlockedDelete | undefined>();
   const [editError, setEditError] = useState<CategoryFieldMessage | undefined>();
   const [actionError, setActionError] = useState<ErrorMessageKey | undefined>();
 
@@ -88,7 +101,7 @@ export function CategoriesContainer() {
   function clearTransient() {
     setEditingId(undefined);
     setConfirmingDeleteId(undefined);
-    setBlockedDeleteId(undefined);
+    setBlockedDelete(undefined);
     setEditError(undefined);
     setActionError(undefined);
   }
@@ -182,7 +195,7 @@ export function CategoriesContainer() {
     const result = await (archived ? api.archiveCategory(id) : api.unarchiveCategory(id));
     setPending(false);
     if (result.ok) {
-      setBlockedDeleteId(undefined);
+      setBlockedDelete(undefined);
       // Archiving a parent archives its subcategories; unarchiving restores only the row (D7).
       const leaving = new Set([id]);
       if (archived && state.kind === 'ready') {
@@ -204,9 +217,9 @@ export function CategoriesContainer() {
       leaveView(new Set([id]));
     } else if (handleSharedFailure(result)) {
       return;
-    } else if (result.code === 'CATEGORY_IN_USE') {
+    } else if (isArchivableRefusal(result.code)) {
       setConfirmingDeleteId(undefined);
-      setBlockedDeleteId(id);
+      setBlockedDelete({ id, messageKey: result.messageKey });
     } else {
       setActionError(result.messageKey);
     }
@@ -279,7 +292,7 @@ export function CategoriesContainer() {
         pending={pending}
         editingId={editingId}
         confirmingDeleteId={confirmingDeleteId}
-        blockedDeleteId={blockedDeleteId}
+        blockedDelete={blockedDelete}
         editError={editError}
         actionError={actionError}
         onToggleArchived={toggleArchived}

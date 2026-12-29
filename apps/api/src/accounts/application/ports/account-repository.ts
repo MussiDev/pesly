@@ -35,7 +35,7 @@ export interface ListAccountsOptions {
 /**
  * Every method takes the scope first; a row outside it is indistinguishable from a missing one
  * (`null` / `false`). Name conflicts (case-insensitive, per owner) raise `AccountNameTaken`; a
- * foreign-key violation on delete raises `AccountHasMovements`.
+ * foreign-key violation on delete raises the error of what holds the row.
  */
 export interface AccountRepository {
   /** The owner is the scope's user. */

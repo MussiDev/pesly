@@ -326,6 +326,28 @@ describe('CategoriesContainer', () => {
     ]);
   });
 
+  it.each([
+    ['CATEGORY_USED_BY_BUDGET', es.errors.categoryUsedByBudget, true],
+    ['CATEGORY_HAS_SUBCATEGORIES', es.errors.categoryHasSubcategories, true],
+    // An archived category makes its recurring payments fail, so archiving is not offered.
+    ['CATEGORY_USED_BY_RECURRING', es.errors.categoryUsedByRecurring, false],
+  ])('explains a deletion refused with %s', async (code, message, offersArchive) => {
+    stubApi({
+      [ACTIVE]: [page([MASCOTAS])],
+      [`DELETE /categories/${uuid(900)}`]: { status: 409, body: { code } },
+    });
+    renderApp(<CategoriesContainer />);
+    const user = userEvent.setup();
+
+    await rowAction(user, 'Eliminar', 'Mascotas');
+    await user.click(screen.getByRole('button', { name: es.categories.actions.confirmDeleteYes }));
+
+    expect(await screen.findByText(message)).toBeDefined();
+    expect(
+      screen.queryByRole('button', { name: es.categories.actions.archiveInstead }) !== null,
+    ).toBe(offersArchive);
+  });
+
   it('shows an unreachable API during an action in an alert and keeps the row', async () => {
     stubApi({
       [ACTIVE]: page([MASCOTAS]),
