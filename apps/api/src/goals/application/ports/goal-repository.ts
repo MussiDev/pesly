@@ -19,8 +19,10 @@ export interface GoalChanges {
 
 export interface RecordedEntry {
   entry: GoalEntry;
-  /** Progress of the goal after the entry. */
+  /** Progress of the goal after the entry; on a replay, its current progress. */
   progress: bigint;
+  /** Set when the entry already existed and nothing was written. */
+  replayed?: true;
 }
 
 /**
@@ -41,12 +43,18 @@ export interface GoalRepository {
   /**
    * Atomic (row lock): throws `GoalLinkedToAccount` on a linked goal, `GoalWithdrawalExceedsProgress`
    * above the progress and `GoalProgressTooLarge` over the largest amount. `null` when no goal matched.
+   *
+   * With an `id` already stored by the caller, nothing is written and those rules are not applied:
+   * the entry is returned as a replay, or `REQUEST_ID_REUSED` when it names another goal or values.
+   * An `id` of someone else throws `ResourceNotFound`.
    */
   recordEntry(
     scope: AccessScope<'write'>,
     goalId: string,
     kind: GoalEntryKind,
     amount: bigint,
+    /** Chosen by the client; generated when absent. */
+    id?: string,
   ): Promise<RecordedEntry | null>;
   /** Newest first, at most `limit`; `null` when the goal is not in scope. */
   listEntries(scope: AccessScope, goalId: string, limit: number): Promise<GoalEntry[] | null>;

@@ -127,6 +127,17 @@ describe('goals api client', () => {
     expect(JSON.parse(init.body as string)).toEqual({ kind: 'contribution', amount: '5000' });
   });
 
+  it('recordGoalEntry sends the identifier as a header, leaving the body as it was', async () => {
+    const { client, fetch } = clientWith(jsonResponse(201, { entry, goal }));
+    const key = '5a1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
+
+    await client.recordGoalEntry(GOAL_ID, { kind: 'contribution', amount: '5000' }, key);
+
+    const { init } = requestAt(fetch, 0);
+    expect(new Headers(init.headers).get('Idempotency-Key')).toBe(key);
+    expect(JSON.parse(init.body as string)).toEqual({ kind: 'contribution', amount: '5000' });
+  });
+
   it('deleteGoal resolves with no body (AC-24)', async () => {
     const { client, fetch } = clientWith(new Response(null, { status: 204 }));
 

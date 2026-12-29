@@ -1,4 +1,4 @@
-import { MOVEMENT_AMOUNT_MAX_MINOR_UNITS } from '@pesly/shared';
+import { AppError, MOVEMENT_AMOUNT_MAX_MINOR_UNITS } from '@pesly/shared';
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
@@ -20,6 +20,8 @@ import { MAX_GOALS, type Goal, type GoalEntry, type GoalEntryKind } from '../../
 import { goalEntries, goals } from './schema';
 
 const ACCOUNT_OWNER_CONSTRAINT = 'goals_account_owner_fk';
+
+const ENTRY_PRIMARY_KEY = 'goal_entries_pkey';
 
 const goalColumns = {
   id: goals.id,
@@ -146,8 +148,9 @@ export class DrizzleGoalRepository implements GoalRepository {
     goalId: string,
     kind: GoalEntryKind,
     amount: bigint,
+    id?: string,
   ): Promise<RecordedEntry | null> {
-    return this.db.transaction(async (tx) => {
+    const recorded = this.db.transaction(async (tx) => {
       // The row lock serializes every entry of this goal, so the sum below is the one that stays true.
       const [goal] = await tx
         .select({ id: goals.id, linkedAccountId: goals.linkedAccountId })
@@ -163,16 +166,43 @@ export class DrizzleGoalRepository implements GoalRepository {
         .from(goalEntries)
         .where(eq(goalEntries.goalId, goalId));
       const current = BigInt(sum?.total ?? '0');
+      // Looked up under the lock, so a concurrent attempt with this id has already committed, and
+      // before the rules below: a full withdrawal retried must not read as an overdraw.
+      if (id !== undefined) {
+        const [stored] = await tx
+          .select({ ...entryColumns, goalId: goalEntries.goalId })
+          .from(goalEntries)
+          .where(and(eq(goalEntries.id, id), eq(goalEntries.ownerId, scope.userId)))
+          .limit(1);
+        if (stored) {
+          const { goalId: storedGoalId, ...entry } = stored;
+          if (storedGoalId !== goalId || entry.kind !== kind || entry.amount !== amount) {
+            throw new AppError('REQUEST_ID_REUSED', 'This id already recorded another entry');
+          }
+          return { entry, progress: current, replayed: true as const };
+        }
+      }
       const progress = kind === 'contribution' ? current + amount : current - amount;
       if (kind === 'withdrawal' && progress < 0n) throw new GoalWithdrawalExceedsProgress();
       if (progress > MOVEMENT_AMOUNT_MAX_MINOR_UNITS) throw new GoalProgressTooLarge();
 
       const [entry] = await tx
         .insert(goalEntries)
-        .values({ goalId, ownerId: scope.userId, kind, amount })
+        .values({
+          ...(id === undefined ? {} : { id }),
+          goalId,
+          ownerId: scope.userId,
+          kind,
+          amount,
+        })
         .returning(entryColumns);
       if (!entry) throw new Error('Inserting a goal entry returned no row');
       return { entry, progress };
+    });
+    // The caller's own id was read under the lock above, so a taken one here is someone else's.
+    return recorded.catch((error: unknown) => {
+      if (violatedConstraint(error, '23505') === ENTRY_PRIMARY_KEY) throw new ResourceNotFound();
+      throw error;
     });
   }
 

@@ -180,3 +180,43 @@ describe('GoalEntryActions', () => {
     expect(screen.getByRole('button', { name: es.goals.entries.submitWithdrawal })).not.toBeNull();
   });
 });
+
+describe('GoalEntryActions request identifier', () => {
+  async function send(answer: Parameters<typeof stubApi>[0][string], amounts: string[]) {
+    const { calls, fetch } = stubApi({ [ROUTE]: answer });
+    open();
+    const user = userEvent.setup();
+    const submit = () =>
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: en.goals.entries.submitContribution,
+      });
+    for (const [index, amount] of amounts.entries()) {
+      await user.clear(amountField(0));
+      await user.type(amountField(0), amount);
+      await user.click(submit());
+      await waitFor(() => {
+        expect(calls).toHaveLength(index + 1);
+        expect(submit().disabled).toBe(false);
+      });
+    }
+    return fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+  }
+
+  it('keeps the identifier on a retry and takes another one only while the data differs', async () => {
+    const [first, retry, changed, back] = await send('network-error', ['10', '10', '20', '10']);
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+
+  it('forgets the identifier once saved, so the same amount again is a new entry', async () => {
+    const [first, second] = await send({ status: 201, body: recorded('contribution', '1000') }, [
+      '10',
+      '10',
+    ]);
+
+    expect(second).not.toBe(first);
+  });
+});
