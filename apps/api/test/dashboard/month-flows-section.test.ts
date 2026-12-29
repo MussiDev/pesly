@@ -102,6 +102,22 @@ interface Fixture {
 
 const MAIN_WINDOW_MIN_MS = 60 * 24 * 3600 * 1000;
 
+/** The wide read with what falls in the previous span as `part`, as the reader answers it. */
+function withPreviousPart<Row extends { sum: bigint; count: number }>(
+  rows: Row[] = [],
+  previous: Row[] = [],
+) {
+  return [
+    ...rows,
+    ...previous.map((row) => ({
+      ...row,
+      sum: 0n,
+      count: 0,
+      part: { sum: row.sum, count: row.count },
+    })),
+  ];
+}
+
 class FakeFlows implements FlowReader {
   calls = { personal: 0, shares: 0, installments: 0, refunds: 0, categories: 0 };
   windows: FlowWindow[] = [];
@@ -133,21 +149,21 @@ class FakeFlows implements FlowReader {
     );
   }
 
-  installmentRows(_scope: AccessScope, days: DayRange): Promise<InstallmentFlowRow[]> {
+  installmentRows(
+    _scope: AccessScope,
+    days: DayRange,
+    part?: DayRange,
+  ): Promise<InstallmentFlowRow[]> {
     this.calls.installments += 1;
-    this.days.push(days);
-    const isMain =
-      this.everyWindowIsMain || Date.parse(days.to) - Date.parse(days.from) > MAIN_WINDOW_MIN_MS;
+    this.days.push(days, ...(part === undefined ? [] : [part]));
     return Promise.resolve(
-      (isMain ? this.fixture.installments : this.fixture.previousInstallments) ?? [],
+      withPreviousPart(this.fixture.installments, this.fixture.previousInstallments),
     );
   }
 
-  refundRows(_scope: AccessScope, window: FlowWindow): Promise<RefundFlowRow[]> {
+  refundRows(): Promise<RefundFlowRow[]> {
     this.calls.refunds += 1;
-    return Promise.resolve(
-      (this.isMain(window) ? this.fixture.refunds : this.fixture.previousRefunds) ?? [],
-    );
+    return Promise.resolve(withPreviousPart(this.fixture.refunds, this.fixture.previousRefunds));
   }
 
   topCategories(): Promise<TopCategory[]> {
@@ -404,14 +420,14 @@ describe('buildMonthFlows', () => {
     expect(result.month.change.net).toBe(25);
   });
 
-  it('makes nine reads', async () => {
+  it('makes seven reads, one per table for both periods of installments and refunds', async () => {
     const { flows } = await run({});
 
     expect(flows.calls).toEqual({
       personal: 2,
       shares: 2,
-      installments: 2,
-      refunds: 2,
+      installments: 1,
+      refunds: 1,
       categories: 1,
     });
   });

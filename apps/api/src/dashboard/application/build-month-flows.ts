@@ -3,6 +3,7 @@ import {
   convertRefunds,
   convertRows,
   matchShareCategory,
+  type FlowPart,
   type FlowReader,
   type FlowWindow,
 } from '../../reports';
@@ -48,6 +49,13 @@ export interface MonthFlowsResult {
   insight: MonthFlowsInsight | null;
 }
 
+/** The rows of the narrower span a read was also asked about, with its sums in place of theirs. */
+function partRows<Row extends { sum: bigint; count: number; part?: FlowPart }>(
+  rows: readonly Row[],
+): Row[] {
+  return rows.flatMap(({ part, ...row }) => (part ? [{ ...(row as Row), ...part }] : []));
+}
+
 function jsonChange(current: bigint, previous: bigint): number | null {
   const change = changePercent(current, previous);
   return change === null ? null : toJsonInt(change);
@@ -74,29 +82,22 @@ export async function buildMonthFlows(
   const mainWindow: FlowWindow = { ...main, timeZone };
   const previousWindow: FlowWindow = { ...previous, timeZone };
 
-  const [
-    personal,
-    shares,
-    previousPersonal,
-    previousShares,
-    installments,
-    previousInstallments,
-    refunds,
-    previousRefunds,
-    known,
-    owed,
-  ] = await Promise.all([
-    flows.personalRows(scope, mainWindow),
-    flows.shareRows(scope, mainWindow),
-    flows.personalRows(scope, previousWindow),
-    flows.shareRows(scope, previousWindow),
-    flows.installmentRows(scope, { from: historyFrom, to: context.today }),
-    flows.installmentRows(scope, { from: periods.previousFrom, to: periods.previousTo }),
-    flows.refundRows(scope, mainWindow),
-    flows.refundRows(scope, previousWindow),
-    flows.topCategories(scope),
-    owedStatements,
-  ]);
+  const [personal, shares, previousPersonal, previousShares, installments, refunds, known, owed] =
+    await Promise.all([
+      flows.personalRows(scope, mainWindow),
+      flows.shareRows(scope, mainWindow),
+      flows.personalRows(scope, previousWindow),
+      flows.shareRows(scope, previousWindow),
+      // The previous span is part of the wide one: one read answers both.
+      flows.installmentRows(
+        scope,
+        { from: historyFrom, to: context.today },
+        { from: periods.previousFrom, to: periods.previousTo },
+      ),
+      flows.refundRows(scope, mainWindow, previous),
+      flows.topCategories(scope),
+      owedStatements,
+    ]);
   const byId = new Map(known.map((category) => [category.id, category]));
   const requireKnown = (id: string): void => {
     if (!byId.has(id)) throw new RangeError(`Top-level category ${id} is missing`);
@@ -172,7 +173,7 @@ export async function buildMonthFlows(
     installments.filter((row) => row.month !== periods.month),
     periodOfMonth,
   );
-  installmentEntries(previousInstallments, () => 'previous');
+  installmentEntries(partRows(installments), () => 'previous');
 
   const refundEntries = (
     rows: typeof refunds,
@@ -195,7 +196,7 @@ export async function buildMonthFlows(
     refunds.filter((row) => row.month !== periods.month),
     periodOfMonth,
   );
-  refundEntries(previousRefunds, () => 'previous');
+  refundEntries(partRows(refunds), () => 'previous');
 
   const fold = foldMonthFlows(entries, periods.history);
   const month = fold.current;

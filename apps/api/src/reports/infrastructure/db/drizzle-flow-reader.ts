@@ -5,6 +5,7 @@ import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-s
 import type { Database } from '../../../shared/db/client';
 import type {
   DayRange,
+  FlowPart,
   FlowReader,
   FlowWindow,
   InstallmentFlowRow,
@@ -27,6 +28,20 @@ import {
   movementCardStatements,
   movements,
 } from './foreign-relations';
+
+/** Parses the sums of one grouped row; `part` is present only when something falls in it. */
+function withPart<Row extends { sum: string; partSum: string | null; partCount: number }>({
+  sum,
+  partSum,
+  partCount,
+  ...row
+}: Row) {
+  return {
+    ...row,
+    sum: BigInt(sum),
+    ...(partSum === null ? {} : { part: { sum: BigInt(partSum), count: partCount } }),
+  };
+}
 
 export class DrizzleFlowReader implements FlowReader {
   constructor(private readonly db: Database) {}
@@ -125,7 +140,15 @@ export class DrizzleFlowReader implements FlowReader {
     }));
   }
 
-  async installmentRows(scope: AccessScope, days: DayRange): Promise<InstallmentFlowRow[]> {
+  async installmentRows(
+    scope: AccessScope,
+    days: DayRange,
+    part?: DayRange,
+  ): Promise<(InstallmentFlowRow & { part?: FlowPart })[]> {
+    const inPart =
+      part === undefined
+        ? sql`false`
+        : sql`${installmentPurchases.purchasedOn} between ${part.from}::date and ${part.to}::date`;
     const rows = await this.db
       .select({
         month: sql<string>`to_char(${installmentPurchases.purchasedOn}, 'YYYY-MM')`,
@@ -134,6 +157,8 @@ export class DrizzleFlowReader implements FlowReader {
         currency: installmentPurchases.currency,
         sum: sql<string>`sum(${installments.amount})::text`,
         count: sql<number>`count(distinct ${installmentPurchases.id})::int`,
+        partSum: sql<string>`(sum(${installments.amount}) filter (where ${inPart}))::text`,
+        partCount: sql<number>`(count(distinct ${installmentPurchases.id}) filter (where ${inPart}))::int`,
       })
       .from(installments)
       .innerJoin(
@@ -159,7 +184,7 @@ export class DrizzleFlowReader implements FlowReader {
       .groupBy(sql.raw('1'), categories.id, installmentPurchases.currency)
       .orderBy(sql.raw('1'), asc(categories.id), asc(installmentPurchases.currency));
 
-    return rows.map((row) => ({ ...row, rate: null, sum: BigInt(row.sum) }));
+    return rows.map((row) => ({ ...withPart(row), rate: null }));
   }
 
   /** The purchases `installmentRows` adds up, one row each, for the movement list. */
@@ -211,13 +236,23 @@ export class DrizzleFlowReader implements FlowReader {
     return rows.map(({ sum, ...row }) => ({ ...row, sum: BigInt(sum) }));
   }
 
-  async refundRows(scope: AccessScope, window: FlowWindow): Promise<RefundFlowRow[]> {
+  async refundRows(
+    scope: AccessScope,
+    window: FlowWindow,
+    part?: { from: Date; before: Date },
+  ): Promise<(RefundFlowRow & { part?: FlowPart })[]> {
+    const inPart =
+      part === undefined
+        ? sql`false`
+        : sql`${movements.occurredAt} >= ${instant(part.from)} and ${movements.occurredAt} < ${instant(part.before)}`;
     const rows = await this.db
       .select({
         month: monthIn(movements.occurredAt, window.timeZone),
         currency: accounts.currency,
         sum: sql<string>`sum(${movements.amount})::text`,
         count: sql<number>`count(*)::int`,
+        partSum: sql<string>`(sum(${movements.amount}) filter (where ${inPart}))::text`,
+        partCount: sql<number>`(count(*) filter (where ${inPart}))::int`,
       })
       .from(movements)
       .innerJoin(
@@ -241,7 +276,7 @@ export class DrizzleFlowReader implements FlowReader {
       .groupBy(sql.raw('1, 2'))
       .orderBy(sql.raw('1, 2'));
 
-    return rows.map((row) => ({ ...row, rate: null, sum: BigInt(row.sum) }));
+    return rows.map((row) => ({ ...withPart(row), rate: null }));
   }
 
   async topCategories(scope: AccessScope): Promise<TopCategory[]> {

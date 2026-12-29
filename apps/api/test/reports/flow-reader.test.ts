@@ -469,3 +469,40 @@ describe('DrizzleFlowReader.topCategories', () => {
     expect(rows.every((row) => row.id !== bea.food)).toBe(true);
   });
 });
+
+describe('DrizzleFlowReader: a narrower span in the same read', () => {
+  it('answers, per group, what of the installments falls in it', async () => {
+    const w = await world();
+    const cardId = await newCard(connection.pool, {
+      ownerId: w.ana,
+      arsAccountId: w.ars,
+      usdAccountId: w.usd,
+      closingDay: 25,
+      dueDay: 10,
+    });
+    for (const [purchasedOn, amount] of [
+      ['2026-09-02', 100n],
+      ['2026-09-20', 30n],
+      ['2026-10-05', 7n],
+    ] as const) {
+      await newInstallmentPurchase(connection.pool, {
+        ownerId: w.ana,
+        cardId,
+        categoryId: w.food,
+        purchasedOn,
+        installments: [{ period: '2026-11', amount }],
+      });
+    }
+
+    const rows = await reader.installmentRows(
+      w.scope,
+      { from: '2026-09-01', to: '2026-10-31' },
+      { from: '2026-09-01', to: '2026-09-10' },
+    );
+
+    expect(rows.map((row) => [row.month, row.sum, row.count, row.part])).toEqual([
+      ['2026-09', 130n, 2, { sum: 100n, count: 1 }],
+      ['2026-10', 7n, 1, undefined],
+    ]);
+  });
+});

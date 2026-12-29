@@ -65,6 +65,12 @@ export interface RefundFlowRow {
   count: number;
 }
 
+/** What of a group falls inside the narrower range a read was also asked about. */
+export interface FlowPart {
+  sum: bigint;
+  count: number;
+}
+
 /** Local calendar days, `YYYY-MM-DD`, both inclusive. */
 export interface DayRange {
   from: string;
@@ -79,10 +85,21 @@ export interface DayRange {
 export interface FlowReader {
   personalRows(scope: AccessScope, window: FlowWindow): Promise<PersonalFlowRow[]>;
   shareRows(scope: AccessScope, window: FlowWindow): Promise<ShareFlowRow[]>;
-  /** Installment purchases bought within the days. */
-  installmentRows(scope: AccessScope, days: DayRange): Promise<InstallmentFlowRow[]>;
-  /** Card refunds inside the window; the account and tag filters apply. */
-  refundRows(scope: AccessScope, window: FlowWindow): Promise<RefundFlowRow[]>;
+  /**
+   * Installment purchases bought within the days. With `part`, days inside those, each row also
+   * carries what of it falls there, so comparing two periods costs one statement.
+   */
+  installmentRows(
+    scope: AccessScope,
+    days: DayRange,
+    part?: DayRange,
+  ): Promise<(InstallmentFlowRow & { part?: FlowPart })[]>;
+  /** Card refunds inside the window; the account and tag filters apply. `part` as above. */
+  refundRows(
+    scope: AccessScope,
+    window: FlowWindow,
+    part?: { from: Date; before: Date },
+  ): Promise<(RefundFlowRow & { part?: FlowPart })[]>;
   /** The caller's top-level expense categories, oldest first. */
   topCategories(scope: AccessScope): Promise<TopCategory[]>;
 }

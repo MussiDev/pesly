@@ -93,6 +93,7 @@ export type { CurrencyAmounts } from './domain/installment-debt';
 export { accumulate, assemblePoints } from './domain/net-worth';
 export type {
   DayRange,
+  FlowPart,
   FlowReader,
   InstallmentFlowRow,
   FlowWindow,
