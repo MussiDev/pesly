@@ -25,7 +25,7 @@
     "retry": "Try again",
     "brand": "Pesly",
     "skipToContent": "Skip to content",
-    "storageWarning": "Your browser may delete the data saved on this device when it runs low on space. Keep some storage free and reconnect often so nothing is lost.",
+    "storageWarning": "Some changes are only on this device. Connect to save them.",
     "storageWarningDismiss": "Close notice",
     "sync": {
       "waiting": "{count, plural, one {# change waiting to sync} other {# changes waiting to sync}}",

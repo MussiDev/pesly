@@ -25,7 +25,7 @@
     "retry": "Reintentar",
     "brand": "Pesly",
     "skipToContent": "Saltar al contenido",
-    "storageWarning": "Tu navegador puede borrar los datos guardados en este dispositivo si se queda sin espacio. Dejá algo de almacenamiento libre y reconectate seguido para no perder nada.",
+    "storageWarning": "Hay cambios solo en este dispositivo. Conectate para guardarlos.",
     "storageWarningDismiss": "Cerrar aviso",
     "sync": {
       "waiting": "{count, plural, one {# cambio esperando sincronizarse} other {# cambios esperando sincronizarse}}",

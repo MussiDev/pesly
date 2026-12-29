@@ -52,6 +52,14 @@ function readWarningDismissed(): boolean {
   }
 }
 
+function forgetWarningDismissed(): void {
+  try {
+    window.localStorage.removeItem(STORAGE_WARNING_DISMISSED_KEY);
+  } catch {
+    // Blocked storage never kept the answer in the first place.
+  }
+}
+
 function writeWarningDismissed(): void {
   try {
     window.localStorage.setItem(STORAGE_WARNING_DISMISSED_KEY, '1');
@@ -197,11 +205,19 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
     let live = true;
     const read = () => {
       const userId = readSessionPointer()?.userId;
-      void readQueueCounts(userId).then((counts) => {
+      const movements = readQueueCounts(userId).then((counts) => {
         if (live) setQueueCounts(counts);
+        return counts.pending;
       });
-      void readGroupQueueCounts(userId).then((counts) => {
+      const groups = readGroupQueueCounts(userId).then((counts) => {
         if (live) setGroupCounts(counts);
+        return counts.pending;
+      });
+      // Closing the warning answers for the changes waiting then, not for the next ones.
+      void Promise.all([movements, groups]).then(([waiting, groupWaiting]) => {
+        if (!live || waiting + groupWaiting > 0) return;
+        forgetWarningDismissed();
+        setStorageWarningDismissed(false);
       });
     };
     read();
@@ -213,6 +229,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
       stopSync();
     };
   }, [state.kind]);
+
+  // Only the changes that have not left this device are at risk if the browser evicts its storage.
+  const unsynced = queueCounts.pending + groupCounts.pending > 0;
 
   // The offline copy is only worth keeping if the browser does not evict it: ask once the shell is
   // ready and warn when the answer is no. A browser without the Storage API says nothing.
@@ -268,7 +287,7 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
         {children}
       </NextIntlClientProvider>
       {/* After the content: it arrives late and must not push the screen down (NFR-03). */}
-      {storageDenied && !storageWarningDismissed ? (
+      {storageDenied && unsynced && !storageWarningDismissed ? (
         <StorageWarning
           onDismiss={() => {
             setStorageWarningDismissed(true);

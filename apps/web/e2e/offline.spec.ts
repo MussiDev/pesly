@@ -82,7 +82,7 @@ test('offline, the list shows the 100 most recent of the 120 seeded movements (A
 });
 
 for (const outcome of ['denies', 'grants'] as const) {
-  test(`a browser that ${outcome} persistent storage ${outcome === 'denies' ? 'shows' : 'hides'} the warning, with no console error (AC-06)`, async ({
+  test(`a browser that ${outcome} persistent storage shows no warning while every change is on the server, with no console error (AC-06)`, async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -108,13 +108,8 @@ for (const outcome of ['denies', 'grants'] as const) {
     await signIn(page, email);
     await expect(page).toHaveURL(/\/es$/);
 
-    const warning = page.getByText(es.app.storageWarning);
-    if (grant) {
-      await page.waitForLoadState('networkidle');
-      await expect(warning).toHaveCount(0);
-    } else {
-      await expect(warning).toBeVisible();
-    }
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByText(es.app.storageWarning)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }
