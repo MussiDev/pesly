@@ -16,6 +16,8 @@ export const ACCOUNT_NAME = 'Caja';
 export const ACCOUNT_OPTION = `${ACCOUNT_NAME} (ARS)`;
 export const TAG = 'Viaje';
 export const SEEDED = 120;
+/** The most movements the device keeps. */
+const RECENT_MOVEMENTS_LIMIT = 100;
 
 const expenseCategory = DEFAULT_CATEGORIES.find(
   (item) => item.kind === 'expense' && item.parentKey === null,
@@ -61,6 +63,37 @@ export async function createAccountAndMovement(page: Page): Promise<void> {
   await expect(page.getByRole('status').filter({ hasText: t.saved.title })).toBeVisible();
 }
 
+/** How many movements the device copy holds, read straight from the browser's database. */
+function deviceCopySize(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const info = (await indexedDB.databases()).find((entry) => entry.name?.startsWith('pesly-'));
+    if (info?.name === undefined) return 0;
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open(info.name as string);
+      open.onsuccess = () => {
+        resolve(open.result);
+      };
+      open.onerror = () => {
+        reject(new Error('The device database did not open'));
+      };
+    });
+    try {
+      if (!database.objectStoreNames.contains('movements')) return 0;
+      return await new Promise<number>((resolve, reject) => {
+        const count = database.transaction('movements').objectStore('movements').count();
+        count.onsuccess = () => {
+          resolve(count.result);
+        };
+        count.onerror = () => {
+          reject(new Error('The device movements were not counted'));
+        };
+      });
+    } finally {
+      database.close();
+    }
+  });
+}
+
 /**
  * Signs in, records one movement, multiplies it and lets the worker keep both screens. `extra` are
  * more accounts to create first, so the device copy has them for a transfer or an exchange.
@@ -82,6 +115,9 @@ export async function prepareOnlineVisit(
   // Online visits fill the device copy and the page cache.
   await page.goto('/es/movements');
   await expect(page.getByRole('listitem').filter({ hasText: ACCOUNT_NAME }).first()).toBeVisible();
+  // The rows come from the month's request; the copy comes from another one that nothing on screen
+  // waits for. Leaving before it is stored would cut the connection with an empty copy.
+  await expect.poll(() => deviceCopySize(page)).toBe(Math.min(seeded + 1, RECENT_MOVEMENTS_LIMIT));
   await page.goto('/es/movements/new');
   await expect(page.getByLabel(t.fields.amount, { exact: true })).toBeVisible();
   // The first load registers the worker; a second one is controlled by it.
