@@ -940,12 +940,7 @@ describe('CreateAccountContainer', () => {
 
     expect(await screen.findByText(es.accounts.errors.nameRequired)).toBeDefined();
     expect(screen.getByText(es.accounts.errors.typeRequired)).toBeDefined();
-    expect(screen.getByText(es.accounts.errors.currencyRequired)).toBeDefined();
-    for (const label of [
-      es.accounts.fields.name,
-      es.accounts.fields.type,
-      es.accounts.fields.currency,
-    ]) {
+    for (const label of [es.accounts.fields.name, es.accounts.fields.type]) {
       expect(screen.getByLabelText(label).getAttribute('aria-invalid')).toBe('true');
     }
     await waitFor(() => {

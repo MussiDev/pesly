@@ -139,15 +139,18 @@ describe('CardExpenseContainer', () => {
     expect(document.activeElement).toBe(field(es.creditCards.expense.fields.amount));
   });
 
-  it('shows the currency message when no currency is chosen (invalid input)', async () => {
+  it('starts in pesos, so a purchase can be saved without touching the currency', async () => {
     const { calls } = await open();
     const user = userEvent.setup();
+    expect(segmentValue(es.creditCards.expense.fields.currency)).toBe('ARS');
     await user.click(screen.getByRole('radio', { name: 'Comida' }));
     await user.type(field(es.creditCards.expense.fields.amount), '10');
     await user.click(submit());
 
-    expect(await screen.findByText(es.creditCards.expense.errors.currencyRequired)).toBeDefined();
-    expect(posts(calls)).toEqual([]);
+    await waitFor(() => {
+      expect(posts(calls)).toHaveLength(1);
+    });
+    expect(posts(calls)[0]?.body).toMatchObject({ currency: 'ARS', amount: '1000' });
   });
 
   it('shows the not-found state when the card answers 404 (sad path)', async () => {

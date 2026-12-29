@@ -148,11 +148,11 @@ describe('AccountForm', () => {
     expect(segmentValues(es.accounts.fields.currency)).toEqual([...ACCOUNT_CURRENCIES]);
   });
 
-  it('starts with no type or currency chosen and the opening balance pre-filled with 0 (AC-16)', () => {
+  it('starts with no type, in pesos and with the opening balance pre-filled with 0 (AC-16)', () => {
     renderIntl(<AccountForm pending={false} errors={{}} onSubmit={noop} />);
 
     expect(screen.getByLabelText<HTMLSelectElement>(es.accounts.fields.type).value).toBe('');
-    expect(segmentValue(es.accounts.fields.currency)).toBe('');
+    expect(segmentValue(es.accounts.fields.currency)).toBe('ARS');
     expect(screen.getByLabelText<HTMLInputElement>(es.accounts.fields.openingBalance).value).toBe(
       '0',
     );
