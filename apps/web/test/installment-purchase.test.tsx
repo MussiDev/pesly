@@ -466,6 +466,19 @@ function detailRoutes(
 const money = (text: string) => text.replaceAll(NBSP, ' ');
 
 describe('the installments on the card page', () => {
+  it('marks the purchase the movement list linked to (P-08)', async () => {
+    window.location.hash = `#purchase-${PURCHASE_ID}`;
+    stubApi(detailRoutes([purchase()]));
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'es' });
+
+    await waitFor(() => {
+      const row = document.getElementById(`purchase-${PURCHASE_ID}`);
+      expect(row?.getAttribute('aria-current')).toBe('true');
+      expect(document.activeElement).toBe(row);
+    });
+    window.location.hash = '';
+  });
+
   it('shows a pending debt of $ 110,000 in English (AC-08)', async () => {
     stubApi(detailRoutes([purchase()]));
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });

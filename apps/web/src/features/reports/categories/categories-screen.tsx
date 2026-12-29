@@ -75,6 +75,7 @@ export function CategoriesScreen({
         <ReportNotices
           unconvertedShares={view.unconvertedShareCount}
           unconvertedInstallments={view.unconvertedInstallmentCount}
+          unconvertedRefunds={view.unconvertedRefundCount}
           filtered={filtered}
         />
       );

@@ -79,15 +79,15 @@ async function monthOf(w: World, now: Date) {
 }
 
 describe('card purchases on the dashboard month flows', () => {
-  it('counts the 2026-09-20 purchase in October and not in September (AC-06)', async () => {
+  it('counts the 2026-09-20 card purchase in September and not in October, when it is due', async () => {
     const w = await world();
     await spend(w, 3000000n, '2026-09-20T15:00:00Z');
 
     const october = await monthOf(w, OCTOBER_15);
     const september = await monthOf(w, SEPTEMBER_28);
 
-    expect(october.expenses).toBe(3000000n);
-    expect(september.expenses).toBe(0n);
+    expect(september.expenses).toBe(3000000n);
+    expect(october.expenses).toBe(0n);
   });
 
   it('keeps a bank account expense of the same day in September (AC-07)', async () => {
@@ -98,9 +98,9 @@ describe('card purchases on the dashboard month flows', () => {
     expect((await monthOf(w, OCTOBER_15)).expenses).toBe(0n);
   });
 
-  it('gives the same October spending as the expenses by category report on the same data (AC-06, AC-01)', async () => {
+  it('gives the same October spending as the expenses by category report on the same data', async () => {
     const w = await world();
-    await spend(w, 3000000n, '2026-09-20T15:00:00Z');
+    await spend(w, 3000000n, '2026-10-02T15:00:00Z');
     const report = await new GetExpensesByCategory({
       clock: new FixedClock(OCTOBER_15),
       preferences: new FakePreferences(),
@@ -113,27 +113,12 @@ describe('card purchases on the dashboard month flows', () => {
     expect(BigInt(report.total)).toBe(dashboard.expenses);
   });
 
-  it('counts the whole current month: a purchase whose statement is due later this month counts today (AC-06)', async () => {
-    const w = await world();
-    await newStatement(connection.pool, {
-      cardId: w.cardId,
-      ownerId: w.ana,
-      period: '2026-10',
-      closingDate: '2026-10-24',
-      dueDate: '2026-10-28',
-    });
-    await spend(w, 500000n, '2026-10-05T15:00:00Z');
-
-    // Today is the 15th and the statement is due on the 28th: it is still this month's spending.
-    expect((await monthOf(w, OCTOBER_15)).expenses).toBe(500000n);
-  });
-
   it('converts a USD card purchase with its own frozen rate (AC-10)', async () => {
     const w = await world();
     await spend(w, 2000n, '2026-09-20T15:00:00Z', w.cardUsd, 12000000n);
 
     // 20.00 USD at a frozen 1,200.0000 is 24,000.00 ARS.
-    expect((await monthOf(w, OCTOBER_15)).expenses).toBe(2400000n);
+    expect((await monthOf(w, SEPTEMBER_28)).expenses).toBe(2400000n);
   });
 
   it('counts a statement payment as no spending on the dashboard (AC-09)', async () => {
@@ -155,8 +140,8 @@ describe('card purchases on the dashboard month flows', () => {
     const other = await world();
     await spend(other, 9999n, '2026-09-20T15:00:00Z');
 
-    expect((await monthOf(mine, OCTOBER_15)).expenses).toBe(0n);
-    expect((await monthOf(other, OCTOBER_15)).expenses).toBe(9999n);
+    expect((await monthOf(mine, SEPTEMBER_28)).expenses).toBe(0n);
+    expect((await monthOf(other, SEPTEMBER_28)).expenses).toBe(9999n);
   });
 });
 
@@ -175,16 +160,15 @@ describe('unpaid statements on the dashboard month (FEAT-015)', () => {
     return (await buildMonthFlows({ flows: reader }, w.scope, context, owed)).month;
   }
 
-  it('shows the unpaid September statement as pending in October, then as an expense once paid (AC-01, AC-02, AC-04)', async () => {
+  it('shows what is due this month apart and leaves it out of spending, until paid', async () => {
     const w = await world();
     await spend(w, 3000000n, '2026-09-20T15:00:00Z');
 
     const before = await monthWithStatements(w, OCTOBER_15);
     expect(before.expenses).toBe(0n);
     expect(before.pendingCard).toEqual({
-      amount: 3000000n,
+      amounts: { ars: 3000000n, usd: 0n },
       nextDueDate: '2026-10-05',
-      unconvertedCount: 0,
     });
 
     await newTransfer(connection.pool, {
@@ -195,7 +179,7 @@ describe('unpaid statements on the dashboard month (FEAT-015)', () => {
     });
 
     const after = await monthWithStatements(w, OCTOBER_15);
-    expect(after.expenses).toBe(3000000n);
-    expect(after.pendingCard).toEqual({ amount: 0n, nextDueDate: null, unconvertedCount: 0 });
+    expect(after.expenses).toBe(0n);
+    expect(after.pendingCard).toEqual({ amounts: { ars: 0n, usd: 0n }, nextDueDate: null });
   });
 });

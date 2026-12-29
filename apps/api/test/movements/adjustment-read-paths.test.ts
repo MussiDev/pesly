@@ -11,7 +11,12 @@ import { DrizzleFirstStepsReader } from '../../src/dashboard/infrastructure/db/d
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { newMovementAt } from '../budgets/spending-fixtures';
-import { FakeUserPreferences, InMemoryMovementRepository, readScopeFor } from './fakes';
+import {
+  FakeUserPreferences,
+  InMemoryMovementRepository,
+  readScopeFor,
+  emptyOutsideList,
+} from './fakes';
 import {
   newAccount,
   newAdjustment,
@@ -174,7 +179,11 @@ describe('movements list', () => {
 
   it('the use case turns the "true" query text into the boolean filter', async () => {
     const movements = new InMemoryMovementRepository();
-    const list = new ListMovements({ movements, preferences: new FakeUserPreferences() });
+    const list = new ListMovements({
+      movements,
+      preferences: new FakeUserPreferences(),
+      outside: emptyOutsideList(),
+    });
     const scope = await readScopeFor('11111111-1111-4111-8111-111111111111');
 
     await list.execute(scope, { limit: 10, offset: 0, hideAdjustments: 'true' });

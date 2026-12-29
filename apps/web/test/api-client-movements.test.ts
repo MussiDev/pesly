@@ -125,12 +125,14 @@ describe('api client: movements (DISC-001-03b Block 8)', () => {
 
     expect(await client.listMovements({ limit: 100, offset: 200 })).toEqual({
       ok: true,
-      data: page,
+      data: { ...page, installmentPurchases: [], cardRefundIds: [] },
     });
     await client.listMovements({});
 
-    expect(requestAt(fetch, 0).url).toBe(`${BASE_URL}/movements?limit=100&offset=200`);
-    expect(requestAt(fetch, 1).url).toBe(`${BASE_URL}/movements`);
+    expect(requestAt(fetch, 0).url).toBe(
+      `${BASE_URL}/movements?limit=100&offset=200&withCardPurchases=true`,
+    );
+    expect(requestAt(fetch, 1).url).toBe(`${BASE_URL}/movements?withCardPurchases=true`);
     expect(requestAt(fetch, 0).init.method).toBe('GET');
   });
 
@@ -140,7 +142,9 @@ describe('api client: movements (DISC-001-03b Block 8)', () => {
 
     await client.listMovements({ limit: 100, hideAdjustments: 'true' });
 
-    expect(requestAt(fetch, 0).url).toBe(`${BASE_URL}/movements?limit=100&hideAdjustments=true`);
+    expect(requestAt(fetch, 0).url).toBe(
+      `${BASE_URL}/movements?limit=100&hideAdjustments=true&withCardPurchases=true`,
+    );
   });
 
   it('getMovementSummary sends the filters without paging and parses the rows', async () => {
@@ -231,8 +235,9 @@ describe('api client: movements (DISC-001-03b Block 8)', () => {
       to: '2026-10-31',
       type: 'income',
       tag: 'Viaje a Brasil',
+      withCardPurchases: 'true',
     });
-    expect(requestAt(fetch, 1).url).toBe(`${BASE_URL}/movements`);
+    expect(requestAt(fetch, 1).url).toBe(`${BASE_URL}/movements?withCardPurchases=true`);
   });
 
   it('listTags reads /tags with the prefix and limit and parses the items (AC-05)', async () => {

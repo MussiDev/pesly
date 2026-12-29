@@ -1,5 +1,4 @@
 import {
-  addMonths,
   localDayBounds,
   todayInTimeZone,
   type CategoryDetailItem,
@@ -8,13 +7,7 @@ import {
 } from '@pesly/shared';
 import { ResourceNotFound, type AccessScope } from '../../shared/access';
 import type { FlowCurrency } from '../domain/conversion';
-import {
-  convertRows,
-  installmentDueDate,
-  installmentMonthOf,
-  matchShareCategory,
-  type ConvertibleRow,
-} from '../domain/flows';
+import { convertRows, matchShareCategory, type ConvertibleRow } from '../domain/flows';
 import type { CategoryItemReader } from './ports/category-item-reader';
 import type { Clock } from './ports/clock';
 import type { FlowReader } from './ports/flow-reader';
@@ -26,9 +19,6 @@ export interface GetCategoryDetailDependencies {
   flows: Pick<FlowReader, 'topCategories'>;
   items: CategoryItemReader;
 }
-
-/** A statement is due at most this many months after its period, and not before it. */
-const PERIOD_MARGIN = 2;
 
 function lastDayOf(month: string): string {
   const year = Number.parseInt(month.slice(0, 4), 10);
@@ -69,14 +59,15 @@ const EMPTY = {
   movementId: null,
   cardId: null,
   installment: null,
-  group: null,
+  installmentCount: null,
   dueDate: null,
+  group: null,
 } as const;
 
 /**
  * What one top-level expense category adds up to in a month, item by item, with the rules of the
- * dashboard's month (FR-06): movements and group shares by their day up to today, card purchases
- * and installments by the month their statement is due.
+ * dashboard's month (FR-06): movements, installment purchases (whole) and group shares, each by
+ * its own day up to today.
  */
 export class GetCategoryDetail {
   constructor(private readonly deps: GetCategoryDetailDependencies) {}
@@ -95,23 +86,13 @@ export class GetCategoryDetail {
     const until = last < today ? last : today;
     const window =
       first <= until ? { ...localDayBounds(first, until, timeZone), timeZone } : undefined;
-    const periodFrom = addMonths(month, -PERIOD_MARGIN);
-    const periodTo = addMonths(month, PERIOD_MARGIN);
-    const dueInMonth = (row: Parameters<typeof installmentMonthOf>[0]) =>
-      installmentMonthOf(row, first, last) === month;
 
     const { items: reader } = this.deps;
-    const [personal, cards, installments, shares] = await Promise.all([
+    const [personal, installments, shares] = await Promise.all([
       window === undefined ? [] : reader.personalItems(scope, window, categoryId),
-      reader.cardPurchaseItems(scope, periodFrom, periodTo, {
-        timeZone,
-        topCategoryId: categoryId,
-      }),
-      reader.installmentItems(scope, periodFrom, periodTo, categoryId),
+      reader.installmentItems(scope, { from: first, to: last }, categoryId),
       window === undefined ? [] : reader.shareItems(scope, window),
     ]);
-    const cardsDue = cards.filter(dueInMonth);
-    const installmentsDue = installments.filter(dueInMonth);
     const sharesHere = shares.filter(
       (row) =>
         matchShareCategory(
@@ -120,17 +101,9 @@ export class GetCategoryDetail {
         ) === categoryId,
     );
 
-    const statementKey = (row: (typeof cardsDue)[number] | (typeof installmentsDue)[number]) =>
-      `${row.period}|${String(row.dueDate)}|${row.closingDay}|${row.dueDay}`;
     const parts = [
       groupedTotal(personal, () => '', display, 'throw'),
-      groupedTotal(cardsDue, statementKey, display, 'throw'),
-      groupedTotal(
-        installmentsDue,
-        (row) => `${statementKey(row)}|${row.categoryId}`,
-        display,
-        'count',
-      ),
+      groupedTotal(installments, (row) => row.categoryId, display, 'count'),
       groupedTotal(sharesHere, (row) => `${row.month}|${row.groupCategoryId}`, display, 'count'),
     ];
     const total = parts.reduce((sum, part) => sum + part.total, 0n);
@@ -154,29 +127,11 @@ export class GetCategoryDetail {
         amount: amountOf(row),
         movementId: row.movementId,
       })),
-      ...cardsDue.map((row) => ({
+      ...installments.map((row) => ({
         ...EMPTY,
-        key: `card:${row.movementId}`,
-        source: 'cardPurchase' as const,
-        day: row.day,
-        dueDate: installmentDueDate(row),
-        label: row.note,
-        category: {
-          id: row.categoryId,
-          name: row.categoryName,
-          defaultKey: row.categoryDefaultKey,
-        },
-        currency: row.currency,
-        originalAmount: row.sum.toString(),
-        amount: amountOf(row),
-        movementId: row.movementId,
-      })),
-      ...installmentsDue.map((row) => ({
-        ...EMPTY,
-        key: `installment:${row.purchaseId}:${row.number}`,
+        key: `installment:${row.purchaseId}`,
         source: 'installment' as const,
         day: row.day,
-        dueDate: installmentDueDate(row),
         label: row.note,
         category: {
           id: row.categoryId,
@@ -187,7 +142,7 @@ export class GetCategoryDetail {
         originalAmount: row.sum.toString(),
         amount: amountOf(row),
         cardId: row.cardId,
-        installment: { number: row.number, count: row.installmentCount },
+        installmentCount: row.installmentCount,
       })),
       ...sharesHere.map((row) => ({
         ...EMPTY,
@@ -211,8 +166,8 @@ export class GetCategoryDetail {
       defaultKey: category.defaultKey,
       total: total.toString(),
       items,
-      unconvertedShareCount: parts[3]?.unconvertedCount ?? 0,
-      unconvertedInstallmentCount: parts[2]?.unconvertedCount ?? 0,
+      unconvertedShareCount: parts[2]?.unconvertedCount ?? 0,
+      unconvertedInstallmentCount: parts[1]?.unconvertedCount ?? 0,
     };
   }
 }

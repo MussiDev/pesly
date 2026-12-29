@@ -1,12 +1,11 @@
 import {
   REPORT_MAX_MONTHS,
-  addMonths,
   monthsInRange,
   type IncomeExpensesResponse,
   type ReportFlowQuery,
 } from '@pesly/shared';
 import type { AccessScope } from '../../shared/access';
-import { convertRows, installmentMonthOf } from '../domain/flows';
+import { convertRefunds, convertRows } from '../domain/flows';
 import { foldMonthlyFlows, type MonthAmount, type MonthlyFlow } from '../domain/monthly-flows';
 import type { FlowReader, FlowWindow } from './ports/flow-reader';
 import type { ReportUseCase } from './ports/report-use-cases';
@@ -21,6 +20,7 @@ export interface IncomeExpensesResult {
   months: readonly MonthlyFlow[];
   unconvertedShareCount: number;
   unconvertedInstallmentCount: number;
+  unconvertedRefundCount: number;
 }
 
 export interface GetIncomeExpensesDependencies extends PrepareReportDependencies {
@@ -47,18 +47,9 @@ export class GetIncomeExpenses implements ReportUseCase<ReportFlowQuery, IncomeE
       ...(context.tag === undefined ? {} : { tag: context.tag }),
     };
 
-    // The due date can fall a month or two after the statement's period.
-    const firstMonth = range.from.slice(0, 7);
-    const lastMonth = range.to.slice(0, 7);
-    // A card purchase counts in the month its statement is due, with or without an account or tag
-    // filter (FEAT-010): unlike a share or an installment, it is a movement and can be filtered.
-    const [personalRows, cardPurchaseRows] = await Promise.all([
+    const [personalRows, refundRows] = await Promise.all([
       this.deps.flows.personalRows(scope, window),
-      this.deps.flows.cardPurchaseRows(scope, addMonths(firstMonth, -2), addMonths(lastMonth, 2), {
-        timeZone: window.timeZone,
-        ...(context.accountId === undefined ? {} : { accountId: context.accountId }),
-        ...(context.tag === undefined ? {} : { tag: context.tag }),
-      }),
+      this.deps.flows.refundRows(scope, window),
     ]);
     const personal = convertRows(personalRows, display, 'throw');
     const incomes: MonthAmount[] = [];
@@ -66,10 +57,8 @@ export class GetIncomeExpenses implements ReportUseCase<ReportFlowQuery, IncomeE
     for (const { row, amount } of personal.items) {
       (row.type === 'income' ? incomes : expenses).push({ month: row.month, amount });
     }
-    for (const { row, amount } of convertRows(cardPurchaseRows, display, 'throw').items) {
-      const month = installmentMonthOf(row, range.from, range.to);
-      if (month !== null) expenses.push({ month, amount });
-    }
+    const refunds = convertRefunds(refundRows, display);
+    for (const { row, amount } of refunds.items) expenses.push({ month: row.month, amount });
 
     let unconvertedShareCount = 0;
     let unconvertedInstallmentCount = 0;
@@ -79,26 +68,15 @@ export class GetIncomeExpenses implements ReportUseCase<ReportFlowQuery, IncomeE
       for (const { row, amount } of shares.items) expenses.push({ month: row.month, amount });
       unconvertedShareCount = shares.unconvertedCount;
 
-      const rows = await this.deps.flows.installmentRows(
-        scope,
-        addMonths(firstMonth, -2),
-        addMonths(lastMonth, 2),
-      );
-      const dueInRange = rows.flatMap((row) => {
-        const month = installmentMonthOf(row, range.from, range.to);
-        return month === null ? [] : [{ row, month }];
-      });
-      const converted = convertRows(
-        dueInRange.map(({ row }) => row),
+      const installments = convertRows(
+        await this.deps.flows.installmentRows(scope, range),
         display,
         'count',
       );
-      const monthByRow = new Map(dueInRange.map(({ row, month }) => [row, month]));
-      for (const { row, amount } of converted.items) {
-        const month = monthByRow.get(row);
-        if (month !== undefined) expenses.push({ month, amount });
+      for (const { row, amount } of installments.items) {
+        expenses.push({ month: row.month, amount });
       }
-      unconvertedInstallmentCount = converted.unconvertedCount;
+      unconvertedInstallmentCount = installments.unconvertedCount;
     }
 
     return this.deps.present({
@@ -108,6 +86,7 @@ export class GetIncomeExpenses implements ReportUseCase<ReportFlowQuery, IncomeE
       months: foldMonthlyFlows(monthsInRange(range.from, range.to), incomes, expenses),
       unconvertedShareCount,
       unconvertedInstallmentCount,
+      unconvertedRefundCount: refunds.unconvertedCount,
     });
   }
 }

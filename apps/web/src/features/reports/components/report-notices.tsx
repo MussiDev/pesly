@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 export interface ReportNoticesProps {
   unconvertedShares: number;
   unconvertedInstallments: number;
+  unconvertedRefunds: number;
   /** An account or tag filter is active. */
   filtered: boolean;
 }
@@ -13,11 +14,13 @@ export interface ReportNoticesProps {
 export function ReportNotices({
   unconvertedShares,
   unconvertedInstallments,
+  unconvertedRefunds,
   filtered,
 }: ReportNoticesProps) {
   const t = useTranslations('reports.notices');
+  const tReports = useTranslations('reports');
   const showCounts = unconvertedShares > 0 || unconvertedInstallments > 0;
-  if (!showCounts && !filtered) return null;
+  if (!showCounts && unconvertedRefunds === 0 && !filtered) return null;
   return (
     <div className="grid gap-2">
       {showCounts ? (
@@ -25,6 +28,14 @@ export function ReportNotices({
           <Info aria-hidden />
           <AlertDescription>
             {t('unconverted', { shares: unconvertedShares, installments: unconvertedInstallments })}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {unconvertedRefunds > 0 ? (
+        <Alert role="status" variant="info">
+          <Info aria-hidden />
+          <AlertDescription>
+            {tReports('unconvertedRefunds', { count: unconvertedRefunds })}
           </AlertDescription>
         </Alert>
       ) : null}

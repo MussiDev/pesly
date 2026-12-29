@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { LIST_ACCOUNTS_DEFAULT_LIMIT, LIST_ACCOUNTS_MAX_LIMIT } from '../accounts/account';
 import { scaledRateStringSchema } from '../exchange-rates/exchange-rate';
 import { rateTypeSchema } from '../rate-types';
-import { movementFilterShape } from './movement-filters';
+import { localDateSchema, movementFilterShape } from './movement-filters';
+import { ACCOUNT_CURRENCIES } from '../accounts/account';
 import { movementTagsSchema } from './tag';
 
 /** Every stored type. An `adjustment` is created only by setting an account balance. */
@@ -199,6 +200,14 @@ export const listMovementsQuerySchema = z
     offset: queryInteger(z.coerce.number().int().min(0)).default(0),
   })
   .extend(movementFilterShape)
+  .extend({
+    /**
+     * `"true"` also answers what the total counts beside the movements (P-08): the installment
+     * purchases of the page's days and which rows are card refunds. The previous release never
+     * sends it, so it gets the rows it knows.
+     */
+    withCardPurchases: z.enum(['true', 'false']).optional(),
+  })
   // A refinement placed before `.extend` would not compose, so it goes last.
   .refine((query) => query.from === undefined || query.to === undefined || query.from <= query.to, {
     path: ['from'],
@@ -237,6 +246,21 @@ export const movementDetailResponseSchema = movementResponseSchema.extend({
 });
 export type MovementDetailResponse = z.infer<typeof movementDetailResponseSchema>;
 
+/** An installment purchase as the movement list shows it: read only, and not a movement. */
+export const listedInstallmentPurchaseSchema = z.object({
+  id: z.uuid(),
+  cardId: z.uuid(),
+  cardName: z.string(),
+  categoryId: z.uuid(),
+  currency: z.enum(ACCOUNT_CURRENCIES),
+  /** The sum of its installments, which is what the total counts. */
+  amount: movementAmountSchema,
+  installmentCount: z.number().int().min(1),
+  purchasedOn: localDateSchema,
+  note: z.string().nullable(),
+});
+export type ListedInstallmentPurchase = z.infer<typeof listedInstallmentPurchaseSchema>;
+
 export const listMovementsResponseSchema = z.object({
   items: z.array(movementResponseSchema),
   total: z.number().int().min(0),
@@ -244,5 +268,9 @@ export const listMovementsResponseSchema = z.object({
   offset: z.number().int().min(0),
   /** Links of the movements on this page, keyed by movement id; empty when none is linked. */
   groupLinks: z.record(z.uuid(), movementGroupLinkSchema),
+  /** Absent in the previous release. Newest first; `total` and `offset` do not count them. */
+  installmentPurchases: z.array(listedInstallmentPurchaseSchema).default([]),
+  /** Absent in the previous release: the movements of this page that are card refunds. */
+  cardRefundIds: z.array(z.string()).default([]),
 });
 export type ListMovementsResponse = z.infer<typeof listMovementsResponseSchema>;

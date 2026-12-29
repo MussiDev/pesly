@@ -958,7 +958,12 @@
         "cancel": "Cancelar",
         "retry": "Reintentar",
         "discard": "Descartar"
-      }
+      },
+      "installments": "Compra en {count, plural, one {# cuota} other {# cuotas}}",
+      "cardRefund": "Reembolso de tarjeta",
+      "lowersSpent": "Resta de lo gastado",
+      "onlyShare": "En el total cuenta solo tu parte",
+      "notInTotal": "No suma en el total con este filtro"
     },
     "filters": {
       "title": "Filtros",
@@ -1020,7 +1025,8 @@
       "loading": "Calculando totales…",
       "failed": "No pudimos calcular los totales.",
       "retry": "Volver a calcular",
-      "empty": "No hay gastos ni ingresos con estos filtros."
+      "empty": "No hay gastos ni ingresos con estos filtros.",
+      "howCounted": "Cuenta las compras en cuotas completas en su fecha, solo tu parte de los gastos de grupo, y resta los reembolsos de tarjeta."
     },
     "new": {
       "title": "Nuevo movimiento",
@@ -2404,17 +2410,16 @@
       "yearly": "Anual"
     },
     "weekday": {
-      "label": "Día de la semana",
       "0": "Lunes",
       "1": "Martes",
       "2": "Miércoles",
       "3": "Jueves",
       "4": "Viernes",
       "5": "Sábado",
-      "6": "Domingo"
+      "6": "Domingo",
+      "label": "Día de la semana"
     },
     "month": {
-      "label": "Mes",
       "1": "Enero",
       "2": "Febrero",
       "3": "Marzo",
@@ -2426,7 +2431,8 @@
       "9": "Septiembre",
       "10": "Octubre",
       "11": "Noviembre",
-      "12": "Diciembre"
+      "12": "Diciembre",
+      "label": "Mes"
     },
     "mode": {
       "label": "Cuando vence",
@@ -2724,13 +2730,12 @@
   "dashboard": {
     "title": "Inicio",
     "month": {
-      "leftOut": "{count, plural, one {# parte o cuota queda afuera.} other {# partes o cuotas quedan afuera.}}",
+      "leftOut": "{count, plural, one {# parte, cuota o reembolso queda afuera.} other {# partes, cuotas o reembolsos quedan afuera.}}",
       "leftOutReason": "Están en otra moneda y no tienen cotización congelada.",
       "pendingCard": {
-        "label": "Pendiente de tarjetas:",
+        "label": "A pagar con tarjeta este mes:",
         "due": "Próximo vencimiento: {date}",
-        "leftOut": "{count, plural, one {# cuota sin cotización no está sumada.} other {# cuotas sin cotización no están sumadas.}}",
-        "reason": "No cuenta en Gastos hasta que se pague o se debite el resumen."
+        "reason": "Es lo que falta pagar de los resúmenes que vencen este mes. No se suma a lo gastado: cada compra ya cuenta en su fecha."
       }
     },
     "delta": {
@@ -2740,7 +2745,8 @@
       "less": "{percent} menos que a esta altura del mes pasado"
     },
     "categories": {
-      "other": "Otra"
+      "other": "Otra",
+      "uncategorized": "Sin categoría"
     },
     "budgets": {
       "title": "Presupuestos",
@@ -2852,8 +2858,7 @@
     }
   },
   "cardPurchasesNote": {
-    "text": "Las compras con tarjeta cuentan en el mes de vencimiento de su resumen.",
-    "paidText": "Las compras con tarjeta cuentan en el mes de vencimiento de su resumen, una vez que el resumen está pago."
+    "text": "Una compra con tarjeta cuenta como gasto en su fecha, y en cuotas cuenta completa. Lo que se paga cada mes está en «A pagar»."
   },
   "reports": {
     "title": "Reportes",
@@ -2928,7 +2933,7 @@
       "title": "Gastos por categoría",
       "total": "Total de gastos",
       "other": "Otras categorías",
-      "groupShares": "Partes de grupo",
+      "groupShares": "Sin categoría",
       "unnamed": "Categoría sin nombre",
       "percent": "{percent}%",
       "underOne": "<1%",
@@ -2968,7 +2973,8 @@
       "listName": "Patrimonio neto por fecha",
       "selectedPoint": "Punto seleccionado: {date}",
       "announce": "{date}, {value}"
-    }
+    },
+    "unconvertedRefunds": "{count, plural, one {# reembolso en otra moneda no tiene cotización y no se resta.} other {# reembolsos en otra moneda no tienen cotización y no se restan.}}"
   },
   "categorySpending": {
     "title": "Gastos de la categoría",
@@ -2982,16 +2988,16 @@
     "sources": {
       "movement": "Movimientos",
       "cardPurchase": "Compras con tarjeta",
-      "installment": "Cuotas",
+      "installment": "Compras en cuotas",
       "share": "Tu parte en grupos"
     },
-    "howCounted": "Igual que en Inicio: las compras con tarjeta y las cuotas cuentan en el mes en que vence el resumen, y de los gastos de grupo cuenta solo tu parte.",
+    "howCounted": "Igual que en Inicio: cada compra cuenta en su fecha, las compras en cuotas cuentan completas, y de los gastos de grupo cuenta solo tu parte.",
     "unconverted": "{count, plural, one {# gasto en otra moneda no tiene cotización y no suma al total.} other {# gastos en otra moneda no tienen cotización y no suman al total.}}",
     "items": "Detalle",
     "empty": "No hay gastos de esta categoría en el mes.",
+    "installment": "Compra en {count} cuotas · {day}",
+    "installmentNumber": "Cuota {number} de {count} · {day}",
     "cardPurchase": "Compra con tarjeta del {day}",
-    "installment": "Cuota {number} de {count}",
-    "due": "vence el {day}",
     "share": "Tu parte en {group} · {day}",
     "noRate": "Sin cotización",
     "viewMovements": "Ver los movimientos del mes de esta categoría",

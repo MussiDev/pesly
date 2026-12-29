@@ -1,15 +1,16 @@
-import { addMonths, localDayBounds, sumExact } from '@pesly/shared';
+import { localDayBounds } from '@pesly/shared';
 import {
+  convertRefunds,
   convertRows,
-  installmentMonthOf,
   matchShareCategory,
+  type FlowPart,
   type FlowReader,
   type FlowWindow,
 } from '../../reports';
 import type { AccessScope } from '../../shared/access';
 import type { DueStatement } from '../domain/agenda';
 import { foldMonthFlows, type FlowEntry } from '../domain/month-flows';
-import { pendingKey, pendingKeys } from '../domain/pending-card';
+import { pendingCardOf, type PendingCard } from '../domain/pending-card';
 import { changePercent, toJsonInt } from '../domain/percent';
 import { monthPeriods } from '../domain/period';
 import type { DashboardContext } from './dashboard-context';
@@ -40,19 +41,20 @@ export interface MonthFlowsResult {
     change: { expenses: number | null; income: number | null; net: number | null };
     unconvertedShareCount: number;
     unconvertedInstallmentCount: number;
-    /** Card amounts of this month's statements that still owe money (FEAT-015). */
-    pendingCard: {
-      amount: bigint;
-      nextDueDate: string | null;
-      unconvertedCount: number;
-    };
+    unconvertedRefundCount: number;
+    /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
+    pendingCard: PendingCard;
   };
   categories: MonthFlowsCategory[];
   insight: MonthFlowsInsight | null;
 }
 
-/** A statement is due at most this many months after its period, and not before it. */
-const PERIOD_MARGIN = 2;
+/** The rows of the narrower span a read was also asked about, with its sums in place of theirs. */
+function partRows<Row extends { sum: bigint; count: number; part?: FlowPart }>(
+  rows: readonly Row[],
+): Row[] {
+  return rows.flatMap(({ part, ...row }) => (part ? [{ ...(row as Row), ...part }] : []));
+}
 
 function jsonChange(current: bigint, previous: bigint): number | null {
   const change = changePercent(current, previous);
@@ -60,9 +62,9 @@ function jsonChange(current: bigint, previous: bigint): number | null {
 }
 
 /**
- * The month to date, its categories and the insight (FR-05 to FR-07, FR-12). Six reads; the
- * month-to-date and the three complete months come from one wide read bucketed by month. The card
- * rows of the current month whose statement still owes money are pending, not expenses (FEAT-015).
+ * The month to date, its categories and the insight (FR-05 to FR-07, FR-12). The month-to-date and
+ * the three complete months come from one wide read bucketed by month. What is spent is the rule
+ * of the reports (P-08); what is owed on the cards is shown apart.
  */
 export async function buildMonthFlows(
   deps: MonthFlowsDependencies,
@@ -80,36 +82,22 @@ export async function buildMonthFlows(
   const mainWindow: FlowWindow = { ...main, timeZone };
   const previousWindow: FlowWindow = { ...previous, timeZone };
 
-  const [
-    personal,
-    shares,
-    previousPersonal,
-    previousShares,
-    installmentRows,
-    cardRows,
-    known,
-    owed,
-  ] = await Promise.all([
-    flows.personalRows(scope, mainWindow),
-    flows.shareRows(scope, mainWindow),
-    flows.personalRows(scope, previousWindow),
-    flows.shareRows(scope, previousWindow),
-    flows.installmentRows(
-      scope,
-      addMonths(historyFrom.slice(0, 7), -PERIOD_MARGIN),
-      addMonths(periods.month, PERIOD_MARGIN),
-    ),
-    // A card purchase counts in the month its statement is due, like an installment (FEAT-010).
-    flows.cardPurchaseRows(
-      scope,
-      addMonths(historyFrom.slice(0, 7), -PERIOD_MARGIN),
-      addMonths(periods.month, PERIOD_MARGIN),
-      { timeZone },
-    ),
-    flows.topCategories(scope),
-    owedStatements,
-  ]);
-  const installments = [...installmentRows, ...cardRows];
+  const [personal, shares, previousPersonal, previousShares, installments, refunds, known, owed] =
+    await Promise.all([
+      flows.personalRows(scope, mainWindow),
+      flows.shareRows(scope, mainWindow),
+      flows.personalRows(scope, previousWindow),
+      flows.shareRows(scope, previousWindow),
+      // The previous span is part of the wide one: one read answers both.
+      flows.installmentRows(
+        scope,
+        { from: historyFrom, to: context.today },
+        { from: periods.previousFrom, to: periods.previousTo },
+      ),
+      flows.refundRows(scope, mainWindow, previous),
+      flows.topCategories(scope),
+      owedStatements,
+    ]);
   const byId = new Map(known.map((category) => [category.id, category]));
   const requireKnown = (id: string): void => {
     if (!byId.has(id)) throw new RangeError(`Top-level category ${id} is missing`);
@@ -163,42 +151,52 @@ export async function buildMonthFlows(
   );
   shareEntries(previousShares, () => 'previous');
 
-  // An installment counts in the month of its due date, and the current month holds the whole
-  // month, not only what is due by today (D5). A row can fall in two periods, so each gets a copy.
-  const placed: { row: (typeof installments)[number]; period: string }[] = [];
-  for (const row of installments) {
-    const month = installmentMonthOf(row, historyFrom, periods.monthEnd);
-    const period = month === null ? null : periodOfMonth(month);
-    if (period !== null) placed.push({ row: { ...row }, period });
-    if (installmentMonthOf(row, periods.previousFrom, periods.previousEnd) !== null) {
-      placed.push({ row: { ...row }, period: 'previous' });
-    }
-  }
-  const periodByRow = new Map(placed.map(({ row, period }) => [row, period]));
-  const installmentEntries = (rows: typeof installments): number => {
+  // An installment purchase counts whole, on its purchase day.
+  const installmentEntries = (
+    rows: typeof installments,
+    period: (month: string) => string | null,
+  ): number => {
     const converted = convertRows(rows, displayCurrency, 'count');
     for (const { row, amount } of converted.items) {
-      const period = periodByRow.get(row);
-      if (period === undefined) continue;
-      if (period !== 'previous') requireKnown(row.topCategoryId);
-      entries.push({ period, kind: 'expense', categoryId: row.topCategoryId, amount });
+      const target = period(row.month);
+      if (target === null) continue;
+      if (target !== 'previous') requireKnown(row.topCategoryId);
+      entries.push({ period: target, kind: 'expense', categoryId: row.topCategoryId, amount });
     }
     return converted.unconvertedCount;
   };
-  const pending = pendingKeys(owed);
-  const dueOfPending = (row: (typeof installments)[number]): string | undefined =>
-    pending.get(pendingKey(row.cardId, row.period, row.currency));
-  const current = placed.filter(({ period }) => period === 'current').map(({ row }) => row);
   const unconvertedInstallmentCount = installmentEntries(
-    current.filter((row) => dueOfPending(row) === undefined),
+    installments.filter((row) => row.month === periods.month),
+    periodOfMonth,
   );
-  const pendingRows = current.filter((row) => dueOfPending(row) !== undefined);
-  const pendingConverted = convertRows(pendingRows, displayCurrency, 'count');
-  const pendingDueDates = pendingRows
-    .map((row) => dueOfPending(row))
-    .filter((due): due is string => due !== undefined)
-    .sort();
-  installmentEntries(placed.filter(({ period }) => period !== 'current').map(({ row }) => row));
+  installmentEntries(
+    installments.filter((row) => row.month !== periods.month),
+    periodOfMonth,
+  );
+  installmentEntries(partRows(installments), () => 'previous');
+
+  const refundEntries = (
+    rows: typeof refunds,
+    period: (month: string) => string | null,
+  ): number => {
+    const converted = convertRefunds(rows, displayCurrency);
+    for (const { row, amount } of converted.items) {
+      const target = period(row.month);
+      if (target !== null) {
+        entries.push({ period: target, kind: 'expense', categoryId: null, amount });
+      }
+    }
+    return converted.unconvertedCount;
+  };
+  const unconvertedRefundCount = refundEntries(
+    refunds.filter((row) => row.month === periods.month),
+    periodOfMonth,
+  );
+  refundEntries(
+    refunds.filter((row) => row.month !== periods.month),
+    periodOfMonth,
+  );
+  refundEntries(partRows(refunds), () => 'previous');
 
   const fold = foldMonthFlows(entries, periods.history);
   const month = fold.current;
@@ -224,11 +222,8 @@ export async function buildMonthFlows(
       },
       unconvertedShareCount,
       unconvertedInstallmentCount,
-      pendingCard: {
-        amount: sumExact(pendingConverted.items.map((item) => item.amount)),
-        nextDueDate: pendingDueDates[0] ?? null,
-        unconvertedCount: pendingConverted.unconvertedCount,
-      },
+      unconvertedRefundCount,
+      pendingCard: pendingCardOf(owed, periods.first, periods.monthEnd),
     },
     categories: month.categories.map((row) => ({
       ...describe(row.categoryId),

@@ -5,6 +5,7 @@ import type {
   Movement,
   MovementFilters,
 } from '../../src/movements/domain/movement';
+import type { SpendingOutsideList } from '../../src/movements/application/ports/spending-outside-list';
 import { DuplicateMovementId } from '../../src/movements/domain/errors';
 import type { Clock } from '../../src/movements/application/ports/clock';
 import type {
@@ -367,4 +368,13 @@ export class InMemoryMovementWriteLimiter implements MovementWriteLimiter {
   countFor(ownerId: string, windowStart: Date, bucket: WritePolicy['bucket'] = 'manual'): number {
     return this.counts.get(`${ownerId}|${bucket}|${windowStart.toISOString()}`) ?? 0;
   }
+}
+
+/** A list with nothing to show beside its movements. */
+export function emptyOutsideList(): SpendingOutsideList {
+  return {
+    rows: () => Promise.resolve([]),
+    installmentPurchases: () => Promise.resolve([]),
+    cardRefundIds: () => Promise.resolve([]),
+  };
 }

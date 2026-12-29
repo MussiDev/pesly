@@ -125,8 +125,13 @@ payments — usable offline at the moment of paying.
 - **Settlement:** a recorded payment between group members; neither expense nor income.
 - **Ghost member:** a group member without an account, claimable later through a claim link.
 - **Statement:** a credit card billing cycle with a closing date and a due date.
-- **Installment (cuota):** one part of a purchase paid over several statements; counts as an
-  expense in the month of its statement's due date.
+- **Installment (cuota):** one part of a purchase paid over several statements; it is money to pay
+  in its statement's month, not a new expense.
+- **Spent:** the consumption of a period, the same number on every screen: expenses by their date
+  (card purchases included), installment purchases whole on their purchase date, the user's share of
+  group expenses, minus card refunds. Transfers, exchanges, card payments and adjustments never
+  count.
+- **To pay:** what is owed by due date (card statements); never added to Spent.
 - **Pending debt:** installments assigned to statements not yet closed.
 - **Portfolio / holding:** a group of investments (usually one per broker) and one position in it.
 - **Occurrence:** one due date of a recurring payment; automatic or pending confirmation.

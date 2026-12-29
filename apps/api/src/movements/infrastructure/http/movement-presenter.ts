@@ -7,6 +7,7 @@ import {
   type MovementSummaryResponse,
 } from '@pesly/shared';
 import type { MovementSummaryRow } from '../../application/ports/movement-summary-reader';
+import type { InstallmentPurchaseRow } from '../../application/ports/spending-outside-list';
 import type { Movement } from '../../domain/movement';
 
 /** The only place where `bigint` becomes a decimal string and an instant an ISO 8601 UTC string. */
@@ -68,7 +69,13 @@ export function presentMovement(movement: Movement): MovementResponse {
 }
 
 export function presentMovementList(
-  list: { items: Movement[]; total: number; groupLinks: Record<string, MovementGroupLink> },
+  list: {
+    items: Movement[];
+    total: number;
+    groupLinks: Record<string, MovementGroupLink>;
+    installmentPurchases: InstallmentPurchaseRow[];
+    cardRefundIds: string[];
+  },
   page: { limit: number; offset: number },
 ): ListMovementsResponse {
   return {
@@ -77,6 +84,11 @@ export function presentMovementList(
     limit: page.limit,
     offset: page.offset,
     groupLinks: list.groupLinks,
+    installmentPurchases: list.installmentPurchases.map((purchase) => ({
+      ...purchase,
+      amount: formatMinorUnitsString(purchase.amount),
+    })),
+    cardRefundIds: list.cardRefundIds,
   };
 }
 

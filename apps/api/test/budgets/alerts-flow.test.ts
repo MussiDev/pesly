@@ -215,7 +215,7 @@ describe('budget alerts flow over PostgreSQL', () => {
     expect(second.items).toHaveLength(1);
   });
 
-  it('publishes the 80% notice in October for a September card purchase whose statement is due in October (AC-11)', async () => {
+  it('does not carry a September card purchase into October, whatever its statement due date', async () => {
     const world = buildWorld();
     const ana = await person(world.app, 'ana');
     const { account, category } = await outings(ana);
@@ -252,7 +252,7 @@ describe('budget alerts flow over PostgreSQL', () => {
 
     await spend(world, ana, account, category, 100n);
 
-    expect(await texts(world.app, ana)).toEqual([ES_80]);
+    expect(await texts(world.app, ana)).toEqual([]);
   });
 
   it('publishes two notices for 70% to 110% and evaluates a rollover budget against its available amount (AC-02, AC-04)', async () => {

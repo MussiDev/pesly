@@ -41,6 +41,7 @@ export function DashboardContainer() {
   const locale = useLocale() as Locale;
   const timeZone = useTimeZone() ?? 'UTC';
   const otherLabel = t('categories.other');
+  const uncategorizedLabel = t('categories.uncategorized');
   const queue = useQueueAttention();
   const [state, setState] = useState<DashboardState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -68,7 +69,11 @@ export function DashboardContainer() {
               ? { kind: 'offline-empty', retrying: false }
               : {
                   kind: 'ready',
-                  view: toDashboardView(remembered.dashboard, { locale, otherLabel }),
+                  view: toDashboardView(remembered.dashboard, {
+                    locale,
+                    otherLabel,
+                    uncategorizedLabel,
+                  }),
                   savedAt: remembered.savedAt,
                 },
           );
@@ -80,14 +85,14 @@ export function DashboardContainer() {
       if (userId !== undefined) rememberDashboard(userId, dashboard.data);
       setState({
         kind: 'ready',
-        view: toDashboardView(dashboard.data, { locale, otherLabel }),
+        view: toDashboardView(dashboard.data, { locale, otherLabel, uncategorizedLabel }),
         savedAt: undefined,
       });
     })();
     return () => {
       active = false;
     };
-  }, [api, router, locale, otherLabel, attempt]);
+  }, [api, router, locale, otherLabel, uncategorizedLabel, attempt]);
 
   const retry = useCallback(() => {
     // Single-flight: the state stays on screen with its retry button disabled while the request

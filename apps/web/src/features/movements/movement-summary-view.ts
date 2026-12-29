@@ -107,6 +107,15 @@ export function movementSummaryView(
       ? 0n
       : entries.reduce((sum, entry) => sum + amountIn(entry.amounts, lead), 0n);
 
+  // Card refunds can leave a row negative: shares are of what was spent, so they stay 0 to 100%.
+  const drawnTotal =
+    lead === undefined
+      ? 0n
+      : entries.reduce((sum, entry) => {
+          const own = amountIn(entry.amounts, lead);
+          return own > 0n ? sum + own : sum;
+        }, 0n);
+
   return {
     expense: expense.sort(byCurrency),
     income: income.sort(byCurrency),
@@ -124,7 +133,7 @@ export function movementSummaryView(
         amounts: entry.amounts,
         count: entry.count,
         // An integer share for drawing; the money itself never leaves bigint.
-        basisPoints: breakdownTotal > 0n ? Number((own * 10000n) / breakdownTotal) : 0,
+        basisPoints: own > 0n ? Number((own * 10000n) / drawnTotal) : 0,
       };
     }),
   };

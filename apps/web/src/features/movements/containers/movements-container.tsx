@@ -3,6 +3,7 @@
 import type {
   AccountResponse,
   CategoryLanguage,
+  ListedInstallmentPurchase,
   CategoryResponse,
   MovementGroupLink,
   MovementResponse,
@@ -97,6 +98,9 @@ interface ReadyList {
   total: number;
   /** The group links of the loaded movements, by movement id; empty for the device copy. */
   groupLinks: Readonly<Record<string, MovementGroupLink>>;
+  /** The installment purchases and card refunds among the loaded pages; none for the copy. */
+  purchases: ListedInstallmentPurchase[];
+  refundIds: string[];
   /** The filters this page was loaded with: "show more" keeps asking with these. */
   filtersKey: string;
   /** The movements come from the copy kept on the device, not from the API. */
@@ -402,7 +406,15 @@ export function MovementsContainer() {
       setList((current) =>
         current.kind === 'ready'
           ? current
-          : { kind: 'ready', movements: [], total: 0, groupLinks: {}, filtersKey },
+          : {
+              kind: 'ready',
+              movements: [],
+              total: 0,
+              groupLinks: {},
+              purchases: [],
+              refundIds: [],
+              filtersKey,
+            },
       );
       return;
     }
@@ -421,6 +433,8 @@ export function MovementsContainer() {
           movements: saved,
           total: saved.length,
           groupLinks: {},
+          purchases: [],
+          refundIds: [],
           filtersKey,
           fromCopy: true,
         });
@@ -441,6 +455,8 @@ export function MovementsContainer() {
           movements: first.data.items,
           total: first.data.total,
           groupLinks: first.data.groupLinks,
+          purchases: first.data.installmentPurchases,
+          refundIds: first.data.cardRefundIds,
           filtersKey,
         });
         // Only the newest page of an unfiltered list is the copy to keep.
@@ -470,7 +486,7 @@ export function MovementsContainer() {
     void api.listMovements({ limit: PAGE_SIZE }).then((result) => {
       // A failure changes nothing: the list above reports its own.
       if (!live || !result.ok) return;
-      setHistoryEmpty(result.data.total === 0);
+      setHistoryEmpty(result.data.total === 0 && result.data.installmentPurchases.length === 0);
       const copyUser = readSessionPointer()?.userId;
       if (copyUser !== undefined) void writeRecentMovementsCopy(copyUser, result.data.items);
     });
@@ -574,6 +590,13 @@ export function MovementsContainer() {
                 ),
               ],
               groupLinks: { ...latest.groupLinks, ...next.groupLinks },
+              purchases: [
+                ...latest.purchases,
+                ...next.installmentPurchases.filter(
+                  (item) => !latest.purchases.some((shown) => shown.id === item.id),
+                ),
+              ],
+              refundIds: [...latest.refundIds, ...next.cardRefundIds],
               // An empty page on a stale total ends the paging instead of looping on it.
               total: next.items.length === 0 ? latest.movements.length : next.total,
             }
@@ -666,6 +689,9 @@ export function MovementsContainer() {
     accounts: indexById(reference.data.accounts),
     categories: indexById(reference.data.categories),
   };
+  const refundIds = new Set(list.kind === 'ready' ? list.refundIds : []);
+  // As the total: an account or a tag filter leaves every group share out of it.
+  const sharesLeftOut = filters.accountId !== undefined || filters.tag !== undefined;
   // Queued changes of movements outside the page go in by date; with any filter but the period on
   // they stay out, since they were never matched against it.
   const shownMovements =
@@ -705,6 +731,10 @@ export function MovementsContainer() {
           return {
             movement,
             ...(groupAction === undefined ? {} : { groupAction }),
+            ...(refundIds.has(movement.id) ? { cardRefund: true } : {}),
+            ...(link !== undefined && movement.type === 'expense'
+              ? { totalNote: sharesLeftOut ? ('notInTotal' as const) : ('onlyShare' as const) }
+              : {}),
             destinationAccountName: destination?.name,
             destinationCurrency: destination?.currency,
             accountName: account?.name,
@@ -714,6 +744,20 @@ export function MovementsContainer() {
             categoryColor: category?.color,
             syncState,
             ...(failure === undefined ? {} : { failure }),
+          };
+        })
+      : [];
+
+  const purchases =
+    list.kind === 'ready'
+      ? list.purchases.map((purchase) => {
+          const category = lookups.categories.get(purchase.categoryId);
+          return {
+            purchase,
+            categoryName: category === undefined ? undefined : categoryLabel(category, language),
+            ...(category === undefined
+              ? {}
+              : { categoryIcon: category.icon, categoryColor: category.color }),
           };
         })
       : [];
@@ -785,6 +829,7 @@ export function MovementsContainer() {
         ) : undefined
       }
       items={items}
+      purchases={purchases}
       timeZone={reference.data.timeZone}
       hasMore={list.kind === 'ready' && list.movements.length < list.total}
       loadingMore={loadingMore}

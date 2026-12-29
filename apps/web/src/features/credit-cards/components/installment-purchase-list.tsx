@@ -2,6 +2,7 @@
 
 import type { InstallmentPurchaseResponse } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
 import type { Locale } from '@/i18n/routing';
@@ -36,6 +37,19 @@ export function InstallmentPurchaseList({
   const debtUsd =
     BigInt(pendingDebt.USD) === 0n ? null : formatMoney(BigInt(pendingDebt.USD), 'USD', locale);
 
+  // The movement list links to one purchase (`#purchase-<id>`); it is only compared with these ids.
+  const [linked, setLinked] = useState<string | undefined>();
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#purchase-/, '');
+    if (purchases.some((purchase) => purchase.id === id)) setLinked(id);
+  }, [purchases]);
+  useEffect(() => {
+    if (linked === undefined) return;
+    const row = document.getElementById(`purchase-${linked}`);
+    row?.scrollIntoView({ block: 'center' });
+    row?.focus({ preventScroll: true });
+  }, [linked]);
+
   return (
     <div className="grid gap-3">
       <p className="text-body" aria-label={t('pendingDebtLabel', { amount: debt })}>
@@ -56,7 +70,18 @@ export function InstallmentPurchaseList({
             const title = purchase.note ?? t('purchaseOn', { date });
             const open = purchase.installments.filter((i) => i.status === 'open').length;
             return (
-              <li key={purchase.id} aria-label={title}>
+              <li
+                key={purchase.id}
+                id={`purchase-${purchase.id}`}
+                aria-label={title}
+                {...(linked === purchase.id
+                  ? {
+                      'aria-current': 'true' as const,
+                      tabIndex: -1,
+                      className: 'rounded-card ring-2 ring-ring outline-none',
+                    }
+                  : {})}
+              >
                 <ListRow
                   wrapDescription
                   title={title}

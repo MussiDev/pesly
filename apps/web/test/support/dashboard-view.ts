@@ -14,7 +14,7 @@ export function dashboardView(over: Partial<DashboardView> = {}): DashboardView 
       income: { value: 80000000n, change: null },
       net: { value: 56000000n, change: null },
       leftOutCount: 0,
-      pendingCard: { value: 0n, nextDueDate: null, leftOutCount: 0 },
+      pendingCard: { amounts: [], nextDueDate: null },
     },
     categories: [],
     budgets: [],

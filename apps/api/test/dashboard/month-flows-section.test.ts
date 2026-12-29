@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { AccessScope } from '../../src/shared/access';
 import type { FlowReader, FlowWindow, TopCategory } from '../../src/reports';
 import type {
-  CardPurchaseFlowRow,
+  DayRange,
   InstallmentFlowRow,
   PersonalFlowRow,
+  RefundFlowRow,
   ShareFlowRow,
 } from '../../src/reports/application/ports/flow-reader';
 import { GetExpensesByCategory } from '../../src/reports/application/get-expenses-by-category';
@@ -22,6 +23,7 @@ const TRANSPORT = 'f0000000-0000-4000-8000-000000000002';
 const SALARY = 'f0000000-0000-4000-8000-000000000009';
 const NOW = new Date('2026-10-15T16:00:00.000Z');
 const RATE = 14_000_000n;
+const OTHER_CARD = 'c0000000-0000-4000-8000-000000000002';
 const CARD_ID = 'c0000000-0000-4000-8000-000000000001';
 
 const CATEGORIES: TopCategory[] = [
@@ -65,18 +67,15 @@ function share(month: string, sum: bigint, extra: Partial<ShareFlowRow> = {}): S
 }
 
 function installment(
-  dueDate: string,
+  purchasedOn: string,
   topCategoryId: string,
   sum: bigint,
   extra: Partial<InstallmentFlowRow> = {},
 ): InstallmentFlowRow {
   return {
-    cardId: CARD_ID,
-    period: dueDate.slice(0, 7),
-    dueDate,
-    closingDay: 25,
-    dueDay: 10,
+    month: purchasedOn.slice(0, 7),
     topCategoryId,
+    categoryId: topCategoryId,
     currency: 'ARS',
     rate: null,
     sum,
@@ -85,23 +84,44 @@ function installment(
   };
 }
 
+function refund(month: string, sum: bigint, extra: Partial<RefundFlowRow> = {}): RefundFlowRow {
+  return { month, currency: 'ARS', rate: null, sum, count: 1, ...extra };
+}
+
 interface Fixture {
   personal?: PersonalFlowRow[];
   previousPersonal?: PersonalFlowRow[];
   shares?: ShareFlowRow[];
   previousShares?: ShareFlowRow[];
   installments?: InstallmentFlowRow[];
-  cardPurchases?: CardPurchaseFlowRow[];
+  previousInstallments?: InstallmentFlowRow[];
+  refunds?: RefundFlowRow[];
+  previousRefunds?: RefundFlowRow[];
   categories?: TopCategory[];
 }
 
 const MAIN_WINDOW_MIN_MS = 60 * 24 * 3600 * 1000;
 
+/** The wide read with what falls in the previous span as `part`, as the reader answers it. */
+function withPreviousPart<Row extends { sum: bigint; count: number }>(
+  rows: Row[] = [],
+  previous: Row[] = [],
+) {
+  return [
+    ...rows,
+    ...previous.map((row) => ({
+      ...row,
+      sum: 0n,
+      count: 0,
+      part: { sum: row.sum, count: row.count },
+    })),
+  ];
+}
+
 class FakeFlows implements FlowReader {
-  calls = { personal: 0, shares: 0, installments: 0, cardPurchases: 0, categories: 0 };
-  cardPurchasePeriods: [string, string][] = [];
+  calls = { personal: 0, shares: 0, installments: 0, refunds: 0, categories: 0 };
   windows: FlowWindow[] = [];
-  periods: [string, string][] = [];
+  days: DayRange[] = [];
 
   constructor(
     private readonly fixture: Fixture,
@@ -131,22 +151,19 @@ class FakeFlows implements FlowReader {
 
   installmentRows(
     _scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
+    days: DayRange,
+    part?: DayRange,
   ): Promise<InstallmentFlowRow[]> {
     this.calls.installments += 1;
-    this.periods.push([periodFrom, periodTo]);
-    return Promise.resolve(this.fixture.installments ?? []);
+    this.days.push(days, ...(part === undefined ? [] : [part]));
+    return Promise.resolve(
+      withPreviousPart(this.fixture.installments, this.fixture.previousInstallments),
+    );
   }
 
-  cardPurchaseRows(
-    _scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-  ): Promise<CardPurchaseFlowRow[]> {
-    this.calls.cardPurchases += 1;
-    this.cardPurchasePeriods.push([periodFrom, periodTo]);
-    return Promise.resolve(this.fixture.cardPurchases ?? []);
+  refundRows(): Promise<RefundFlowRow[]> {
+    this.calls.refunds += 1;
+    return Promise.resolve(withPreviousPart(this.fixture.refunds, this.fixture.previousRefunds));
   }
 
   topCategories(): Promise<TopCategory[]> {
@@ -170,7 +187,7 @@ describe('buildMonthFlows', () => {
     const { result } = await run({
       personal: [personal('2026-10', 'expense', FOOD, 20_000_000n)],
       shares: [share('2026-10', 3_000_000n)],
-      installments: [installment('2026-10-20', TRANSPORT, 1_000_000n)],
+      installments: [installment('2026-10-10', TRANSPORT, 1_000_000n)],
     });
 
     expect(result.month.expenses).toBe(24_000_000n);
@@ -360,7 +377,7 @@ describe('buildMonthFlows', () => {
     expect(result.insight).toMatchObject({ categoryId: FOOD, changePercent: null });
   });
 
-  it('places installments by due date, the whole month and the history months', async () => {
+  it('places installments by purchase month and reads only the days it needs', async () => {
     const { result, flows } = await run({
       personal: [
         personal('2026-07', 'expense', TRANSPORT, 100n),
@@ -368,50 +385,79 @@ describe('buildMonthFlows', () => {
         personal('2026-09', 'expense', TRANSPORT, 100n),
       ],
       installments: [
-        installment('2026-10-31', TRANSPORT, 7n),
-        installment('2026-11-01', TRANSPORT, 1_000n),
+        installment('2026-10-10', TRANSPORT, 7n),
         installment('2026-09-10', TRANSPORT, 11n),
       ],
     });
 
     expect(result.month.expenses).toBe(7n);
     expect(result.insight?.changePercent).toBe(-93);
-    expect(flows.periods).toEqual([['2026-05', '2026-12']]);
+    expect(flows.days).toEqual([
+      { from: '2026-07-01', to: '2026-10-15' },
+      { from: '2026-09-01', to: '2026-09-15' },
+    ]);
   });
 
-  it('carries the whole previous month of installments, even those due after today day (D5)', async () => {
+  it('compares installments over the same days of the previous month', async () => {
     const { result } = await run({
       personal: [personal('2026-10', 'expense', FOOD, 120n)],
       previousPersonal: [personal('2026-09', 'expense', FOOD, 100n)],
-      // today is the 15th; this one is due on the 28th of the previous month
-      installments: [installment('2026-09-28', TRANSPORT, 100n)],
+      previousInstallments: [installment('2026-09-10', TRANSPORT, 100n)],
     });
 
     // 120 against 100 + 100
     expect(result.month.change.expenses).toBe(-40);
   });
 
-  it('carries the previous-month installments into the net change (D5)', async () => {
+  it('carries the previous-month installments into the net change', async () => {
     const { result } = await run({
       personal: [personal('2026-10', 'income', SALARY, 500n)],
       previousPersonal: [personal('2026-09', 'income', SALARY, 500n)],
-      installments: [installment('2026-09-30', TRANSPORT, 100n)],
+      previousInstallments: [installment('2026-09-10', TRANSPORT, 100n)],
     });
 
     // net 500 against 500 - 100
     expect(result.month.change.net).toBe(25);
   });
 
-  it('makes seven reads', async () => {
+  it('makes seven reads, one per table for both periods of installments and refunds', async () => {
     const { flows } = await run({});
 
     expect(flows.calls).toEqual({
       personal: 2,
       shares: 2,
       installments: 1,
-      cardPurchases: 1,
+      refunds: 1,
       categories: 1,
     });
+  });
+
+  it('subtracts a card refund as uncategorized spending', async () => {
+    const { result } = await run({
+      personal: [personal('2026-10', 'expense', FOOD, 1_000n)],
+      refunds: [refund('2026-10', 300n)],
+    });
+
+    expect(result.month.expenses).toBe(700n);
+    expect(result.categories).toEqual([
+      { categoryId: FOOD, name: 'Food', defaultKey: null, amount: 1_000n, sharePercent: 100 },
+      { categoryId: null, name: null, defaultKey: null, amount: -300n, sharePercent: 0 },
+    ]);
+  });
+
+  it('counts a refund in the other currency instead of guessing a rate', async () => {
+    const { result } = await run({
+      refunds: [refund('2026-10', 300n, { currency: 'USD' })],
+    });
+
+    expect(result.month.expenses).toBe(0n);
+    expect(result.month.unconvertedRefundCount).toBe(1);
+  });
+
+  it('fails with a RangeError when the top category of an installment purchase is unknown', async () => {
+    await expect(
+      run({ installments: [installment('2026-10-10', SALARY, 1_000n)] }),
+    ).rejects.toThrow(RangeError);
   });
 
   it('throws for a personal row with no frozen rate', async () => {
@@ -438,7 +484,7 @@ describe('buildMonthFlows', () => {
       personalRows: () => Promise.reject(new Error('db down')),
       shareRows: () => Promise.resolve([]),
       installmentRows: () => Promise.resolve([]),
-      cardPurchaseRows: () => Promise.resolve([]),
+      refundRows: () => Promise.resolve([]),
       topCategories: () => Promise.resolve([]),
     };
     const context = await prepareDashboard(
@@ -451,7 +497,7 @@ describe('buildMonthFlows', () => {
     ).rejects.toThrow('db down');
   });
 
-  it('equals the 09a expenses report over the same dates when every installment is due (AC-47)', async () => {
+  it('equals the 09a expenses report over the same dates (AC-47)', async () => {
     const fixture: Fixture = {
       personal: [
         personal('2026-10', 'expense', FOOD, 20_000_000n),
@@ -473,52 +519,7 @@ describe('buildMonthFlows', () => {
   });
 });
 
-describe('buildMonthFlows card purchases', () => {
-  const cardPurchase = (fields: Partial<CardPurchaseFlowRow>): CardPurchaseFlowRow => ({
-    cardId: CARD_ID,
-    period: '2026-09',
-    dueDate: '2026-10-05',
-    closingDay: 24,
-    dueDay: 5,
-    topCategoryId: FOOD,
-    currency: 'ARS',
-    rate: RATE,
-    sum: 3_000_000n,
-    count: 1,
-    ...fields,
-  });
-
-  it('counts a card purchase in the month of its due date, like an installment', async () => {
-    const { result, flows } = await run({ cardPurchases: [cardPurchase({})] });
-
-    expect(result.month.expenses).toBe(3_000_000n);
-    expect(flows.cardPurchasePeriods).toHaveLength(1);
-  });
-
-  it('fails the dashboard with a RangeError when the top category of a card purchase is unknown', async () => {
-    await expect(
-      run({
-        cardPurchases: [cardPurchase({ topCategoryId: 'f0000000-0000-4000-8000-0000000000ff' })],
-      }),
-    ).rejects.toThrow(RangeError);
-  });
-});
-
-describe('buildMonthFlows pending card statements (FEAT-015)', () => {
-  const OTHER_CARD = 'c0000000-0000-4000-8000-000000000002';
-  const cardRow = (fields: Partial<CardPurchaseFlowRow>): CardPurchaseFlowRow => ({
-    cardId: CARD_ID,
-    period: '2026-10',
-    dueDate: '2026-10-20',
-    closingDay: 5,
-    dueDay: 20,
-    topCategoryId: FOOD,
-    currency: 'ARS',
-    rate: RATE,
-    sum: 15_000_000n,
-    count: 1,
-    ...fields,
-  });
+describe('buildMonthFlows pending card statements', () => {
   const owes = (fields: Partial<DueStatement>): DueStatement => ({
     cardId: CARD_ID,
     cardName: 'Visa',
@@ -530,116 +531,35 @@ describe('buildMonthFlows pending card statements (FEAT-015)', () => {
     ...fields,
   });
 
-  it('leaves an unpaid statement out of expenses and categories and shows it pending (AC-01, AC-02)', async () => {
+  it('shows what is owed this month apart, without touching the expenses', async () => {
     const { result } = await run(
-      {
-        personal: [personal('2026-10', 'expense', TRANSPORT, 1_000_000n)],
-        cardPurchases: [cardRow({})],
-      },
+      { personal: [personal('2026-10', 'expense', TRANSPORT, 1_000_000n)] },
       NOW,
       [owes({})],
     );
 
     expect(result.month.expenses).toBe(1_000_000n);
-    expect(result.month.net).toBe(-1_000_000n);
-    expect(result.categories.map((row) => row.categoryId)).toEqual([TRANSPORT]);
     expect(result.month.pendingCard).toEqual({
-      amount: 15_000_000n,
+      amounts: { ars: 15_000_000n, usd: 0n },
       nextDueDate: '2026-10-20',
-      unconvertedCount: 0,
     });
   });
 
-  it('counts a paid statement as an expense and shows nothing pending (AC-04, AC-08)', async () => {
-    const { result } = await run({ cardPurchases: [cardRow({})] }, NOW, []);
-
-    expect(result.month.expenses).toBe(15_000_000n);
-    expect(result.month.pendingCard).toEqual({
-      amount: 0n,
-      nextDueDate: null,
-      unconvertedCount: 0,
-    });
-  });
-
-  it('keeps a partly paid statement pending in full (AC-05)', async () => {
-    const { result } = await run({ cardPurchases: [cardRow({})] }, NOW, [
-      owes({ owed: { ARS: 1n, USD: 0n } }),
+  it('adds each currency apart and takes the earliest due date', async () => {
+    const { result } = await run({}, NOW, [
+      owes({}),
+      owes({ cardId: OTHER_CARD, dueDate: '2026-10-12', owed: { ARS: 5_000n, USD: 2_000n } }),
     ]);
 
-    expect(result.month.expenses).toBe(0n);
-    expect(result.month.pendingCard.amount).toBe(15_000_000n);
-  });
-
-  it('counts the paid currency and keeps the owed one pending (AC-06)', async () => {
-    const { result } = await run(
-      {
-        cardPurchases: [
-          cardRow({}),
-          cardRow({ currency: 'USD', sum: 1_000n, rate: RATE, topCategoryId: TRANSPORT }),
-        ],
-      },
-      NOW,
-      [owes({ owed: { ARS: 0n, USD: 1_000n } })],
-    );
-
-    expect(result.month.expenses).toBe(15_000_000n);
-    expect(result.month.pendingCard.amount).toBe(1_400_000n);
-  });
-
-  it('takes the earliest due date among the pending statements (AC-03)', async () => {
-    const { result } = await run(
-      {
-        cardPurchases: [
-          cardRow({}),
-          cardRow({ cardId: OTHER_CARD, dueDate: '2026-10-12', sum: 5_000n }),
-        ],
-      },
-      NOW,
-      [owes({}), owes({ cardId: OTHER_CARD, dueDate: '2026-10-12' })],
-    );
-
     expect(result.month.pendingCard).toEqual({
-      amount: 15_005_000n,
+      amounts: { ars: 15_005_000n, usd: 2_000n },
       nextDueDate: '2026-10-12',
-      unconvertedCount: 0,
     });
   });
 
-  it('matches by card: an owed statement of another card leaves this one an expense', async () => {
-    const { result } = await run({ cardPurchases: [cardRow({})] }, NOW, [
-      owes({ cardId: OTHER_CARD }),
-    ]);
+  it('leaves out a statement due in another month', async () => {
+    const { result } = await run({}, NOW, [owes({ period: '2026-09', dueDate: '2026-09-20' })]);
 
-    expect(result.month.expenses).toBe(15_000_000n);
-    expect(result.month.pendingCard.amount).toBe(0n);
-  });
-
-  it('counts a pending installment it cannot convert and adds no guessed amount (AC-07)', async () => {
-    const { result } = await run(
-      {
-        installments: [
-          installment('2026-10-20', FOOD, 2_000n, { currency: 'USD', period: '2026-10' }),
-        ],
-      },
-      NOW,
-      [owes({ owed: { ARS: 0n, USD: 2_000n } })],
-    );
-
-    expect(result.month.pendingCard).toEqual({
-      amount: 0n,
-      nextDueDate: '2026-10-20',
-      unconvertedCount: 1,
-    });
-    expect(result.month.unconvertedInstallmentCount).toBe(0);
-  });
-
-  it('leaves the earlier months alone when an old statement is still unpaid (AC-09)', async () => {
-    const september = cardRow({ period: '2026-09', dueDate: '2026-09-20' });
-    const owed = [owes({ period: '2026-09', dueDate: '2026-09-20' })];
-
-    const withOwed = await run({ cardPurchases: [september] }, NOW, owed);
-    const without = await run({ cardPurchases: [september] }, NOW, []);
-
-    expect(withOwed.result).toEqual(without.result);
+    expect(result.month.pendingCard).toEqual({ amounts: { ars: 0n, usd: 0n }, nextDueDate: null });
   });
 });

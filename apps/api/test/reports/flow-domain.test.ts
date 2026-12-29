@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { convertAmount, effectiveNames, namesMatch } from '../../src/reports/domain/conversion';
-import {
-  convertRows,
-  installmentDueDate,
-  installmentMonthOf,
-  matchShareCategory,
-  type TopCategory,
-} from '../../src/reports/domain/flows';
+import { convertRows, matchShareCategory, type TopCategory } from '../../src/reports/domain/flows';
 
 const category = (fields: Partial<TopCategory> & { id: string }): TopCategory => ({
   name: null,
@@ -155,28 +149,5 @@ describe('matchShareCategory', () => {
     expect(matchShareCategory({ name: 'Food', defaultKey: null }, [later, earlier])).toBe(
       'earlier',
     );
-  });
-});
-
-describe('installmentDueDate and installmentMonthOf', () => {
-  it('uses the stored due date of the statement (AC-23)', () => {
-    expect(
-      installmentDueDate({ period: '2026-10', dueDate: '2026-11-10', closingDay: 25, dueDay: 10 }),
-    ).toBe('2026-11-10');
-  });
-
-  it('derives the due date from the card days when no statement is stored (AC-23)', () => {
-    expect(
-      installmentDueDate({ period: '2026-10', dueDate: null, closingDay: 25, dueDay: 10 }),
-    ).toBe('2026-11-10');
-  });
-
-  it('names the month of the due date only when it is inside the range', () => {
-    const row = { period: '2026-10', dueDate: '2026-11-10', closingDay: 25, dueDay: 10 };
-
-    expect(installmentMonthOf(row, '2026-11-01', '2026-11-30')).toBe('2026-11');
-    expect(installmentMonthOf(row, '2026-11-11', '2026-11-30')).toBeNull();
-    expect(installmentMonthOf(row, '2026-10-01', '2026-11-09')).toBeNull();
-    expect(installmentMonthOf(row, '2026-11-10', '2026-11-10')).toBe('2026-11');
   });
 });

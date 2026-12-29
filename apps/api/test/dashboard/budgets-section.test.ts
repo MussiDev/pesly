@@ -12,7 +12,7 @@ import {
   readScopeFor,
   writeScopeFor,
 } from '../budgets/fakes';
-import { cardPurchaseRow, installmentRow } from '../budgets/spending-fixtures';
+import { installmentRow } from '../budgets/spending-fixtures';
 import { FakePreferences, FixedClock } from './fakes';
 
 const ANA = '11111111-1111-4111-8111-111111111111';
@@ -127,7 +127,7 @@ describe('buildBudgets', () => {
     ]);
   });
 
-  it('counts the card purchase and the installment due this month in the highlight (FR-08)', async () => {
+  it('counts the card purchase and the installment purchase of the month in the highlight (FR-08)', async () => {
     const category = categories.add(ANA);
     await create.execute(await writeScopeFor(ANA), {
       name: 'Cards',
@@ -137,13 +137,21 @@ describe('buildBudgets', () => {
       thresholds: [80, 100],
       categoryIds: [category.id],
     });
-    spending.cardPurchases.set(ANA, [cardPurchaseRow(category.id, { sum: 5000n })]);
+    spending.personal.set(ANA, [
+      {
+        bucket: 'current',
+        categoryId: category.id,
+        currency: 'ARS',
+        rate: 14_000_000n,
+        sum: 5000n,
+        count: 1,
+      },
+    ]);
     spending.installments.set(ANA, [installmentRow(category.id, { sum: 3000n })]);
 
     const result = await run();
 
     expect(result.map((row) => [row.spent, row.percentUsed])).toEqual([[8000n, 80]]);
-    expect(spending.cardPurchaseCalls[0]?.timeZone).toBe('America/Argentina/Buenos_Aires');
   });
 
   it('is empty when no budget is in force', async () => {
@@ -164,7 +172,6 @@ describe('buildBudgets', () => {
     const failing: SpendingReader = {
       personalSpending: () => Promise.reject(new Error('spending read failed')),
       shareSpending: () => Promise.resolve([]),
-      cardPurchaseSpending: () => Promise.resolve([]),
       installmentSpending: () => Promise.resolve([]),
     };
 

@@ -3,7 +3,12 @@ import { AppError } from '@pesly/shared';
 import { GetMovement } from '../../src/movements/application/get-movement';
 import { ListMovements } from '../../src/movements/application/list-movements';
 import { ResourceNotFound } from '../../src/shared/access';
-import { FakeUserPreferences, InMemoryMovementRepository, readScopeFor } from './fakes';
+import {
+  FakeUserPreferences,
+  InMemoryMovementRepository,
+  readScopeFor,
+  emptyOutsideList,
+} from './fakes';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
 const BOB = '22222222-2222-4222-8222-222222222222';
@@ -16,7 +21,7 @@ let get: GetMovement;
 beforeEach(() => {
   movements = new InMemoryMovementRepository();
   preferences = new FakeUserPreferences();
-  list = new ListMovements({ movements, preferences });
+  list = new ListMovements({ movements, preferences, outside: emptyOutsideList() });
   get = new GetMovement({ movements });
 });
 

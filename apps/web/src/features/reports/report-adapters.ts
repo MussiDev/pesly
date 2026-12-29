@@ -50,6 +50,7 @@ export function toCategoriesView(
     rows,
     unconvertedShareCount: response.unconvertedShareCount,
     unconvertedInstallmentCount: response.unconvertedInstallmentCount,
+    unconvertedRefundCount: response.unconvertedRefundCount,
   };
 }
 
@@ -65,6 +66,7 @@ export function toIncomeExpensesView(response: IncomeExpensesResponse): IncomeEx
     }),
     unconvertedShareCount: response.unconvertedShareCount,
     unconvertedInstallmentCount: response.unconvertedInstallmentCount,
+    unconvertedRefundCount: response.unconvertedRefundCount,
   };
 }
 

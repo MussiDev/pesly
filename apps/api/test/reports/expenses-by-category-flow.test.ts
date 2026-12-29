@@ -87,6 +87,7 @@ describe('GetExpensesByCategory against PostgreSQL', () => {
       ownerId: ana,
       cardId: card,
       categoryId: travel,
+      purchasedOn: '2026-11-01',
       installments: [{ period: '2026-10', amount: 1000000n }],
     });
 

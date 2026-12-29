@@ -4,7 +4,7 @@ import { presentIncomeExpenses } from '../../src/reports/infrastructure/http/pre
 import type {
   FlowReader,
   FlowWindow,
-  CardPurchaseFlowRow,
+  RefundFlowRow,
   InstallmentFlowRow,
   PersonalFlowRow,
   ShareFlowRow,
@@ -22,8 +22,7 @@ class FakeFlowReader implements FlowReader {
   windows: FlowWindow[] = [];
   shareCalls = 0;
   installmentCalls = 0;
-  cardPurchaseCalls = 0;
-  cardPurchases: CardPurchaseFlowRow[] = [];
+  refunds: RefundFlowRow[] = [];
   personal: PersonalFlowRow[] = [];
   shares: ShareFlowRow[] = [];
   installments: InstallmentFlowRow[] = [];
@@ -45,9 +44,8 @@ class FakeFlowReader implements FlowReader {
     return Promise.resolve(this.installments);
   }
 
-  cardPurchaseRows(): Promise<CardPurchaseFlowRow[]> {
-    this.cardPurchaseCalls += 1;
-    return Promise.resolve(this.cardPurchases);
+  refundRows(): Promise<RefundFlowRow[]> {
+    return Promise.resolve(this.refunds);
   }
 
   topCategories(): Promise<never[]> {
@@ -67,12 +65,9 @@ const personal = (fields: Partial<PersonalFlowRow>): PersonalFlowRow => ({
 });
 
 const installment = (fields: Partial<InstallmentFlowRow>): InstallmentFlowRow => ({
-  cardId: '00000000-0000-4000-8000-0000000000c1',
-  period: '2026-10',
-  dueDate: '2026-11-10',
-  closingDay: 25,
-  dueDay: 10,
+  month: '2026-10',
   topCategoryId: CATEGORY,
+  categoryId: CATEGORY,
   currency: 'ARS',
   rate: null,
   sum: 1000000n,
@@ -174,7 +169,7 @@ describe('GetIncomeExpenses', () => {
     expect(flows.installmentCalls).toBe(0);
   });
 
-  it('adds the shares and the installments of their due month to the expenses without filters (AC-24)', async () => {
+  it('adds the shares and the installment purchases of their month to the expenses without filters (AC-24)', async () => {
     const { useCase, scope, flows } = await setup(undefined, END_OF_MONTH);
     flows.personal = [personal({ sum: 100n })];
     flows.shares = [
@@ -188,13 +183,7 @@ describe('GetIncomeExpenses', () => {
         count: 1,
       },
     ];
-    flows.installments = [
-      installment({ dueDate: '2026-10-10', period: '2026-10', sum: 20000n }),
-      // Due 2026-11-10: after `to`, so it is outside the range.
-      installment({ dueDate: '2026-11-10', period: '2026-10', sum: 777n }),
-      // Derived dates: a statement not stored yet, closing 25, due 10 -> period 2026-09 is due 2026-10-10.
-      installment({ dueDate: null, period: '2026-09', sum: 300n }),
-    ];
+    flows.installments = [installment({ sum: 20300n })];
 
     const response = await useCase.execute(scope, { from: '2026-10-01', to: '2026-10-31' });
 
@@ -206,8 +195,8 @@ describe('GetIncomeExpenses', () => {
   it('leaves an installment in USD out of an ARS display and counts it (AC-25)', async () => {
     const { useCase, scope, flows } = await setup(undefined, END_OF_MONTH);
     flows.installments = [
-      installment({ dueDate: '2026-10-10', currency: 'USD', sum: 5000n, count: 3 }),
-      installment({ dueDate: '2026-10-10', sum: 1000n }),
+      installment({ currency: 'USD', sum: 5000n, count: 3 }),
+      installment({ sum: 1000n }),
     ];
     flows.shares = [
       {
@@ -250,42 +239,18 @@ describe('GetIncomeExpenses', () => {
   });
 });
 
-describe('GetIncomeExpenses card purchases', () => {
-  const NOW = new Date('2026-12-15T16:00:00.000Z');
-  const row = (fields: Partial<CardPurchaseFlowRow>): CardPurchaseFlowRow => ({
-    cardId: '00000000-0000-4000-8000-0000000000c1',
-    period: '2026-09',
-    dueDate: '2026-10-05',
-    closingDay: 24,
-    dueDay: 5,
-    topCategoryId: CATEGORY,
-    currency: 'ARS',
-    rate: 14000000n,
-    sum: 3000000n,
-    count: 1,
-    ...fields,
-  });
+describe('GetIncomeExpenses card refunds', () => {
+  it('subtracts a refund from the expenses of its month, also under an account filter', async () => {
+    const { flows, useCase, scope } = await setup();
+    flows.personal = [personal({ sum: 500n })];
+    flows.refunds = [{ month: '2026-10', currency: 'ARS', rate: null, sum: 200n, count: 1 }];
 
-  it('counts a card purchase in the month of its due date, also under a filter', async () => {
-    const { flows, useCase, scope } = await setup(undefined, NOW);
-    flows.cardPurchases = [row({})];
-
-    const filtered = await useCase.execute(scope, {
-      from: '2026-09-01',
-      to: '2026-10-31',
+    const response = await useCase.execute(scope, {
+      from: '2026-10-01',
+      to: '2026-10-06',
       accountId: ACCOUNT,
     });
 
-    expect(filtered.months.map((month) => month.expenses)).toEqual(['0', '3000000']);
-    expect(flows.cardPurchaseCalls).toBe(1);
-  });
-
-  it('fails the report with an error when a card purchase row has no frozen rate', async () => {
-    const { flows, useCase, scope } = await setup(undefined, NOW);
-    flows.cardPurchases = [row({ currency: 'USD', rate: null as unknown as bigint })];
-
-    await expect(
-      useCase.execute(scope, { from: '2026-09-01', to: '2026-10-31' }),
-    ).rejects.toThrow();
+    expect(response.months).toEqual([{ month: '2026-10', income: '0', expenses: '300' }]);
   });
 });
