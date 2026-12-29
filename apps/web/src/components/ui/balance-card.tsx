@@ -14,8 +14,8 @@ interface BalanceCardProps {
 
 /**
  * The one saturated surface of a screen: a headline figure over a gradient, with a smaller figure
- * in a pill below. Long figures wrap instead of overflowing, so a large balance never runs into
- * its neighbour or out of the card.
+ * in a pill below. The headline is an `Amount` with `fit`, which shrinks instead of breaking; the
+ * smaller figure wraps, so a large balance never runs out of the card.
  */
 export function BalanceCard({
   label,
@@ -40,7 +40,7 @@ export function BalanceCard({
       <dl className="relative grid gap-4">
         <div className="grid min-w-0 gap-1">
           <dt className="text-small text-hero-muted">{primaryLabel}</dt>
-          <dd className="text-title break-words sm:text-display [&_[data-slot=amount]]:whitespace-normal">
+          <dd className="@container min-w-0 text-title [--figure-max:var(--text-title)] sm:text-display sm:[--figure-max:var(--text-display)]">
             {primary}
           </dd>
         </div>

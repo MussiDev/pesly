@@ -1,5 +1,6 @@
 'use client';
 
+import { figureStyle } from '@/lib/figure-em';
 import { convertMinorUnits } from '@pesly/shared';
 import {
   ArrowDownLeft,
@@ -132,11 +133,14 @@ export function HomeHero({ locale, view }: HomeHeroProps) {
               {figure.value === null ? (
                 <span className="min-w-0 text-small">{t('conversionUnavailable')}</span>
               ) : (
-                <span
-                  data-slot="hero-figure"
-                  className="min-w-0 text-display font-bold wrap-anywhere tabular-nums"
-                >
-                  <SoftDecimals text={formatMoney(figure.value, figure.currency, locale)} />
+                <span className="@container min-w-0 flex-1 text-display">
+                  <span
+                    data-slot="hero-figure"
+                    className="fit-figure font-bold tabular-nums"
+                    style={figureStyle(formatMoney(figure.value, figure.currency, locale))}
+                  >
+                    <SoftDecimals text={formatMoney(figure.value, figure.currency, locale)} />
+                  </span>
                 </span>
               )}
               <span className="sr-only">{t(DETAIL[tab].label)}</span>

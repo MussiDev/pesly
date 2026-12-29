@@ -81,7 +81,7 @@ describe('categories screen', () => {
     expect(rows[0]?.textContent).toContain('120,000');
     expect(rows[1]?.textContent).toContain('Transport');
     expect(rows[1]?.textContent).toContain('40%');
-    expect(screen.getByText(/200,000/, { selector: 'dd' })).toBeTruthy();
+    expect(screen.getByText(/200,000/, { selector: 'dd > span' })).toBeTruthy();
     expect(screen.getByText('Oct 1, 2026 – Oct 12, 2026 · in ARS')).toBeTruthy();
   });
 

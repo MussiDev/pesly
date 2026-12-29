@@ -113,8 +113,8 @@ function RenameForm({ account, pending, error, onSubmit, onCancel }: RenameFormP
 }
 
 /**
- * One account as a row: its type icon, name and currency, and the balance in its own column so a large
- * figure wraps instead of running into the badge. A tap unfolds the include-in-available setting and
+ * One account as a row: its type icon, name and currency, and the balance beside them, or on its own line
+ * when a long name or a large figure leaves no room. A tap unfolds the include-in-available setting and
  * the row actions.
  */
 export function AccountRow(props: AccountRowProps) {
@@ -139,24 +139,26 @@ export function AccountRow(props: AccountRowProps) {
       >
         <TypeIcon />
       </span>
-      <div className="grid min-w-0 flex-1 gap-0.5">
-        <span id={nameId} className="truncate text-body font-semibold">
-          {account.name}
-        </span>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
-          <span className="truncate">{t(`types.${account.type}`)}</span>
-          {hasSetting && !account.includeInAvailable ? (
-            <span className="basis-full">{t('list.outOfAvailable')}</span>
-          ) : null}
-        </span>
+      <div className="@container flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+        <div className="grid min-w-0 flex-1 basis-32 gap-0.5">
+          <span id={nameId} className="line-clamp-2 text-body font-semibold wrap-break-word">
+            {account.name}
+          </span>
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-caption text-muted-foreground">
+            <span>{t(`types.${account.type}`)}</span>
+            {hasSetting && !account.includeInAvailable ? (
+              <span className="basis-full">{t('list.outOfAvailable')}</span>
+            ) : null}
+          </span>
+        </div>
+        <MinorAmount
+          value={account.balance}
+          currency={account.currency}
+          locale={locale}
+          fit
+          className="ml-auto text-right font-bold [--figure-max:var(--text-body)]"
+        />
       </div>
-      <MinorAmount
-        value={account.balance}
-        currency={account.currency}
-        locale={locale}
-        wrap
-        className="max-w-1/2 text-right text-body font-bold"
-      />
     </div>
   );
 
