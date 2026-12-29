@@ -1,4 +1,7 @@
 import { StatementPaymentContainer } from '@/features/credit-cards/containers/statement-payment-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('creditCards.payments.title');
 
 export default async function StatementPaymentPage({
   params,

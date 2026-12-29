@@ -350,7 +350,7 @@ describe('EditMovementContainer: loading failures', () => {
     );
     renderApp(<EditMovementContainer movementId={MOVEMENT_ID} />);
 
-    expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
+    expect(await screen.findByText(es.ui.error.advice)).toBeDefined();
     await userEvent.setup().click(screen.getByRole('button', { name: es.app.retry }));
 
     expect(await screen.findByLabelText(es.movements.fields.amount)).toBeDefined();

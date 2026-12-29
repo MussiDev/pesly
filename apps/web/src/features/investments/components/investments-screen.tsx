@@ -305,7 +305,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
   const loadFailure = (error: InvestmentErrorKey) => (
     <ErrorState
       title={tUi('error.title')}
-      description={tErrors(error)}
+      description={error === 'unexpected' ? tUi('error.advice') : tErrors(error)}
       retryLabel={tApp('retry')}
       onRetry={props.onRetry}
     />

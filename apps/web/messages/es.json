@@ -1,7 +1,15 @@
 {
   "metadata": {
     "title": "Pesly",
-    "description": "Tus finanzas personales y compartidas, en pesos y dólares, incluso sin conexión."
+    "description": "Tus finanzas personales y compartidas, en pesos y dólares, incluso sin conexión.",
+    "detail": {
+      "budget": "Presupuesto",
+      "card": "Tarjeta",
+      "goal": "Meta de ahorro",
+      "group": "Grupo",
+      "groupBalances": "Saldos del grupo",
+      "recurringPayment": "Pago recurrente"
+    }
   },
   "home": {
     "quickActions": {
@@ -17,7 +25,7 @@
     "retry": "Reintentar",
     "brand": "Pesly",
     "skipToContent": "Saltar al contenido",
-    "storageWarning": "Tu navegador puede borrar los datos guardados en este dispositivo si se queda sin espacio. Dejá algo de almacenamiento libre y reconectate seguido para no perder nada.",
+    "storageWarning": "Hay cambios solo en este dispositivo. Conectate para guardarlos.",
     "storageWarningDismiss": "Cerrar aviso",
     "sync": {
       "waiting": "{count, plural, one {# cambio esperando sincronizarse} other {# cambios esperando sincronizarse}}",
@@ -102,6 +110,9 @@
     "addSheet": {
       "title": "¿Qué pasó?",
       "close": "Cerrar",
+      "pickCard": "¿Con qué tarjeta?",
+      "pickGroup": "¿En qué grupo?",
+      "back": "Volver",
       "options": {
         "expense": {
           "title": "Gasté plata",
@@ -214,7 +225,7 @@
     },
     "checkYourEmail": {
       "title": "Revisá tu correo",
-      "description": "Te enviamos un enlace de verificación. Ábrelo para activar tu cuenta; vence en 24 horas.",
+      "description": "Te enviamos un enlace de verificación. Abrilo para activar tu cuenta; vence en 24 horas.",
       "resend": "Reenviar correo",
       "resending": "Enviando…",
       "resent": "Te enviamos un nuevo enlace a tu correo.",
@@ -256,7 +267,8 @@
       "action": "Comenzar"
     },
     "error": {
-      "title": "Algo salió mal",
+      "title": "No pudimos cargar esta información",
+      "advice": "Volvé a intentarlo. Si sigue fallando, probá de nuevo en unos minutos.",
       "description": "No pudimos cargar este contenido. Revisá tu conexión e intentalo de nuevo."
     },
     "designSystem": {
@@ -410,7 +422,7 @@
     "exchangeSameCurrency": "Un cambio de moneda necesita cuentas de monedas distintas.",
     "impliedRateOutOfRange": "Con esos montos el tipo de cambio queda fuera del rango permitido.",
     "movementTypeImmutable": "Un movimiento no puede cambiar de tipo. Eliminalo y creá uno nuevo.",
-    "accountLinkedToCard": "Esta cuenta está vinculada a una tarjeta de crédito, como cuenta propia o como cuenta de débito automático, por eso no se puede eliminar. Elimina la tarjeta o cambia su débito automático primero.",
+    "accountLinkedToCard": "Esta cuenta está vinculada a una tarjeta de crédito, como cuenta propia o como cuenta de débito automático, por eso no se puede eliminar. Eliminá la tarjeta o cambiá su débito automático primero.",
     "debitAccountCurrencyMismatch": "La cuenta de débito automático debe tener la misma moneda para la que se vincula.",
     "debitAccountIsCardAccount": "Una cuenta de tarjeta de crédito no se puede usar como cuenta de débito automático.",
     "cardHasMovements": "La tarjeta no se eliminó porque tiene movimientos. Para eliminarla, usá primero «Reiniciar tarjeta» con la opción «Toda la tarjeta, desde cero», que borra todo lo cargado en ella, y después volvé a eliminarla.",
@@ -1414,7 +1426,7 @@
     "saved": "Guardado.",
     "account": {
       "title": "Tu perfil",
-      "description": "Cómo apareces en Pesly.",
+      "description": "Cómo aparecés en Pesly.",
       "displayName": "Nombre para mostrar",
       "displayNameHint": "Entre 1 y 50 caracteres.",
       "email": "Correo electrónico",
@@ -2491,7 +2503,8 @@
     "form": {
       "editTitle": "Editar pago recurrente",
       "placeholder": "Elegí…",
-      "noAccounts": "Necesitás una cuenta abierta para agregar un pago recurrente."
+      "noAccounts": "Necesitás una cuenta abierta para agregar un pago recurrente.",
+      "createAccount": "Crear cuenta"
     },
     "detail": {
       "dayOfMonthValue": "Día {day}",
@@ -2943,6 +2956,13 @@
       "listName": "Gastos por categoría"
     },
     "incomeExpenses": {
+      "axisUnit": {
+        "thousands": "En miles",
+        "millions": "En millones",
+        "billions": "En miles de millones",
+        "trillions": "En billones",
+        "quadrillions": "En mil billones"
+      },
       "quietMonths": "{count, plural, one {# mes sin movimientos no se muestra.} other {# meses sin movimientos no se muestran.}}",
       "chartTitle": "Ingresos y gastos por mes",
       "savingsNone": "Sin ingresos",

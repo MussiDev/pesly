@@ -105,6 +105,23 @@ describe('side menu footer (NFR-08)', () => {
     expect(signOut?.querySelector('button')).not.toBeNull();
   });
 
+  it('shows the theme options as icons only, still named, so no text is cut off', () => {
+    const { container } = renderApp(
+      <TopNav currentPath="/" signingOut={false} onSignOut={vi.fn()} />,
+    );
+    const theme = container.querySelector('[data-slot="top-nav-theme"]');
+    const radios = theme?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? [];
+    expect(radios).toHaveLength(3);
+    for (const radio of radios) {
+      const label = radio.closest('label');
+      const name = label?.querySelector('span');
+      expect(name?.className).toBe('sr-only');
+      expect(label?.title).toBe(name?.textContent);
+      // The chosen option keeps its own icon besides the check, or it could not be told apart.
+      expect(label?.querySelectorAll('svg')).toHaveLength(radio.checked ? 2 : 1);
+    }
+  });
+
   it('keeps a 44 px height class on every navigation link', () => {
     const { container } = renderApp(
       <TopNav currentPath="/" signingOut={false} onSignOut={vi.fn()} />,

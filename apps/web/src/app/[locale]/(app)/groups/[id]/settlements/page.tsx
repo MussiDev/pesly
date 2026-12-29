@@ -1,4 +1,7 @@
 import { SettlementsHistoryContainer } from '@/features/groups/settlements-history/settlements-history-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.settlements.title');
 
 export default async function GroupSettlementsPage({
   params,

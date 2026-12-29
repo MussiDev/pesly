@@ -14,7 +14,7 @@ import {
   MOVEMENTS_ITEM,
   type NavItem,
 } from '../nav-items';
-import { AddSheet } from './add-sheet';
+import { AddSheetContainer } from '../containers/add-sheet-container';
 
 export interface BottomNavProps {
   /** The current path without the locale; marks its destination. */
@@ -88,7 +88,7 @@ export function BottomNav({ currentPath }: BottomNavProps) {
         </ul>
       </nav>
       {/* Outside the bar: its landmark lets taps through, and the sheet must catch them. */}
-      <AddSheet
+      <AddSheetContainer
         open={adding}
         onClose={() => {
           setAdding(false);

@@ -14,7 +14,8 @@ const WIDTH = 360;
  */
 const LABEL_SIZE = 13;
 const AXIS = 44;
-const PLOT_TOP = 8;
+/** Room for the top tick's label, which is centred on the first gridline. */
+const PLOT_TOP = 12;
 const PLOT_HEIGHT = 140;
 const BASELINE = PLOT_TOP + PLOT_HEIGHT;
 const MONTH_Y = BASELINE + 16;
@@ -52,9 +53,26 @@ export function scaleTop(value: bigint): bigint {
   return power * 10n;
 }
 
+const AXIS_UNITS = [
+  { name: 'quadrillions', size: 1_000_000_000_000_000n },
+  { name: 'trillions', size: 1_000_000_000_000n },
+  { name: 'billions', size: 1_000_000_000n },
+  { name: 'millions', size: 1_000_000n },
+  { name: 'thousands', size: 1_000n },
+] as const;
+
+/**
+ * The one unit the whole axis is written in, from the top of the scale (minor units), so its labels
+ * stay a few characters wide whatever the amounts; none below two thousand.
+ */
+function axisUnit(top: bigint) {
+  // A scale of exactly one thousand reads better written out.
+  return AXIS_UNITS.find(({ size }) => top / 100n >= (size === 1_000n ? 2_000n : size));
+}
+
 /**
  * Grouped bars in plain SVG, as NorteAR's monthly chart: income solid on the left of each month
- * and expenses striped on the right, a scale of three compact values and the month names below. The drawing is
+ * and expenses striped on the right, a scale of three values in one unit and the month names below. The drawing is
  * decorative: the legend names the colours and the list under it carries every number.
  */
 /** Expenses are striped as well as red, so the two bars never differ by colour alone. */
@@ -89,89 +107,100 @@ export function MonthBars({ months, currency, locale }: MonthBarsProps) {
   const slot = plotWidth / Math.max(drawn.length, 1);
   const step = labelStep(drawn.length, MONTH_LABEL_WIDTH, plotWidth);
   const barWidth = Math.max(2, Math.min(18, Math.floor((slot * 0.7) / 2)));
-  const compact = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-AR', {
-    notation: 'compact',
+  const t = useTranslations('reports.incomeExpenses.axisUnit');
+  const unit = axisUnit(top);
+  const number = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-AR', {
     maximumFractionDigits: 1,
   });
+  // A rough guide, so a tenth is enough; the division is in bigint and only the result is a number.
+  const label = (tick: bigint) =>
+    number.format(Number((tick * 10n) / (100n * (unit?.size ?? 1n))) / 10);
   const ticks = [top, top / 2n, 0n];
 
   return (
-    <svg
-      viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
-      className="h-auto w-full max-w-full"
-      focusable="false"
-      data-currency={currency}
-    >
-      <Stripes id={patternId} />
-      {ticks.map((tick) => {
-        const y = BASELINE - barHeight(tick, top);
-        return (
-          <g key={tick.toString()}>
-            <line
-              x1={AXIS}
-              x2={WIDTH}
-              y1={y}
-              y2={y}
-              strokeDasharray={tick === 0n ? undefined : '3 3'}
-              className="stroke-border"
-            />
-            <text
-              x={AXIS - 6}
-              y={y + 4}
-              fontSize={LABEL_SIZE}
-              textAnchor="end"
-              className="fill-muted-foreground"
-              data-tick=""
-            >
-              {/* Whole units of the currency: the scale is a rough guide, the list has the cents. */}
-              {hidden ? '' : compact.format(tick / 100n)}
-            </text>
-          </g>
-        );
-      })}
-      {drawn.map((month, index) => {
-        const centre = AXIS + index * slot + slot / 2;
-        const incomeHeight = barHeight(month.income, top);
-        const expenseHeight = barHeight(month.expenses, top);
-        return (
-          <g key={`${month.month}-${String(index)}`}>
-            <rect
-              data-bar="income"
-              x={Math.round(centre - barWidth - 1)}
-              y={BASELINE - incomeHeight}
-              width={barWidth}
-              height={incomeHeight}
-              rx={2}
-              className="fill-income"
-            />
-            <rect
-              data-bar="expenses"
-              x={Math.round(centre + 1)}
-              y={BASELINE - expenseHeight}
-              width={barWidth}
-              height={expenseHeight}
-              rx={2}
-              fill={`url(#${patternId})`}
-            />
-            {index % step === 0 ? (
+    <>
+      {/* The unit is a clue to the size of the amounts, so it hides with them. */}
+      {unit === undefined || hidden ? null : (
+        <p data-slot="chart-unit" className="text-caption text-muted-foreground">
+          {t(unit.name)}
+        </p>
+      )}
+      <svg
+        viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
+        className="h-auto w-full max-w-full"
+        focusable="false"
+        data-currency={currency}
+      >
+        <Stripes id={patternId} />
+        {ticks.map((tick) => {
+          const y = BASELINE - barHeight(tick, top);
+          return (
+            <g key={tick.toString()}>
+              <line
+                x1={AXIS}
+                x2={WIDTH}
+                y1={y}
+                y2={y}
+                strokeDasharray={tick === 0n ? undefined : '3 3'}
+                className="stroke-border"
+              />
               <text
-                x={centre}
-                y={MONTH_Y}
+                x={AXIS - 6}
+                y={y + 4}
                 fontSize={LABEL_SIZE}
-                textAnchor="middle"
+                textAnchor="end"
                 className="fill-muted-foreground"
-                data-month-label=""
+                data-tick=""
               >
-                {format.dateTime(new Date(`${month.month}-01T00:00:00Z`), {
-                  month: 'short',
-                  timeZone: 'UTC',
-                })}
+                {hidden ? '' : label(tick)}
               </text>
-            ) : null}
-          </g>
-        );
-      })}
-    </svg>
+            </g>
+          );
+        })}
+        {drawn.map((month, index) => {
+          const centre = AXIS + index * slot + slot / 2;
+          const incomeHeight = barHeight(month.income, top);
+          const expenseHeight = barHeight(month.expenses, top);
+          return (
+            <g key={`${month.month}-${String(index)}`}>
+              <rect
+                data-bar="income"
+                x={Math.round(centre - barWidth - 1)}
+                y={BASELINE - incomeHeight}
+                width={barWidth}
+                height={incomeHeight}
+                rx={2}
+                className="fill-income"
+              />
+              <rect
+                data-bar="expenses"
+                x={Math.round(centre + 1)}
+                y={BASELINE - expenseHeight}
+                width={barWidth}
+                height={expenseHeight}
+                rx={2}
+                fill={`url(#${patternId})`}
+              />
+              {index % step === 0 ? (
+                <text
+                  x={centre}
+                  y={MONTH_Y}
+                  fontSize={LABEL_SIZE}
+                  textAnchor="middle"
+                  className="fill-muted-foreground"
+                  data-month-label=""
+                >
+                  {format.dateTime(new Date(`${month.month}-01T00:00:00Z`), {
+                    month: 'short',
+                    timeZone: 'UTC',
+                  })}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+    </>
   );
 }
 

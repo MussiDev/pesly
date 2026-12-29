@@ -104,6 +104,7 @@ export function CardExpenseForm({
             label={t('fields.currency')}
             tone="hero"
             name="currency"
+            defaultValue="ARS"
             options={CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
             error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
           />

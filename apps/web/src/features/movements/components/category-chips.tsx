@@ -17,6 +17,11 @@ export interface CategoryChipOption {
 /** The tiles of one row, all that shows until the rest is asked for. */
 const ROW_SIZE = 4;
 
+/** A longer word does not fit one of four columns, so its tile takes two rather than splitting it. */
+const LONG_WORD = 12;
+
+const hasLongWord = (label: string) => label.split(/\s+/).some((word) => word.length >= LONG_WORD);
+
 interface CategoryChipsProps {
   /** The group's accessible name, shown as the field's label. */
   label: string;
@@ -111,17 +116,21 @@ export function CategoryChips({
           {t(showAll ? 'categoryLess' : 'categoryAll')}
         </button>
       ) : null}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 gap-1.5 min-[22.5rem]:grid-cols-4">
         {parents.map((category) => (
           <label
             key={category.id}
             hidden={!showAll && !visible.includes(category)}
-            className="relative min-w-0 cursor-pointer"
+            className={cn(
+              'relative min-w-0 cursor-pointer',
+              hasLongWord(category.label) && 'col-span-2',
+            )}
           >
             {radio(category)}
             <span
               className={cn(
-                'flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-1 py-2 text-center transition-colors active:bg-muted motion-reduce:transition-none',
+                'flex h-full min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-2 py-2 transition-colors active:bg-muted motion-reduce:transition-none',
+                'min-[22.5rem]:min-h-18 min-[22.5rem]:flex-col min-[22.5rem]:justify-center min-[22.5rem]:gap-1.5 min-[22.5rem]:px-0.5 min-[22.5rem]:text-center',
                 'peer-checked:border-primary peer-checked:bg-accent peer-checked:text-accent-foreground',
                 'peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background',
                 openParent === category.id && 'border-primary',
@@ -134,7 +143,7 @@ export function CategoryChips({
                 name={category.label}
                 className="size-8 [&>svg]:size-4"
               />
-              <span className="line-clamp-4 w-full text-caption leading-tight font-semibold hyphens-auto">
+              <span className="line-clamp-3 min-w-0 text-caption leading-tight font-semibold wrap-break-word min-[22.5rem]:w-full">
                 {category.label}
               </span>
             </span>

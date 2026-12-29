@@ -116,6 +116,7 @@ export function AccountForm({ pending, errors, onSubmit }: AccountFormProps) {
             label={t('fields.currency')}
             tone="hero"
             name="currency"
+            defaultValue="ARS"
             options={ACCOUNT_CURRENCIES.map((currency) => ({ value: currency, label: currency }))}
             error={errors.fields?.currency ? tAll(errors.fields.currency) : undefined}
           />

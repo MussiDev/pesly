@@ -1,5 +1,8 @@
 import { Suspense } from 'react';
 import { EditMovementRouteContainer } from '@/features/movements/containers/edit-movement-route-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('movements.edit.title');
 
 /**
  * The edit screen with the movement in the query string (`?id=`), so the one page the service

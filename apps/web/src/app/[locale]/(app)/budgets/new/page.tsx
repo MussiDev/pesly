@@ -1,4 +1,7 @@
 import { CreateBudgetContainer } from '@/features/budgets/form/create-budget-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('budgets.form.createTitle');
 
 export default function NewBudgetPage() {
   return (

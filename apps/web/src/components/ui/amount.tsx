@@ -4,6 +4,7 @@ import { formatMoney } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps } from 'react';
 import type { Locale } from '@/i18n/routing';
+import { figureStyle } from '@/lib/figure-em';
 import { cn } from '@/lib/utils';
 import { HIDDEN_AMOUNT, useAmountsHidden } from '@/lib/hidden-amounts';
 
@@ -25,6 +26,8 @@ interface AmountProps extends Omit<ComponentProps<'span'>, 'children'> {
   softDecimals?: boolean;
   /** Lets the currency code move to the next line in a narrow place; the number never splits. */
   wrap?: boolean;
+  /** For headline figures: one line that shrinks to fit the surrounding `@container`. */
+  fit?: boolean;
 }
 
 /**
@@ -42,7 +45,9 @@ export function Amount({
   directionLabel,
   softDecimals = false,
   wrap = false,
+  fit = false,
   className,
+  style,
   ...props
 }: AmountProps) {
   const hidden = useAmountsHidden();
@@ -56,9 +61,11 @@ export function Amount({
       data-kind={effectiveKind}
       className={cn(
         wrap ? 'tabular-nums' : 'whitespace-nowrap tabular-nums',
+        fit && 'fit-figure',
         KIND_CLASS[effectiveKind],
         className,
       )}
+      style={fit ? { ...figureStyle(hidden ? HIDDEN_AMOUNT : text), ...style } : style}
       {...props}
     >
       {signed ? <span aria-hidden="true">{SIGN[effectiveKind]}</span> : null}

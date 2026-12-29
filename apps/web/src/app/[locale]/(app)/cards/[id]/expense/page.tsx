@@ -1,4 +1,7 @@
 import { CardExpenseContainer } from '@/features/credit-cards/containers/card-expense-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('creditCards.expense.title');
 
 export default async function CardExpensePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

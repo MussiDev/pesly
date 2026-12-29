@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { DeleteUserContainer } from '@/features/profile/containers/delete-user-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('deleteUser.title');
 
 export default function DeleteAccountPage() {
   const t = useTranslations('deleteUser');

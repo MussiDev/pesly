@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { useFocusHeading } from '../use-focus-heading';
+import { useLoadErrorText } from '@/lib/use-load-error-text';
 
 export type TwoFactorStatusState =
   | { kind: 'loading' }
@@ -48,7 +49,7 @@ export function TwoFactorStatus({
   const t = useTranslations('security');
   const tApp = useTranslations('app');
   const tUi = useTranslations('ui');
-  const tErrors = useTranslations('errors');
+  const loadErrorText = useLoadErrorText();
   const headingRef = useFocusHeading(focusHeading);
 
   return (
@@ -79,7 +80,7 @@ export function TwoFactorStatus({
         {state.kind === 'failed' ? (
           <ErrorState
             title={tUi('error.title')}
-            description={tErrors(state.error)}
+            description={loadErrorText(state.error)}
             retryLabel={tApp('retry')}
             onRetry={onRetry}
           />

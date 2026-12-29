@@ -1,4 +1,7 @@
 import { CreateGroupContainer } from '@/features/groups/containers/create-group-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.list.createTitle');
 
 export default function NewGroupPage() {
   return (

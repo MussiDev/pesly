@@ -241,7 +241,7 @@ describe('UpcomingContainer', () => {
   it('shows a retryable error when the list cannot load', async () => {
     stubApi(upcomingRoutes({ [UPCOMING]: { status: 500 } }));
     renderApp(<UpcomingContainer />, { locale: 'en' });
-    expect(await screen.findByText(en.errors.unexpected)).toBeDefined();
+    expect(await screen.findByText(en.ui.error.advice)).toBeDefined();
   });
 
   it('renders labels and statuses in Spanish (AC-19)', async () => {

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
+import { useLoadErrorText } from '@/lib/use-load-error-text';
 
 export type AccountsLoadState = { kind: 'loading' } | { kind: 'failed'; error: ErrorMessageKey };
 
@@ -17,7 +18,7 @@ export function AccountsLoadStateView({
 }) {
   const t = useTranslations('app');
   const tUi = useTranslations('ui');
-  const tErrors = useTranslations('errors');
+  const loadErrorText = useLoadErrorText();
 
   if (state.kind === 'loading') {
     // Same blocks as the loaded view (headline cards, then rows), so nothing jumps when data lands.
@@ -40,7 +41,7 @@ export function AccountsLoadStateView({
   return (
     <ErrorState
       title={tUi('error.title')}
-      description={tErrors(state.error)}
+      description={loadErrorText(state.error)}
       retryLabel={t('retry')}
       onRetry={onRetry}
     />

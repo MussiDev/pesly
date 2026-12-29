@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { DataExportSettingsContainer } from '@/features/data-export/containers/data-export-settings-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('dataExport.title');
 
 export default function DataExportSettingsPage() {
   const t = useTranslations('dataExport');

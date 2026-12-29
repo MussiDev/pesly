@@ -1,4 +1,7 @@
 import { PaymentFormContainer } from '@/features/recurring/containers/payment-form-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('recurring.list.newPayment');
 
 export default function NewRecurringPaymentPage() {
   return (

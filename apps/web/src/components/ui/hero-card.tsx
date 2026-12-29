@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { figureStyle } from '@/lib/figure-em';
 import { cn } from '@/lib/utils';
 import { SoftDecimals } from './amount';
 
@@ -49,11 +50,13 @@ export function HeroCard({
               <dd
                 key={index}
                 className={cn(
-                  'min-w-0 font-bold wrap-anywhere tabular-nums',
-                  index === 0 ? 'text-display' : 'text-heading',
+                  '@container min-w-0 font-bold tabular-nums',
+                  index === 0 ? 'text-display' : 'text-heading [--figure-max:var(--text-heading)]',
                 )}
               >
-                <SoftDecimals text={figure} />
+                <span className="fit-figure" style={figureStyle(figure)}>
+                  <SoftDecimals text={figure} />
+                </span>
               </dd>
             ))}
           </div>

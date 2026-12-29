@@ -216,7 +216,10 @@ test('the form reports a missing name and offers the five account types (AC-02, 
 
   await expect(page.getByText(t.errors.nameRequired)).toBeVisible();
   await expect(page.getByText(t.errors.typeRequired)).toBeVisible();
-  await expect(page.getByText(t.errors.currencyRequired)).toBeVisible();
+  // Pesos come chosen, so a currency can never be missing.
+  await expect(
+    page.getByRole('radiogroup', { name: t.fields.currency }).getByRole('radio', { name: 'ARS' }),
+  ).toBeChecked();
   await expect(page).toHaveURL(/\/es\/accounts\/new$/);
 });
 

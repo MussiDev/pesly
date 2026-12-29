@@ -5,6 +5,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { listRowVariants } from '@/components/ui/list-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
+import { useLoadErrorText } from '@/lib/use-load-error-text';
 
 export type MovementsLoadState = { kind: 'loading' } | { kind: 'failed'; error: ErrorMessageKey };
 
@@ -18,7 +19,7 @@ export function MovementsLoadStateView({
 }) {
   const t = useTranslations('app');
   const tUi = useTranslations('ui');
-  const tErrors = useTranslations('errors');
+  const loadErrorText = useLoadErrorText();
 
   if (state.kind === 'loading') {
     // Same blocks as the loaded view (a day heading, then its rows), so nothing jumps when data lands.
@@ -48,7 +49,7 @@ export function MovementsLoadStateView({
   return (
     <ErrorState
       title={tUi('error.title')}
-      description={tErrors(state.error)}
+      description={loadErrorText(state.error)}
       retryLabel={t('retry')}
       onRetry={onRetry}
     />

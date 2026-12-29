@@ -1,7 +1,15 @@
 {
   "metadata": {
     "title": "Pesly",
-    "description": "Your personal and shared finances, in pesos and dollars, even offline."
+    "description": "Your personal and shared finances, in pesos and dollars, even offline.",
+    "detail": {
+      "budget": "Budget",
+      "card": "Card",
+      "goal": "Savings goal",
+      "group": "Group",
+      "groupBalances": "Group balances",
+      "recurringPayment": "Recurring payment"
+    }
   },
   "home": {
     "quickActions": {
@@ -17,7 +25,7 @@
     "retry": "Try again",
     "brand": "Pesly",
     "skipToContent": "Skip to content",
-    "storageWarning": "Your browser may delete the data saved on this device when it runs low on space. Keep some storage free and reconnect often so nothing is lost.",
+    "storageWarning": "Some changes are only on this device. Connect to save them.",
     "storageWarningDismiss": "Close notice",
     "sync": {
       "waiting": "{count, plural, one {# change waiting to sync} other {# changes waiting to sync}}",
@@ -102,6 +110,9 @@
     "addSheet": {
       "title": "What happened?",
       "close": "Close",
+      "pickCard": "Which card?",
+      "pickGroup": "Which group?",
+      "back": "Back",
       "options": {
         "expense": {
           "title": "I spent money",
@@ -256,7 +267,8 @@
       "action": "Get started"
     },
     "error": {
-      "title": "Something went wrong",
+      "title": "We couldn't load this information",
+      "advice": "Try again. If it keeps failing, try again in a few minutes.",
       "description": "We could not load this content. Check your connection and try again."
     },
     "designSystem": {
@@ -2491,7 +2503,8 @@
     "form": {
       "editTitle": "Edit recurring payment",
       "placeholder": "Choose…",
-      "noAccounts": "You need an open account before you can add a recurring payment."
+      "noAccounts": "You need an open account before you can add a recurring payment.",
+      "createAccount": "Create account"
     },
     "detail": {
       "dayOfMonthValue": "Day {day}",
@@ -2943,6 +2956,13 @@
       "listName": "Expenses by category"
     },
     "incomeExpenses": {
+      "axisUnit": {
+        "thousands": "In thousands",
+        "millions": "In millions",
+        "billions": "In billions",
+        "trillions": "In trillions",
+        "quadrillions": "In quadrillions"
+      },
       "quietMonths": "{count, plural, one {# month without movements is not shown.} other {# months without movements are not shown.}}",
       "chartTitle": "Income and expenses by month",
       "savingsNone": "No income",

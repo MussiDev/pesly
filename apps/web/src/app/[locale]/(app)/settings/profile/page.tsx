@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { ProfileContainer } from '@/features/profile/containers/profile-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('profile.title');
 
 export default function ProfileSettingsPage() {
   const t = useTranslations('profile');

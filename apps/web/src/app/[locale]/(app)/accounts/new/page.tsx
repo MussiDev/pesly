@@ -1,4 +1,7 @@
 import { CreateAccountContainer } from '@/features/accounts/containers/create-account-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('accounts.new.title');
 
 export default function NewAccountPage() {
   return (

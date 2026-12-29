@@ -15,6 +15,7 @@ interface MinorAmountProps {
   className?: string;
   softDecimals?: boolean;
   wrap?: boolean;
+  fit?: boolean;
 }
 
 /**
@@ -28,6 +29,7 @@ export function MinorAmount({
   className,
   softDecimals,
   wrap,
+  fit,
 }: MinorAmountProps) {
   const parsed = exactIntegerStringSchema.safeParse(value);
   if (!parsed.success) return <span className="text-muted-foreground">—</span>;
@@ -39,6 +41,7 @@ export function MinorAmount({
       className={className}
       softDecimals={softDecimals}
       wrap={wrap}
+      fit={fit}
     />
   );
 }
@@ -69,6 +72,7 @@ export function AccountsHeadline({ availableTotals, netWorthTotals }: AccountsHe
               currency={currency}
               locale={locale}
               softDecimals
+              fit
             />
           }
           secondaryLabel={t('headline.netWorth')}

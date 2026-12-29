@@ -17,7 +17,7 @@ import {
   SETTINGS_ITEMS,
   type NavItem,
 } from '../nav-items';
-import { AddSheet } from './add-sheet';
+import { AddSheetContainer } from '../containers/add-sheet-container';
 import { SignOutButton } from './sign-out-button';
 
 export interface TopNavProps {
@@ -94,7 +94,7 @@ export function TopNav({ currentPath, signingOut, onSignOut }: TopNavProps) {
         <ul className="grid gap-0.5">{SETTINGS_ITEMS.map(destination)}</ul>
         <div data-slot="top-nav-footer" className="grid gap-2 rounded-2xl bg-surface p-3">
           <div data-slot="top-nav-theme" className="min-w-0">
-            <ThemeToggle />
+            <ThemeToggle iconOnly />
           </div>
           <div data-slot="top-nav-sign-out">
             <SignOutButton pending={signingOut} onSignOut={onSignOut} />
@@ -102,7 +102,7 @@ export function TopNav({ currentPath, signingOut, onSignOut }: TopNavProps) {
         </div>
       </nav>
       {/* Outside the bar: its landmark lets taps through, and the sheet must catch them. */}
-      <AddSheet
+      <AddSheetContainer
         open={adding}
         onClose={() => {
           setAdding(false);
