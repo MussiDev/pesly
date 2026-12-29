@@ -976,6 +976,8 @@ export interface ApiClient {
   recordGoalEntry(
     id: string,
     body: CreateGoalEntryRequest,
+    /** Repeating it on a retry makes the API answer the stored entry. */
+    idempotencyKey?: string,
   ): Promise<ApiResult<RecordGoalEntryResponse>>;
   /** Newest first; `limit` outside 1 to 100 is refused before any request. */
   listGoalEntries(
@@ -2425,7 +2427,7 @@ export function createApiClient({
       onGoal(id, (path) =>
         request({ method: 'DELETE', path, response: null, refreshOnUnauthenticated: true }),
       ),
-    recordGoalEntry: (id, body) =>
+    recordGoalEntry: (id, body, idempotencyKey) =>
       onGoal(id, (path) => {
         const parsed = createGoalEntryRequestSchema.safeParse(body);
         if (!parsed.success) return Promise.resolve(failure('VALIDATION_FAILED'));
@@ -2433,6 +2435,7 @@ export function createApiClient({
           method: 'POST',
           path: `${path}/entries`,
           body: parsed.data,
+          ...idempotencyHeader(idempotencyKey),
           response: recordGoalEntryResponseSchema,
           refreshOnUnauthenticated: true,
         });

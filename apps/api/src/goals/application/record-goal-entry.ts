@@ -6,6 +6,8 @@ import { buildGoalView, todayFor, type GoalDependencies, type GoalView } from '.
 export interface RecordGoalEntryInput {
   kind: GoalEntryKind;
   amount: bigint;
+  /** Chosen by the client; a repeated one answers the stored entry instead of recording it. */
+  id?: string;
 }
 
 export class RecordGoalEntry {
@@ -19,14 +21,18 @@ export class RecordGoalEntry {
     scope: AccessScope<'write'>,
     goalId: string,
     input: RecordGoalEntryInput,
-  ): Promise<{ entry: GoalEntry; goal: GoalView }> {
+  ): Promise<{ entry: GoalEntry; goal: GoalView; replayed?: true }> {
     assertGoalAmount(input.amount, 'body.amount');
     const goal = notFoundUnlessAllowed(await this.deps.goals.findById(scope, goalId));
     if (goal.accountId !== null) throw new GoalLinkedToAccount();
     const recorded = notFoundUnlessAllowed(
-      await this.deps.goals.recordEntry(scope, goalId, input.kind, input.amount),
+      await this.deps.goals.recordEntry(scope, goalId, input.kind, input.amount, input.id),
     );
     const today = await todayFor(this.deps, scope.userId);
-    return { entry: recorded.entry, goal: buildGoalView(goal, recorded.progress, today) };
+    return {
+      entry: recorded.entry,
+      goal: buildGoalView(goal, recorded.progress, today),
+      ...(recorded.replayed ? { replayed: recorded.replayed } : {}),
+    };
   }
 }

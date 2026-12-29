@@ -1,6 +1,7 @@
 import {
   createGoalEntryRequestSchema,
   createGoalRequestSchema,
+  idempotencyHeadersSchema,
   goalIdParamsSchema,
   goalResponseSchema,
   listGoalEntriesQuerySchema,
@@ -174,17 +175,25 @@ export function createGoalRoutes({
         {
           params: goalIdParamsSchema,
           body: createGoalEntryRequestSchema,
+          headers: idempotencyHeadersSchema,
           response: recordGoalEntryResponseSchema,
         },
-        async ({ params, body }, { res, auth, requestId }) => {
+        async ({ params, body, headers }, { res, auth, requestId }) => {
+          const id = headers['idempotency-key'];
           const scope = await scopeOf(policy, auth, 'write');
           const recorded = await record.execute(scope, params.id, {
             kind: body.kind,
             amount: BigInt(body.amount),
+            ...(id === undefined ? {} : { id }),
           });
           // The kind is a setting-like value; the amount stays out of the log.
-          audit('goal entry recorded', requestId, auth, params.id);
-          res.status(201).json(presentRecordedEntry(recorded));
+          audit(
+            recorded.replayed ? 'goal entry replayed' : 'goal entry recorded',
+            requestId,
+            auth,
+            params.id,
+          );
+          res.status(recorded.replayed ? 200 : 201).json(presentRecordedEntry(recorded));
         },
       ),
     );

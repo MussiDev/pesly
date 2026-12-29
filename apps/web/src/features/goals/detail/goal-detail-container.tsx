@@ -153,7 +153,8 @@ export function GoalDetailContainer({ goalId }: { goalId: string }) {
         ? {
             ...current,
             goal: response.goal,
-            entries: [response.entry, ...(current.entries ?? [])],
+            // A retry answers with an entry that "load more" may have brought already.
+            entries: mergeEntries(current.entries ?? [], [response.entry]),
           }
         : current,
     );

@@ -248,6 +248,19 @@ describe('GoalDetailContainer', () => {
     expect(calls).toHaveLength(before);
   });
 
+  it('lists an entry once when a retry answers with it again', async () => {
+    stubApi({ [GET_GOAL]: ok(goal()), [FIRST]: ok({ entries: [entry(1)] }) });
+    open();
+    await screen.findAllByRole('listitem');
+
+    await userEvent.click(screen.getByRole('button', { name: 'stub-record' }));
+    await userEvent.click(screen.getByRole('button', { name: 'stub-record' }));
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    });
+  });
+
   it('shows a linked goal without history and with 1 request; an unlinked one makes 2 (NFR-02)', async () => {
     const linked = stubApi({ [GET_GOAL]: ok(goal({ accountId: ACCOUNT_ID })) });
     open();

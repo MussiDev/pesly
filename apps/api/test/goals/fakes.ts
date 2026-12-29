@@ -142,17 +142,20 @@ export class InMemoryGoalRepository implements GoalRepository {
     goalId: string,
     kind: GoalEntryKind,
     amount: bigint,
+    id: string = randomUUID(),
   ): Promise<RecordedEntry | null> {
     await Promise.resolve();
     const row = this.visible(scope, goalId);
     if (row === null) return null;
     if (row.goal.accountId !== null) throw new GoalLinkedToAccount();
     const progress = sum(row.entries);
+    const stored = row.entries.find((candidate) => candidate.id === id);
+    if (stored) return { entry: stored, progress, replayed: true };
     if (kind === 'withdrawal' && amount > progress) throw new GoalWithdrawalExceedsProgress();
     if (kind === 'contribution' && progress + amount > MAX_GOAL_PROGRESS) {
       throw new GoalProgressTooLarge();
     }
-    const entry: GoalEntry = { id: randomUUID(), kind, amount, createdAt: this.nextDate() };
+    const entry: GoalEntry = { id, kind, amount, createdAt: this.nextDate() };
     row.entries.push(entry);
     return { entry, progress: kind === 'contribution' ? progress + amount : progress - amount };
   }

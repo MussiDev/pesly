@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   goalResponseSchema,
   listGoalEntriesResponseSchema,
@@ -351,5 +352,154 @@ describe('money and logs (NFR-01)', () => {
     expect(logged).not.toContain('Secret-Name-777');
     expect(logged).not.toContain('123457');
     expect(logged).not.toContain('987651');
+  });
+});
+
+describe('POST /goals/:id/entries with an Idempotency-Key', () => {
+  const HEADER = 'Idempotency-Key';
+
+  const send = (
+    s: GoalsSetup,
+    owner: Owner,
+    goalId: string,
+    key: string,
+    body: Record<string, unknown>,
+  ) => call(s.app, 'post', `/goals/${goalId}/entries`, owner.cookies, body).set(HEADER, key);
+
+  const contribution = { kind: 'contribution', amount: '5000' };
+
+  const entriesOf = async (ownerId: string) =>
+    (
+      await connection.pool.query<{ id: string }>(
+        'select id from goal_entries where owner_id = $1 order by created_at, id',
+        [ownerId],
+      )
+    ).rows.map((row) => row.id);
+
+  async function ready() {
+    const s = goalsSetup(connection);
+    const ana = await s.addUser('ana');
+    const goal = await createGoal(s, ana);
+    return { s, ana, goal };
+  }
+
+  /** Both requests queue behind the goal row, so neither sees the other's entry before locking. */
+  async function together(goalId: string, one: () => Promise<{ status: number; body: unknown }>) {
+    const blocker = await connection.pool.connect();
+    try {
+      await blocker.query('begin');
+      await blocker.query('select id from goals where id = $1 for update', [goalId]);
+      const both = Promise.all([one(), one()]);
+      await expect
+        .poll(
+          async () =>
+            (
+              await connection.pool.query(
+                `select 1 from pg_stat_activity
+                  where datname = current_database() and wait_event_type = 'Lock'`,
+              )
+            ).rowCount,
+          { timeout: 5000 },
+        )
+        .toBe(2);
+      await blocker.query('commit');
+      return await both;
+    } finally {
+      blocker.release();
+    }
+  }
+
+  it('answers a retry with the stored entry and the current progress, adding nothing', async () => {
+    const { s, ana, goal } = await ready();
+    const key = randomUUID();
+
+    const first = await send(s, ana, goal.id, key, contribution);
+    const retry = await send(s, ana, goal.id, key, contribution);
+
+    expect(first.status).toBe(201);
+    expect(retry.status).toBe(200);
+    expect(retry.body).toEqual(first.body);
+    expect(await entriesOf(ana.id)).toEqual([key]);
+
+    // Later entries and a lower target change the goal, not the stored entry.
+    await send(s, ana, goal.id, randomUUID(), { kind: 'withdrawal', amount: '5000' });
+    await call(s.app, 'patch', `/goals/${goal.id}`, ana.cookies, { targetAmount: '1' });
+    const later = await send(s, ana, goal.id, key, contribution);
+
+    expect(later.status).toBe(200);
+    const body = recordGoalEntryResponseSchema.parse(later.body);
+    expect(body.entry.id).toBe(key);
+    expect(body.goal.progress).toBe('0');
+    expect(await entriesOf(ana.id)).toHaveLength(2);
+  });
+
+  it('records one entry when two requests arrive together', async () => {
+    const { s, ana, goal } = await ready();
+    const key = randomUUID();
+
+    const responses = await together(goal.id, () =>
+      send(s, ana, goal.id, key, contribution).then((response) => response),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(responses[0].body).toEqual(responses[1].body);
+    expect(await entriesOf(ana.id)).toEqual([key]);
+  });
+
+  it('answers the second of two identical full withdrawals with the first, not with a refusal', async () => {
+    const { s, ana, goal } = await ready();
+    await send(s, ana, goal.id, randomUUID(), contribution);
+    const key = randomUUID();
+
+    const responses = await together(goal.id, () =>
+      send(s, ana, goal.id, key, { kind: 'withdrawal', amount: '5000' }).then(
+        (response) => response,
+      ),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(await entriesOf(ana.id)).toHaveLength(2);
+  });
+
+  it('answers 409 REQUEST_ID_REUSED when the key comes with other data, storing nothing', async () => {
+    const { s, ana, goal } = await ready();
+    const other = await createGoal(s, ana);
+    const key = randomUUID();
+    expect((await send(s, ana, goal.id, key, contribution)).status).toBe(201);
+
+    for (const [goalId, body] of [
+      [goal.id, { ...contribution, amount: '5001' }],
+      [goal.id, { ...contribution, kind: 'withdrawal' }],
+      [other.id, contribution],
+    ] as const) {
+      const response = await send(s, ana, goalId, key, body);
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'REQUEST_ID_REUSED' });
+    }
+    expect(await entriesOf(ana.id)).toEqual([key]);
+  });
+
+  it("answers 404 to another user's key and to a deleted goal, recreating nothing", async () => {
+    const { s, ana, goal } = await ready();
+    const bob = await s.addUser('bob');
+    const bobGoal = await createGoal(s, bob);
+    const key = randomUUID();
+    expect((await send(s, ana, goal.id, key, contribution)).status).toBe(201);
+
+    expect((await send(s, bob, bobGoal.id, key, contribution)).status).toBe(404);
+    expect(await entriesOf(bob.id)).toEqual([]);
+
+    expect((await call(s.app, 'delete', `/goals/${goal.id}`, ana.cookies)).status).toBe(204);
+    expect((await send(s, ana, goal.id, key, contribution)).status).toBe(404);
+    expect(await entriesOf(ana.id)).toEqual([]);
+  });
+
+  it('answers 400 to a key that is not a UUID', async () => {
+    const { s, ana, goal } = await ready();
+
+    const response = await send(s, ana, goal.id, 'nope', contribution);
+
+    expect(response.status).toBe(400);
+    expect(await entriesOf(ana.id)).toEqual([]);
   });
 });

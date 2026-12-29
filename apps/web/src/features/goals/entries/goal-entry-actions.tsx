@@ -4,6 +4,7 @@ import type { GoalEntryKind, GoalResponse, RecordGoalEntryResponse } from '@pesl
 import { useLocale } from 'next-intl';
 import { useRef, useState } from 'react';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useRequestIds } from '@/lib/use-request-ids';
 import { goalFailureKey } from '../helpers/goal-failure';
 import { buildEntry } from '../helpers/goal-request';
 import { GoalEntryForm } from './goal-entry-form';
@@ -36,6 +37,7 @@ export function GoalEntryActions({ goal, onRecorded }: GoalEntryActionsProps) {
   });
   // A ref, not state: a second tap in the same tick must see the first one.
   const locked = useRef(false);
+  const requestIds = useRequestIds();
 
   if (goal.accountId !== null) return <LinkedGoalNotice />;
 
@@ -64,8 +66,13 @@ export function GoalEntryActions({ goal, onRecorded }: GoalEntryActionsProps) {
       recorded: false,
     }));
     try {
-      const result = await api.recordGoalEntry(goal.id, built.request);
+      const result = await api.recordGoalEntry(
+        goal.id,
+        built.request,
+        requestIds.idFor(built.request),
+      );
       if (result.ok) {
+        requestIds.forget(built.request);
         patch(kind, (state) => ({
           pending: false,
           recorded: true,
