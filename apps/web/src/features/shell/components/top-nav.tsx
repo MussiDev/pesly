@@ -94,7 +94,7 @@ export function TopNav({ currentPath, signingOut, onSignOut }: TopNavProps) {
         <ul className="grid gap-0.5">{SETTINGS_ITEMS.map(destination)}</ul>
         <div data-slot="top-nav-footer" className="grid gap-2 rounded-2xl bg-surface p-3">
           <div data-slot="top-nav-theme" className="min-w-0">
-            <ThemeToggle />
+            <ThemeToggle iconOnly />
           </div>
           <div data-slot="top-nav-sign-out">
             <SignOutButton pending={signingOut} onSignOut={onSignOut} />
