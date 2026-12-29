@@ -43,10 +43,7 @@ describe('headline figures (M3)', () => {
 
     const total = BigInt(HUGE);
     renderApp(
-      <HomeHero
-        locale="es"
-        view={dashboardView({ available: { total, ars: total, usd: 0n } })}
-      />,
+      <HomeHero locale="es" view={dashboardView({ available: { total, ars: total, usd: 0n } })} />,
       { locale: 'es' },
     );
     expect(figureEm(document.querySelector('[data-slot="hero-figure"]'))).toBeGreaterThan(smallEm);

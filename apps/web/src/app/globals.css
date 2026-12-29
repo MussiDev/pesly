@@ -329,7 +329,11 @@
  */
 /* A headline figure: as big as `--figure-max` allows while it fits its `@container` in one line. */
 @utility fit-figure {
-  font-size: clamp(0.75rem, calc(100cqi / var(--figure-em, 1)), var(--figure-max, var(--text-display)));
+  font-size: clamp(
+    0.75rem,
+    calc(100cqi / var(--figure-em, 1)),
+    var(--figure-max, var(--text-display))
+  );
   white-space: nowrap;
 }
 

@@ -51,9 +51,7 @@ export function HeroCard({
                 key={index}
                 className={cn(
                   '@container min-w-0 font-bold tabular-nums',
-                  index === 0
-                    ? 'text-display'
-                    : 'text-heading [--figure-max:var(--text-heading)]',
+                  index === 0 ? 'text-display' : 'text-heading [--figure-max:var(--text-heading)]',
                 )}
               >
                 <span className="fit-figure" style={figureStyle(figure)}>
