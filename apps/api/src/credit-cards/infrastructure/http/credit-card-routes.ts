@@ -23,6 +23,7 @@ import {
   settleStatementRequestSchema,
   statementImportResponseSchema,
   statementParamsSchema,
+  statementPaymentHeadersSchema,
   statementPaymentResponseSchema,
   statementResponseSchema,
   updateCreditCardRequestSchema,
@@ -482,10 +483,12 @@ export function createCreditCardRoutes({
         {
           params: creditCardIdParamsSchema,
           body: createStatementPaymentRequestSchema,
+          headers: statementPaymentHeadersSchema,
           response: statementPaymentResponseSchema,
         },
-        async ({ params, body }, { res, auth, requestId }) => {
+        async ({ params, body, headers }, { res, auth, requestId }) => {
           const scope = await scopeOf(policy, auth, 'write');
+          const id = headers['idempotency-key'];
           const payment = await recordPayment.execute(scope, params.id, {
             currency: body.currency,
             sourceAccountId: body.sourceAccountId,
@@ -495,13 +498,19 @@ export function createCreditCardRoutes({
             occurredAt: new Date(body.occurredAt),
             ...(body.note === undefined ? {} : { note: body.note }),
             ...(body.statementId === undefined ? {} : { statementId: body.statementId }),
+            ...(id === undefined ? {} : { id }),
           });
           // Ids only: never the amount or the note.
-          audit('statement payment recorded', requestId, auth, {
-            cardId: params.id,
-            movementId: payment.movementId,
-          });
-          res.status(201).json(presentStatementPayment(payment));
+          audit(
+            payment.replayed ? 'statement payment replayed' : 'statement payment recorded',
+            requestId,
+            auth,
+            {
+              cardId: params.id,
+              movementId: payment.movementId,
+            },
+          );
+          res.status(payment.replayed ? 200 : 201).json(presentStatementPayment(payment));
         },
       ),
     );

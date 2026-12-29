@@ -52,6 +52,18 @@ export const createStatementPaymentRequestSchema = z
 
 export type CreateStatementPaymentRequest = z.infer<typeof createStatementPaymentRequestSchema>;
 
+/**
+ * The optional header of `POST /credit-cards/:id/payments`: a UUID the client picks, which becomes
+ * the movement id, so sending it again answers the stored payment. It travels as a header because
+ * the body is strict and a previous API release would refuse an unknown field.
+ */
+export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
+/** Express lowercases header names; every other header is stripped. */
+export const statementPaymentHeadersSchema = z.object({
+  'idempotency-key': z.uuid().optional(),
+});
+
 export const statementPaymentResponseSchema = z.object({
   movementId: z.string(),
   sourceAccountId: z.string(),

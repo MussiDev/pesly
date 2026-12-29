@@ -291,6 +291,71 @@ describe('StatementPaymentContainer', () => {
     );
   });
 
+  /** The `Idempotency-Key` of every payment sent, in order. */
+  const keys = (fetch: Awaited<ReturnType<typeof open>>['fetch']) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+
+  async function sendAmounts(amounts: string[], fetch: Awaited<ReturnType<typeof open>>['fetch']) {
+    const user = userEvent.setup();
+    await user.selectOptions(field(t.fields.sourceAccount), BANK_ID);
+    for (const [index, amount] of amounts.entries()) {
+      await user.clear(field(t.fields.amount));
+      await user.type(field(t.fields.amount), amount);
+      await user.click(submit());
+      await waitFor(() => {
+        expect(keys(fetch)).toHaveLength(index + 1);
+        expect((submit() as HTMLButtonElement).disabled).toBe(false);
+      });
+    }
+    return keys(fetch);
+  }
+
+  it('keeps the identifier when the same payment is retried after a lost response or a 500', async () => {
+    const { fetch } = await open(
+      formRoutes({
+        [POST]: ['network-error', { status: 500, body: { code: 'INTERNAL' } }, 'network-error'],
+      }),
+    );
+
+    const [first, second, third] = await sendAmounts(['1000', '1000', '1000'], fetch);
+
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect([second, third]).toEqual([first, first]);
+  });
+
+  it('takes a new identifier when the data changes and the earlier one when it changes back', async () => {
+    const { fetch } = await open(formRoutes({ [POST]: 'network-error' }));
+
+    const [first, changed, back] = await sendAmounts(['1000', '2000', '1000'], fetch);
+
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+
+  it('takes a new identifier for the same payment on a screen opened again', async () => {
+    const routes = formRoutes({ [POST]: 'network-error' });
+    const before = await open(routes);
+    const [first] = await sendAmounts(['1000'], before.fetch);
+    before.unmount();
+
+    const after = await open(routes);
+    const [second] = await sendAmounts(['1000'], after.fetch);
+
+    expect(second).not.toBe(first);
+  });
+
+  it('says the payment was already recorded when the identifier holds other data', async () => {
+    const { fetch } = await open(
+      formRoutes({ [POST]: { status: 409, body: { code: 'PAYMENT_ID_REUSED' } } }),
+    );
+
+    await sendAmounts(['1000'], fetch);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(es.errors.paymentIdReused);
+  });
+
   it('renders in English too', async () => {
     await open(formRoutes(), 'en');
     expect(screen.getByRole('button', { name: en.creditCards.payments.submit })).toBeDefined();

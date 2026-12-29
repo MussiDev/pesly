@@ -5,6 +5,7 @@ import {
   listStatementsResponseSchema,
   statementPaymentResponseSchema,
 } from '@pesly/shared';
+import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -47,6 +48,7 @@ afterAll(async () => {
 });
 
 const PASSWORD = 'a long enough passphrase';
+const HEADER = 'Idempotency-Key';
 let sequence = 0;
 
 /** "Today" in America/Cordoba (UTC-3) for the seeded users is the date of `now` minus three hours. */
@@ -615,5 +617,210 @@ describe('POST /credit-cards/:id/payments, USD part from an ARS account', () => 
     expect(out.status).toBe(201);
 
     expect((await october(s, card.id)).payments?.USD).toEqual({ paid: '0', status: 'unpaid' });
+  });
+});
+
+describe('POST /credit-cards/:id/payments with an Idempotency-Key', () => {
+  const payWithKey = (
+    s: Setup,
+    cardId: string,
+    key: string,
+    body: Record<string, unknown>,
+    cookies = s.ana,
+  ) => call(s.app, 'post', `/credit-cards/${cardId}/payments`, cookies, body).set(HEADER, key);
+
+  const countMovements = async (ownerId: string) =>
+    Number(
+      (
+        await connection.pool.query<{ n: string }>(
+          'select count(*) as n from movements where owner_id = $1',
+          [ownerId],
+        )
+      ).rows[0]?.n,
+    );
+
+  async function ready() {
+    const s = await setup();
+    const card = await createVisa(s);
+    const bank = await newAccount(connection.pool, s.anaId);
+    s.clock.current = new Date('2026-11-10T15:00:00.000Z');
+    return { s, card, bank };
+  }
+
+  it('answers a retry with the stored payment, the same body and no second movement', async () => {
+    const { s, card, bank } = await ready();
+    const key = randomUUID();
+    const body = paymentBody(bank, { note: '  October  ' });
+
+    const first = await payWithKey(s, card.id, key, body);
+    const retry = await payWithKey(s, card.id, key, body);
+
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ movementId: key });
+    expect(retry.status).toBe(200);
+    expect(retry.body).toEqual(first.body);
+    expect(await countMovements(s.anaId)).toBe(1);
+  });
+
+  it('replays a USD payment from pesos with the same pesos and rate, also with the rate sent', async () => {
+    const { s, card, bank } = await ready();
+    for (const extra of [{ pesosAmount: '9147065' }, { rate: '15350000' }]) {
+      const key = randomUUID();
+      const body = paymentBody(bank, { currency: 'USD', amount: '5959', ...extra });
+
+      const first = await payWithKey(s, card.id, key, body);
+      const retry = await payWithKey(s, card.id, key, body);
+
+      expect(first.status).toBe(201);
+      expect(retry.status).toBe(200);
+      expect(retry.body).toEqual(first.body);
+    }
+    expect(await countMovements(s.anaId)).toBe(2);
+  });
+
+  it('records one payment when the retry arrives while the first one has not finished', async () => {
+    const { s, card, bank } = await ready();
+    const key = randomUUID();
+    const body = paymentBody(bank);
+    const blocker = await connection.pool.connect();
+    let both: Promise<request.Response[]>;
+    try {
+      // Reads go through and inserts wait, so both requests pass the lookup before either writes.
+      await blocker.query('begin');
+      await blocker.query('lock table movements in share mode');
+      both = Promise.all([
+        payWithKey(s, card.id, key, body).then((response) => response),
+        payWithKey(s, card.id, key, body).then((response) => response),
+      ]);
+      await expect
+        .poll(
+          async () =>
+            (
+              await connection.pool.query(
+                `select 1 from pg_locks where not granted and relation = 'movements'::regclass`,
+              )
+            ).rowCount,
+          { timeout: 5000 },
+        )
+        .toBe(2);
+      await blocker.query('commit');
+    } finally {
+      blocker.release();
+    }
+
+    const responses = await both;
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(responses[0]?.body).toEqual(responses[1]?.body);
+    expect(await countMovements(s.anaId)).toBe(1);
+  });
+
+  it('answers 409 PAYMENT_ID_REUSED when the key comes with other data, storing nothing', async () => {
+    const { s, card, bank } = await ready();
+    const otherBank = await newAccount(connection.pool, s.anaId);
+    const otherCard = creditCardResponseSchema.parse(
+      (
+        await call(s.app, 'post', '/credit-cards', s.ana, {
+          name: 'Other',
+          closingDay: 24,
+          dueDay: 5,
+        })
+      ).body,
+    );
+    const key = randomUUID();
+    expect((await payWithKey(s, card.id, key, paymentBody(bank))).status).toBe(201);
+
+    const changed = [
+      payWithKey(s, card.id, key, paymentBody(bank, { amount: '1' })),
+      payWithKey(s, card.id, key, paymentBody(otherBank)),
+      payWithKey(s, card.id, key, paymentBody(bank, { note: 'other' })),
+      payWithKey(s, card.id, key, paymentBody(bank, { occurredAt: '2026-10-05T14:00:00.000Z' })),
+      payWithKey(s, otherCard.id, key, paymentBody(bank)),
+    ];
+
+    for (const response of await Promise.all(changed)) {
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'PAYMENT_ID_REUSED' });
+    }
+    expect(await countMovements(s.anaId)).toBe(1);
+  });
+
+  it('answers 409 when the retry names another statement or none', async () => {
+    const s = await setup();
+    const { card } = await closedOctober(s);
+    const bank = await newAccount(connection.pool, s.anaId);
+    const { id: statementId } = await october(s, card.id);
+    const key = randomUUID();
+    const first = await payWithKey(s, card.id, key, paymentBody(bank, { statementId }));
+
+    const retry = await payWithKey(s, card.id, key, paymentBody(bank, { statementId }));
+    const without = await payWithKey(s, card.id, key, paymentBody(bank));
+
+    expect(first.status).toBe(201);
+    expect(retry.status).toBe(200);
+    expect(without.status).toBe(409);
+  });
+
+  it("answers another user's key like anything not found, without touching it", async () => {
+    const { s, card, bank } = await ready();
+    const bobCard = await createVisa(s, s.bob);
+    const bobBank = await newAccount(connection.pool, s.bobId);
+    const key = randomUUID();
+    expect((await payWithKey(s, card.id, key, paymentBody(bank))).status).toBe(201);
+
+    const stolen = await payWithKey(s, bobCard.id, key, paymentBody(bobBank), s.bob);
+    const missing = await payWithKey(s, card.id, randomUUID(), paymentBody(bobBank), s.bob);
+
+    expect(stolen.status).toBe(404);
+    const withoutRequestId = (body: unknown) => ({ ...(body as object), requestId: undefined });
+    expect(withoutRequestId(stolen.body)).toEqual(withoutRequestId(missing.body));
+    expect(await countMovements(s.anaId)).toBe(1);
+    expect(await countMovements(s.bobId)).toBe(0);
+  });
+
+  it('spends no write limit unit on a retry', async () => {
+    const { s, card, bank } = await ready();
+    const key = randomUUID();
+    await payWithKey(s, card.id, key, paymentBody(bank));
+    await payWithKey(s, card.id, key, paymentBody(bank));
+
+    const { rows } = await connection.pool.query<{ count: number }>(
+      `select count from movement_rate_limits where owner_id = $1 and bucket = 'manual'`,
+      [s.anaId],
+    );
+
+    expect(rows.map((row) => row.count)).toEqual([1]);
+  });
+
+  it('answers 400 for a key that is not a UUID and stores nothing (invalid input)', async () => {
+    const { s, card, bank } = await ready();
+
+    const response = await payWithKey(s, card.id, 'not-a-uuid', paymentBody(bank));
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ code: 'VALIDATION_FAILED' });
+    expect(await countMovements(s.anaId)).toBe(0);
+  });
+
+  it('records each request without a key, as a previous web release sends them', async () => {
+    const { s, card, bank } = await ready();
+
+    const first = await pay(s, card.id, paymentBody(bank));
+    const second = await pay(s, card.id, paymentBody(bank));
+
+    expect([first.status, second.status]).toEqual([201, 201]);
+    expect(await countMovements(s.anaId)).toBe(2);
+  });
+
+  it('lets the web origin send the header', async () => {
+    const { s, card } = await ready();
+
+    const preflight = await request(s.app)
+      .options(`/credit-cards/${card.id}/payments`)
+      .set(trustedHeaders)
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type,idempotency-key,x-requested-with');
+
+    expect(preflight.headers['access-control-allow-headers']).toContain('idempotency-key');
   });
 });

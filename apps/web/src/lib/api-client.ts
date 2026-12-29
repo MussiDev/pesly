@@ -252,6 +252,7 @@ import {
   type UpdateProfileRequest,
   type VerifyEmailRequest,
   type VerifyEmailResponse,
+  IDEMPOTENCY_KEY_HEADER,
 } from '@pesly/shared';
 import { z } from 'zod';
 
@@ -291,6 +292,7 @@ export type ApiErrorKey =
   | 'exchangeSameCurrency'
   | 'impliedRateOutOfRange'
   | 'movementTypeImmutable'
+  | 'paymentIdReused'
   | 'accountLinkedToCard'
   | 'debitAccountCurrencyMismatch'
   | 'debitAccountIsCardAccount'
@@ -409,6 +411,7 @@ const MESSAGE_KEY_BY_CODE: Record<ApiFailureCode, ApiErrorKey> = {
   EXCHANGE_SAME_CURRENCY: 'exchangeSameCurrency',
   IMPLIED_RATE_OUT_OF_RANGE: 'impliedRateOutOfRange',
   MOVEMENT_TYPE_IMMUTABLE: 'movementTypeImmutable',
+  PAYMENT_ID_REUSED: 'paymentIdReused',
   ACCOUNT_LINKED_TO_CARD: 'accountLinkedToCard',
   DEBIT_ACCOUNT_CURRENCY_MISMATCH: 'debitAccountCurrencyMismatch',
   DEBIT_ACCOUNT_IS_CARD_ACCOUNT: 'debitAccountIsCardAccount',
@@ -525,6 +528,7 @@ interface RequestOptions<T> {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   path: string;
   body?: unknown;
+  headers?: Record<string, string>;
   /** `null` for answers without a body (204). */
   response: z.ZodType<T> | null;
   /** Session-bound calls try `POST /auth/refresh` once when the access token is refused. */
@@ -762,6 +766,8 @@ export interface ApiClient {
   recordStatementPayment(
     cardId: string,
     body: CreateStatementPaymentRequest,
+    /** A repeated one answers the stored payment instead of recording it again. */
+    idempotencyKey?: string,
   ): Promise<ApiResult<StatementPaymentResponse>>;
   /** Records an installment purchase on the card, in ARS; needs a connection. */
   createInstallmentPurchase(
@@ -984,7 +990,10 @@ export function createApiClient({
   fetch = (url, init) => globalThis.fetch(url, init),
 }: ApiClientOptions): ApiClient {
   async function send<T>(options: RequestOptions<T>): Promise<ApiResult<T>> {
-    const headers: Record<string, string> = { 'X-Requested-With': REQUESTED_WITH };
+    const headers: Record<string, string> = {
+      ...options.headers,
+      'X-Requested-With': REQUESTED_WITH,
+    };
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
 
     let response: Response;
@@ -1657,12 +1666,15 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         }),
       ),
-    recordStatementPayment: (cardId, body) =>
+    recordStatementPayment: (cardId, body, idempotencyKey) =>
       onCreditCard(cardId, (path) =>
         request({
           method: 'POST',
           path: `${path}/payments`,
           body,
+          ...(idempotencyKey === undefined
+            ? {}
+            : { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }),
           response: statementPaymentResponseSchema,
           refreshOnUnauthenticated: true,
         }),
