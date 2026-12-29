@@ -323,10 +323,6 @@
   }
 }
 
-/*
- * The balance card background and its lift; a gradient cannot be a colour utility. The solid colour
- * under it is what shows if the gradient does not paint, and what a contrast check reads.
- */
 /* A headline figure: as big as `--figure-max` allows while it fits its `@container` in one line. */
 @utility fit-figure {
   font-size: clamp(
@@ -337,6 +333,10 @@
   white-space: nowrap;
 }
 
+/*
+ * The balance card background and its lift; a gradient cannot be a colour utility. The solid colour
+ * under it is what shows if the gradient does not paint, and what a contrast check reads.
+ */
 @utility bg-hero {
   background-color: var(--hero-from);
   background-image: var(--hero);
