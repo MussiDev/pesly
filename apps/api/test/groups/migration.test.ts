@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrationsFolder, runMigrations } from '../../src/shared/db/migrate';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { ensureTestDatabase, testDatabaseUrl } from '../helpers/test-database';
 
 const TAG = '0026_groups';
@@ -245,7 +246,7 @@ describe('0026_groups migration', () => {
       [group],
     );
 
-    expect(await sqlState('delete from users where id = $1', [user])).toBe('23503');
+    expect(await sqlState('delete from users where id = $1', [user])).toEqual(RESTRICT_VIOLATION);
 
     await client.query('delete from groups where id = $1', [group]);
     const left = await client.query<{ n: string }>(

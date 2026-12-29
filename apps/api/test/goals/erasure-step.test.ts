@@ -3,6 +3,7 @@ import { DrizzleUserDeletionRepository } from '../../src/identity/infrastructure
 import { eraseUserGoals } from '../../src/goals/infrastructure/db/erase-user-goals';
 import { eraseUserMovements } from '../../src/movements';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { newAccount, newUserId } from '../movements/db-fixtures';
 
@@ -80,7 +81,7 @@ describe('eraseUserGoals', () => {
 
     await expect(
       connection.pool.query('delete from accounts where owner_id = $1', [ana]),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: RESTRICT_VIOLATION });
     expect(await goalsOf(ana)).toBe(2);
 
     await connection.db.transaction((tx) => eraseUserGoals(tx, ana));

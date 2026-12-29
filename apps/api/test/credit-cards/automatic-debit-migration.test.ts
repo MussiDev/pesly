@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrationsFolder, runMigrations } from '../../src/shared/db/migrate';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { ensureTestDatabase, testDatabaseUrl } from '../helpers/test-database';
 
 const TAG = '0029_card_automatic_debit';
@@ -233,7 +234,9 @@ describe('0029_card_automatic_debit migration', () => {
     expect(await setDebit(second, 'debit_ars_account_id', 'debit_ars_linked_on', debit)).toBe(
       undefined,
     );
-    expect(await sqlState('delete from accounts where id = $1', [debit])).toBe('23503');
+    expect(await sqlState('delete from accounts where id = $1', [debit])).toEqual(
+      RESTRICT_VIOLATION,
+    );
   });
 
   it('accepts a claim of each valid status and refuses the inconsistent ones (D1)', async () => {

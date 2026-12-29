@@ -5,6 +5,7 @@ import { DrizzleOccurrenceRepository } from '../../src/recurring/infrastructure/
 import { DrizzleRecurringPaymentRepository } from '../../src/recurring/infrastructure/db/drizzle-recurring-payment-repository';
 import { eraseUserRecurring } from '../../src/recurring/infrastructure/db/erase-user-recurring';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { writeScope } from '../movements/db-fixtures';
 import { newRecurringOwner, rentOf } from './fixtures';
@@ -74,7 +75,7 @@ describe('eraseUserRecurring', () => {
 
     await expect(
       connection.pool.query('delete from accounts where owner_id = $1', [ana]),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: RESTRICT_VIOLATION });
     expect(await paymentsOf(ana)).toBe(1);
 
     await connection.db.transaction((tx) => eraseUserRecurring(tx, ana));

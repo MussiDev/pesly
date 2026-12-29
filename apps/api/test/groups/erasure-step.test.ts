@@ -3,7 +3,7 @@ import { eraseUserGroups } from '../../src/groups/infrastructure/db/erase-user-g
 import { DrizzleGroupRepository } from '../../src/groups/infrastructure/db/drizzle-group-repository';
 import { DrizzleUserDeletionRepository } from '../../src/identity/infrastructure/db/drizzle-user-deletion-repository';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
-import { violatedConstraint } from '../../src/shared/db/pg-errors';
+import { violatedForeignKeyOnDelete } from '../../src/shared/db/pg-errors';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { newUserId } from '../movements/db-fixtures';
 
@@ -108,7 +108,7 @@ describe('eraseUserGroups', () => {
 
     const error: unknown = await erase(ana, []).catch((e: unknown) => e);
 
-    expect(violatedConstraint(error, '23503')).toMatch(/group_members/);
+    expect(violatedForeignKeyOnDelete(error)).toMatch(/group_members/);
     expect(await usersWith(ana)).toBe(1);
   });
 });
