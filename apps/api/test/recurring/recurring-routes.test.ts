@@ -8,6 +8,7 @@ import {
   type UpcomingItem,
 } from '@pesly/shared';
 import type { Express } from 'express';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAccountRoutes } from '../../src/accounts';
@@ -18,6 +19,7 @@ import {
   createRecurringExpenseRecorder,
 } from '../../src/movements';
 import { createRecurringRoutes } from '../../src/recurring';
+import { MAX_RECURRING_PAYMENTS } from '../../src/recurring/domain/recurring-payment';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
 import { createLogger } from '../../src/shared/logging/logger';
 import { createIdentityHarness } from '../helpers/identity-harness';
@@ -31,6 +33,7 @@ import {
 import { testDatabaseUrl } from '../helpers/test-database';
 import { trustedHeaders } from '../helpers/test-env';
 import { newCategory } from '../movements/db-fixtures';
+import { failResolving } from './fixtures';
 
 let connection: DatabaseConnection;
 
@@ -523,6 +526,196 @@ describe('upcoming, confirm and skip', () => {
     const items = await upcomingOf(s, tokyo);
 
     expect(items[0]).toMatchObject({ kind: 'pending', dueDate: '2026-11-01' });
+  });
+});
+
+const confirmOf = (s: Setup, occurrenceId: string, body: Record<string, unknown> = {}) =>
+  call(s.app, 'post', `/recurring/occurrences/${occurrenceId}/confirm`, s.ana.cookies, body);
+
+/** A confirmation that stores the expense and then fails to mark the occurrence. */
+async function confirmationLeftHalfway() {
+  const s = await setup();
+  const fixture = await fixtureOf(s, s.ana);
+  await createPayment(s, s.ana, rentBody(fixture));
+  const occurrenceId = await pendingOf(s, s.ana);
+  const restore = await failResolving(connection.pool, occurrenceId);
+  try {
+    expect((await confirmOf(s, occurrenceId, { amount: '4825000' })).status).toBe(500);
+  } finally {
+    await restore();
+  }
+  expect(await movementsOf(s, s.ana)).toHaveLength(1);
+  expect(await pendingOf(s, s.ana)).toBe(occurrenceId);
+  return { s, fixture, occurrenceId };
+}
+
+describe('confirming again after a confirmation that failed halfway', () => {
+  it('links the expense already stored instead of recording another one', async () => {
+    const { s, occurrenceId } = await confirmationLeftHalfway();
+
+    const again = await confirmOf(s, occurrenceId, { amount: '4825000' });
+
+    expect(again.status).toBe(200);
+    expect(await movementsOf(s, s.ana)).toHaveLength(1);
+    expect(again.body).toMatchObject({ movementId: occurrenceId, confirmedAmount: '4825000' });
+  });
+
+  it('keeps an edit made to that expense and confirms with its amount', async () => {
+    const { s, occurrenceId } = await confirmationLeftHalfway();
+    await connection.pool.query('update movements set amount = 700 where id = $1', [occurrenceId]);
+
+    const again = await confirmOf(s, occurrenceId, { amount: '999' });
+
+    expect(again.body).toMatchObject({ confirmedAmount: '700' });
+    expect(await movementsOf(s, s.ana)).toMatchObject([{ amount: '700' }]);
+  });
+
+  it('records it again when that expense was deleted', async () => {
+    const { s, occurrenceId } = await confirmationLeftHalfway();
+    await call(s.app, 'delete', `/movements/${occurrenceId}`, s.ana.cookies);
+
+    const again = await confirmOf(s, occurrenceId, { amount: '999' });
+
+    expect(again.body).toMatchObject({ movementId: occurrenceId, confirmedAmount: '999' });
+    expect(await movementsOf(s, s.ana)).toMatchObject([{ amount: '999' }]);
+  });
+
+  it('links it even if the account was archived since', async () => {
+    const { s, fixture, occurrenceId } = await confirmationLeftHalfway();
+    await connection.pool.query('update accounts set archived_at = now() where id = $1', [
+      fixture.accountId,
+    ]);
+
+    expect((await confirmOf(s, occurrenceId)).status).toBe(200);
+    expect(await movementsOf(s, s.ana)).toHaveLength(1);
+  });
+});
+
+describe('creating a payment with an Idempotency-Key', () => {
+  const send = (s: Setup, key: string, body: Record<string, unknown>, owner: Owner = s.ana) =>
+    call(s.app, 'post', '/recurring/payments', owner.cookies, body).set('Idempotency-Key', key);
+
+  async function created(over: Record<string, unknown> = {}) {
+    const s = await setup();
+    const fixture = await fixtureOf(s, s.ana);
+    const key = randomUUID();
+    const body = rentBody(fixture, over);
+    const first = await send(s, key, body);
+    expect(first.status).toBe(201);
+    return { s, fixture, key, body, first };
+  }
+
+  it('answers a retry with the stored payment and stores nothing more', async () => {
+    const { s, key, body, first } = await created();
+
+    const again = await send(s, key, body);
+
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(first.body);
+    expect(first.body).toMatchObject({ id: key });
+    expect(await paymentsOf(s, s.ana)).toHaveLength(1);
+  });
+
+  it('answers a retry at the payment limit too', async () => {
+    const { s, key, body } = await created();
+    await connection.pool.query(
+      `insert into recurring_payments
+         (owner_id, name, amount, account_id, category_id, frequency, day_of_month, start_date,
+          mode, schedule_from)
+       select owner_id, name, amount, account_id, category_id, frequency, day_of_month, start_date,
+              mode, schedule_from
+       from recurring_payments, generate_series(1, $2) where id = $1`,
+      [key, MAX_RECURRING_PAYMENTS - 1],
+    );
+
+    expect((await send(s, key, body)).status).toBe(200);
+    expect((await send(s, randomUUID(), body)).status).toBe(409);
+  });
+
+  it('stores one payment when the same request arrives twice at once', async () => {
+    const s = await setup();
+    const fixture = await fixtureOf(s, s.ana);
+    const key = randomUUID();
+    const body = rentBody(fixture);
+
+    const answers = await Promise.all([send(s, key, body), send(s, key, body)]);
+
+    expect(answers.map((answer) => answer.status).sort()).toEqual([200, 201]);
+    expect(await paymentsOf(s, s.ana)).toHaveLength(1);
+  });
+
+  it.each([
+    ['name', { name: 'Other' }],
+    ['amount', { amount: '1' }],
+    ['day', { dayOfMonth: 7 }],
+    ['frequency', { frequency: 'weekly', weekday: 1, dayOfMonth: undefined }],
+    ['start date', { startDate: '2026-10-07' }],
+    ['end date', { endDate: '2027-01-01' }],
+    ['mode', { mode: 'automatic' }],
+    ['reminder days', { reminderDays: 0 }],
+  ])('refuses the same identifier with another %s', async (_field, change) => {
+    const { s, key, body } = await created();
+
+    const again = await send(s, key, { ...body, ...change });
+
+    expect(again.status).toBe(409);
+    expect(again.body).toEqual({ code: 'REQUEST_ID_REUSED' });
+    expect(await paymentsOf(s, s.ana)).toHaveLength(1);
+  });
+
+  it('refuses the same identifier with another account or category', async () => {
+    const { s, key, body } = await created();
+    const categoryId = await newCategory(connection.pool, s.ana.id, 'expense');
+
+    expect((await send(s, key, { ...body, categoryId })).body).toEqual({
+      code: 'REQUEST_ID_REUSED',
+    });
+    expect((await send(s, key, { ...body, accountId: randomUUID() })).body).toEqual({
+      code: 'REQUEST_ID_REUSED',
+    });
+  });
+
+  it('refuses a retry after the payment was edited, and answers it after a pause', async () => {
+    const { s, key, body } = await created();
+    await call(s.app, 'post', `/recurring/payments/${key}/pause`, s.ana.cookies);
+
+    const paused = await send(s, key, body);
+    await call(s.app, 'patch', `/recurring/payments/${key}`, s.ana.cookies, { amount: '1' });
+    const edited = await send(s, key, body);
+
+    expect(paused.status).toBe(200);
+    expect(paused.body).toMatchObject({ status: 'paused' });
+    expect(edited.status).toBe(409);
+  });
+
+  it("answers 404 for another user's identifier and stores nothing", async () => {
+    const { s, key } = await created();
+    const fixture = await fixtureOf(s, s.bob);
+
+    const response = await send(s, key, rentBody(fixture), s.bob);
+
+    expect(response.status).toBe(404);
+    expect(await paymentsOf(s, s.bob)).toEqual([]);
+  });
+
+  it('refuses an identifier that is not a UUID', async () => {
+    const s = await setup();
+    const fixture = await fixtureOf(s, s.ana);
+
+    const response = await send(s, 'not-a-uuid', rentBody(fixture));
+
+    expect(response.status).toBe(400);
+    expect(await paymentsOf(s, s.ana)).toEqual([]);
+  });
+
+  it('creates a second payment without an identifier, as before', async () => {
+    const s = await setup();
+    const fixture = await fixtureOf(s, s.ana);
+
+    await createPayment(s, s.ana, rentBody(fixture));
+    await createPayment(s, s.ana, rentBody(fixture));
+
+    expect(await paymentsOf(s, s.ana)).toHaveLength(2);
   });
 });
 

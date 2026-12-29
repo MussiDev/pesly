@@ -383,6 +383,36 @@ describe('PaymentFormContainer', () => {
     expect(writes(stub.calls)).toHaveLength(1);
   });
 
+  it('keeps the identifier on a retry and takes another one only while the data differs', async () => {
+    const stub = stubApi({ ...reference, 'POST /recurring/payments': { status: 500 } });
+    renderApp(<PaymentFormContainer />, { locale: 'en' });
+    await screen.findByLabelText(en.recurring.fields.name);
+    await fillRequired();
+    const user = userEvent.setup();
+    const name = screen.getByLabelText(en.recurring.fields.name);
+    const create = screen.getByRole<HTMLButtonElement>('button', {
+      name: en.recurring.actions.create,
+    });
+
+    for (const [index, value] of ['Rent', 'Rent', 'Gym', 'Rent'].entries()) {
+      await user.clear(name);
+      await user.type(name, value);
+      await user.click(create);
+      await waitFor(() => {
+        expect(writes(stub.calls)).toHaveLength(index + 1);
+        expect(create.disabled).toBe(false);
+      });
+    }
+
+    const [first, retry, changed, back] = stub.fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+    expect(back).toBe(first);
+  });
+
   async function fillRequired() {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(en.recurring.fields.name), 'Rent');

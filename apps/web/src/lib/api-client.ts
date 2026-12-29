@@ -705,8 +705,10 @@ export interface ApiClient {
   ): Promise<ApiResult<AccountResponse>>;
   deleteAccount(id: string): Promise<ApiResult<undefined>>;
   listRecurringPayments(): Promise<ApiResult<ListRecurringPaymentsResponse>>;
+  /** With an `idempotencyKey`, sending the same payment again stores one. */
   createRecurringPayment(
     body: CreateRecurringPayment,
+    idempotencyKey?: string,
   ): Promise<ApiResult<RecurringPaymentResponse>>;
   getRecurringPayment(id: string): Promise<ApiResult<RecurringPaymentResponse>>;
   updateRecurringPayment(
@@ -1414,11 +1416,12 @@ export function createApiClient({
         response: listRecurringPaymentsResponseSchema,
         refreshOnUnauthenticated: true,
       }),
-    createRecurringPayment: (body) =>
+    createRecurringPayment: (body, idempotencyKey) =>
       request({
         method: 'POST',
         path: '/recurring/payments',
         body,
+        ...idempotencyHeader(idempotencyKey),
         response: recurringPaymentResponseSchema,
         refreshOnUnauthenticated: true,
       }),

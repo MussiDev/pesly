@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createNoticePublisher } from '../../src/notices';
 import { createRecurringExpenseRecorder } from '../../src/movements/infrastructure/recurring/drizzle-recurring-expense-recorder';
+import { ConfirmOccurrence } from '../../src/recurring/application/confirm-occurrence';
 import type { RecordSummary } from '../../src/recurring/application/record-due-occurrences';
+import { DrizzleOccurrenceRepository } from '../../src/recurring/infrastructure/db/drizzle-occurrence-repository';
+import { DrizzleUserTimeZone } from '../../src/recurring/infrastructure/db/drizzle-user-time-zone';
 import { DrizzleRecurringPaymentRepository } from '../../src/recurring/infrastructure/db/drizzle-recurring-payment-repository';
 import {
   MAX_REPORTED_KEYS,
@@ -15,7 +18,7 @@ import { createLogger, type Logger } from '../../src/shared/logging/logger';
 import { MutableClock } from '../fakes/mutable-clock';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { newAccount, newCategory, newUserId, writeScope } from '../movements/db-fixtures';
-import { rentOf } from './fixtures';
+import { failResolving, rentOf } from './fixtures';
 
 let connection: DatabaseConnection;
 
@@ -304,6 +307,80 @@ describe('createRecurringJobs', () => {
     expect(await statusOf(payment.id)).toEqual(['confirmed']);
   });
 
+  function manualConfirmation(clock: MutableClock) {
+    const { logger } = captureLogger();
+    return new ConfirmOccurrence({
+      payments: new DrizzleRecurringPaymentRepository(connection.db),
+      occurrences: new DrizzleOccurrenceRepository(connection.db),
+      timeZones: new DrizzleUserTimeZone(connection.db),
+      clock,
+      expenses: createRecurringExpenseRecorder(connection.db, logger, { clock }),
+    });
+  }
+
+  async function dueOccurrence() {
+    const { owner, payment } = await dueRent();
+    await new DrizzleOccurrenceRepository(connection.db).insertIgnore([
+      { paymentId: payment.id, ownerId: owner.ownerId, dueDate: '2026-10-05' },
+    ]);
+    const rows = await connection.pool.query<{ id: string }>(
+      'select id from recurring_occurrences where payment_id = $1',
+      [payment.id],
+    );
+    const occurrenceId = rows.rows[0]?.id as string;
+    return { owner, payment, occurrenceId };
+  }
+
+  it('a manual confirmation and the job on the same occurrence at once leave one expense', async () => {
+    const { owner, payment, occurrenceId } = await dueOccurrence();
+    const clock = new MutableClock(new Date('2026-10-05T15:00:00.000Z'));
+    const holder = await connection.pool.connect();
+    let both: Promise<PromiseSettledResult<unknown>[]>;
+    try {
+      // Both queue behind the same row lock, so they really do run against each other.
+      await holder.query('begin');
+      await holder.query('select 1 from recurring_occurrences where id = $1 for update', [
+        occurrenceId,
+      ]);
+      both = Promise.allSettled([
+        createRecordingJob(dependenciesFor(clock)).runOnce(),
+        manualConfirmation(clock).execute(await writeScope(owner.ownerId), occurrenceId),
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await holder.query('commit');
+    } finally {
+      holder.release();
+    }
+    await both;
+
+    expect(await countMovements(owner.ownerId)).toBe(1);
+    expect(await statusOf(payment.id)).toEqual(['confirmed']);
+  });
+
+  it('the job links the expense a failed confirmation stored, with its amount', async () => {
+    const { owner, occurrenceId } = await dueOccurrence();
+    const clock = new MutableClock(new Date('2026-10-05T15:00:00.000Z'));
+    const restore = await failResolving(connection.pool, occurrenceId);
+    try {
+      await expect(
+        manualConfirmation(clock).execute(await writeScope(owner.ownerId), occurrenceId, {
+          amount: 700n,
+        }),
+      ).rejects.toThrow();
+    } finally {
+      await restore();
+    }
+
+    await createRecordingJob(dependenciesFor(clock)).runOnce();
+
+    expect(await countMovements(owner.ownerId)).toBe(1);
+    const resolved = await connection.pool.query<{ confirmed_amount: string; movement_id: string }>(
+      'select confirmed_amount, movement_id from recurring_occurrences where id = $1',
+      [occurrenceId],
+    );
+    expect(resolved.rows).toEqual([{ confirmed_amount: '700', movement_id: occurrenceId }]);
+  });
+
   it('a second job instance started after the first stopped loses nothing (AC-08)', async () => {
     const { owner, payment } = await dueRent();
     const clock = new MutableClock(new Date('2026-10-05T15:00:00.000Z'));
@@ -336,7 +413,7 @@ describe('createRecurringJobs', () => {
     const job = createRecordingJob({
       ...base,
       recorder: {
-        record: (scope, expense) => base.recorder.record(scope, expense),
+        record: (scope, id, expense) => base.recorder.record(scope, id, expense),
         recordOnce: (scope, id, expense) => {
           seen.push(scope.userId);
           return base.recorder.recordOnce(scope, id, expense);

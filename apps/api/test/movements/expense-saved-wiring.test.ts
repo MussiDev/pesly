@@ -72,7 +72,7 @@ describe('expense recorders and the expense saved hook', () => {
     const scope = await writeScope(ownerId);
     const id = randomUUID();
 
-    await recorder.record(scope, expense);
+    await recorder.record(scope, randomUUID(), expense);
     await recorder.recordOnce(scope, id, expense);
     await recorder.recordOnce(scope, id, expense);
 

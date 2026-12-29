@@ -16,7 +16,14 @@ export interface RecurringStatusChanges {
 
 /** Every method answers `ResourceNotFound` for a missing or foreign payment. */
 export interface RecurringPaymentRepository {
-  create(scope: AccessScope<'write'>, data: NewRecurringPayment): Promise<RecurringPayment>;
+  /** With an `id` already taken by someone else, the failure is `ResourceNotFound`. */
+  create(
+    scope: AccessScope<'write'>,
+    data: NewRecurringPayment,
+    id?: string,
+  ): Promise<RecurringPayment>;
+  /** `null` for a missing or foreign payment. */
+  find(scope: AccessScope, id: string): Promise<RecurringPayment | null>;
   get(scope: AccessScope, id: string): Promise<RecurringPayment>;
   /** Oldest first. */
   list(scope: AccessScope): Promise<RecurringPayment[]>;

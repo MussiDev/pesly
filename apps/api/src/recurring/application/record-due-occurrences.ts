@@ -176,7 +176,7 @@ export class RecordDueOccurrences {
             });
             return {
               status: 'confirmed',
-              confirmedAmount: payment.amount,
+              confirmedAmount: movement.amount,
               movementId: movement.id,
             };
           } catch (error) {

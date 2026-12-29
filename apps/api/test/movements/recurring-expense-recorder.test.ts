@@ -52,7 +52,7 @@ describe('createRecurringExpenseRecorder.recordOnce', () => {
 
     const recorded = await recorder.recordOnce(await writeScope(ownerId), id, expense);
 
-    expect(recorded).toEqual({ id, occurredAt });
+    expect(recorded).toEqual({ id, occurredAt, amount: 5_000n });
     const rows = await connection.pool.query<{ id: string; type: string; amount: string }>(
       'select id, type, amount from movements where owner_id = $1',
       [ownerId],
@@ -76,6 +76,21 @@ describe('createRecurringExpenseRecorder.recordOnce', () => {
       [id],
     );
     expect(stored.rows[0]?.amount).toBe('5000');
+  });
+
+  it('returns the stored amount even if the account was archived since', async () => {
+    const { ownerId, expense } = await setup();
+    const recorder = createRecurringExpenseRecorder(connection.db, logger);
+    const scope = await writeScope(ownerId);
+    const id = randomUUID();
+    await recorder.recordOnce(scope, id, expense);
+    await connection.pool.query('update accounts set archived_at = now() where id = $1', [
+      expense.accountId,
+    ]);
+
+    const again = await recorder.recordOnce(scope, id, { ...expense, amount: 9_999n });
+
+    expect(again.amount).toBe(5_000n);
   });
 
   it('does not spend the manual write budget', async () => {
@@ -113,5 +128,40 @@ describe('createRecurringExpenseRecorder.recordOnce', () => {
       recorder.recordOnce(await writeScope(ownerId), randomUUID(), expense),
     ).rejects.toMatchObject({ code: 'ACCOUNT_ARCHIVED' });
     expect(await countMovements(ownerId)).toBe(0);
+  });
+});
+
+describe('createRecurringExpenseRecorder.record', () => {
+  it('spends one unit for a new expense and none when the id is already stored', async () => {
+    const { ownerId, expense } = await setup();
+    const recorder = createRecurringExpenseRecorder(connection.db, logger, {
+      writeLimit: 1,
+      clock: new MutableClock(),
+    });
+    const scope = await writeScope(ownerId);
+    const id = randomUUID();
+
+    const first = await recorder.record(scope, id, expense);
+    const second = await recorder.record(scope, id, { ...expense, amount: 9_999n });
+
+    expect(first).toEqual({ id, occurredAt, amount: 5_000n });
+    expect(second).toEqual(first);
+    await expect(recorder.record(scope, randomUUID(), expense)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+    });
+    expect(await countMovements(ownerId)).toBe(1);
+  });
+
+  it("raises ResourceNotFound for another user's id (sad path)", async () => {
+    const owner = await setup();
+    const other = await setup();
+    const recorder = createRecurringExpenseRecorder(connection.db, logger);
+    const id = randomUUID();
+    await recorder.record(await writeScope(owner.ownerId), id, owner.expense);
+
+    await expect(
+      recorder.record(await writeScope(other.ownerId), id, other.expense),
+    ).rejects.toBeInstanceOf(ResourceNotFound);
+    expect(await countMovements(other.ownerId)).toBe(0);
   });
 });

@@ -46,12 +46,20 @@ const ownPayment = (scope: AccessScope, id: string) =>
 export class DrizzleRecurringPaymentRepository implements RecurringPaymentRepository {
   constructor(private readonly db: Database) {}
 
-  async create(scope: AccessScope<'write'>, data: NewRecurringPayment): Promise<RecurringPayment> {
+  async create(
+    scope: AccessScope<'write'>,
+    data: NewRecurringPayment,
+    id?: string,
+  ): Promise<RecurringPayment> {
     const [row] = await this.db
       .insert(recurringPayments)
-      .values({ ...data, ownerId: scope.userId })
+      .values({ ...data, ownerId: scope.userId, ...(id === undefined ? {} : { id }) })
       .returning(paymentColumns)
       .catch((error: unknown) => {
+        // An owner's own repeated id is looked up again by the caller, which finds it.
+        if (violatedConstraint(error, '23505') === 'recurring_payments_pkey') {
+          throw new ResourceNotFound();
+        }
         throw foreignReferenceAsNotFound(error);
       });
     if (!row) throw new Error('Inserting a recurring payment returned no row');
@@ -59,12 +67,16 @@ export class DrizzleRecurringPaymentRepository implements RecurringPaymentReposi
   }
 
   async get(scope: AccessScope, id: string): Promise<RecurringPayment> {
+    return notFoundUnlessAllowed(await this.find(scope, id));
+  }
+
+  async find(scope: AccessScope, id: string): Promise<RecurringPayment | null> {
     const [row] = await this.db
       .select(paymentColumns)
       .from(recurringPayments)
       .where(ownPayment(scope, id))
       .limit(1);
-    return notFoundUnlessAllowed(row);
+    return row ?? null;
   }
 
   list(scope: AccessScope): Promise<RecurringPayment[]> {
