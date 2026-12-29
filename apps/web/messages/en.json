@@ -2937,6 +2937,13 @@
       "listName": "Expenses by category"
     },
     "incomeExpenses": {
+      "axisUnit": {
+        "thousands": "In thousands",
+        "millions": "In millions",
+        "billions": "In billions",
+        "trillions": "In trillions",
+        "quadrillions": "In quadrillions"
+      },
       "quietMonths": "{count, plural, one {# month without movements is not shown.} other {# months without movements are not shown.}}",
       "chartTitle": "Income and expenses by month",
       "savingsNone": "No income",

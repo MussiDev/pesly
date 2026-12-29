@@ -2937,6 +2937,13 @@
       "listName": "Gastos por categoría"
     },
     "incomeExpenses": {
+      "axisUnit": {
+        "thousands": "En miles",
+        "millions": "En millones",
+        "billions": "En miles de millones",
+        "trillions": "En billones",
+        "quadrillions": "En mil billones"
+      },
       "quietMonths": "{count, plural, one {# mes sin movimientos no se muestra.} other {# meses sin movimientos no se muestran.}}",
       "chartTitle": "Ingresos y gastos por mes",
       "savingsNone": "Sin ingresos",
