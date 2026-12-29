@@ -222,7 +222,7 @@
     },
     "checkYourEmail": {
       "title": "Revisá tu correo",
-      "description": "Te enviamos un enlace de verificación. Ábrelo para activar tu cuenta; vence en 24 horas.",
+      "description": "Te enviamos un enlace de verificación. Abrilo para activar tu cuenta; vence en 24 horas.",
       "resend": "Reenviar correo",
       "resending": "Enviando…",
       "resent": "Te enviamos un nuevo enlace a tu correo.",
@@ -418,7 +418,7 @@
     "exchangeSameCurrency": "Un cambio de moneda necesita cuentas de monedas distintas.",
     "impliedRateOutOfRange": "Con esos montos el tipo de cambio queda fuera del rango permitido.",
     "movementTypeImmutable": "Un movimiento no puede cambiar de tipo. Eliminalo y creá uno nuevo.",
-    "accountLinkedToCard": "Esta cuenta está vinculada a una tarjeta de crédito, como cuenta propia o como cuenta de débito automático, por eso no se puede eliminar. Elimina la tarjeta o cambia su débito automático primero.",
+    "accountLinkedToCard": "Esta cuenta está vinculada a una tarjeta de crédito, como cuenta propia o como cuenta de débito automático, por eso no se puede eliminar. Eliminá la tarjeta o cambiá su débito automático primero.",
     "debitAccountCurrencyMismatch": "La cuenta de débito automático debe tener la misma moneda para la que se vincula.",
     "debitAccountIsCardAccount": "Una cuenta de tarjeta de crédito no se puede usar como cuenta de débito automático.",
     "cardHasMovements": "La tarjeta no se eliminó porque tiene movimientos. Para eliminarla, usá primero «Reiniciar tarjeta» con la opción «Toda la tarjeta, desde cero», que borra todo lo cargado en ella, y después volvé a eliminarla.",
@@ -1416,7 +1416,7 @@
     "saved": "Guardado.",
     "account": {
       "title": "Tu perfil",
-      "description": "Cómo apareces en Pesly.",
+      "description": "Cómo aparecés en Pesly.",
       "displayName": "Nombre para mostrar",
       "displayNameHint": "Entre 1 y 50 caracteres.",
       "email": "Correo electrónico",
