@@ -18,6 +18,7 @@ import { ListRow } from '@/components/ui/list-row';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { readField } from '@/features/auth/read-field';
+import type { ApiErrorKey } from '@/lib/api-client';
 import { categoryLabel, compareCategories } from '../category-display';
 import type { CategoryFieldMessage } from '../category-form-errors';
 import { CategoryField } from './category-field';
@@ -29,6 +30,12 @@ export interface CategoryEditValues {
   name: string;
   icon: string;
   color: string;
+}
+
+/** The row whose deletion was refused, and why. */
+export interface BlockedDelete {
+  id: string;
+  messageKey: ApiErrorKey;
 }
 
 export interface CategoryListProps {
@@ -45,7 +52,7 @@ export interface CategoryListProps {
   editingId: string | undefined;
   confirmingDeleteId: string | undefined;
   /** The API refused to delete this category because it is in use. */
-  blockedDeleteId: string | undefined;
+  blockedDelete: BlockedDelete | undefined;
   editError: CategoryFieldMessage | undefined;
   actionError: ErrorMessageKey | undefined;
   onToggleArchived: () => void;
@@ -280,11 +287,11 @@ export function CategoryList(props: CategoryListProps) {
               </Button>
             </div>
           </div>
-        ) : props.blockedDeleteId === item.id ? (
+        ) : props.blockedDelete?.id === item.id ? (
           <Alert variant="destructive">
             <CircleAlert aria-hidden />
             <AlertDescription>
-              {tErrors('categoryInUse')}
+              {tErrors(props.blockedDelete.messageKey)}
               {item.archived ? null : (
                 <Button
                   size="sm"

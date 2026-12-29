@@ -279,6 +279,10 @@ export type ApiErrorKey =
   | 'accountHasMovements'
   | 'categoryNameTaken'
   | 'categoryInUse'
+  | 'categoryUsedByRecurring'
+  | 'categoryUsedByBudget'
+  | 'categoryHasSubcategories'
+  | 'accountUsedByRecurring'
   | 'categoryNestingTooDeep'
   | 'categoryParentKindMismatch'
   | 'reauthenticationRequired'
@@ -399,6 +403,10 @@ const MESSAGE_KEY_BY_CODE: Record<ApiFailureCode, ApiErrorKey> = {
   ACCOUNT_HAS_MOVEMENTS: 'accountHasMovements',
   CATEGORY_NAME_TAKEN: 'categoryNameTaken',
   CATEGORY_IN_USE: 'categoryInUse',
+  CATEGORY_USED_BY_RECURRING: 'categoryUsedByRecurring',
+  CATEGORY_USED_BY_BUDGET: 'categoryUsedByBudget',
+  CATEGORY_HAS_SUBCATEGORIES: 'categoryHasSubcategories',
+  ACCOUNT_USED_BY_RECURRING: 'accountUsedByRecurring',
   CATEGORY_NESTING_TOO_DEEP: 'categoryNestingTooDeep',
   CATEGORY_PARENT_KIND_MISMATCH: 'categoryParentKindMismatch',
   REAUTHENTICATION_REQUIRED: 'reauthenticationRequired',

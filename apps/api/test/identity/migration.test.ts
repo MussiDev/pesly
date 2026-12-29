@@ -4,6 +4,7 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_SET_0009 } from '../categories/fixtures/default-set-0009';
 import { migrationsFolder, runMigrations } from '../../src/shared/db/migrate';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { ensureTestDatabase, testDatabaseUrl } from '../helpers/test-database';
 
 const ALL_MIGRATIONS = 43;
@@ -1710,7 +1711,7 @@ describe('0010_account_deletion migration', () => {
     expect(await indexDefinition('email_outbox_to_email_idx')).toBeUndefined();
     expect(
       await countOf(
-        "select count(*) as n from pg_constraint where conname like 'oauth_states_%' and conname not in ('oauth_states_pkey', 'oauth_states_language_check')",
+        "select count(*) as n from pg_constraint where conname like 'oauth_states_%' and contype <> 'n' and conname not in ('oauth_states_pkey', 'oauth_states_language_check')",
       ),
     ).toBe(0);
 
@@ -2244,8 +2245,12 @@ describe('0014_movements migration', () => {
     expect(await insertMovement({ category_id: `'${incomeCategory}'` })).toBe('23503');
 
     // restrict, and the limiter relation
-    expect(await sqlState(`delete from accounts where id = '${account}'`)).toBe('23503');
-    expect(await sqlState(`delete from categories where id = '${expenseCategory}'`)).toBe('23503');
+    expect(await sqlState(`delete from accounts where id = '${account}'`)).toEqual(
+      RESTRICT_VIOLATION,
+    );
+    expect(await sqlState(`delete from categories where id = '${expenseCategory}'`)).toEqual(
+      RESTRICT_VIOLATION,
+    );
     expect(
       await sqlState(
         `insert into movement_rate_limits (owner_id, window_start, count) values ('${owner}', now(), -1)`,
@@ -2478,7 +2483,9 @@ describe('0016_transfers_exchanges migration', () => {
       '23514',
     );
     expect(await insertRow({ ...transferRow(), type: "'refund'" })).toBe('23514');
-    expect(await sqlState(`delete from accounts where id = '${usdAccount}'`)).toBe('23503');
+    expect(await sqlState(`delete from accounts where id = '${usdAccount}'`)).toEqual(
+      RESTRICT_VIOLATION,
+    );
   });
 
   it('is reverted by its rollback, which deletes only transfers and exchanges, runs twice and re-applies', async () => {
@@ -3041,7 +3048,7 @@ describe('0019_credit_cards migration', () => {
       ),
     ).toBe('23503');
     // Sad path: a linked account cannot be deleted while its card exists.
-    expect(await sqlState(`delete from accounts where id = '${usd}'`)).toBe('23503');
+    expect(await sqlState(`delete from accounts where id = '${usd}'`)).toEqual(RESTRICT_VIOLATION);
   });
 
   it('rolls back destructively for card data only, keeps the accounts, and can run twice', async () => {
@@ -3177,7 +3184,9 @@ describe('0020_installments migration', () => {
     expect(await installment(0, '2026-11', 10000)).toBe('23514');
     expect(await installment(2, '2026-11', 0)).toBe('23514');
     // Sad path: a card with purchases cannot be deleted.
-    expect(await sqlState(`delete from credit_cards where id = '${cardId}'`)).toBe('23503');
+    expect(await sqlState(`delete from credit_cards where id = '${cardId}'`)).toEqual(
+      RESTRICT_VIOLATION,
+    );
   });
 
   it('rolls back destructively for installment data only, keeps the cards, and can run twice', async () => {

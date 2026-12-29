@@ -3,6 +3,7 @@ import { DrizzleOccurrenceRepository } from '../../src/recurring/infrastructure/
 import { DrizzleRecurringPaymentRepository } from '../../src/recurring/infrastructure/db/drizzle-recurring-payment-repository';
 import { ResourceNotFound } from '../../src/shared/access';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { testDatabaseUrl } from '../helpers/test-database';
 import {
   newAccount,
@@ -247,10 +248,10 @@ describe('DrizzleRecurringPaymentRepository', () => {
 
     await expect(
       connection.pool.query('delete from accounts where id = $1', [ana.accountId]),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: RESTRICT_VIOLATION });
     await expect(
       connection.pool.query('delete from categories where id = $1', [ana.categoryId]),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: RESTRICT_VIOLATION });
     await connection.pool.query('delete from accounts where id = $1', [spareAccount]);
     await connection.pool.query('delete from categories where id = $1', [spareCategory]);
   });

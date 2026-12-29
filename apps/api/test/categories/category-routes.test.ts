@@ -392,12 +392,12 @@ describe('DELETE /categories/:id', () => {
     expect((await get(s.app, `/categories/${id}`, s.ana)).status).toBe(404);
   });
 
-  it('answers 409 CATEGORY_IN_USE for a category with a subcategory and keeps the row (AC-10)', async () => {
+  it('answers 409 CATEGORY_HAS_SUBCATEGORIES for a parent and keeps the row (AC-10)', async () => {
     const s = await setup();
     const id = await idOfKey(s, 'food');
     const response = await send(s.app, 'delete', `/categories/${id}`, s.ana);
     expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({ code: 'CATEGORY_IN_USE' });
+    expect(response.body).toMatchObject({ code: 'CATEGORY_HAS_SUBCATEGORIES' });
     expect(await fetchOne(s, id)).toMatchObject({ key: 'food' });
   });
 

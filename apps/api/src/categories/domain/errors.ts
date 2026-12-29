@@ -7,10 +7,31 @@ export class CategoryNameTaken extends AppError {
   }
 }
 
-/** The category is used by movements or has subcategories, so it can only be archived. */
+/** The category has movements or installment purchases, so it can only be archived. */
 export class CategoryInUse extends AppError {
   constructor() {
     super('CATEGORY_IN_USE');
+  }
+}
+
+/** A recurring payment files under the category, so it must be moved or deleted first. */
+export class CategoryUsedByRecurring extends AppError {
+  constructor() {
+    super('CATEGORY_USED_BY_RECURRING');
+  }
+}
+
+/** A budget covers the category in some month, so it can only be archived. */
+export class CategoryUsedByBudget extends AppError {
+  constructor() {
+    super('CATEGORY_USED_BY_BUDGET');
+  }
+}
+
+/** The category still has subcategories. */
+export class CategoryHasSubcategories extends AppError {
+  constructor() {
+    super('CATEGORY_HAS_SUBCATEGORIES');
   }
 }
 

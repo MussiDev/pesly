@@ -12,12 +12,13 @@ import {
   AccountHasMovements,
   AccountLinkedToCard,
   AccountLinkedToGoal,
+  AccountUsedByRecurring,
   AccountNameTaken,
 } from '../../domain/errors';
 import type { AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
-import { violatedConstraint } from '../../../shared/db/pg-errors';
+import { violatedConstraint, violatedForeignKeyOnDelete } from '../../../shared/db/pg-errors';
 import { accounts } from './schema';
 
 const NAME_UNIQUE_CONSTRAINT = 'accounts_owner_name_unique';
@@ -178,12 +179,13 @@ export class DrizzleAccountRepository implements AccountRepository {
         .returning({ id: accounts.id });
       return rows.length === 1;
     } catch (error) {
-      const constraint = violatedConstraint(error, '23503');
+      const constraint = violatedForeignKeyOnDelete(error);
       if (constraint === undefined) throw error;
       // The card keys restrict deletion of a linked account (DISC-001-10a D2); any other key is a movement.
       // The goals key restricts it the same way (DISC-001-06a D12).
       if (constraint.startsWith('credit_cards_')) throw new AccountLinkedToCard();
       if (constraint.startsWith('goals_')) throw new AccountLinkedToGoal();
+      if (constraint.startsWith('recurring_payments_')) throw new AccountUsedByRecurring();
       throw new AccountHasMovements();
     }
   }

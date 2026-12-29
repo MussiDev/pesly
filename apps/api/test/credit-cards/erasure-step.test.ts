@@ -4,6 +4,7 @@ import { DrizzleCreditCardRepository } from '../../src/credit-cards/infrastructu
 import { DrizzleUserDeletionRepository } from '../../src/identity/infrastructure/db/drizzle-user-deletion-repository';
 import { eraseUserMovements } from '../../src/movements';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { DrizzleInstallmentRepository } from '../../src/credit-cards/infrastructure/db/drizzle-installment-repository';
 import { newAccount, newCategory, newUserId, writeScope } from '../movements/db-fixtures';
@@ -76,7 +77,7 @@ describe('eraseUserCreditCards', () => {
 
     await expect(
       connection.pool.query('delete from accounts where owner_id = $1', [ana]),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: RESTRICT_VIOLATION });
     expect(await cardsOf(ana)).toBe(1);
 
     await connection.db.transaction((tx) => eraseUserCreditCards(tx, ana));

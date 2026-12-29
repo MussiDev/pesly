@@ -236,7 +236,7 @@ test('archive, unarchive and delete update the list; a parent with subcategories
   allowedStatuses = [409];
   await rowAction(page, t.actions.delete, PARENT_NAME);
   await row(page, PARENT_NAME).getByRole('button', { name: t.actions.confirmDeleteYes }).click();
-  await expect(page.getByText(es.errors.categoryInUse)).toBeVisible();
+  await expect(page.getByText(es.errors.categoryHasSubcategories)).toBeVisible();
   await expect(row(page, PARENT_NAME)).toBeVisible();
 
   // Unused categories go away, the subcategory first and then its parent.

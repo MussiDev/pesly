@@ -9,7 +9,7 @@ import {
 } from '../../src/movements/infrastructure/db/drizzle-movement-repository';
 import { ResourceNotFound } from '../../src/shared/access/not-found-unless-allowed';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
-import { violatedConstraint } from '../../src/shared/db/pg-errors';
+import { violatedForeignKeyOnDelete } from '../../src/shared/db/pg-errors';
 import { testDatabaseUrl } from '../helpers/test-database';
 import {
   newAccount,
@@ -444,7 +444,7 @@ describe('transfers and exchanges in the repository', () => {
       const error = await connection.pool
         .query('delete from accounts where id = $1', [f.ars2Id])
         .catch((caught: unknown) => caught);
-      expect(violatedConstraint(error, '23503')).toBe('movements_destination_owner_fk');
+      expect(violatedForeignKeyOnDelete(error)).toBe('movements_destination_owner_fk');
       expect(
         (await connection.pool.query('select 1 from accounts where id = $1', [f.ars2Id])).rowCount,
       ).toBe(1);

@@ -98,7 +98,7 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6]
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: argent
           POSTGRES_PASSWORD: argent
@@ -164,7 +164,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: argent
           POSTGRES_PASSWORD: argent
@@ -201,7 +201,7 @@ jobs:
         shard: [1, 2, 3]
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: argent
           POSTGRES_PASSWORD: argent

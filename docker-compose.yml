@@ -2,7 +2,8 @@ name: argent
 
 services:
   postgres:
-    image: postgres:16-alpine
+    # The major version production runs; CI uses the same one.
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: argent
@@ -12,7 +13,9 @@ services:
       # 5434 avoids clashing with other local PostgreSQL containers; override with ARGENT_POSTGRES_PORT.
       - '${ARGENT_POSTGRES_PORT:-5434}:5432'
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # PostgreSQL 18 images keep the data in a versioned folder under this one. A new volume name
+      # leaves a 16 volume untouched: its data is not migrated.
+      - postgres18-data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U argent -d argent']
       interval: 5s
@@ -27,4 +30,4 @@ services:
       - '${ARGENT_MAILPIT_UI_PORT:-8025}:8025'
 
 volumes:
-  postgres-data:
+  postgres18-data:

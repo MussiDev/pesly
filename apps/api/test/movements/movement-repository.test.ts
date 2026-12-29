@@ -13,7 +13,7 @@ import { OwnerOrGroupMemberAccessPolicy, type AccessScope } from '../../src/shar
 import { ResourceNotFound } from '../../src/shared/access/not-found-unless-allowed';
 import { DenyAllGroupMembershipReader } from '../../src/shared/access/infrastructure/deny-all-group-membership-reader';
 import { createDatabase, type DatabaseConnection } from '../../src/shared/db/client';
-import { violatedConstraint } from '../../src/shared/db/pg-errors';
+import { violatedConstraint, violatedForeignKeyOnDelete } from '../../src/shared/db/pg-errors';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { newTag } from './db-fixtures';
 
@@ -408,7 +408,7 @@ describe('DrizzleMovementRepository', () => {
       const error = await connection.pool
         .query('delete from accounts where id = $1', [f.accountId])
         .catch((caught: unknown) => caught);
-      expect(violatedConstraint(error, '23503')).toBe('movements_account_owner_fk');
+      expect(violatedForeignKeyOnDelete(error)).toBe('movements_account_owner_fk');
       const accounts = await connection.pool.query('select 1 from accounts where id = $1', [
         f.accountId,
       ]);
@@ -422,7 +422,7 @@ describe('DrizzleMovementRepository', () => {
       const error = await connection.pool
         .query('delete from categories where id = $1', [f.expenseCategoryId])
         .catch((caught: unknown) => caught);
-      expect(violatedConstraint(error, '23503')).toBe('movements_category_owner_kind_fk');
+      expect(violatedForeignKeyOnDelete(error)).toBe('movements_category_owner_kind_fk');
       const categories = await connection.pool.query('select 1 from categories where id = $1', [
         f.expenseCategoryId,
       ]);

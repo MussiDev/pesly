@@ -77,6 +77,10 @@ describe('api client', () => {
     [400, 'CATEGORY_NESTING_TOO_DEEP', 'categoryNestingTooDeep'],
     [400, 'CATEGORY_PARENT_KIND_MISMATCH', 'categoryParentKindMismatch'],
     [409, 'ACCOUNT_ARCHIVED', 'accountArchived'],
+    [409, 'ACCOUNT_USED_BY_RECURRING', 'accountUsedByRecurring'],
+    [409, 'CATEGORY_USED_BY_RECURRING', 'categoryUsedByRecurring'],
+    [409, 'CATEGORY_USED_BY_BUDGET', 'categoryUsedByBudget'],
+    [409, 'CATEGORY_HAS_SUBCATEGORIES', 'categoryHasSubcategories'],
   ] as const)('maps %i %s to the message key %s', async (status, code, messageKey) => {
     const { client } = clientWith(jsonResponse(status, { code }));
 
@@ -780,6 +784,16 @@ describe('api client: categories', () => {
     expect(await client.updateCategory(ID, { name: 'Pets' })).toEqual(expected);
   });
 
+  it('answers a code newer than this build with the generic message (sad path)', async () => {
+    const { client } = clientWith(jsonResponse(409, { code: 'SOMETHING_ADDED_LATER' }));
+
+    expect(await client.deleteCategory(ID)).toEqual({
+      ok: false,
+      code: 'INTERNAL',
+      messageKey: 'unexpected',
+    });
+  });
+
   it('maps a 409 CATEGORY_IN_USE answer to categoryInUse (AC-10)', async () => {
     const { client } = clientWith(jsonResponse(409, { code: 'CATEGORY_IN_USE' }));
 
@@ -1272,6 +1286,10 @@ describe('api client: accounts', () => {
     [409, 'ACCOUNT_NAME_TAKEN', 'accountNameTaken'],
     [409, 'ACCOUNT_HAS_MOVEMENTS', 'accountHasMovements'],
     [409, 'ACCOUNT_ARCHIVED', 'accountArchived'],
+    [409, 'ACCOUNT_USED_BY_RECURRING', 'accountUsedByRecurring'],
+    [409, 'CATEGORY_USED_BY_RECURRING', 'categoryUsedByRecurring'],
+    [409, 'CATEGORY_USED_BY_BUDGET', 'categoryUsedByBudget'],
+    [409, 'CATEGORY_HAS_SUBCATEGORIES', 'categoryHasSubcategories'],
   ] as const)(
     'maps a %i %s answer of the account calls to %s (AC-13, AC-10)',
     async (status, code, messageKey) => {

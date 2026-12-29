@@ -8,11 +8,17 @@ import type {
   UpdateCategoryFields,
 } from '../../application/ports/category-repository';
 import type { Category } from '../../domain/category';
-import { CategoryInUse, CategoryNameTaken } from '../../domain/errors';
+import {
+  CategoryHasSubcategories,
+  CategoryInUse,
+  CategoryNameTaken,
+  CategoryUsedByBudget,
+  CategoryUsedByRecurring,
+} from '../../domain/errors';
 import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
-import { violatedConstraint } from '../../../shared/db/pg-errors';
+import { violatedConstraint, violatedForeignKeyOnDelete } from '../../../shared/db/pg-errors';
 import { categories, categoryDefaultsSeeded } from './schema';
 import { seedDefaultCategories, type SeedDatabase } from './seed-default-categories';
 
@@ -105,6 +111,15 @@ class TransactionView implements CategoryTransaction {
       throw asNameTaken(error);
     }
   }
+}
+
+function deleteRefusal(error: unknown): unknown {
+  const constraint = violatedForeignKeyOnDelete(error);
+  if (constraint === undefined) return error;
+  if (constraint === PARENT_FOREIGN_KEY) return new CategoryHasSubcategories();
+  if (constraint.startsWith('recurring_payments_')) return new CategoryUsedByRecurring();
+  if (constraint.startsWith('budget_version_categories_')) return new CategoryUsedByBudget();
+  return new CategoryInUse();
 }
 
 export class DrizzleCategoryRepository implements CategoryRepository {
@@ -201,7 +216,7 @@ export class DrizzleCategoryRepository implements CategoryRepository {
       // The budgets category key is DEFERRABLE INITIALLY DEFERRED, so its violation surfaces here
       // (end of this autocommit statement) only because the delete is not wrapped in a larger
       // transaction; a caller that does wrap it would see the error at COMMIT instead.
-      throw violatedConstraint(error, '23503') === undefined ? error : new CategoryInUse();
+      throw deleteRefusal(error);
     }
   }
 

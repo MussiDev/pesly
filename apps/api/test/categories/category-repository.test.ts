@@ -3,7 +3,11 @@ import { AppError, DEFAULT_CATEGORIES, defaultCategoryNames } from '@pesly/share
 import type { CategoryIcon } from '@pesly/shared';
 import type { CategoryUsage } from '../../src/categories/application/ports/category-usage';
 import type { Category } from '../../src/categories/domain/category';
-import { CategoryInUse, CategoryNameTaken } from '../../src/categories/domain/errors';
+import {
+  CategoryHasSubcategories,
+  CategoryInUse,
+  CategoryNameTaken,
+} from '../../src/categories/domain/errors';
 import { findNameConflict } from '../../src/categories/domain/naming';
 import { DrizzleCategoryRepository } from '../../src/categories/infrastructure/db/drizzle-category-repository';
 import { seedDefaultCategories } from '../../src/categories/infrastructure/db/seed-default-categories';
@@ -445,12 +449,12 @@ describe('DrizzleCategoryRepository delete', () => {
     expect(await categories.findById(scope, used.id)).toEqual(used);
   });
 
-  it('raises CategoryInUse for a parent that still has subcategories and counts them', async () => {
+  it('raises CategoryHasSubcategories for a parent that still has them and counts them', async () => {
     const { owner, scope } = await seededUser('ana@example.com');
     const foodId = await defaultId(owner, 'food');
 
     expect(await categories.countChildren(scope, foodId)).toBe(3);
-    await expect(categories.delete(scope, foodId)).rejects.toBeInstanceOf(CategoryInUse);
+    await expect(categories.delete(scope, foodId)).rejects.toBeInstanceOf(CategoryHasSubcategories);
     expect(await categories.findById(scope, foodId)).not.toBeNull();
   });
 });

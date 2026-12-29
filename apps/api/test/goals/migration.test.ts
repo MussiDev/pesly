@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrationsFolder, runMigrations } from '../../src/shared/db/migrate';
+import { RESTRICT_VIOLATION } from '../helpers/restrict-violation';
 import { ensureTestDatabase, testDatabaseUrl } from '../helpers/test-database';
 
 const TAG = '0033_savings_goals';
@@ -187,7 +188,9 @@ describe('0033_savings_goals migration', () => {
     const account = await createAccount(owner);
     const goal = await createGoal(owner, account);
 
-    expect(await sqlState('delete from accounts where id = $1', [account])).toBe('23503');
+    expect(await sqlState('delete from accounts where id = $1', [account])).toEqual(
+      RESTRICT_VIOLATION,
+    );
     expect(await countOf('select count(*) as n from accounts where id = $1', [account])).toBe(1);
     expect(await countOf('select count(*) as n from goals where id = $1', [goal])).toBe(1);
   });
