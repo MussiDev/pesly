@@ -22,6 +22,7 @@ import {
 import { queuedToMovement, type QueuedRequest } from '@/lib/local-store/queue';
 import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { notifyMovementQueued } from '@/lib/sync/sync-events';
+import { useRequestIds } from '@/lib/use-request-ids';
 import { MovementForm, type MovementFormValues } from '../components/movement-form';
 import { NoAccountState } from '../components/no-account-state';
 import { MovementSaved } from '../components/movement-saved';
@@ -57,6 +58,7 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
   const t = useTranslations('movements.saved');
   const language: CategoryLanguage = locale === 'en' ? 'en' : 'es';
   const { state, retry } = useMovementFormData();
+  const requestIds = useRequestIds();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<MovementFormErrors>({});
   const [saved, setSaved] = useState<SavedMovement | undefined>();
@@ -163,9 +165,11 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
       setErrors({ fields });
       return;
     }
-    // The id is chosen here, before anything is sent or stored, so repeating this save can never
-    // make a second movement: a lost answer is retried with the same id.
-    const withId = { ...request, id: crypto.randomUUID() };
+    // The id is chosen before anything is sent or stored and follows what the person typed, so
+    // repeating this save can never make a second movement. Not the built request: it changes when
+    // the connection drops, since offline freezes the rate on screen.
+    const typed = values.rateEdited ? values : { ...values, rate: '' };
+    const withId = { ...request, id: requestIds.idFor(typed) };
     // The next movement starts on this account: most people pay from the same one again.
     writeLastAccount(readSessionPointer()?.userId, request.accountId);
     // The categories used most come first next time (Hick's law: fewer to scan).
@@ -174,7 +178,8 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
     setPending(true);
     setErrors({});
     if (offline) {
-      if (!(await keepOnDevice(withId, data))) {
+      if (await keepOnDevice(withId, data)) requestIds.forget(typed);
+      else {
         setPending(false);
         setErrors({ form: 'offlineSaveFailed' });
       }
@@ -182,6 +187,7 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
     }
     const result = await api.createMovement(withId);
     if (result.ok) {
+      requestIds.forget(typed);
       const { rate, rateSource } = result.data;
       const implied = rateSource === 'implied';
       // On a peso movement the stored rate only feeds the dollar reports: it would read as noise.
@@ -203,7 +209,11 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
       return;
     }
     // No answer at all: the movement is kept on the device and sent when the connection is back.
-    if (result.code === 'NETWORK' && (await keepOnDevice(withId, data))) return;
+    if (result.code === 'NETWORK' && (await keepOnDevice(withId, data))) {
+      // Queued under this id: the same content typed again is another movement.
+      requestIds.forget(typed);
+      return;
+    }
     setPending(false);
     if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
     // Every other failure keeps the form mounted, so what the user typed stays for a retry.
