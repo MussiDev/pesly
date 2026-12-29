@@ -56,7 +56,7 @@ const expected: Record<string, { module: Record<string, unknown>; names: string[
       'assemblePoints',
       'installmentDebt',
       'convertRows',
-      'installmentMonthOf',
+      'convertRefunds',
       'matchShareCategory',
       'addToCategory',
       'orderCategoryTotals',

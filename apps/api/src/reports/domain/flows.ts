@@ -1,4 +1,3 @@
-import { installmentDueDate, statementDueMonth, type InstallmentDueInput } from '@pesly/shared';
 import { convertAmount, effectiveNames, namesMatch, type FlowCurrency } from './conversion';
 
 /** A grouped row that can be converted: personal rows, share rows and installment rows. */
@@ -79,14 +78,17 @@ export function matchShareCategory(
   return first?.id ?? null;
 }
 
-export { installmentDueDate, type InstallmentDueInput };
-
-/** The `YYYY-MM` of the due date when it is inside `[from, to]` (both `YYYY-MM-DD`), else null. */
-export function installmentMonthOf(
-  row: InstallmentDueInput,
-  from: string,
-  to: string,
-): string | null {
-  const due = installmentDueDate(row);
-  return due >= from && due <= to ? statementDueMonth(row) : null;
+/**
+ * Card refunds as negative spending. They have no category, so they go to the uncategorized total;
+ * one in another currency has no rate to convert with and is counted instead.
+ */
+export function convertRefunds<Row extends ConvertibleRow>(
+  rows: readonly Row[],
+  display: FlowCurrency,
+): ConvertedRows<Row> {
+  const converted = convertRows(rows, display, 'count');
+  return {
+    items: converted.items.map(({ row, amount }) => ({ row, amount: -amount })),
+    unconvertedCount: converted.unconvertedCount,
+  };
 }

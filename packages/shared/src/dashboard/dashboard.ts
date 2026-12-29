@@ -95,17 +95,23 @@ export const dashboardMonthSchema = z.object({
   }),
   unconvertedShareCount: z.number().int().min(0),
   unconvertedInstallmentCount: z.number().int().min(0),
-  /** Card amounts of this month's statements that still owe money, left out of the expenses. */
+  /** Absent in the previous release. */
+  unconvertedRefundCount: z.number().int().min(0).default(0),
+  /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
   pendingCard: z.object({
-    amount: exactIntegerStringSchema,
+    /** Null when the answer is from the previous release, which did not send it. */
+    amounts: currencyAmountsSchema.nullable().default(null),
     nextDueDate: localDateSchema.nullable(),
-    unconvertedCount: z.number().int().min(0),
+    // Previous release: its web app requires both and hides its box at zero, so the API sends
+    // zero instead of an amount that app would explain with the old rule. Remove next release.
+    amount: exactIntegerStringSchema.default('0'),
+    unconvertedCount: z.number().int().min(0).default(0),
   }),
 });
 export type DashboardMonth = z.infer<typeof dashboardMonthSchema>;
 
 export const dashboardCategorySchema = z.object({
-  /** Null for the shares that match no personal category. */
+  /** Null for what has no personal category: unmatched shares and card refunds. */
   categoryId: z.uuid().nullable(),
   name: z.string().nullable(),
   defaultKey: z.string().nullable(),

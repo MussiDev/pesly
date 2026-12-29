@@ -8,7 +8,7 @@ import { insightChange, wholePercent } from './percent';
 export interface FlowEntry {
   period: string;
   kind: 'income' | 'expense';
-  /** The top-level category; null for the shares that match no personal category. */
+  /** The top-level category; null for unmatched shares and card refunds. */
   categoryId: string | null;
   amount: bigint;
 }
@@ -62,15 +62,20 @@ export function foldMonthFlows(
     }
   }
 
+  // Card refunds can leave the uncategorized total negative: the shares are of what was spent.
+  const spent = [...currentCategories.values()].reduce(
+    (sum, amount) => (amount > 0n ? sum + amount : sum),
+    0n,
+  );
   const categories = orderCategoryTotals(currentCategories).map((row) => ({
     categoryId: row.categoryId,
     amount: row.amount,
-    sharePercent: wholePercent(row.amount, expenses),
+    sharePercent: row.amount > 0n ? wholePercent(row.amount, spent) : 0n,
   }));
 
   const [top] = categories;
   let insight: MonthInsight | null = null;
-  if (top) {
+  if (top && top.amount > 0n) {
     const monthsWithExpenses = [...byMonth.values()].filter((totals) =>
       [...totals.values()].some((amount) => amount > 0n),
     ).length;

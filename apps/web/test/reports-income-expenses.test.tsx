@@ -57,6 +57,7 @@ function answer(
       months: list,
       unconvertedShareCount: extra.shares ?? 0,
       unconvertedInstallmentCount: extra.installments ?? 0,
+      unconvertedRefundCount: 0,
     },
   };
 }

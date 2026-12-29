@@ -22,6 +22,7 @@ const categoriesAnswer = {
     categories: [{ categoryId: ID, name: null, defaultKey: 'food', amount: '3000000' }],
     unconvertedShareCount: 0,
     unconvertedInstallmentCount: 0,
+    unconvertedRefundCount: 0,
   },
 };
 
@@ -37,6 +38,7 @@ const incomeExpensesAnswer = {
     ],
     unconvertedShareCount: 0,
     unconvertedInstallmentCount: 0,
+    unconvertedRefundCount: 0,
   },
 };
 

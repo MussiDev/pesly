@@ -1,6 +1,6 @@
 import type { AccessScope } from '../../../shared/access';
 import type {
-  CardPurchaseFlowRow,
+  DayRange,
   FlowWindow,
   InstallmentFlowRow,
   PersonalFlowRow,
@@ -18,24 +18,14 @@ export interface PersonalItemRow extends Omit<PersonalFlowRow, 'month'> {
   categoryDefaultKey: string | null;
 }
 
-export interface CardPurchaseItemRow extends CardPurchaseFlowRow {
-  movementId: string;
-  day: string;
-  note: string | null;
-  categoryId: string;
-  categoryName: string | null;
-  categoryDefaultKey: string | null;
-}
-
-export interface InstallmentItemRow extends InstallmentFlowRow {
+/** One installment purchase, whole. */
+export interface InstallmentItemRow extends Omit<InstallmentFlowRow, 'month'> {
   purchaseId: string;
   cardId: string;
-  number: number;
   installmentCount: number;
   /** The purchase day. */
   day: string;
   note: string | null;
-  categoryId: string;
   categoryName: string | null;
   categoryDefaultKey: string | null;
 }
@@ -52,7 +42,7 @@ export interface ShareItemRow extends ShareFlowRow {
 
 /**
  * The flows of `FlowReader` one item per row (`count` is 1), so the category detail lists what
- * the dashboard adds up. Personal, card and installment reads are narrowed to one top-level
+ * the dashboard adds up. Personal and installment reads are narrowed to one top-level
  * category; a share is matched to a category by name, so every share of the window is read.
  */
 export interface CategoryItemReader {
@@ -61,16 +51,9 @@ export interface CategoryItemReader {
     window: FlowWindow,
     topCategoryId: string,
   ): Promise<PersonalItemRow[]>;
-  cardPurchaseItems(
-    scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-    options: { timeZone: string; topCategoryId: string },
-  ): Promise<CardPurchaseItemRow[]>;
   installmentItems(
     scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
+    days: DayRange,
     topCategoryId: string,
   ): Promise<InstallmentItemRow[]>;
   shareItems(scope: AccessScope, window: FlowWindow): Promise<ShareItemRow[]>;

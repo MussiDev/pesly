@@ -97,7 +97,9 @@ describe('MonthNotice', () => {
   it('shows the count and the reason when shares are left out (AC-32)', () => {
     renderApp(<MonthNotice count={3} />, { locale: 'en' });
     const note = screen.getByRole('note');
-    expect(within(note).getByText(/3 shares or installments are left out/)).toBeTruthy();
+    expect(
+      within(note).getByText(/3 shares, installment purchases or refunds are left out/),
+    ).toBeTruthy();
     expect(note.textContent).toContain(en.dashboard.month.leftOutReason);
   });
 

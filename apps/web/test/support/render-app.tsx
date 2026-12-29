@@ -46,7 +46,8 @@ export function stubApi(routes: Record<string, Answer | Answer[]>) {
   const served = new Map<string, number>();
   const fetch = vi.fn((url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET';
-    const path = url.slice(API_ORIGIN.length);
+    // Every list request asks for the card purchases; the stubs key on the filters only.
+    const path = url.slice(API_ORIGIN.length).replace(/[?&]withCardPurchases=true$/, '');
     const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
     calls.push({ method, path, body });
 

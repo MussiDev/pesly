@@ -158,13 +158,12 @@ describe('GET /dashboard over the real routes and PostgreSQL', () => {
     expect(body.month).toMatchObject({
       from: '2026-10-01',
       to: '2026-10-06',
-      // The 5,000.00 installment of the statement due 2026-10-09 is not paid yet, so it is pending
-      // on cards and not an expense of the month (FEAT-015).
+      // The installment purchase was bought in September; its October installment is only to pay.
       expenses: '6200000',
       income: '8000000',
       net: '1800000',
       change: { expenses: 520, income: 33, net: -64 },
-      pendingCard: { amount: '500000', nextDueDate: '2026-10-09', unconvertedCount: 0 },
+      pendingCard: { amounts: { ars: '500000', usd: '0' }, nextDueDate: '2026-10-09' },
     });
     expect(body.categories.map((row) => [row.categoryId, row.amount, row.sharePercent])).toEqual([
       [world.food, '4800000', 77],
@@ -173,9 +172,8 @@ describe('GET /dashboard over the real routes and PostgreSQL', () => {
     ]);
 
     expect(body.budgets.map((row) => [row.budgetId, row.percentUsed, row.status])).toEqual([
-      // 5,300,000 of 3,000,000: budgets still count the 5,000.00 installment of the statement due
-      // 2026-10-09 in October, paid or not; only the dashboard month leaves it pending (FEAT-015).
-      [world.foodBudgetId, 176, 'over'],
+      // 4,800,000 of 3,000,000: the same figure as the food category of the month.
+      [world.foodBudgetId, 160, 'over'],
       [world.funBudgetId, 80, 'close'],
     ]);
 

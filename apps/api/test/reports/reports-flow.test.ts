@@ -232,18 +232,18 @@ describe('the three reports through HTTP with two users', () => {
     const forBea = await readCategories(`/reports/expenses-by-category?${RANGE}`, bea.cookies);
 
     expect(forAna.status).toBe(200);
-    // 250,000 + 100,000 (movements) + 5,000 (installment due 2026-10-05) + 40,000 (share).
-    expect(forAna.body.total).toBe('395000');
+    // 250,000 + 100,000 (movements) + 10,000 (installment purchase) + 40,000 (share).
+    expect(forAna.body.total).toBe('400000');
     expect(forAna.body.categories).toEqual([
       {
         categoryId: ana.food,
         name: expect.any(String) as string,
         defaultKey: null,
-        amount: '355000',
+        amount: '360000',
       },
       { categoryId: null, name: null, defaultKey: null, amount: '40000' },
     ]);
-    expect(forBea.body.total).toBe('769000');
+    expect(forBea.body.total).toBe('787000');
     expect(forBea.body.categories.map((c) => c.categoryId)).toEqual([bea.food, null]);
   });
 
@@ -254,12 +254,12 @@ describe('the three reports through HTTP with two users', () => {
     const forBea = await readFlows(`/reports/income-expenses?${RANGE}`, bea.cookies);
 
     expect(forAna.body.months).toEqual([
-      { month: '2026-09', income: '1000000', expenses: '250000' },
-      { month: '2026-10', income: '0', expenses: '145000' },
+      { month: '2026-09', income: '1000000', expenses: '260000' },
+      { month: '2026-10', income: '0', expenses: '140000' },
     ]);
     expect(forBea.body.months).toEqual([
-      { month: '2026-09', income: '5000000', expenses: '0' },
-      { month: '2026-10', income: '0', expenses: '769000' },
+      { month: '2026-09', income: '5000000', expenses: '27000' },
+      { month: '2026-10', income: '0', expenses: '760000' },
     ]);
   });
 
@@ -294,9 +294,9 @@ describe('the three reports through HTTP with two users', () => {
 
     // Ana sees 40,000 of the 100,000; the 60,000 of Bea and the full 100,000 never appear.
     expect(categories.body.categories.find((c) => c.categoryId === null)?.amount).toBe('40000');
-    expect(flows.text).not.toMatch(/"(60000|100000|769000)"/);
-    expect(categories.text).not.toMatch(/"(60000|100000|769000)"/);
-    expect(beaFlows.body.months[1]?.expenses).toBe('769000');
+    expect(flows.text).not.toMatch(/"(60000|100000|760000|787000)"/);
+    expect(categories.text).not.toMatch(/"(60000|100000|760000|787000)"/);
+    expect(beaFlows.body.months[1]?.expenses).toBe('760000');
   });
 });
 

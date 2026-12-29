@@ -171,7 +171,7 @@ describe('figures with and without an adjustment (AC-05)', () => {
       personal: await flows.personalRows(scope, flowWindow),
       shares: await flows.shareRows(scope, flowWindow),
       spent: await spending.personalSpending(scope, spendingWindow, [food]),
-      cards: await spending.cardPurchaseSpending(scope, spendingWindow, [food], ZONE),
+      installments: await spending.installmentSpending(scope, spendingWindow, [food], ZONE),
       groupBalances: await balances.sourcesOf(scope),
       groupFlows: await groupFlows.groupFlows(scope, netWorthWindow),
     });

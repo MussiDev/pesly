@@ -58,6 +58,10 @@ export interface MovementRowProps {
   syncState?: SyncState;
   /** Why the server refused its change, when `syncState` is `failed`. */
   failure?: SyncFailure;
+  /** A card refund: named so, and says that the total subtracts it. */
+  cardRefund?: boolean | undefined;
+  /** How the row counts in the total when it is not by its amount. */
+  totalNote?: 'onlyShare' | 'notInTotal' | undefined;
 }
 
 /** A visible action word whose accessible name also names the movement: "Delete Food". */
@@ -143,6 +147,8 @@ export function MovementRow({
   failure,
   groupAction,
   highlighted = false,
+  cardRefund = false,
+  totalNote,
 }: MovementRowProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('movements.list');
@@ -160,8 +166,9 @@ export function MovementRow({
     movement.type === 'exchange' && movement.destinationAmount !== null
       ? exactIntegerStringSchema.safeParse(movement.destinationAmount)
       : undefined;
-  const kindName =
-    movement.type === 'adjustment'
+  const kindName = cardRefund
+    ? t('cardRefund')
+    : movement.type === 'adjustment'
       ? tTypes('adjustment')
       : movement.type === 'transfer'
         ? t('transferTitle')
@@ -285,14 +292,18 @@ export function MovementRow({
 
   // Under the whole row, not the title column: the amount leaves the title too little width.
   const meta =
-    movement.tags.length > 0 || linkedGroup !== undefined || marker !== null ? (
+    movement.tags.length > 0 || linkedGroup !== undefined || marker !== null || cardRefund ? (
       <div className="-mt-1 flex flex-wrap items-center gap-1 pb-2.5 pl-14">
         {marker}
+        {cardRefund ? <Badge variant="info">{t('lowersSpent')}</Badge> : null}
         {linkedGroup === undefined ? null : (
           <Badge variant="info">
             <Users aria-hidden />
             {linkedGroup}
           </Badge>
+        )}
+        {totalNote === undefined ? null : (
+          <span className="text-caption text-muted-foreground">{t(totalNote)}</span>
         )}
         {movement.tags.length > 0 ? (
           <span role="group" aria-label={t('tags')} className="contents">

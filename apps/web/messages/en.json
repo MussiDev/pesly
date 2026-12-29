@@ -958,7 +958,12 @@
         "cancel": "Cancel",
         "retry": "Retry",
         "discard": "Discard"
-      }
+      },
+      "installments": "Purchase in {count, plural, one {# installment} other {# installments}}",
+      "cardRefund": "Card refund",
+      "lowersSpent": "Lowers what you spent",
+      "onlyShare": "The total counts only your share",
+      "notInTotal": "Not in the total with this filter"
     },
     "filters": {
       "title": "Filters",
@@ -1020,7 +1025,8 @@
       "loading": "Adding up totals…",
       "failed": "We couldn't add up the totals.",
       "retry": "Recalculate",
-      "empty": "No expenses or income match these filters."
+      "empty": "No expenses or income match these filters.",
+      "howCounted": "Installment purchases count in full on their date, group expenses count only your share, and card refunds are subtracted."
     },
     "new": {
       "title": "New movement",
@@ -2404,17 +2410,16 @@
       "yearly": "Yearly"
     },
     "weekday": {
-      "label": "Day of the week",
       "0": "Monday",
       "1": "Tuesday",
       "2": "Wednesday",
       "3": "Thursday",
       "4": "Friday",
       "5": "Saturday",
-      "6": "Sunday"
+      "6": "Sunday",
+      "label": "Day of the week"
     },
     "month": {
-      "label": "Month",
       "1": "January",
       "2": "February",
       "3": "March",
@@ -2426,7 +2431,8 @@
       "9": "September",
       "10": "October",
       "11": "November",
-      "12": "December"
+      "12": "December",
+      "label": "Month"
     },
     "mode": {
       "label": "When it is due",
@@ -2724,13 +2730,12 @@
   "dashboard": {
     "title": "Dashboard",
     "month": {
-      "leftOut": "{count, plural, one {# share or installment is left out.} other {# shares or installments are left out.}}",
+      "leftOut": "{count, plural, one {# share, installment purchase or refund is left out.} other {# shares, installment purchases or refunds are left out.}}",
       "leftOutReason": "They are in another currency and have no frozen exchange rate.",
       "pendingCard": {
-        "label": "Pending on cards:",
+        "label": "To pay on cards this month:",
         "due": "Next due date: {date}",
-        "leftOut": "{count, plural, one {# installment with no exchange rate is not added.} other {# installments with no exchange rate are not added.}}",
-        "reason": "It does not count in Expenses until the statement is paid or debited."
+        "reason": "What is still owed on the statements due this month. It is not added to what you spent: each purchase already counts on its date."
       }
     },
     "delta": {
@@ -2740,7 +2745,8 @@
       "less": "{percent} less than at this point last month"
     },
     "categories": {
-      "other": "Other"
+      "other": "Other",
+      "uncategorized": "No category"
     },
     "budgets": {
       "title": "Budgets",
@@ -2852,8 +2858,7 @@
     }
   },
   "cardPurchasesNote": {
-    "text": "Card purchases count in the month their statement is due.",
-    "paidText": "Card purchases count in the month their statement is due, once the statement is paid."
+    "text": "A card purchase counts as spent on its date, and in installments it counts in full. What is paid each month is under \"To pay\"."
   },
   "reports": {
     "title": "Reports",
@@ -2928,7 +2933,7 @@
       "title": "Expenses by category",
       "total": "Total expenses",
       "other": "Other categories",
-      "groupShares": "Group shares",
+      "groupShares": "No category",
       "unnamed": "Category without a name",
       "percent": "{percent}%",
       "underOne": "<1%",
@@ -2968,7 +2973,8 @@
       "listName": "Net worth by date",
       "selectedPoint": "Selected point: {date}",
       "announce": "{date}, {value}"
-    }
+    },
+    "unconvertedRefunds": "{count, plural, one {# refund in another currency has no rate and is not subtracted.} other {# refunds in another currency have no rate and are not subtracted.}}"
   },
   "categorySpending": {
     "title": "Category spending",
@@ -2982,16 +2988,16 @@
     "sources": {
       "movement": "Movements",
       "cardPurchase": "Card purchases",
-      "installment": "Installments",
+      "installment": "Installment purchases",
       "share": "Your share in groups"
     },
-    "howCounted": "As on Home: card purchases and installments count in the month their statement is due, and only your share of group expenses counts.",
+    "howCounted": "As on Home: each purchase counts on its date, installment purchases count in full, and only your share of group expenses counts.",
     "unconverted": "{count, plural, one {# expense in another currency has no rate and is left out of the total.} other {# expenses in another currency have no rate and are left out of the total.}}",
     "items": "Breakdown",
     "empty": "No spending in this category this month.",
+    "installment": "Purchase in {count} installments · {day}",
+    "installmentNumber": "Installment {number} of {count} · {day}",
     "cardPurchase": "Card purchase on {day}",
-    "installment": "Installment {number} of {count}",
-    "due": "due {day}",
     "share": "Your share in {group} · {day}",
     "noRate": "No rate",
     "viewMovements": "See this category's movements of the month",

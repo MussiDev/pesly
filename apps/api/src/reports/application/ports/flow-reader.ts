@@ -37,39 +37,44 @@ export interface ShareFlowRow {
   count: number;
 }
 
-/** Sum of the installments of one (card, period, statement, top category, currency) group. */
+/**
+ * Sum of the installment purchases of one (purchase month, category, currency) group, each counted
+ * whole on its purchase day.
+ */
 export interface InstallmentFlowRow {
-  /** The card of the statement, so a row can be matched to its payments (FEAT-015). */
-  cardId: string;
-  /** The statement's month, `YYYY-MM`. */
-  period: string;
-  /** The stored statement's due date, or null when the statement is not stored. */
-  dueDate: string | null;
-  closingDay: number;
-  dueDay: number;
+  /** `YYYY-MM` of the purchase day. */
+  month: string;
   topCategoryId: string;
+  /** The purchase's own category: the top one or a subcategory of it. */
+  categoryId: string;
   currency: FlowCurrency;
-  /** Installments store no frozen rate. */
+  /** Installment purchases store no frozen rate. */
+  rate: null;
+  sum: bigint;
+  /** Purchases, not installments. */
+  count: number;
+}
+
+/** Sum of the card refunds of one (month, currency) group, as a positive amount. */
+export interface RefundFlowRow {
+  month: string;
+  currency: FlowCurrency;
+  /** A refund is stored as an adjustment, which has no frozen rate. */
   rate: null;
   sum: bigint;
   count: number;
 }
 
-/**
- * Sum of the expense movements made on a card's linked account of one (statement, top category,
- * currency, frozen rate) group. It has the shape of an installment row, so the same placement by
- * due date applies, plus the movement's own frozen rate.
- */
-export interface CardPurchaseFlowRow extends Omit<InstallmentFlowRow, 'rate'> {
-  /** The frozen rate of the purchase, ARS per USD scaled by 10,000. */
-  rate: bigint;
+/** What of a group falls inside the narrower range a read was also asked about. */
+export interface FlowPart {
+  sum: bigint;
+  count: number;
 }
 
-/** The optional narrowing of the card purchase read, and the zone that gives a purchase its day. */
-export interface CardPurchaseOptions {
-  timeZone: string;
-  accountId?: string;
-  tag?: string;
+/** Local calendar days, `YYYY-MM-DD`, both inclusive. */
+export interface DayRange {
+  from: string;
+  to: string;
 }
 
 /**
@@ -80,24 +85,21 @@ export interface CardPurchaseOptions {
 export interface FlowReader {
   personalRows(scope: AccessScope, window: FlowWindow): Promise<PersonalFlowRow[]>;
   shareRows(scope: AccessScope, window: FlowWindow): Promise<ShareFlowRow[]>;
-  /** Installments of the statements whose period is within `[periodFrom, periodTo]` (`YYYY-MM`). */
+  /**
+   * Installment purchases bought within the days. With `part`, days inside those, each row also
+   * carries what of it falls there, so comparing two periods costs one statement.
+   */
   installmentRows(
     scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-  ): Promise<InstallmentFlowRow[]>;
-  /**
-   * Expense movements on a card's linked account, grouped by the statement they belong to
-   * (DISC-001-10b): the stored statement whose period is within `[periodFrom, periodTo]`
-   * (`YYYY-MM`), or, when none is stored, the period computed from the card's closing day. The
-   * account and tag filters apply; the installments' rule of reading them only unfiltered does not.
-   */
-  cardPurchaseRows(
+    days: DayRange,
+    part?: DayRange,
+  ): Promise<(InstallmentFlowRow & { part?: FlowPart })[]>;
+  /** Card refunds inside the window; the account and tag filters apply. `part` as above. */
+  refundRows(
     scope: AccessScope,
-    periodFrom: string,
-    periodTo: string,
-    options: CardPurchaseOptions,
-  ): Promise<CardPurchaseFlowRow[]>;
+    window: FlowWindow,
+    part?: { from: Date; before: Date },
+  ): Promise<(RefundFlowRow & { part?: FlowPart })[]>;
   /** The caller's top-level expense categories, oldest first. */
   topCategories(scope: AccessScope): Promise<TopCategory[]>;
 }

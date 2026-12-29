@@ -424,7 +424,7 @@ describe('budget spending latency (NFR-01)', () => {
       await pool.query(`analyze ${table}`);
     }
 
-    // The two card reads must have something to read, or this benchmark would not measure them.
+    // Both reads must have something to read, or this benchmark would not measure them.
     const month = new Intl.DateTimeFormat('en-CA', {
       timeZone: TIME_ZONE,
       year: 'numeric',
@@ -444,10 +444,10 @@ describe('budget spending latency (NFR-01)', () => {
         [userId],
       )
     ).rows.map((row) => row.id);
+    expect((await reader.personalSpending(scope, window, spendIds)).length).toBeGreaterThan(0);
     expect(
-      (await reader.cardPurchaseSpending(scope, window, spendIds, TIME_ZONE)).length,
+      (await reader.installmentSpending(scope, window, spendIds, TIME_ZONE)).length,
     ).toBeGreaterThan(0);
-    expect((await reader.installmentSpending(scope, window, spendIds)).length).toBeGreaterThan(0);
 
     const url = await listen(harness.app);
     const cookie = cookieHeader(cookies);

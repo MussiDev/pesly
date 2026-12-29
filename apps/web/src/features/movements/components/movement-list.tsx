@@ -11,6 +11,7 @@ import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { Link } from '@/i18n/navigation';
 import type { SyncFailure, SyncState } from '../sync-overlay';
+import { InstallmentPurchaseRow, type InstallmentPurchaseItem } from './installment-purchase-row';
 import { dayKey, formatDay, MovementRow, type MovementGroupAction } from './movement-row';
 import { MovementsLoadStateView, type MovementsLoadState } from './movements-load-state';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
@@ -31,12 +32,18 @@ export interface MovementListItem {
   failure?: SyncFailure;
   /** The send-to-group action, or the group the movement is already in; absent, neither shows. */
   groupAction?: MovementGroupAction | undefined;
+  /** A card refund: stored as an adjustment, subtracted by the total. */
+  cardRefund?: boolean;
+  /** How the row counts in the total when it is not by its amount. */
+  totalNote?: 'onlyShare' | 'notInTotal' | undefined;
 }
 
 export interface MovementListProps {
   /** The movement to mark and bring into view (a validated id); absent or unmatched, nothing. */
   focusId?: string | undefined;
   items: readonly MovementListItem[];
+  /** The installment purchases among these days, newest first; absent, none. */
+  purchases?: readonly InstallmentPurchaseItem[];
   timeZone: string;
   hasMore: boolean;
   loadingMore: boolean;
@@ -80,45 +87,75 @@ export interface MovementListRowActions {
 
 interface DayGroup {
   key: string;
+  /** The instant and zone the heading is written with. */
   occurredAt: string;
+  zone: string;
   items: MovementListItem[];
+  purchases: InstallmentPurchaseItem[];
 }
 
-/** Consecutive items of the same day (in the user's zone) share a group; the order is kept. */
-function groupByDay(items: readonly MovementListItem[], timeZone: string): DayGroup[] {
+/**
+ * Consecutive items of the same day (in the user's zone) share a group; the order is kept. The
+ * purchases, which have a day and no time, close the group of their day or make one of their own.
+ */
+function groupByDay(
+  items: readonly MovementListItem[],
+  purchases: readonly InstallmentPurchaseItem[],
+  timeZone: string,
+): DayGroup[] {
   const groups: DayGroup[] = [];
   for (const item of items) {
     const key = dayKey(item.movement.occurredAt, timeZone);
     const last = groups.at(-1);
     if (last?.key === key) last.items.push(item);
-    else groups.push({ key, occurredAt: item.movement.occurredAt, items: [item] });
+    else {
+      const occurredAt = item.movement.occurredAt;
+      groups.push({ key, occurredAt, zone: timeZone, items: [item], purchases: [] });
+    }
+  }
+  for (const entry of purchases) {
+    const key = entry.purchase.purchasedOn;
+    let group = groups.find((candidate) => candidate.key === key);
+    if (group === undefined) {
+      group = { key, occurredAt: `${key}T12:00:00Z`, zone: 'UTC', items: [], purchases: [] };
+      const older = groups.findIndex((candidate) => candidate.key < key);
+      groups.splice(older < 0 ? groups.length : older, 0, group);
+    }
+    group.purchases.push(entry);
   }
   return groups;
 }
 
 /**
- * The day's net figure (income minus expenses) in the currency every one of those movements
+ * The day's net figure (income and card refunds minus expenses) in the currency every one of those
  * shares; transfers and exchanges are not spending, and mixed currencies are never added up.
  */
 export function dayTotal(
   items: readonly MovementListItem[],
   locale: string,
   format: (value: bigint, currency: string, locale: string) => string = formatPlainMoney,
+  purchases: readonly InstallmentPurchaseItem[] = [],
 ): string | undefined {
   const counted = items.filter(
-    (item) => item.movement.type === 'income' || item.movement.type === 'expense',
+    (item) =>
+      item.movement.type === 'income' || item.movement.type === 'expense' || item.cardRefund,
   );
-  const currency = counted[0]?.currency;
-  if (currency === undefined || counted.some((item) => item.currency !== currency)) {
+  const currency = counted[0]?.currency ?? purchases[0]?.purchase.currency;
+  if (
+    currency === undefined ||
+    counted.some((item) => item.currency !== currency) ||
+    purchases.some(({ purchase }) => purchase.currency !== currency)
+  ) {
     return undefined;
   }
-  let total = 0n;
+  let total = purchases.reduce((sum, { purchase }) => sum - BigInt(purchase.amount), 0n);
   for (const item of counted) {
     // A malformed amount is shown as a dash on its row; it makes the day's figure unknowable.
     const parsed = exactIntegerStringSchema.safeParse(item.movement.amount);
     if (!parsed.success) return undefined;
     const amount = BigInt(parsed.data);
-    total += item.movement.type === 'income' ? amount : -amount;
+    // A refund is stored as an adjustment with the amount that came back.
+    total += item.movement.type === 'expense' ? -amount : amount;
   }
   return format(total, currency, locale);
 }
@@ -141,6 +178,7 @@ function matchesQuery(item: MovementListItem, query: string): boolean {
 export function MovementList({
   focusId,
   items,
+  purchases = [],
   timeZone,
   hasMore,
   loadingMore,
@@ -161,13 +199,29 @@ export function MovementList({
   const tFilters = useTranslations('movements.filters');
   const locale = useLocale();
   const [query, setQuery] = useState('');
-  const shown = query.trim() === '' ? items : items.filter((item) => matchesQuery(item, query));
+  const needle = query.trim().toLowerCase();
+  const shown = needle === '' ? items : items.filter((item) => matchesQuery(item, query));
+  const shownPurchases =
+    needle === ''
+      ? purchases
+      : purchases.filter(({ purchase, categoryName }) =>
+          [
+            categoryName,
+            purchase.cardName,
+            purchase.note,
+            t('installments', { count: purchase.installmentCount }),
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(needle),
+        );
+  const empty = items.length === 0 && purchases.length === 0;
 
   return (
     <section className="grid gap-4">
       {periodBar}
       {summary}
-      {items.length === 0 || loadState !== undefined ? null : (
+      {empty || loadState !== undefined ? null : (
         <label className="flex h-12 items-center gap-2.5 rounded-pill bg-card px-4 text-muted-foreground">
           <Search aria-hidden className="size-4.5 shrink-0" />
           <span className="sr-only">{t('searchLabel')}</span>
@@ -191,7 +245,7 @@ export function MovementList({
       ) : null}
       {loadState !== undefined ? (
         <MovementsLoadStateView state={loadState} onRetry={onRetry ?? (() => undefined)} />
-      ) : items.length === 0 ? (
+      ) : empty ? (
         filtersActive ? (
           <div className="grid gap-3">
             <p className="text-body text-muted-foreground">{tFilters('noMatch')}</p>
@@ -216,20 +270,24 @@ export function MovementList({
         )
       ) : (
         <>
-          {shown.length === 0 ? (
+          {shown.length === 0 && shownPurchases.length === 0 ? (
             <p className="rounded-card bg-card px-4 py-8 text-center text-small text-muted-foreground">
               {tFilters('noMatch')}
             </p>
           ) : null}
-          {groupByDay(shown, timeZone).map((group) => (
+          {groupByDay(shown, shownPurchases, timeZone).map((group) => (
             <section key={group.key} className="grid gap-1">
               <div className="flex items-center justify-between gap-2 px-1 text-small font-semibold text-muted-foreground">
                 <h2 className="font-semibold">
-                  <time dateTime={group.key}>{formatDay(group.occurredAt, locale, timeZone)}</time>
+                  <time dateTime={group.key}>
+                    {formatDay(group.occurredAt, locale, group.zone)}
+                  </time>
                 </h2>
                 {/* A day with one movement already shows its amount on the row: no repeated figure. */}
-                {group.items.length > 1 ? (
-                  <span className="tabular-nums">{dayTotal(group.items, locale, formatMoney)}</span>
+                {group.items.length + group.purchases.length > 1 ? (
+                  <span className="tabular-nums">
+                    {dayTotal(group.items, locale, formatMoney, group.purchases)}
+                  </span>
                 ) : null}
               </div>
               {/* An explicit role: list-style reset classes can drop the implicit one in Safari. */}
@@ -252,6 +310,8 @@ export function MovementList({
                     syncState={item.syncState}
                     failure={item.failure}
                     groupAction={item.groupAction}
+                    cardRefund={item.cardRefund}
+                    totalNote={item.totalNote}
                     highlighted={focusId !== undefined && item.movement.id === focusId}
                     actions={
                       rowActions === undefined
@@ -275,6 +335,9 @@ export function MovementList({
                           }
                     }
                   />
+                ))}
+                {group.purchases.map((entry) => (
+                  <InstallmentPurchaseRow key={entry.purchase.id} {...entry} />
                 ))}
               </ul>
             </section>

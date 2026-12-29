@@ -20,6 +20,7 @@ const byCategory = {
   categories: [category],
   unconvertedShareCount: 0,
   unconvertedInstallmentCount: 0,
+  unconvertedRefundCount: 0,
 };
 const incomeExpenses = {
   currency: 'ARS',
@@ -28,6 +29,7 @@ const incomeExpenses = {
   months: [{ month: '2026-09', income: '5', expenses: '3' }],
   unconvertedShareCount: 1,
   unconvertedInstallmentCount: 2,
+  unconvertedRefundCount: 0,
 };
 const point = {
   date: '2026-09-15',

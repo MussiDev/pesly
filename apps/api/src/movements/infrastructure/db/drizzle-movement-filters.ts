@@ -3,7 +3,7 @@ import type { MovementFilters } from '../../domain/movement';
 import type { AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import { categories } from './foreign-relations';
-import { movements } from './schema';
+import { movementCardStatements, movements } from './schema';
 import { movementTags, tags } from './tags-schema';
 
 /**
@@ -22,8 +22,24 @@ export function movementConditions(scope: AccessScope, filters: MovementFilters)
       ) ?? sql`false`,
     );
   }
-  if (filters.type !== undefined) conditions.push(eq(movements.type, filters.type));
-  if (filters.hideAdjustments === true) conditions.push(ne(movements.type, 'adjustment'));
+  // The type goes first: only adjustments are then looked up, not every row of the history.
+  const refund =
+    filters.refundsAsSpending === true
+      ? sql`(${movements.type} = 'adjustment' and exists (
+          select 1 from ${movementCardStatements}
+          where ${movementCardStatements.movementId} = ${movements.id}
+            and ${movementCardStatements.ownerId} = ${movements.ownerId}
+            and ${movementCardStatements.kind} = 'refund'
+        ))`
+      : undefined;
+  if (filters.type !== undefined) {
+    const ofType = eq(movements.type, filters.type);
+    conditions.push(filters.type === 'expense' ? (or(ofType, refund) ?? ofType) : ofType);
+  }
+  if (filters.hideAdjustments === true) {
+    const shown = ne(movements.type, 'adjustment');
+    conditions.push(or(shown, refund) ?? shown);
+  }
   if (filters.occurredFrom !== undefined) {
     conditions.push(gte(movements.occurredAt, filters.occurredFrom));
   }

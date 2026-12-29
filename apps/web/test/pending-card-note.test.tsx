@@ -13,6 +13,8 @@ const text = (value: string) => value.replace(/\s+/g, ' ');
 
 const MONTH = dashboardView().month;
 
+const owes = (value: bigint, currency: 'ARS' | 'USD' = 'ARS') => ({ currency, value });
+
 describe('SpendingCard pending card note (FEAT-015)', () => {
   it('shows the amount, the next due date and the rule in Spanish', () => {
     renderApp(
@@ -22,7 +24,7 @@ describe('SpendingCard pending card note (FEAT-015)', () => {
         categories={[]}
         month={{
           ...MONTH,
-          pendingCard: { value: 15000000n, nextDueDate: '2026-11-05', leftOutCount: 0 },
+          pendingCard: { amounts: [owes(15000000n)], nextDueDate: '2026-11-05' },
         }}
       />,
     );
@@ -35,19 +37,26 @@ describe('SpendingCard pending card note (FEAT-015)', () => {
     expect(note.textContent).toContain(es.dashboard.month.pendingCard.reason);
   });
 
-  it('says how many pending installments have no rate, in English', () => {
+  it('shows each currency apart, in English', () => {
     renderApp(
       <SpendingCard
         locale="en"
         currency="USD"
         categories={[]}
-        month={{ ...MONTH, pendingCard: { value: 0n, nextDueDate: '2026-11-05', leftOutCount: 2 } }}
+        month={{
+          ...MONTH,
+          pendingCard: {
+            amounts: [owes(1000n), owes(2000n, 'USD')],
+            nextDueDate: '2026-11-05',
+          },
+        }}
       />,
       { locale: 'en' },
     );
 
-    expect(screen.getByRole('note').textContent).toContain(
-      '2 installments with no exchange rate are not added.',
+    const note = text(screen.getByRole('note').textContent);
+    expect(note).toContain(
+      `${text(formatMoney(1000n, 'ARS', 'en'))} + ${text(formatMoney(2000n, 'USD', 'en'))}`,
     );
     expect(screen.getByText(en.dashboard.month.pendingCard.reason)).toBeDefined();
   });
@@ -58,7 +67,7 @@ describe('SpendingCard pending card note (FEAT-015)', () => {
         locale="es"
         currency="ARS"
         categories={[]}
-        month={{ ...MONTH, pendingCard: { value: 0n, nextDueDate: null, leftOutCount: 0 } }}
+        month={{ ...MONTH, pendingCard: { amounts: [], nextDueDate: null } }}
       />,
     );
 
@@ -71,7 +80,7 @@ describe('SpendingCard pending card note (FEAT-015)', () => {
         locale="es"
         currency="ARS"
         categories={[]}
-        month={{ ...MONTH, pendingCard: { value: 10n, nextDueDate: null, leftOutCount: 0 } }}
+        month={{ ...MONTH, pendingCard: { amounts: [owes(10n)], nextDueDate: null } }}
       />,
     );
 
@@ -79,16 +88,10 @@ describe('SpendingCard pending card note (FEAT-015)', () => {
   });
 });
 
-describe('CardPurchasesNote rules', () => {
-  it('keeps the due-month rule by default and states the paid rule on request', () => {
-    renderApp(
-      <>
-        <CardPurchasesNote />
-        <CardPurchasesNote rule="paid" />
-      </>,
-    );
+describe('CardPurchasesNote (P-08)', () => {
+  it('states that a card purchase counts as spent on its date', () => {
+    renderApp(<CardPurchasesNote />);
 
     expect(screen.getByText(es.cardPurchasesNote.text)).toBeDefined();
-    expect(screen.getByText(es.cardPurchasesNote.paidText)).toBeDefined();
   });
 });

@@ -9,6 +9,7 @@ import type { AccessScope } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
 import { movementConditions } from './drizzle-movement-filters';
 import { accounts } from './foreign-relations';
+import { notAGroupPayment } from '../../../reports';
 import { movements } from './schema';
 
 export class DrizzleMovementSummaryReader implements MovementSummaryReader {
@@ -36,6 +37,8 @@ export class DrizzleMovementSummaryReader implements MovementSummaryReader {
         and(
           movementConditions(scope, filters),
           inArray(movements.type, [...CATEGORIZED_MOVEMENT_TYPES]),
+          // The payer movement of a group expense is counted through the payer's share instead.
+          notAGroupPayment(this.db),
         ),
       )
       .groupBy(movements.categoryId, accounts.currency, movements.type);

@@ -149,16 +149,20 @@ export function CategorySpendingScreen({
                   const name = item.label ?? subcategory ?? title;
                   const detail = [
                     item.source === 'movement' ? day(item.day) : null,
+                    // Previous release (next two entries): remove with its contract fields.
                     item.source === 'cardPurchase'
                       ? t('cardPurchase', { day: day(item.day) })
                       : null,
-                    item.installment !== null
-                      ? t('installment', {
+                    item.installment === null
+                      ? null
+                      : t('installmentNumber', {
                           number: item.installment.number,
                           count: item.installment.count,
-                        })
-                      : null,
-                    item.dueDate === null ? null : t('due', { day: day(item.dueDate) }),
+                          day: day(item.day),
+                        }),
+                    item.installmentCount === null
+                      ? null
+                      : t('installment', { count: item.installmentCount, day: day(item.day) }),
                     item.group === null
                       ? null
                       : t('share', { group: item.group.name, day: day(item.day) }),

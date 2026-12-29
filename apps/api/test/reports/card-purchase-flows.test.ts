@@ -9,6 +9,7 @@ import { testDatabaseUrl } from '../helpers/test-database';
 import {
   linkTag,
   newAccount,
+  newCategory,
   newTag,
   newTransfer,
   newUserId,
@@ -97,92 +98,23 @@ const OCTOBER = { from: '2026-10-01', to: '2026-10-31' };
 const totalOf = async (w: World, range: { from: string; to: string }, extra: object = {}) =>
   (await byCategory.execute(w.scope, { ...range, ...extra })).total;
 
-describe('card purchases in the reports, by the month their statement is due', () => {
-  it('counts a September purchase in October in the expenses by category report (AC-01)', async () => {
-    const w = await world();
+describe('card purchases in the reports, on their own date (P-08)', () => {
+  it.each([
+    ['with stored statements', {}],
+    ['with no stored statement', { statements: false }],
+  ])('counts a September purchase in September %s', async (_name, options) => {
+    const w = await world(options);
     await spend(w, { amount: 3000000n, occurredAt: '2026-09-20T15:00:00Z' });
 
-    const october = await byCategory.execute(w.scope, OCTOBER);
+    const september = await byCategory.execute(w.scope, SEPTEMBER);
 
-    expect(october.categories).toEqual([
+    expect(september.categories).toEqual([
       { categoryId: w.food, name: 'Food', defaultKey: null, amount: '3000000' },
     ]);
-    expect(await totalOf(w, SEPTEMBER)).toBe('0');
-  });
-
-  it('counts the same purchase as October spending in the income and expenses report (AC-02)', async () => {
-    const w = await world();
-    await spend(w, { amount: 3000000n, occurredAt: '2026-09-20T15:00:00Z' });
-
-    const response = await incomeExpenses.execute(w.scope, {
-      from: '2026-09-01',
-      to: '2026-10-31',
-    });
-
-    expect(response.months).toEqual([
-      { month: '2026-09', income: '0', expenses: '0' },
-      { month: '2026-10', income: '0', expenses: '3000000' },
-    ]);
-  });
-
-  it('counts a purchase dated after the closing date in the month of the next statement (AC-03)', async () => {
-    const w = await world();
-    await spend(w, { amount: 100n, occurredAt: '2026-09-25T15:00:00Z' });
-
     expect(await totalOf(w, OCTOBER)).toBe('0');
-    expect(await totalOf(w, { from: '2026-11-01', to: '2026-11-30' })).toBe('100');
   });
 
-  it('follows the stored due date when it was edited by hand (AC-04)', async () => {
-    const w = await world({ statements: false });
-    await newStatement(connection.pool, {
-      cardId: w.cardId,
-      ownerId: w.ana,
-      period: '2026-09',
-      closingDate: '2026-09-24',
-      dueDate: '2026-11-02',
-    });
-    await spend(w, { amount: 100n, occurredAt: '2026-09-20T15:00:00Z' });
-
-    expect(await totalOf(w, OCTOBER)).toBe('0');
-    expect(await totalOf(w, { from: '2026-11-01', to: '2026-11-30' })).toBe('100');
-  });
-
-  it('uses the due date computed from the card days when the statement is not stored (AC-05)', async () => {
-    const w = await world({ statements: false });
-    await spend(w, { amount: 100n, occurredAt: '2026-09-20T15:00:00Z' });
-
-    expect(await totalOf(w, SEPTEMBER)).toBe('0');
-    expect(await totalOf(w, OCTOBER)).toBe('100');
-  });
-
-  it('keeps an expense on a bank account in the month of its own date (AC-07)', async () => {
-    const w = await world();
-    await spend(w, { amount: 800000n, occurredAt: '2026-09-20T15:00:00Z', accountId: w.bank });
-
-    expect(await totalOf(w, SEPTEMBER)).toBe('800000');
-    expect(await totalOf(w, OCTOBER)).toBe('0');
-    const response = await incomeExpenses.execute(w.scope, {
-      from: '2026-09-01',
-      to: '2026-10-31',
-    });
-    expect(response.months.map((month) => month.expenses)).toEqual(['800000', '0']);
-  });
-
-  it('counts the purchase exactly once across September and October (AC-08)', async () => {
-    const w = await world();
-    await spend(w, { amount: 3000000n, occurredAt: '2026-09-20T15:00:00Z' });
-
-    expect(await totalOf(w, { from: '2026-09-01', to: '2026-10-31' })).toBe('3000000');
-    const response = await incomeExpenses.execute(w.scope, {
-      from: '2026-09-01',
-      to: '2026-10-31',
-    });
-    const sum = response.months.reduce((total, month) => total + BigInt(month.expenses), 0n);
-    expect(sum).toBe(3000000n);
-  });
-
-  it('counts a statement payment from a bank account as no spending and no income (AC-09)', async () => {
+  it('counts the purchase once, and its statement payment as no spending and no income', async () => {
     const w = await world();
     await spend(w, { amount: 3000000n, occurredAt: '2026-09-20T15:00:00Z' });
     await newTransfer(connection.pool, {
@@ -198,14 +130,26 @@ describe('card purchases in the reports, by the month their statement is due', (
     });
 
     expect(response.months.map((month) => [month.month, month.income, month.expenses])).toEqual([
-      ['2026-09', '0', '0'],
-      ['2026-10', '0', '3000000'],
+      ['2026-09', '0', '3000000'],
+      ['2026-10', '0', '0'],
       ['2026-11', '0', '0'],
       ['2026-12', '0', '0'],
     ]);
   });
 
-  it('converts a 20.00 USD card purchase with its own frozen rate (AC-10)', async () => {
+  it('keeps the date of a purchase a bank file billed on a later statement', async () => {
+    const w = await world();
+    await spend(w, { amount: 700n, occurredAt: '2026-09-20T15:00:00Z' });
+    await connection.pool.query(
+      `insert into movement_card_statements (movement_id, owner_id, card_id, period, kind)
+       select id, owner_id, $2, '2026-10', 'purchase' from movements where owner_id = $1`,
+      [w.ana, w.cardId],
+    );
+
+    expect(await totalOf(w, SEPTEMBER)).toBe('700');
+  });
+
+  it('converts a 20.00 USD card purchase with its own frozen rate', async () => {
     const w = await world();
     await spend(w, {
       amount: 2000n,
@@ -214,80 +158,53 @@ describe('card purchases in the reports, by the month their statement is due', (
       rate: 14000000n,
     });
 
-    // 20.00 USD at a frozen 1,400.0000 is 28,000.00 ARS, in the month the statement is due.
-    expect(await totalOf(w, OCTOBER)).toBe('2800000');
+    expect(await totalOf(w, SEPTEMBER)).toBe('2800000');
   });
 
-  it('counts the purchase in October when the report is filtered by the card account or a tag (AC-11)', async () => {
+  it('counts the purchase in its month when filtered by the card account or a tag', async () => {
     const w = await world();
     const tagged = await spend(w, { amount: 100n, occurredAt: '2026-09-20T15:00:00Z' });
     await spend(w, { amount: 20n, occurredAt: '2026-09-21T15:00:00Z', accountId: w.bank });
     const tag = await newTag(connection.pool, w.ana, 'viaje');
     await linkTag(connection.pool, { movementId: tagged, tagId: tag, ownerId: w.ana, position: 0 });
 
-    expect(await totalOf(w, OCTOBER, { accountId: w.cardArs })).toBe('100');
-    expect(await totalOf(w, OCTOBER, { tag: 'viaje' })).toBe('100');
-    expect(await totalOf(w, SEPTEMBER, { accountId: w.cardArs })).toBe('0');
-    const filtered = await incomeExpenses.execute(w.scope, {
-      from: '2026-09-01',
-      to: '2026-10-31',
-      accountId: w.cardArs,
-    });
-    expect(filtered.months.map((month) => month.expenses)).toEqual(['0', '100']);
+    expect(await totalOf(w, SEPTEMBER, { accountId: w.cardArs })).toBe('100');
+    expect(await totalOf(w, SEPTEMBER, { tag: 'viaje' })).toBe('100');
+    expect(await totalOf(w, OCTOBER, { accountId: w.cardArs })).toBe('0');
   });
 
-  it('does not count the card purchase of another user for the caller (AC-16)', async () => {
+  it('does not count the card purchase of another user for the caller', async () => {
     const mine = await world();
     const other = await world();
     await spend(other, { amount: 9999n, occurredAt: '2026-09-20T15:00:00Z' });
 
-    expect(await totalOf(mine, OCTOBER)).toBe('0');
-    expect(await totalOf(other, OCTOBER)).toBe('9999');
+    expect(await totalOf(mine, SEPTEMBER)).toBe('0');
+    expect(await totalOf(other, SEPTEMBER)).toBe('9999');
   });
 
-  it('counts a purchase once and does not fail for a card whose clamped days give a short-month due date (AC-14)', async () => {
-    const w = await world({ statements: false, closingDay: 31, dueDay: 31 });
-    await spend(w, { amount: 100n, occurredAt: '2026-02-20T15:00:00Z' });
-
-    const response = await incomeExpenses.execute(w.scope, {
-      from: '2026-01-01',
-      to: '2026-06-30',
+  it('keeps an income on a card account as income, never as spending', async () => {
+    const w = await world();
+    const salary = await newCategory(connection.pool, w.ana, 'income');
+    await newMovementAt(connection.pool, {
+      ownerId: w.ana,
+      accountId: w.cardArs,
+      categoryId: salary,
+      amount: 7000n,
+      occurredAt: '2026-09-20T15:00:00Z',
+      type: 'income',
     });
 
-    const sum = response.months.reduce((total, month) => total + BigInt(month.expenses), 0n);
-    expect(sum).toBe(100n);
+    const response = await incomeExpenses.execute(w.scope, SEPTEMBER);
+
+    expect(response.months).toEqual([{ month: '2026-09', income: '7000', expenses: '0' }]);
   });
 
-  it('reads a purchase stored before this change under the new rule, with no migration step (AC-12)', async () => {
+  it('treats a tag holding SQL text as plain text that matches nothing (error path)', async () => {
     const w = await world();
-    await spend(w, { amount: 3000000n, occurredAt: '2026-09-20T15:00:00Z' });
+    await spend(w, { amount: 100n, occurredAt: '2026-09-20T15:00:00Z' });
 
-    expect(await totalOf(w, OCTOBER)).toBe('3000000');
-  });
-});
-
-describe('purchases a bank file billed on a statement', () => {
-  const bill = (w: World, period: string, cardId = w.cardId) =>
-    connection.pool.query(
-      `insert into movement_card_statements (movement_id, owner_id, card_id, period, kind)
-       select id, owner_id, $2, $3, 'purchase' from movements where owner_id = $1`,
-      [w.ana, cardId, period],
-    );
-
-  it('counts in the month that statement is due, whatever its day is', async () => {
-    const w = await world();
-    await spend(w, { amount: 700n, occurredAt: '2026-09-20T15:00:00Z' });
-    await bill(w, '2026-10');
-
-    expect(await totalOf(w, OCTOBER)).toBe('0');
-    expect(await totalOf(w, { from: '2026-11-01', to: '2026-11-30' })).toBe('700');
-  });
-
-  it('goes by its day when the statement is of another card (error path)', async () => {
-    const w = await world();
-    await spend(w, { amount: 700n, occurredAt: '2026-09-20T15:00:00Z' });
-    await bill(w, '2026-10', '7c1f6a40-0000-4000-8000-00000000dead');
-
-    expect(await totalOf(w, OCTOBER)).toBe('700');
+    await expect(totalOf(w, SEPTEMBER, { tag: "x' or '1'='1" })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

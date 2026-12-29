@@ -83,7 +83,8 @@ function dashboardBody(patch: Record<string, unknown> = {}) {
       change: { expenses: 20, income: null, net: -5 },
       unconvertedShareCount: 0,
       unconvertedInstallmentCount: 0,
-      pendingCard: { amount: '0', nextDueDate: null, unconvertedCount: 0 },
+      unconvertedRefundCount: 0,
+      pendingCard: { amounts: { ars: '0', usd: '0' }, nextDueDate: null },
     },
     categories: [
       { categoryId: null, defaultKey: 'food', name: null, amount: '8000000', sharePercent: 33 },
@@ -261,7 +262,7 @@ describe('DashboardContainer ready screen', () => {
       ...base,
       month: {
         ...base.month,
-        pendingCard: { amount: '15000000', nextDueDate: '2026-10-20', unconvertedCount: 0 },
+        pendingCard: { amounts: { ars: '15000000', usd: '0' }, nextDueDate: '2026-10-20' },
       },
     };
     stubApi({ ...OK, [DASHBOARD]: { status: 200, body } });
@@ -278,7 +279,7 @@ describe('DashboardContainer ready screen', () => {
 
     await screen.findByText(es.dashboard.spending.title);
     expect(screen.queryByText(es.dashboard.month.pendingCard.reason)).toBeNull();
-    expect(screen.getByText(es.cardPurchasesNote.paidText)).toBeDefined();
+    expect(screen.getByText(es.cardPurchasesNote.text)).toBeDefined();
   });
 
   it('renders in English with English amounts (AC-47)', async () => {
@@ -578,6 +579,7 @@ describe('skeleton and screen share one layout (AC-33)', () => {
     const view = toDashboardView(dashboardResponseSchema.parse(dashboardBody()), {
       locale: 'es',
       otherLabel: 'Otros',
+      uncategorizedLabel: 'Sin categoría',
     });
     const loaded = renderApp(
       <DashboardScreen
