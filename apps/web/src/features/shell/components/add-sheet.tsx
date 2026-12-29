@@ -144,7 +144,7 @@ export function AddSheet({ open, onClose, targets = {} }: AddSheetProps) {
             })}
           </ul>
         ) : (
-          <ul key="choices" className="grid max-h-[60dvh] gap-1 overflow-y-auto pb-4">
+          <ul key="choices" className="grid max-h-96 short:max-h-40 gap-1 overflow-y-auto pb-4">
             {choices?.map((target, index) => (
               <li key={target.id}>
                 <Link
