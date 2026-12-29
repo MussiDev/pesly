@@ -99,8 +99,9 @@ test('register, verify through the email link, sign in and sign out (AC-01, AC-0
   expect(await sessionCookieNames(context)).not.toContain('__Host-argent_at');
   expect(await sessionCookieNames(context)).not.toContain('__Secure-argent_rt');
 
+  // Signed out, the root is the public landing again.
   await page.goto('/es');
-  await expect(page).toHaveURL(/\/es\/sign-in$/);
+  await expect(page.getByRole('heading', { level: 1, name: es.landing.hero.title })).toBeVisible();
 });
 
 test('a short password is rejected naming the 10-character rule (AC-02)', async ({ page }) => {
@@ -327,8 +328,8 @@ test.describe('in an English browser', () => {
     const email = uniqueEmail('english');
 
     await page.goto('/');
-    await expect(page).toHaveURL(/\/en\/sign-in$/);
-    await page.getByRole('link', { name: en.auth.signIn.registerLink }).click();
+    await expect(page).toHaveURL(/\/en$/);
+    await page.getByRole('link', { name: en.landing.createAccount }).first().click();
     await expect(page).toHaveURL(/\/en\/register$/);
     await page.getByLabel(en.auth.fields.displayName).fill('Ana Pérez');
     await page.getByLabel(en.auth.fields.email).fill(email);

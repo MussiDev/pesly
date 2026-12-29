@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { AuthenticatedShellContainer } from '@/features/shell/containers/authenticated-shell-container';
+import { EntryGate } from '@/features/landing/containers/entry-gate';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
-  return <AuthenticatedShellContainer>{children}</AuthenticatedShellContainer>;
+  return <EntryGate>{children}</EntryGate>;
 }

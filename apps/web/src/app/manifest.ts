@@ -9,7 +9,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: messages.metadata.title,
     description: messages.metadata.description,
     lang: routing.defaultLocale,
-    start_url: `/${routing.defaultLocale}`,
+    // The id stays what installed copies already have; the query keeps them out of the landing.
+    id: `/${routing.defaultLocale}`,
+    start_url: `/${routing.defaultLocale}?source=pwa`,
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

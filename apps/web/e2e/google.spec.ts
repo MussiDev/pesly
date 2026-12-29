@@ -123,8 +123,9 @@ test('a new Google user with a verified gmail.com email lands signed in, then si
   });
 
   await signOut(page);
+  // Signed out, the root is the public landing again.
   await page.goto('/es');
-  await expect(page).toHaveURL(/\/es\/sign-in$/);
+  await expect(page.getByRole('heading', { level: 1, name: es.landing.hero.title })).toBeVisible();
 });
 
 test('a Google sign-up shows the name from the Google profile on the profile screen (AC-05)', async ({

@@ -305,6 +305,11 @@
   }
 }
 
+/* Set before first paint (lib/entry-hint.ts): someone with a session never sees the landing. */
+:root[data-entry='app'] [data-slot='landing'] {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

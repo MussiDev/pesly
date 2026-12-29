@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
+import { expectSession } from '@/lib/entry-hint';
 
 /**
  * Google's "G" mark. Its colours are Google's brand colours, an exception to "theme tokens only":
@@ -37,7 +38,7 @@ function GoogleMark() {
 export function GoogleSignInButton({ href }: { href: string }) {
   const t = useTranslations('auth.google');
   return (
-    <a href={href} className={buttonVariants({ variant: 'outline' })}>
+    <a href={href} onClick={expectSession} className={buttonVariants({ variant: 'outline' })}>
       <GoogleMark />
       {t('continue')}
     </a>

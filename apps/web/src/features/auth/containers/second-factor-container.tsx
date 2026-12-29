@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { useRouter } from '@/i18n/navigation';
 import { useApiClient } from '@/lib/api-client-provider';
+import { expectSession } from '@/lib/entry-hint';
 import { SecondFactorForm, type SecondFactorMode } from '../components/second-factor-form';
 import { toFormErrors, toValidationErrors, type FormErrors } from '../form-errors';
 import { readReturnPath } from '../read-return-path';
@@ -50,6 +51,8 @@ export function SecondFactorContainer() {
       return;
     }
     const { user } = result.data;
+    // The root must open the app, not the landing: nothing is stored on the device yet.
+    expectSession();
     router.replace(user.emailVerified ? (readReturnPath() ?? '/') : '/check-your-email', {
       locale: user.language,
     });

@@ -3003,5 +3003,60 @@
     "viewMovements": "See this category's movements of the month",
     "previousMonth": "Previous month",
     "nextMonth": "Next month"
+  },
+  "landing": {
+    "meta": {
+      "title": "Pesly: installments, shared expenses, pesos and dollars",
+      "description": "Keep your installments, the expenses you share and your money in pesos and dollars in a single record."
+    },
+    "nav": "Account",
+    "language": "Language",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "hero": {
+      "eyebrow": "Built for money in Argentina",
+      "title": "Installments, shared expenses and dollars, in a single record.",
+      "lead": "Pesly brings together what you now note in different places: the purchase in installments, the dinner you split and the dollars you bought."
+    },
+    "sample": {
+      "badge": "Example data",
+      "title": "A month in Pesly",
+      "purchase": "Fridge",
+      "purchaseDetail": "Card · Purchase in {total} installments",
+      "shared": "Groceries",
+      "sharedDetail": "Home · your share of {amount}",
+      "foreign": "Headphones",
+      "foreignDetail": "Saved rate: {rate} per dollar"
+    },
+    "installments": {
+      "title": "Know which installment falls due each month",
+      "body": "You enter the purchase once and each installment goes to its statement, following your card’s closing and due dates.",
+      "sampleTitle": "Fridge in {total} installments",
+      "paid": "Paid",
+      "current": "This month",
+      "pending": "Pending"
+    },
+    "shared": {
+      "title": "Split without losing track",
+      "body": "Make a group for your home, your partner or a trip. Split equally, by percentage or by amounts, and only your share counts in your spending.",
+      "note": "You can add people who do not have an account yet.",
+      "sampleTitle": "Groceries: {amount}",
+      "you": "Your share",
+      "other": "Sofi’s share",
+      "owed": "Sofi owes you {amount}"
+    },
+    "currencies": {
+      "title": "Your dollars keep their rate",
+      "body": "Have accounts in pesos and in dollars. Each expense or income on your dollar accounts saves its rate, and it does not change when the dollar moves.",
+      "note": "Choose between official, blue, MEP, contado con liqui, wholesale, crypto and card rates.",
+      "then": "On the day of the purchase",
+      "amount": "{amount} at {rate}",
+      "saved": "Stays on record"
+    },
+    "offline": {
+      "title": "No signal at the checkout?",
+      "body": "Record the movement on your account anyway: it stays on the device and is sent when the connection returns."
+    },
+    "closing": "Start with your next purchase."
   }
 }
