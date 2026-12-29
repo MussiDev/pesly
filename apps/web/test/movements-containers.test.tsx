@@ -200,7 +200,7 @@ describe('CreateMovementContainer: loading', () => {
     stubApi(routes({ [PROFILE]: [{ status: 500, body: { code: 'INTERNAL' } }, profile()] }));
     renderApp(<CreateMovementContainer />);
 
-    expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
+    expect(await screen.findByText(es.ui.error.advice)).toBeDefined();
     await userEvent.setup().click(screen.getByRole('button', { name: es.app.retry }));
 
     expect(await screen.findByLabelText(es.movements.fields.amount)).toBeDefined();

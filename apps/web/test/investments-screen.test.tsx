@@ -86,6 +86,15 @@ describe('InvestmentsScreen with the design system (FEAT-004)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['unexpected', es.ui.error.advice],
+    ['notFound', inv.errors.notFound],
+  ] as const)('says what to do under the title when a load fails with %s', (loadError, body) => {
+    renderApp(<InvestmentsScreen {...props({ state: 'failed', loadError })} />);
+
+    expect(screen.getByRole('alert').textContent).toContain(`${es.ui.error.title}${body}`);
+  });
+
   it('keeps the previous list and shows the error state with retry when a reload fails', async () => {
     const onRetry = vi.fn();
     renderApp(<InvestmentsScreen {...props({ loadError: 'network', onRetry })} />);

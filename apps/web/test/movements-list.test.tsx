@@ -289,11 +289,11 @@ describe('MovementsContainer', () => {
     );
     renderApp(<MovementsContainer />, { search: 'period=all' });
 
-    expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
+    expect(await screen.findByText(es.ui.error.advice)).toBeDefined();
     await userEvent.setup().click(screen.getByRole('button', { name: es.app.retry }));
 
     expect(await screen.findByText('Almuerzo')).toBeDefined();
-    expect(screen.queryByText(es.errors.unexpected)).toBeNull();
+    expect(screen.queryByText(es.ui.error.advice)).toBeNull();
     expect(calls.filter((call) => call.path === '/movements?limit=100')).toHaveLength(2);
   });
 
@@ -956,7 +956,7 @@ describe('MovementsContainer filters (DISC-001-03d)', () => {
     await screen.findByText(es.movements.list.empty);
     await user.selectOptions(filterField(es.movements.filters.account), CAJA_ID);
 
-    expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
+    expect(await screen.findByText(es.ui.error.advice)).toBeDefined();
     expect(filterField(es.movements.filters.account).value).toBe(CAJA_ID);
     await user.click(screen.getByRole('button', { name: es.app.retry }));
 

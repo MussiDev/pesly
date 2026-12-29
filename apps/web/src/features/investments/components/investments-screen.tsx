@@ -35,7 +35,6 @@ import {
 } from './import-holdings-dialog';
 import { PortfolioCard } from './portfolio-card';
 import { PriceForm } from './price-form';
-import { useLoadErrorText } from '@/lib/use-load-error-text';
 
 /** The one form or confirmation that is open; opening another closes the previous one. */
 export type OpenForm =
@@ -193,7 +192,6 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
   const t = useTranslations('investments');
   const tApp = useTranslations('app');
   const tUi = useTranslations('ui');
-  const loadErrorText = useLoadErrorText();
   const tErrors = useTranslations('investments.errors');
   const rootRef = useRef<HTMLDivElement>(null);
   const opener = useRef<{ element: HTMLElement; key: string | null; label: string | null } | null>(
@@ -307,7 +305,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
   const loadFailure = (error: InvestmentErrorKey) => (
     <ErrorState
       title={tUi('error.title')}
-      description={loadErrorText(error)}
+      description={error === 'unexpected' ? tUi('error.advice') : tErrors(error)}
       retryLabel={tApp('retry')}
       onRetry={props.onRetry}
     />
