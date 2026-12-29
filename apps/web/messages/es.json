@@ -1,7 +1,15 @@
 {
   "metadata": {
     "title": "Pesly",
-    "description": "Tus finanzas personales y compartidas, en pesos y dólares, incluso sin conexión."
+    "description": "Tus finanzas personales y compartidas, en pesos y dólares, incluso sin conexión.",
+    "detail": {
+      "budget": "Presupuesto",
+      "card": "Tarjeta",
+      "goal": "Meta de ahorro",
+      "group": "Grupo",
+      "groupBalances": "Saldos del grupo",
+      "recurringPayment": "Pago recurrente"
+    }
   },
   "home": {
     "quickActions": {

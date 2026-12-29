@@ -1,4 +1,7 @@
 import { EditGoalContainer } from '@/features/goals/form/edit-goal-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('goals.form.editTitle');
 
 export default async function EditGoalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

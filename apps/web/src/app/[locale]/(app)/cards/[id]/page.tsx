@@ -1,4 +1,7 @@
 import { CreditCardDetailContainer } from '@/features/credit-cards/containers/credit-card-detail-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('metadata.detail.card');
 
 export default async function CreditCardPage({
   params,

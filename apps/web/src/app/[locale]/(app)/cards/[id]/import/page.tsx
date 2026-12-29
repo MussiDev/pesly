@@ -1,4 +1,7 @@
 import { StatementImportContainer } from '@/features/credit-cards/containers/statement-import-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('creditCards.import.title');
 
 export default async function StatementImportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

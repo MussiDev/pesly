@@ -1,4 +1,7 @@
 import { CreateCreditCardContainer } from '@/features/credit-cards/containers/create-credit-card-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('creditCards.form.title');
 
 export default function NewCreditCardPage() {
   return (

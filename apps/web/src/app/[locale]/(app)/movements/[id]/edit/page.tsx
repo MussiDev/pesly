@@ -1,4 +1,7 @@
 import { EditMovementContainer } from '@/features/movements/containers/edit-movement-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('movements.edit.title');
 
 /** Kept for links made before the edit screen moved to `/movements/edit?id=`. */
 export default async function EditMovementPage({ params }: { params: Promise<{ id: string }> }) {

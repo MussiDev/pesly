@@ -1,4 +1,7 @@
 import { CreateGoalContainer } from '@/features/goals/form/create-goal-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('goals.form.createTitle');
 
 export default function NewGoalPage() {
   return (

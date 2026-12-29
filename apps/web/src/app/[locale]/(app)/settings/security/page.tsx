@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { SecuritySettingsContainer } from '@/features/two-factor/containers/security-settings-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('security.title');
 
 export default function SecuritySettingsPage() {
   const t = useTranslations('security');

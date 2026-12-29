@@ -4,6 +4,9 @@ import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
 import { GroupsListContainer } from '@/features/groups/containers/groups-list-container';
 import { Link } from '@/i18n/navigation';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.list.title');
 
 export default function GroupsPage() {
   const t = useTranslations('groups.list');

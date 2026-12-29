@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { AccountsContainer } from '@/features/accounts/containers/accounts-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('accounts.title');
 
 export default function AccountsPage() {
   const t = useTranslations('accounts');

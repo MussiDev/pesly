@@ -1,4 +1,7 @@
 import { LinkExpenseContainer } from '@/features/groups/expenses/link/link-expense-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.expenses.link.title');
 
 export default async function GroupExpenseLinkPage({
   params,

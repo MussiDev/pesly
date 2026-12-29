@@ -1,4 +1,7 @@
 import { InstallmentPurchaseContainer } from '@/features/credit-cards/containers/installment-purchase-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('creditCards.installments.title');
 
 export default async function InstallmentPurchasePage({
   params,

@@ -1,4 +1,7 @@
 import { EditBudgetContainer } from '@/features/budgets/form/edit-budget-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('budgets.form.editTitle');
 
 export default async function EditBudgetPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,4 +1,7 @@
 import { ExpenseEditContainer } from '@/features/groups/expenses/edit/expense-edit-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.edit.expense.title');
 
 export default async function GroupExpenseEditPage({
   params,

@@ -1,7 +1,15 @@
 {
   "metadata": {
     "title": "Pesly",
-    "description": "Your personal and shared finances, in pesos and dollars, even offline."
+    "description": "Your personal and shared finances, in pesos and dollars, even offline.",
+    "detail": {
+      "budget": "Budget",
+      "card": "Card",
+      "goal": "Savings goal",
+      "group": "Group",
+      "groupBalances": "Group balances",
+      "recurringPayment": "Recurring payment"
+    }
   },
   "home": {
     "quickActions": {

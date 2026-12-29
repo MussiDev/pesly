@@ -1,4 +1,7 @@
 import { PaymentDetailContainer } from '@/features/recurring/containers/payment-detail-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('metadata.detail.recurringPayment');
 
 export default async function RecurringPaymentPage({
   params,

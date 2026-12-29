@@ -1,4 +1,7 @@
 import { DefaultSplitContainer } from '@/features/groups/default-split/default-split-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.defaultSplit.title');
 
 export default async function GroupDefaultSplitPage({
   params,

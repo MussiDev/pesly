@@ -1,4 +1,7 @@
 import { SettlementEditContainer } from '@/features/groups/settlements-edit/settlement-edit-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.edit.settlement.title');
 
 export default async function GroupSettlementEditPage({
   params,

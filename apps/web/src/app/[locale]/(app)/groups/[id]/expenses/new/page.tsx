@@ -1,4 +1,7 @@
 import { ExpenseFormContainer } from '@/features/groups/expenses/form/expense-form-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.expenses.form.title');
 
 export default async function NewGroupExpensePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

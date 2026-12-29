@@ -1,5 +1,8 @@
 import { CreateMovementContainer } from '@/features/movements/containers/create-movement-container';
 import { parseInitialType } from '@/features/movements/initial-type';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('movements.new.title');
 
 /**
  * Reads only the `type` the quick actions link with; this Server Component never touches financial

@@ -1,4 +1,7 @@
 import { ConsolidationContainer } from '@/features/groups/consolidation/consolidation-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.consolidate.title');
 
 export default async function GroupConsolidationPage({
   params,

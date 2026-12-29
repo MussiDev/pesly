@@ -1,6 +1,9 @@
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { CategoriesContainer } from '@/features/categories/containers/categories-container';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('categories.title');
 
 export default function CategoriesPage() {
   const t = useTranslations('categories');

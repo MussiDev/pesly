@@ -1,5 +1,8 @@
 import { FOCUS_EXPENSE_PARAM } from '@pesly/shared';
 import { GroupExpensesPage } from '@/features/groups/category-views/group-expenses-page';
+import { pageTitle } from '@/lib/page-title';
+
+export const generateMetadata = pageTitle('groups.expenses.title');
 
 export default async function GroupExpensesRoute({
   params,
