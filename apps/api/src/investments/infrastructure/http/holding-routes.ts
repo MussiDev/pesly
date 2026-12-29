@@ -113,6 +113,10 @@ export function holdingRoutes({
             // The day of the file at 00:00 UTC: the 7-day staleness rule runs from the file's date.
             pricedAt: new Date(`${holding.pricedOn}T00:00:00.000Z`),
           })),
+          body.statement && {
+            mepRate: BigInt(body.statement.mepRate),
+            erasedCosts: body.statement.erasedCosts,
+          },
         );
         // Counts only: tickers, names, quantities and prices are never logged (threat R-04).
         logger.info(

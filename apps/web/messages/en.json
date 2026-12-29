@@ -151,6 +151,11 @@
     }
   },
   "auth": {
+    "invitation": {
+      "title": "You've been invited to a group",
+      "description": "Create your account or sign in on this browser to join. We keep the invitation for one hour; if you confirm your email on another device, open the link again.",
+      "decline": "I don't want to join"
+    },
     "fields": {
       "displayName": "Display name",
       "email": "Email",
@@ -464,7 +469,8 @@
       "netWorth": "Accounts minus cards"
     },
     "debt": {
-      "title": "Debt"
+      "title": "Debt",
+      "includesInstallments": "The total includes the installments you have not paid yet."
     },
     "fields": {
       "includeInAvailable": "Include in available",
@@ -556,7 +562,7 @@
       "description": "Upload the statement file of this card. Its purchases, installments, fees and refunds stay on that statement, with the dates of the file, and lines that were imported before are skipped.",
       "file": {
         "label": "Statement file",
-        "hint": "Excel (.xlsx, up to 2 MB) or PDF (up to 5 MB) statements. The file is read on your device."
+        "hint": "Excel (.xlsx, up to 2 MB) or PDF (up to 5 MB) statements, including Banco Macro's PDFs that are pictures. The file is read on your device."
       },
       "password": {
         "description": "This PDF is protected with a password. Enter it to read the statement; it is used only on this device and is not saved.",
@@ -567,14 +573,54 @@
       },
       "parsing": "Reading the file…",
       "errors": {
-        "tooLarge": "The file is too large. Excel files can be up to 2 MB and PDF files up to 5 MB.",
+        "tooLarge": "The file is too large. Excel files can be up to 2 MB, and PDF files up to 5 MB and, when they are pictures, 8 pages.",
         "unreadable": "The file could not be read. Choose an Excel (.xlsx) or PDF statement file.",
-        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa and Santander Visa PDF statements and Excel files are supported.",
-        "noTextLayer": "This PDF has no selectable text (it looks like a scanned image). Download the statement from your bank again and upload that file.",
+        "unrecognizedFormat": "Unrecognized statement format. Banco Macro Visa (also as a picture), Santander Visa and Mercado Pago PDF statements and Excel files are supported.",
+        "ocrFailed": "The text of the image could not be read. Check your connection and try again, or download the statement again.",
+        "cancelled": "The reading was cancelled.",
+        "noTextLayer": "No text could be read in this PDF. Download the statement from your bank again and upload that file.",
         "unrecognized": "The file does not look like a card statement: the closing and due dates were not found.",
         "invalidRow": "A row of the statement could not be understood. Check the file and try again.",
         "invalidAmount": "An amount of the statement could not be read. Check the file and try again.",
         "noLines": "The statement has no purchases or fees to import."
+      },
+      "ocr": {
+        "label": "Reading the pictures of the statement on your device",
+        "cancel": "Cancel reading"
+      },
+      "review": {
+        "title": "Check what was read",
+        "readFromImage": "This statement was read from an image.",
+        "description": "This PDF is a picture, so its text was recognised on your device and can have mistakes. Compare every field with your statement before continuing.",
+        "image": "Show the image that was read",
+        "imageAlt": "The statement as it was read",
+        "closing": "Closing date",
+        "due": "Due date",
+        "previousARS": "Previous balance ($)",
+        "previousUSD": "Previous balance (US$)",
+        "totalARS": "Statement balance ($)",
+        "totalUSD": "Statement balance (US$)",
+        "line": "Line {number}",
+        "currency": "Currency",
+        "kind": "Type",
+        "kinds": {
+          "purchase": "Purchase",
+          "fee": "Tax or fee",
+          "refund": "Refund",
+          "payment": "Payment"
+        },
+        "installmentNumber": "Installment",
+        "installmentCount": "of",
+        "remove": "Remove line",
+        "add": "Add a missing line",
+        "unread": "These lines of the image were not fully understood. Check that nothing is missing from the list:",
+        "unreadChecked": "I checked these lines against the list",
+        "missing": "Some fields are empty because they could not be read. Complete the dates, balances and lines.",
+        "difference": "The {currency} lines and balances do not add up: previous balance plus lines differs from the statement balance by {amount}. Look for a wrong or missing line.",
+        "reconciled": "Previous balance plus lines matches the statement balance.",
+        "confirm": "Confirm the reading",
+        "discard": "Discard",
+        "correct": "Correct the reading"
       },
       "preview": {
         "title": "Preview",
@@ -586,7 +632,9 @@
         "installments": "Installment",
         "installmentOf": "{number} of {count}",
         "amount": "Amount",
-        "status": "Status"
+        "status": "Status",
+        "year": "Year of the closing date",
+        "yearHint": "This statement prints no year. Check that this is the right one."
       },
       "status": {
         "purchase": "Will be imported",
@@ -667,7 +715,10 @@
       "emptyTitle": "No credit cards yet",
       "emptyDescription": "Add a card to follow its statements.",
       "payStatement": "I paid the statement",
-      "payStatementFor": "I paid the statement of {name}"
+      "payStatementFor": "I paid the statement of {name}",
+      "totalDebt": "Total debt",
+      "inCredit": "In credit",
+      "nextStatement": "Next statement {amount} · due {date}"
     },
     "form": {
       "title": "New credit card",
@@ -745,7 +796,9 @@
       "settleSubmit": "Mark as paid",
       "debitOn": "Paid on its own on the due date, from {accounts}",
       "debitOff": "Off. Choose an account and it is debited on its own on the due date",
-      "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\"."
+      "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\".",
+      "totalDebt": "Total debt",
+      "nextStatement": "Next statement · due {date}"
     },
     "installments": {
       "title": "Add purchase",
@@ -842,6 +895,11 @@
     }
   },
   "movements": {
+    "noAccount": {
+      "title": "You need an account first",
+      "description": "Create the account the money leaves or enters, then come back to your movement.",
+      "action": "Create account"
+    },
     "title": "Movements",
     "sendToGroup": {
       "title": "Send to a group",
@@ -1530,8 +1588,8 @@
       "action": "Import from Balanz",
       "actionFor": "Import holdings from Balanz into {name}",
       "title": "Import holdings from Balanz",
-      "description": "Choose the Excel file (.xlsx) that Balanz exports from My Instruments. It is read on your device and never uploaded.",
-      "fileLabel": "Balanz Excel file",
+      "description": "Choose the My Instruments Excel file (.xlsx) or the Balanz account summary PDF («Resumen de cuenta»). It is read on your device and never uploaded.",
+      "fileLabel": "Balanz file (Excel or PDF)",
       "reading": "Reading the file…",
       "preview": {
         "heading": "Review before importing",
@@ -1543,14 +1601,24 @@
         "removeWarning": "These holdings are not in the file. Importing deletes them from this portfolio, including any you added by hand.",
         "currencyFor": "Currency of {ticker}",
         "typeLabel": "Type: {type}",
-        "currencyNote": "Balanz does not say the currency of each holding. Every holding starts in pesos; change the ones in dollars."
+        "currencyNote": "Balanz does not say the currency of each holding. Every holding starts in pesos; change the ones in dollars.",
+        "dollarNote": "The summary is valued in MEP dollars. New holdings come in as USD; the ones you keep in pesos, with the same quantity, stay in pesos.",
+        "cashNote": "Cash balances are not holdings and are not imported.",
+        "costWarning": "Importing erases the stored cost of the holdings marked below, because it no longer applies. Cancel if you want to write it down first.",
+        "cost": {
+          "new": "No cost: the summary has no purchase price.",
+          "kept": "Keeps its stored cost.",
+          "none": "Still without a cost.",
+          "quantityChanged": "Cost erased: the quantity changed."
+        },
+        "converted": "Approximate price: {price}, converted at the statement MEP rate ({rate})."
       },
       "confirm": "Import",
       "pending": "Importing…",
       "cancel": "Cancel",
       "done": "Imported: {created} added, {updated} updated, {removed} removed.",
       "errors": {
-        "notExcel": "This is not an Excel file. Export your holdings from Balanz as Excel (.xlsx).",
+        "notExcel": "This file is not a Balanz Excel or PDF. Choose the Excel file (.xlsx) or the account summary PDF.",
         "tooLarge": "The file is too large. It can have at most 1 MB.",
         "wrongSheet": "The file has no \"Mis Instrumentos\" sheet. Export your holdings from Balanz as Excel.",
         "missingColumns": "The file is missing these columns: {detail}.",
@@ -1559,7 +1627,20 @@
         "empty": "The file has no holdings.",
         "unreadable": "We could not read the file. Export it again from Balanz.",
         "duplicateTicker": "The file repeats a ticker. Nothing was imported.",
-        "rejected": "We could not import these holdings. Nothing was changed."
+        "rejected": "We could not import these holdings. Nothing was changed.",
+        "pdfUnreadable": "We could not read the PDF. Download it again from Balanz. Nothing was changed.",
+        "pdfProtected": "The PDF is password protected. Download it from Balanz without a password.",
+        "pdfTooLarge": "The PDF is too large. It can have at most 5 MB.",
+        "pdfNoText": "The PDF has no text: it looks like a picture. Download the original from Balanz.",
+        "notStatement": "This PDF is not a Balanz account summary.",
+        "notDollars": "The PDF does not say it is valued in MEP dollars. Nothing was imported.",
+        "unknownSection": "The summary has a section we do not recognize (line {detail}). Nothing was imported.",
+        "badLine": "We did not understand line {detail} of the summary. Nothing was imported.",
+        "collateral": "Line {detail} has units held as collateral, which we cannot import yet. Nothing was imported.",
+        "incomplete": "The summary is missing a part (date, totals, rate or a section). Nothing was imported or removed.",
+        "notReconciled": "The amounts do not match the totals of the summary. Nothing was imported or removed.",
+        "noRate": "We could not read the MEP rate of the summary. Nothing was imported or removed.",
+        "changed": "Your holdings changed while you were reviewing. Review again and confirm. Nothing was changed."
       }
     },
     "errors": {
@@ -2027,18 +2108,23 @@
     },
     "join": {
       "backToGroups": "Back to groups",
+      "decline": "I don't want to join",
       "alreadyMember": "You are already a member of this group.",
       "full": "This group has reached its member limit.",
       "signIn": "Your session has ended. Sign in and open the link again.",
       "join": {
         "title": "Join a group",
         "working": "Joining the group",
-        "invalid": "This invitation link is invalid or has expired. Ask for a new one."
+        "invalid": "This invitation link is invalid or has expired. Ask for a new one.",
+        "confirm": "You've been invited to a group. Do you want to join with this account?",
+        "accept": "Join the group"
       },
       "claim": {
         "title": "Claim your place",
         "working": "Claiming your place in the group",
-        "invalid": "This claim link is invalid, has expired or has already been used. Ask for a new one."
+        "invalid": "This claim link is invalid, has expired or has already been used. Ask for a new one.",
+        "confirm": "You've been invited to take a place in a group. Do you want to claim it with this account?",
+        "accept": "Claim my place"
       }
     },
     "invite": {
@@ -2679,7 +2765,10 @@
       "title": "First steps",
       "createAccount": "Create an account",
       "recordMovement": "Record a movement",
-      "done": "Done"
+      "done": "Done",
+      "ready": "You can record your first expense now. Add your other accounts whenever you like.",
+      "firstExpense": "Record my first expense",
+      "addAccount": "Add another account"
     },
     "states": {
       "loading": "Loading your dashboard",

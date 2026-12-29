@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { catalogs } from './support/catalogs';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
 import { resetAttemptLimits } from './support/database';
+import { statementPdf } from '../test/fixtures/balanz-statement';
 
 const PORTFOLIO = 'Balanz';
 const t = catalogs.es.investments;
@@ -120,9 +121,9 @@ test('a Balanz file is previewed, cancelled, then imported with the chosen curre
   await test.step('AC-05 and AC-07 a file that is not a Balanz spreadsheet is refused and nothing changes', async () => {
     await openImport(page);
     await page.getByLabel(labels.fileLabel).setInputFiles({
-      name: 'resumen.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.7 not a spreadsheet'),
+      name: 'resumen.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('not a spreadsheet'),
     });
 
     await expect(card(page, PORTFOLIO).getByRole('alert')).toContainText(labels.errors.notExcel);
@@ -130,3 +131,69 @@ test('a Balanz file is previewed, cancelled, then imported with the chosen curre
     await expect(holdingRows(page)).toHaveCount(2);
   });
 });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  test(`the account summary PDF is previewed and imported at ${viewport.width} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize(viewport);
+    const email = uniqueEmail('balanz-pdf');
+    await registerAndVerify(page, email);
+    await signIn(page, email);
+    await expect(page).toHaveURL(/\/es$/);
+
+    await page.goto('/es/investments');
+    await page.getByLabel(t.forms.createPortfolio.name, { exact: true }).fill(PORTFOLIO);
+    await page.getByRole('button', { name: t.forms.createPortfolio.submit }).click();
+    // One holding of the statement, held in pesos with a cost and the same quantity.
+    const form = t.forms.addHolding;
+    await card(page, PORTFOLIO)
+      .getByRole('button', {
+        name: t.portfolio.addHoldingFor.replace('{name}', PORTFOLIO),
+        exact: true,
+      })
+      .click();
+    await page.getByLabel(form.ticker, { exact: true }).fill('KO');
+    await page.getByLabel(form.instrumentName, { exact: true }).fill('Empresa Inventada Uno');
+    await page.getByLabel(form.quantity, { exact: true }).fill('12');
+    await page.getByLabel(form.totalCost).fill('100000');
+    await page.getByRole('button', { name: form.submit }).click();
+    await expect(holdingRows(page)).toHaveCount(1);
+
+    await openImport(page);
+    const file = page.getByLabel(labels.fileLabel);
+
+    await file.setInputFiles({
+      name: 'roto.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7 broken'),
+    });
+    await expect(card(page, PORTFOLIO).getByRole('alert')).toContainText(
+      labels.errors.pdfUnreadable,
+    );
+
+    await file.setInputFiles({
+      name: 'resumen.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(statementPdf()),
+    });
+    await expect(page.getByText('2 para agregar, 1 para actualizar, 0 para quitar.')).toBeVisible();
+    await expect(page.getByText(labels.preview.cashNote)).toBeVisible();
+    await expect(page.getByText(labels.preview.cost.new)).toHaveCount(2);
+    await expect(page.getByText(labels.preview.cost.kept)).toHaveCount(1);
+    await expect(page.getByText(/convertido al MEP del resumen/)).toHaveCount(1);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await page.getByRole('button', { name: labels.confirm }).click();
+    await expect(holdingRows(page)).toHaveCount(3);
+    await expect(holdingRows(page).filter({ hasText: 'FICT1A' })).toContainText('US$');
+    await expect(holdingRows(page).filter({ hasText: 'US$' })).toHaveCount(2);
+  });
+}

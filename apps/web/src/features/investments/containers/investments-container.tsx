@@ -3,6 +3,7 @@
 import {
   ImportPlanError,
   planHoldingsImport,
+  statementOutcome,
   type AddHoldingRequest,
   type CreatePortfolioRequest,
   type ImportHolding,
@@ -18,6 +19,7 @@ import type { Locale } from '@/i18n/routing';
 import type { ApiFailure, ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { BalanzParseError } from '../balanz-import/balanz-types';
+import { parseBalanzPdf } from '../balanz-import/parse-balanz-pdf';
 import { parseBalanzXlsx } from '../balanz-import/parse-balanz-xlsx';
 import type { HoldingsImportPlan, ImportDialogError } from '../components/import-holdings-dialog';
 import {
@@ -43,10 +45,12 @@ type ListState =
 interface ImportState {
   reading: boolean;
   holdings: ImportHolding[] | null;
+  /** Set for a PDF: its MEP rate. A file is a PDF exactly when this is not null. */
+  mepRate: string | null;
   error: ImportDialogError | null;
 }
 
-const NO_IMPORT: ImportState = { reading: false, holdings: null, error: null };
+const NO_IMPORT: ImportState = { reading: false, holdings: null, mepRate: null, error: null };
 
 function browserTimeZone(): string {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -143,6 +147,7 @@ export function InvestmentsContainer() {
   const importDraft: ImportDraft = {
     reading: importState.reading,
     plan: importPlan,
+    mepRate: importState.mepRate,
     error: importState.error,
   };
 
@@ -302,15 +307,18 @@ export function InvestmentsContainer() {
   /** Reads the chosen file in the browser; only the parsed rows are kept, and only until closed. */
   async function readImportFile(portfolioId: string, file: File) {
     setNotice(null);
-    setImportState({ reading: true, holdings: null, error: null });
+    setImportState({ ...NO_IMPORT, reading: true });
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     let next: ImportState;
     try {
-      const holdings = await parseBalanzXlsx(file);
+      const { holdings, mepRate } = isPdf
+        ? await parseBalanzPdf(file)
+        : { holdings: await parseBalanzXlsx(file), mepRate: null };
       const portfolio = portfolios.find((candidate) => candidate.id === portfolioId);
       // Planning here tells a file the portfolio cannot take (a repeated ticker, a crypto ticker)
       // before the preview, so the user is never offered a confirm that is bound to fail.
       if (portfolio !== undefined) planHoldingsImport(portfolio.holdings, holdings);
-      next = { reading: false, holdings, error: null };
+      next = { reading: false, holdings, mepRate, error: null };
     } catch (error) {
       const failure: ImportDialogError =
         error instanceof BalanzParseError
@@ -325,7 +333,7 @@ export function InvestmentsContainer() {
                 key: error.code === 'duplicateTicker' ? 'duplicateTicker' : 'rejected',
               }
             : { scope: 'import', key: 'unreadable' };
-      next = { reading: false, holdings: null, error: failure };
+      next = { ...NO_IMPORT, error: failure };
     }
     const current = openFormRef.current;
     // The user may have closed the import while the file was being read: then nothing is kept.
@@ -347,20 +355,39 @@ export function InvestmentsContainer() {
     );
   }
 
+  /** The holdings the preview lists as losing their cost. */
+  function erasedCosts(mepRate: string): string[] {
+    return (importPlan?.update ?? [])
+      .filter(
+        ({ current, incoming }) =>
+          statementOutcome(current, incoming, BigInt(mepRate)).cost === 'quantityChanged',
+      )
+      .map(({ current }) => current.ticker);
+  }
+
   async function confirmImport(portfolioId: string) {
-    const holdings = importState.holdings;
+    const { holdings, mepRate } = importState;
     if (holdings === null) return;
     setNotice(null);
     const done = await mutate(
-      () => api.importHoldings(portfolioId, { holdings }),
+      () =>
+        api.importHoldings(portfolioId, {
+          holdings,
+          ...(mepRate === null
+            ? {}
+            : { statement: { mepRate, erasedCosts: erasedCosts(mepRate) } }),
+        }),
       (current) => current?.kind === 'import' && current.portfolioId === portfolioId,
       (failure, stillOpen) => {
         if (!stillOpen) return;
+        // What is stored changed since the preview: reload so it shows what will really happen.
+        const changed = failure.fields?.includes('body.statement') ?? false;
+        if (changed) void load();
         setImportState((previous) => ({
           ...previous,
           error:
             failure.code === 'VALIDATION_FAILED'
-              ? { scope: 'import', key: 'rejected' }
+              ? { scope: 'import', key: changed ? 'changed' : 'rejected' }
               : { scope: 'api', key: toHoldingFailure(failure, 'portfolio').form ?? 'unexpected' },
         }));
       },

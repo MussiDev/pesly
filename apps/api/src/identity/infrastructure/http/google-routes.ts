@@ -108,7 +108,9 @@ export function createGoogleRoutes({
           'google sign-in succeeded',
         );
         setSessionCookies(res, session);
-        res.redirect(`${base}/${user.language}`);
+        // A new account goes straight to recording its first expense (P-07).
+        const next = via === 'created' ? '/movements/new?type=expense' : '';
+        res.redirect(`${base}/${user.language}${next}`);
       },
     ),
   );

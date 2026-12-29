@@ -1,9 +1,10 @@
-import { createAccountRoutes } from './accounts';
+import { createAccountRoutes, seedDefaultAccount } from './accounts';
 import { createApp } from './app';
 import { createBudgetAlertListener, createBudgetRoutes } from './budgets';
 import { createCategoryRoutes, seedDefaultCategories } from './categories';
 import {
   createCardAccountLinks,
+  createCardInstallmentDebts,
   createCreditCardRoutes,
   createInstallmentCategoryUsage,
   eraseUserCreditCards,
@@ -66,12 +67,12 @@ const app = createApp({
   env,
   logger,
   // The composition root is the only place that knows these modules: new accounts get their default
-  // categories in the transaction that creates them, and erasing a user deletes their movements
+  // categories and cash account in the transaction that creates them, and erasing a user deletes their movements
   // then their cards, and first their recurring payments and goals, because their keys to accounts and categories restrict.
   // Group memberships become "Former member" ghosts: the key from members to users restricts.
   identity: {
     db,
-    onUserCreated: [seedDefaultCategories],
+    onUserCreated: [seedDefaultCategories, seedDefaultAccount],
     beforeUserErased: [
       eraseUserRecurring,
       eraseUserGoals,
@@ -87,6 +88,7 @@ const app = createApp({
       movements: createAccountMovements(db),
       links: createCardAccountLinks(db),
       balanceAdjuster: createBalanceAdjuster(db),
+      installments: createCardInstallmentDebts(db),
     }),
     createBudgetRoutes({ db, logger }),
     createCategoryRoutes({ db, logger, usage: categoryUsage }),

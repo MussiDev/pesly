@@ -5,6 +5,7 @@ import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
 import { openCardSettings } from './support/rows';
+import { resetNewUserDefaults } from './support/onboarding';
 
 const PASSWORD = 'correct horse battery staple';
 const es = catalogs.es;
@@ -29,6 +30,7 @@ async function signedInUser(page: Page, label: string): Promise<void> {
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  await resetNewUserDefaults(page, email);
   await page.goto('/es/sign-in');
   await page.getByLabel(es.auth.fields.email).fill(email);
   await page.getByLabel(es.auth.fields.password).fill(PASSWORD);
@@ -156,4 +158,177 @@ test('imports a statement file once, marks it as paid, and restarts the card to 
   });
   await expect(page.getByText(t.import.errors.unreadable)).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
+});
+
+/** Rows of a synthetic statement in the image layout, at their x position in a 915 px page. */
+const PICTURE_ROWS: readonly (readonly [string, number])[][] = [
+  [
+    ['CIERRE 20 Mar 26  VENCIMIENTO 13 Abr 26', 420],
+    ['Sucursal de ejemplo', 10],
+  ],
+  [['Fecha Comprobante Referencia', 30]],
+  [
+    ['SALDO ANTERIOR', 180],
+    ['1.500,44', 620],
+    ['0,00', 760],
+  ],
+  [
+    ['12 Marzo 26 SU PAGO EN PESOS', 30],
+    ['1.500,44-', 620],
+  ],
+  [
+    ['11 Enero 26 4321987 * TIENDA EJEMPLO C.13/16', 130],
+    ['2517,41', 620],
+  ],
+  [
+    ['TARJETA 1234 Total Consumos de PERSONA DE PRUEBA', 130],
+    ['2517,41 *', 620],
+  ],
+  [
+    ['19 Marzo 26 IMPUESTO DE SELLOS', 30],
+    ['12,53', 620],
+  ],
+  [['Cuotas a vencer:', 10]],
+  [['Saldo Actual $ 2.529,94   U$S 0,00', 420]],
+];
+
+/**
+ * A PDF made only of two page pictures, like the one Banco Macro generates: one screenshot sliced
+ * in two, with a line cut in half by the page break.
+ */
+async function picturePdf(page: Page): Promise<Buffer> {
+  const slices = await page.evaluate((rows) => {
+    const whole = document.createElement('canvas');
+    whole.width = 915;
+    whole.height = 400;
+    const context = whole.getContext('2d');
+    if (context === null) throw new Error('No canvas');
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, whole.width, whole.height);
+    context.fillStyle = '#333';
+    context.font = 'bold 15px "Courier New", monospace';
+    rows.forEach((row, index) => {
+      for (const [text, x] of row) context.fillText(text, x, 30 + index * 30);
+    });
+    // The cut goes through the middle of the purchase row.
+    const cut = 30 + 4 * 30 - 5;
+    const parts: [number, number][] = [
+      [0, cut],
+      [cut, whole.height - cut],
+    ];
+    return parts.map(([top, height]) => {
+      const slice = document.createElement('canvas');
+      slice.width = whole.width;
+      slice.height = height;
+      slice.getContext('2d')?.drawImage(whole, 0, -top);
+      return {
+        width: slice.width,
+        height: slice.height,
+        jpeg: slice.toDataURL('image/jpeg', 0.95).split(',')[1] ?? '',
+      };
+    });
+  }, PICTURE_ROWS);
+
+  const objects: Buffer[] = [];
+  const add = (head: string, stream?: Buffer) => {
+    const body = stream
+      ? Buffer.concat([Buffer.from(`${head}\nstream\n`), stream, Buffer.from('\nendstream')])
+      : Buffer.from(head);
+    objects.push(body);
+    return objects.length;
+  };
+  add('<< /Type /Catalog /Pages 2 0 R >>');
+  add('<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>');
+  for (const [index, slice] of slices.entries()) {
+    const first = 3 + index * 3;
+    const width = 580;
+    const height = (width * slice.height) / slice.width;
+    add(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${String(first + 1)} 0 R` +
+        ` /Resources << /XObject << /I ${String(first + 2)} 0 R >> >> >>`,
+    );
+    const draw = Buffer.from(
+      `q ${String(width)} 0 0 ${String(height)} 10 ${String(832 - height)} cm /I Do Q`,
+    );
+    add(`<< /Length ${String(draw.length)} >>`, draw);
+    const jpeg = Buffer.from(slice.jpeg, 'base64');
+    add(
+      `<< /Type /XObject /Subtype /Image /Width ${String(slice.width)} /Height ${String(slice.height)}` +
+        ` /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${String(jpeg.length)} >>`,
+      jpeg,
+    );
+  }
+  const parts = [Buffer.from('%PDF-1.4\n')];
+  const offsets: number[] = [];
+  let at = parts[0]?.length ?? 0;
+  objects.forEach((body, index) => {
+    const object = Buffer.concat([
+      Buffer.from(`${String(index + 1)} 0 obj\n`),
+      body,
+      Buffer.from('\nendobj\n'),
+    ]);
+    offsets.push(at);
+    at += object.length;
+    parts.push(object);
+  });
+  const table = offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+  parts.push(
+    Buffer.from(
+      `xref\n0 ${String(objects.length + 1)}\n0000000000 65535 f \n${table}` +
+        `trailer\n<< /Size ${String(objects.length + 1)} /Root 1 0 R >>\nstartxref\n${String(at)}\n%%EOF`,
+    ),
+  );
+  return Buffer.concat(parts);
+}
+
+test('reads a statement that is only pictures on the device, reviews it and imports it', async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  await signedInUser(page, 'card-image');
+  await page.goto('/es/cards/new');
+  await page.getByLabel(t.form.name).fill('Visa');
+  await page.getByLabel(t.form.closingDay).fill('20');
+  await page.getByLabel(t.form.dueDay).fill('13');
+  await page.getByRole('button', { name: t.form.submit }).click();
+  await expect(page).toHaveURL(/\/es\/cards$/);
+  await page.getByRole('listitem', { name: 'Visa', exact: true }).getByRole('link').click();
+  await expect(page).toHaveURL(/\/es\/cards\/[^/]+$/);
+  const cardUrl = page.url();
+
+  const buffer = await picturePdf(page);
+  // Everything the recognition loads or sends stays with the app and its API.
+  const origins = new Set<string>();
+  const violations: string[] = [];
+  page.context().on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol.startsWith('http')) origins.add(url.origin);
+  });
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+  });
+
+  await page.goto(`${cardUrl}/import`);
+  await expect(page.getByText(t.import.file.hint)).toBeVisible();
+  await page
+    .getByLabel(t.import.file.label)
+    .setInputFiles({ name: 'resumen.pdf', mimeType: 'application/pdf', buffer });
+
+  await expect(page.getByRole('heading', { name: t.import.review.title })).toBeVisible({
+    timeout: 120_000,
+  });
+  await expect(page.getByRole('group', { name: /^Línea/ })).toHaveCount(3);
+  // The review exists because recognition can be wrong; a font with a dotted zero makes it so.
+  await page.getByLabel(t.import.review.totalUSD).fill('0,00');
+  await expect(page.getByText(t.import.review.reconciled)).toBeVisible();
+  await page.getByRole('button', { name: t.import.review.confirm }).click();
+  await page.getByLabel(t.import.category.label).selectOption({ label: EXPENSE_CATEGORY });
+  await page.getByRole('button', { name: /^Importar \d+ líneas$/ }).click();
+  await expect(page.getByRole('heading', { name: t.import.result.title })).toBeVisible();
+
+  expect(
+    [...origins].filter((origin) => origin !== new URL(baseURL ?? '').origin).length,
+  ).toBeLessThan(2);
+  expect(violations).toEqual([]);
 });

@@ -265,6 +265,8 @@ test("a second user's list, filtered by the first user's tag, account and catego
     const stranger = await context.newPage();
     guard(stranger);
     await signedInUser(stranger, 'tags-stranger');
+    // Without an account there is no movement form to read suggestions from.
+    await createArsAccount(stranger);
     for (const query of [
       'tag=Privada',
       `accountId=${ids.accountId}`,

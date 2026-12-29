@@ -60,3 +60,24 @@ describe('importHoldingsResponseSchema', () => {
     ).toBe(false);
   });
 });
+
+describe('importHoldingsRequestSchema of a statement', () => {
+  const statement = { mepRate: '10000000', erasedCosts: [] };
+  const request = (overrides: object, extra: object = statement) => ({
+    holdings: [{ ...ROW, totalCost: null, valuationCurrency: 'USD', ...overrides }],
+    statement: extra,
+  });
+
+  it('accepts dollar rows without a cost and a rate', () => {
+    expect(importHoldingsRequestSchema.safeParse(request({})).success).toBe(true);
+  });
+
+  it.each([
+    ['a cost', request({ totalCost: '100' })],
+    ['a peso row', request({ valuationCurrency: 'ARS' })],
+    ['no rate', request({}, { erasedCosts: [] })],
+    ['a zero rate', request({}, { mepRate: '0', erasedCosts: [] })],
+  ])('rejects %s', (_, body) => {
+    expect(importHoldingsRequestSchema.safeParse(body).success).toBe(false);
+  });
+});

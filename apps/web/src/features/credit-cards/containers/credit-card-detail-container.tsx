@@ -1,10 +1,11 @@
 'use client';
 
-import type {
-  AccountResponse,
-  CreditCardResponse,
-  InstallmentPurchaseResponse,
-  StatementResponse,
+import {
+  cardDebt,
+  type AccountResponse,
+  type CreditCardResponse,
+  type InstallmentPurchaseResponse,
+  type StatementResponse,
 } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -12,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FoldSection } from '@/components/ui/fold-section';
 import { EmptyState } from '@/components/ui/empty-state';
+import { parseMinor } from '@/features/accounts/totals';
 import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
@@ -48,6 +50,8 @@ type PageState =
       purchases: InstallmentPurchaseResponse[];
       accounts: AccountResponse[];
       pendingDebt: { ARS: string; USD: string };
+      /** Installments by card account id, which the account balances do not hold. */
+      pendingInstallments: Readonly<Record<string, string>>;
     };
 
 /** A full catalog path: API errors live in `errors`, the card page ones in `creditCards.detail`. */
@@ -88,13 +92,20 @@ export function CreditCardDetailContainer({
 
   useEffect(() => {
     let active = true;
+    let pendingInstallments: Readonly<Record<string, string>> = {};
     void Promise.all([
       api.getCreditCard(cardId),
       api.listStatements(cardId),
       api.listInstallmentPurchases(cardId),
-      loadAll((offset) =>
-        api.listAccounts({ archived: false, limit: PAGE_SIZE, ...(offset > 0 ? { offset } : {}) }),
-      ),
+      loadAll(async (offset) => {
+        const page = await api.listAccounts({
+          archived: false,
+          limit: PAGE_SIZE,
+          ...(offset > 0 ? { offset } : {}),
+        });
+        if (page.ok) pendingInstallments = page.data.pendingInstallments ?? {};
+        return page;
+      }),
     ]).then(([card, statements, purchases, accounts]) => {
       if (!active) return;
       if (card.ok && statements.ok && purchases.ok && accounts.ok) {
@@ -105,6 +116,7 @@ export function CreditCardDetailContainer({
           purchases: purchases.data.items,
           accounts: accounts.data,
           pendingDebt: purchases.data.pendingDebt,
+          pendingInstallments,
         });
         return;
       }
@@ -363,6 +375,7 @@ export function CreditCardDetailContainer({
         cardName={state.card.name}
         statements={state.statements}
         pendingDebt={state.pendingDebt}
+        totalDebt={totalDebtOf(state.card, state.accounts, state.pendingInstallments)}
       />
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -545,4 +558,21 @@ function debitOptions(
     id: account.id,
     label: account.name,
   }));
+}
+
+/** What the card owes per currency; absent unless both of its accounts were read. */
+function totalDebtOf(
+  card: CreditCardResponse,
+  accounts: readonly AccountResponse[],
+  pendingInstallments: Readonly<Record<string, string>>,
+): { ARS: bigint; USD: bigint } | undefined {
+  const of = (accountId: string): bigint | undefined => {
+    const balance = parseMinor(accounts.find((account) => account.id === accountId)?.balance);
+    return balance === undefined
+      ? undefined
+      : cardDebt(parseMinor(pendingInstallments[accountId]) ?? 0n, balance);
+  };
+  const ARS = of(card.arsAccountId);
+  const USD = of(card.usdAccountId);
+  return ARS === undefined || USD === undefined ? undefined : { ARS, USD };
 }

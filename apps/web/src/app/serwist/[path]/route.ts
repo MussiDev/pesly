@@ -9,5 +9,7 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   {
     swSrc: 'src/app/sw.ts',
     useNativeEsbuild: true,
+    // The text recognition engine is megabytes and only some imports need it: never precached.
+    globIgnores: ['**/node_modules/**/*', 'public/ocr/**/*'],
   },
 );

@@ -11,6 +11,23 @@ import {
 } from '@pesly/shared';
 import type { ParsedStatement, ParsedStatementLine, StatementCurrency } from './statement-types';
 
+/** The same statement moved whole years, for a file whose year had to be assumed. */
+export function shiftStatementYears(statement: ParsedStatement, years: number): ParsedStatement {
+  const shift = (date: string) => {
+    const moved = `${String(Number(date.slice(0, 4)) + years)}${date.slice(4)}`;
+    // 29 February only exists in a leap year.
+    return new Date(`${moved}T00:00:00Z`).toISOString().startsWith(moved)
+      ? moved
+      : moved.replace('-02-29', '-02-28');
+  };
+  return {
+    ...statement,
+    closingDate: shift(statement.closingDate),
+    dueDate: shift(statement.dueDate),
+    lines: statement.lines.map((line) => ({ ...line, date: shift(line.date) })),
+  };
+}
+
 /** The lines the import would upload: purchases and refunds always, fees when asked, payments never. */
 export function selectedLines(
   statement: ParsedStatement,

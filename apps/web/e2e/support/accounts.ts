@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { catalogs } from './catalogs';
 import { emailLink } from './mailpit';
+import { resetNewUserDefaults } from './onboarding';
 
 export const PASSWORD = 'correct horse battery staple';
 
@@ -16,6 +17,7 @@ export async function registerAndVerify(
   page: Page,
   email: string,
   displayName = 'Ana Pérez',
+  { keepDefaults = false }: { keepDefaults?: boolean } = {},
 ): Promise<void> {
   await page.goto('/es/register');
   await page.getByLabel(es.auth.fields.displayName).fill(displayName);
@@ -27,6 +29,7 @@ export async function registerAndVerify(
   await expect(
     page.getByRole('heading', { name: es.auth.verifyEmail.verifiedTitle }),
   ).toBeVisible();
+  if (!keepDefaults) await resetNewUserDefaults(page, email);
 }
 
 /** Signs in with the password form; the caller checks where it lands. */

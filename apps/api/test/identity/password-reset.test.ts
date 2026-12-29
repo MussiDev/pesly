@@ -420,7 +420,8 @@ describe('password reset and Google identities (FR-07, threat R-37)', () => {
     const harness = harnessFor({ google });
     const nonAuthoritative = { sub: 'sub-gil', email: 'gil@example.com', emailVerified: true };
     const authoritative = { sub: 'sub-hal', email: 'hal@gmail.com', emailVerified: true };
-    const home = `${LINK_BASE_URL}/es`;
+    // Both accounts are new, so both land on the first expense (P-07).
+    const home = `${LINK_BASE_URL}/es/movements/new?type=expense`;
     expect((await googleCallback(harness, nonAuthoritative)).headers.location).toBe(home);
     expect((await googleCallback(harness, authoritative)).headers.location).toBe(home);
     expect(await identitySubjects()).toEqual(['sub-gil', 'sub-hal']);
@@ -433,7 +434,10 @@ describe('password reset and Google identities (FR-07, threat R-37)', () => {
     expect((await googleCallback(harness, nonAuthoritative)).headers.location).toBe(
       `${LINK_BASE_URL}/es/sign-in?error=google_failed`,
     );
-    expect((await googleCallback(harness, authoritative)).headers.location).toBe(home);
+    // An existing account goes home.
+    expect((await googleCallback(harness, authoritative)).headers.location).toBe(
+      `${LINK_BASE_URL}/es`,
+    );
     expect((await signIn(harness.app, 'gil@example.com', NEW_PASSWORD)).status).toBe(200);
   });
 });

@@ -19,14 +19,15 @@ describe('FirstSteps', () => {
     expect(screen.queryByText(en.dashboard.spending.title)).toBeNull();
   });
 
-  it('marks the account step done and links to record a movement (AC-30)', () => {
+  it('goes straight to the first expense once there is an account (AC-30, P-07)', () => {
     renderApp(<FirstSteps firstSteps={{ hasAccount: true, hasMovement: false, show: true }} />, {
       locale: 'en',
     });
-    expect(screen.getByText(en.dashboard.firstSteps.done)).toBeDefined();
-    expect(screen.queryByRole('link', { name: en.dashboard.firstSteps.createAccount })).toBeNull();
-    const record = screen.getByRole('link', { name: en.dashboard.firstSteps.recordMovement });
-    expect(record.getAttribute('href')).toBe('/en/movements/new');
+    const record = screen.getByRole('link', { name: en.dashboard.firstSteps.firstExpense });
+    expect(record.getAttribute('href')).toBe('/en/movements/new?type=expense');
+    const more = screen.getByRole('link', { name: en.dashboard.firstSteps.addAccount });
+    expect(more.getAttribute('href')).toBe('/en/accounts/new');
+    expect(screen.queryByText(en.dashboard.firstSteps.createAccount)).toBeNull();
   });
 
   it('gives the links a 44 px target class', () => {
@@ -41,9 +42,7 @@ describe('FirstSteps', () => {
       locale: 'es',
     });
     expect(screen.getByText(es.dashboard.firstSteps.title)).toBeDefined();
-    expect(screen.getByText(es.dashboard.firstSteps.done)).toBeDefined();
-    expect(
-      screen.getByRole('link', { name: es.dashboard.firstSteps.recordMovement }),
-    ).toBeDefined();
+    expect(screen.getByText(es.dashboard.firstSteps.ready)).toBeDefined();
+    expect(screen.getByRole('link', { name: es.dashboard.firstSteps.firstExpense })).toBeDefined();
   });
 });

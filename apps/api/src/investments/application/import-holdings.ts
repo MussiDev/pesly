@@ -1,7 +1,13 @@
-import { ImportPlanError, planHoldingsImport } from '@pesly/shared';
-import type { InstrumentType, ValuationCurrency } from '@pesly/shared';
+import {
+  ImportPlanError,
+  UNIT_PRICE_MAX,
+  planHoldingsImport,
+  statementOutcome,
+} from '@pesly/shared';
+import type { ImportPlan, InstrumentType, ValuationCurrency } from '@pesly/shared';
 import { notFoundUnlessAllowed, ResourceNotFound, type AccessScope } from '../../shared/access';
 import { InvestmentRuleViolation } from '../domain/errors';
+import type { Holding } from '../domain/holding';
 import type { Clock, InvestmentsUnitOfWork, MarketPriceReader } from './ports';
 import { buildPortfolioView, lookupMarketPrices, type PortfolioView } from './portfolio-view';
 
@@ -17,6 +23,12 @@ export interface ImportHoldingRow {
   totalCost: bigint | null;
   unitPrice: bigint;
   pricedAt: Date;
+}
+
+export interface StatementImport {
+  /** ARS per USD scaled by 10,000. */
+  mepRate: bigint;
+  erasedCosts: readonly string[];
 }
 
 export interface ImportHoldingsResult {
@@ -42,11 +54,13 @@ export class ImportHoldings {
     scope: AccessScope<'write'>,
     portfolioId: string,
     rows: readonly ImportHoldingRow[],
+    statement?: StatementImport,
   ): Promise<ImportHoldingsResult> {
     const applied = await this.unitOfWork.run(async ({ portfolios, holdings }) => {
       const portfolio = notFoundUnlessAllowed(await portfolios.lockById(scope, portfolioId));
       const current = await holdings.listByPortfolio(scope, portfolio.id);
-      const plan = planOrReject(current, rows);
+      const planned = planOrReject(current, rows);
+      const plan = statement ? applyStatement(planned, statement) : planned;
 
       for (const holding of plan.remove) {
         if (!(await holdings.delete(scope, holding.id))) throw new ResourceNotFound();
@@ -100,6 +114,34 @@ export class ImportHoldings {
       portfolio: buildPortfolioView(applied.portfolio, applied.stored, this.clock.now(), market),
     };
   }
+}
+
+/**
+ * Decided here, under the lock, against the holdings as they are now and not as the preview saw
+ * them. A stored cost the preview did not announce as erased stops the whole import.
+ */
+function applyStatement<Current extends Holding>(
+  plan: ImportPlan<Current, ImportHoldingRow>,
+  { mepRate, erasedCosts }: StatementImport,
+) {
+  const announced = new Set(erasedCosts.map((ticker) => ticker.toLowerCase()));
+  const update = plan.update.map(({ current, incoming }) => {
+    const outcome = statementOutcome(current, incoming, mepRate);
+    if (outcome.cost === 'quantityChanged' && !announced.has(current.ticker.toLowerCase())) {
+      throw new InvestmentRuleViolation('statement');
+    }
+    if (outcome.unitPrice > UNIT_PRICE_MAX) throw new InvestmentRuleViolation('holdings');
+    return {
+      current,
+      incoming: {
+        ...incoming,
+        valuationCurrency: outcome.currency,
+        unitPrice: outcome.unitPrice,
+        totalCost: outcome.cost === 'kept' ? current.totalCost : null,
+      },
+    };
+  });
+  return { create: plan.create, update, remove: plan.remove };
 }
 
 function priceOf(row: ImportHoldingRow) {

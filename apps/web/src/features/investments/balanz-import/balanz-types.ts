@@ -8,6 +8,18 @@ export const BALANZ_PARSE_REASONS = [
   'tooManyRows',
   'empty',
   'unreadable',
+  'pdfUnreadable',
+  'pdfProtected',
+  'pdfTooLarge',
+  'pdfNoText',
+  'notStatement',
+  'notDollars',
+  'noRate',
+  'unknownSection',
+  'badLine',
+  'collateral',
+  'incomplete',
+  'notReconciled',
 ] as const;
 
 export type BalanzParseReason = (typeof BALANZ_PARSE_REASONS)[number];

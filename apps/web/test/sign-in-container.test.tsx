@@ -43,6 +43,19 @@ describe('SignInContainer', () => {
     ]);
   });
 
+  it('lands on the first expense once, right after the email was verified (P-07)', async () => {
+    window.localStorage.setItem('pesly.firstExpense', '1');
+    stubApi({ 'POST /auth/sign-in': signedIn(true, 'es') });
+    const { router } = renderApp(<SignInContainer />);
+
+    await signInAs('ana@example.com', 'correct horse battery');
+
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith('/es/movements/new?type=expense');
+    });
+    expect(window.localStorage.getItem('pesly.firstExpense')).toBeNull();
+  });
+
   it('sends an unverified account to "check your email" (AC-04)', async () => {
     stubApi({ 'POST /auth/sign-in': signedIn(false, 'es') });
     const { router } = renderApp(<SignInContainer />);

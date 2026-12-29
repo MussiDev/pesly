@@ -3,7 +3,7 @@
 import { CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Link } from '@/i18n/navigation';
@@ -14,10 +14,14 @@ export function LinkResult({
   kind,
   state,
   onRetry,
+  onAccept,
+  onDecline,
 }: {
   kind: 'join' | 'claim';
   state: LinkState;
   onRetry: () => void;
+  onAccept: () => void;
+  onDecline: () => void;
 }) {
   const t = useTranslations('groups.join');
   const tApp = useTranslations('app');
@@ -29,6 +33,18 @@ export function LinkResult({
       <div role="status" aria-busy="true" className="grid grid-cols-1 gap-3">
         <span className="sr-only">{t(`${kind}.working`)}</span>
         <Skeleton className="h-16" />
+      </div>
+    );
+  }
+
+  if (state.kind === 'confirm') {
+    return (
+      <div className="grid grid-cols-1 gap-4">
+        <p>{t(`${kind}.confirm`)}</p>
+        <Button onClick={onAccept}>{t(`${kind}.accept`)}</Button>
+        <Button variant="outline" onClick={onDecline}>
+          {t('decline')}
+        </Button>
       </div>
     );
   }

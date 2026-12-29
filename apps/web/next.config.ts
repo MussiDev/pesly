@@ -23,6 +23,15 @@ const logoHeaders = [
   },
 ];
 
+// The text recognition worker takes its policy from its own response, not from the page: only it
+// may compile WebAssembly, and it may only fetch from this origin.
+const ocrHeaders = [
+  {
+    key: 'Content-Security-Policy',
+    value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+  },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The repository keeps its own AGENTS.md; do not let `next dev` generate one inside apps/web.
@@ -41,6 +50,7 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: '/logos/:path*', headers: logoHeaders },
+      { source: '/ocr/:path*', headers: ocrHeaders },
     ]);
   },
 };

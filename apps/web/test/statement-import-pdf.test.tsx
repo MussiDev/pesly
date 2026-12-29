@@ -9,6 +9,7 @@ import {
   macroVisaLines,
   monospacedLines,
 } from '../src/features/credit-cards/statement-import/macro-visa-fixture';
+import { mercadoPagoLines } from '../src/features/credit-cards/statement-import/mercado-pago-fixture';
 import {
   parserForFile,
   statementParser,
@@ -20,6 +21,10 @@ import { CATALOGS, renderApp, stubApi } from './support/render-app';
 // pdf.js is covered by its own Node test; here the extraction is replaced by fixture lines.
 vi.mock('../src/features/credit-cards/statement-import/extract-pdf-lines', () => ({
   extractPdfLines: vi.fn(),
+}));
+
+vi.mock('../src/features/credit-cards/statement-import/read-page-images', () => ({
+  readPageImages: () => Promise.resolve({ lines: [], image: '' }),
 }));
 
 const extract = vi.mocked(extractPdfLines);
@@ -105,6 +110,25 @@ describe('StatementImportContainer with a PDF statement', () => {
     ).toHaveLength(0);
   });
 
+  it('lets the year of a Mercado Pago statement be corrected, and sends the chosen one', async () => {
+    extract.mockResolvedValue(mercadoPagoLines());
+    const { input, calls } = await open();
+    await userEvent.upload(
+      input,
+      new File(['%PDF-1.4'], 'resumen-2026-03.pdf', { type: 'application/pdf' }),
+    );
+
+    const year = await screen.findByLabelText<HTMLSelectElement>(t.preview.year);
+    expect(year.value).toBe('2026');
+    await userEvent.selectOptions(year, '2025');
+
+    const table = screen.getByRole('table', { name: t.preview.caption });
+    expect(within(table).getAllByText(/2025/).length).toBeGreaterThan(0);
+    expect(within(table).queryByText(/2026/)).toBeNull();
+    const checks = calls.filter((call) => call.path.endsWith('/check'));
+    expect(checks.at(-1)?.body).toMatchObject({ closingDate: '2025-03-27' });
+  });
+
   it('shows the unrecognized-format error for another layout and sends nothing', async () => {
     extract.mockResolvedValue(monospacedLines(['RESUMEN DE OTRO BANCO']));
     const { input, calls } = await open();
@@ -116,7 +140,7 @@ describe('StatementImportContainer with a PDF statement', () => {
     ).toHaveLength(0);
   });
 
-  it('shows the no-text-layer error for a scanned PDF', async () => {
+  it('shows the no-text error for pictures where nothing could be recognised', async () => {
     extract.mockResolvedValue([]);
     const { input } = await open();
     await userEvent.upload(input, PDF);

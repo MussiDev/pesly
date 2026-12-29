@@ -15,6 +15,7 @@ import type { CreateAccountInput } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { nameErrorMessage, type AccountFormErrors } from '../account-form-errors';
 import { AccountForm, type AccountFormValues } from '../components/account-form';
+import { readAfterCreatePath } from '../read-after-create-path';
 
 type FieldErrors = NonNullable<AccountFormErrors['fields']>;
 
@@ -100,7 +101,7 @@ export function CreateAccountContainer() {
     setErrors({});
     const result = await api.createAccount(request);
     if (result.ok) {
-      router.push('/accounts');
+      router.push(readAfterCreatePath());
       return;
     }
     setPending(false);

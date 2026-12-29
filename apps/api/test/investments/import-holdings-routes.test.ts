@@ -229,3 +229,90 @@ describe('POST /investments/portfolios/:portfolioId/holdings/import', () => {
     }
   });
 });
+
+describe('POST holdings/import of an account summary', () => {
+  const MEP = '10005000'; // 1,000.50 ARS per USD
+  const dollars = (ticker: string, overrides: Record<string, unknown> = {}) =>
+    row(ticker, {
+      quantity: QUANTITY,
+      valuationCurrency: 'USD',
+      totalCost: null,
+      unitPrice: '3',
+      ...overrides,
+    });
+  const statement = (erasedCosts: string[] = []) => ({ mepRate: MEP, erasedCosts });
+
+  const QUANTITY = '1200000000';
+  const stored = (ticker: string, overrides: Record<string, unknown> = {}) =>
+    row(ticker, { quantity: QUANTITY, totalCost: '100000', ...overrides });
+
+  async function seeded() {
+    const context = await setup();
+    const portfolioId = await portfolioOf(context.app, context.ana);
+    await importHoldings(context.app, context.ana, portfolioId, {
+      holdings: [stored('PESO'), stored('DOLLAR', { valuationCurrency: 'USD' }), stored('MORE')],
+    });
+    return { ...context, portfolioId };
+  }
+
+  const summaryOf = (portfolio: PortfolioResponse) =>
+    Object.fromEntries(
+      portfolio.holdings.map((h) => [h.ticker, [h.valuationCurrency, h.unitPrice, h.totalCost]]),
+    );
+
+  it('keeps cost and currency for the same quantity, converting a peso price, and drops the rest', async () => {
+    const { app, ana, portfolioId } = await seeded();
+
+    const response = await importHoldings(app, ana, portfolioId, {
+      holdings: [
+        dollars('PESO'),
+        dollars('DOLLAR'),
+        dollars('MORE', { quantity: '1300000000' }),
+        dollars('NEW'),
+      ],
+      statement: statement(['more']),
+    });
+
+    expect(response.status).toBe(200);
+    expect(summaryOf((response.body as ImportHoldingsResponse).portfolio)).toEqual({
+      PESO: ['ARS', '3002', '100000'],
+      DOLLAR: ['USD', '3', '100000'],
+      MORE: ['USD', '3', null],
+      NEW: ['USD', '3', null],
+    });
+  });
+
+  it('compares with what is stored at confirm time and stops on a cost it was not told to erase', async () => {
+    const { app, ana, portfolioId } = await seeded();
+    const before = summaryOf(await listOf(app, ana, portfolioId));
+    const peso = (await listOf(app, ana, portfolioId)).holdings.find((h) => h.ticker === 'PESO');
+    // Edited after the preview was shown.
+    await request(app)
+      .patch(`/investments/holdings/${peso?.id ?? ''}`)
+      .set(trustedHeaders)
+      .set('Cookie', ana)
+      .send({ quantity: '100000000' });
+
+    const response = await importHoldings(app, ana, portfolioId, {
+      holdings: [dollars('PESO')],
+      statement: statement(),
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({ fields: ['body.statement'] });
+    expect(summaryOf(await listOf(app, ana, portfolioId))).toEqual(before);
+  });
+
+  it('rejects a statement together with a cost and changes nothing', async () => {
+    const { app, ana } = await setup();
+    const portfolioId = await portfolioOf(app, ana);
+
+    const response = await importHoldings(app, ana, portfolioId, {
+      holdings: [row('SAME')],
+      statement: statement(),
+    });
+
+    expect(response.status).toBe(400);
+    expect((await listOf(app, ana, portfolioId)).holdings).toEqual([]);
+  });
+});
