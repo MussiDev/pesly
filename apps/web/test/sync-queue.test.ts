@@ -3,12 +3,15 @@ import type { MovementResponse } from '@pesly/shared';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient, ApiFailure, ApiResult } from '../src/lib/api-client';
-import { MOVEMENTS_STORE } from '../src/lib/local-store/database';
+import { MOVEMENTS_STORE, QUEUE_STORE } from '../src/lib/local-store/database';
 import {
   enqueueMovement,
   loadQueue,
   queueDelete,
   queueEdit,
+  queuedToMovement,
+  discardQueued,
+  retryQueued,
   type QueuedEditRequest,
   type QueuedRequest,
 } from '../src/lib/local-store/queue';
@@ -564,5 +567,290 @@ describe('syncMovementQueue retrying with backoff (DISC-001-04c)', () => {
     expect(await syncMovementQueue(ANA, refused.api)).toMatchObject({ stopped: 'unauthenticated' });
     await vi.advanceTimersByTimeAsync(600_000);
     expect(refused.sent).toHaveLength(1);
+  });
+});
+
+/** A server that keeps movements as the API does: a repeated id answers with what is stored. */
+function storingServer() {
+  const stored = new Map<string, MovementResponse>();
+  let loseNextAnswer = false;
+  const save = (movementId: string, body: QueuedEditRequest): MovementResponse => {
+    const movement = {
+      id: movementId,
+      type: 'expense' as const,
+      accountId: ACCOUNT,
+      categoryId: CATEGORY,
+      destinationAccountId: null,
+      destinationAmount: null,
+      amount: body.amount,
+      occurredAt: body.occurredAt,
+      note: body.note ?? null,
+      rate: '14000000',
+      rateSource: 'manual' as const,
+      rateType: null,
+      createdAt: '2026-10-02T12:00:00.000Z',
+      tags: [],
+    };
+    stored.set(movementId, movement);
+    return movement;
+  };
+  const answer = (data: unknown): Promise<ApiResult<never>> => {
+    if (loseNextAnswer) {
+      loseNextAnswer = false;
+      return Promise.resolve(failure('NETWORK'));
+    }
+    return Promise.resolve({ ok: true, data: data as never });
+  };
+  const puts: string[] = [];
+  const api: FakeApi = {
+    createMovement: (body) =>
+      answer(stored.get(body.id as string) ?? save(body.id as string, body)),
+    updateMovement: (movementId, body) => {
+      puts.push(body.amount);
+      if (!stored.has(movementId)) return Promise.resolve(failure('NOT_FOUND'));
+      return answer(save(movementId, body));
+    },
+    deleteMovement: (movementId) => {
+      stored.delete(movementId);
+      return answer(undefined);
+    },
+  };
+  return {
+    api,
+    stored,
+    save,
+    puts,
+    /** What another screen or device does to the stored movement. */
+    editElsewhere: (movementId: string, change: Partial<MovementResponse>) => {
+      stored.set(movementId, { ...(stored.get(movementId) as MovementResponse), ...change });
+    },
+    loseNextAnswer: () => {
+      loseNextAnswer = true;
+    },
+  };
+}
+
+async function editQueued(n: number, amount: string): Promise<void> {
+  const store = await openLocalStore(ANA);
+  const [item] = await loadQueue(store);
+  if (item === undefined || item.operation === 'delete') throw new Error('nothing to edit');
+  const fields: Omit<QueuedRequest, 'id'> & { id?: string } = { ...request(n), amount };
+  delete fields.id;
+  const base = item.operation === 'create' ? queuedToMovement(item) : item.base;
+  await queueEdit(store, base, fields as QueuedEditRequest);
+  store.close();
+}
+
+async function queuedItem() {
+  const store = await openLocalStore(ANA);
+  const [item] = await loadQueue(store);
+  store.close();
+  return item;
+}
+
+async function onStore(work: (store: Awaited<ReturnType<typeof openLocalStore>>) => unknown) {
+  const store = await openLocalStore(ANA);
+  await work(store);
+  store.close();
+}
+
+/** Queues movement 1, sends it and loses the answer: the server has it, the device does not know. */
+async function sentWithoutAnswer() {
+  await queueOf(1);
+  const server = storingServer();
+  server.loseNextAnswer();
+  await syncMovementQueue(ANA, server.api);
+  return server;
+}
+
+describe('a queued creation edited after its answer was lost', () => {
+  it('sends the edit to the server instead of dropping it', async () => {
+    await queueOf(1);
+    const server = storingServer();
+    server.loseNextAnswer();
+    await syncMovementQueue(ANA, server.api);
+    await editQueued(1, '999900');
+
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.stored.get(id(1))?.amount).toBe('999900');
+    expect(await remaining()).toEqual([]);
+  });
+});
+
+describe('a queued creation checked against what the server stored', () => {
+  it('leaves it failed and sends nothing when the movement was also edited elsewhere', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { amount: '500' });
+    await editQueued(1, '999900');
+
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.puts).toEqual([]);
+    expect(server.stored.get(id(1))?.amount).toBe('500');
+    expect(await queuedItem()).toMatchObject({
+      operation: 'update',
+      request: { amount: '999900' },
+      base: { amount: '500' },
+      rejection: { code: 'EDITED_ELSEWHERE' },
+    });
+  });
+
+  it('retry sends the version of this device over the other one', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { amount: '500' });
+    await editQueued(1, '999900');
+    await syncMovementQueue(ANA, server.api);
+
+    await onStore((store) => retryQueued(store, id(1)));
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.stored.get(id(1))?.amount).toBe('999900');
+    expect(await remaining()).toEqual([]);
+  });
+
+  it('keeps the server version in the device copy, for the list to show after a discard', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { amount: '500' });
+    await editQueued(1, '999900');
+
+    await syncMovementQueue(ANA, server.api);
+
+    await onStore(async (store) => {
+      expect(await store.getAll(MOVEMENTS_STORE)).toMatchObject([{ id: id(1), amount: '500' }]);
+    });
+  });
+
+  it('discard keeps the version of the server', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { amount: '500' });
+    await editQueued(1, '999900');
+    await syncMovementQueue(ANA, server.api);
+
+    await onStore((store) => discardQueued(store, id(1)));
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.stored.get(id(1))?.amount).toBe('500');
+    expect(await remaining()).toEqual([]);
+  });
+
+  it('sends no edit when the server already holds the edited version', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { amount: '999900' });
+    await editQueued(1, '999900');
+
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.puts).toEqual([]);
+    expect(await remaining()).toEqual([]);
+  });
+
+  it('knows its own earlier version after several edits', async () => {
+    const server = await sentWithoutAnswer();
+    await editQueued(1, '200');
+    await editQueued(1, '300');
+
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.puts).toEqual(['300']);
+    expect(await remaining()).toEqual([]);
+  });
+
+  it('knows a middle version that reached the server', async () => {
+    await queueOf(1);
+    await editQueued(1, '200');
+    const server = storingServer();
+    server.loseNextAnswer();
+    await syncMovementQueue(ANA, server.api);
+    await editQueued(1, '300');
+
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.stored.get(id(1))?.amount).toBe('300');
+    expect(await remaining()).toEqual([]);
+  });
+
+  it('does not take the way the server writes a value for another edit', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { occurredAt: '2026-10-02T15:30:00Z', note: null, tags: [] });
+    await editQueued(1, '999900');
+
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.stored.get(id(1))?.amount).toBe('999900');
+    expect(await remaining()).toEqual([]);
+  });
+
+  it('never creates again a movement deleted between the check and the edit', async () => {
+    const server = await sentWithoutAnswer();
+    await editQueued(1, '999900');
+    const { createMovement } = server.api;
+    server.api.createMovement = async (body) => {
+      const result = await createMovement(body);
+      server.stored.delete(id(1));
+      return result;
+    };
+
+    await syncMovementQueue(ANA, server.api);
+    await onStore((store) => retryQueued(store, id(1)));
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.stored.has(id(1))).toBe(false);
+    expect(await queuedItem()).toMatchObject({
+      operation: 'update',
+      rejection: { code: 'NOT_FOUND' },
+    });
+  });
+
+  it('does not overwrite an edit made elsewhere while this one was being sent', async () => {
+    const server = await sentWithoutAnswer();
+    server.editElsewhere(id(1), { amount: '500' });
+    const { createMovement } = server.api;
+    server.api.createMovement = async (body) => {
+      const result = await createMovement(body);
+      await editQueued(1, '999900');
+      return result;
+    };
+
+    await syncMovementQueue(ANA, server.api);
+    await syncMovementQueue(ANA, server.api);
+
+    expect(server.puts).toEqual([]);
+    expect(await queuedItem()).toMatchObject({ rejection: { code: 'EDITED_ELSEWHERE' } });
+  });
+
+  describe('a record queued before earlier versions were kept', () => {
+    async function legacy(revision: number, amount: string) {
+      await onStore((store) =>
+        store.putItem(QUEUE_STORE, {
+          id: id(1),
+          request: { ...request(1), amount },
+          createdAt: '2026-10-02T12:00:00.000Z',
+          revision,
+          operation: 'create',
+        }),
+      );
+    }
+
+    it('is sent and settled when it was never edited', async () => {
+      await legacy(1, '150050');
+      const server = storingServer();
+
+      await syncMovementQueue(ANA, server.api);
+
+      expect(server.stored.get(id(1))?.amount).toBe('150050');
+      expect(await remaining()).toEqual([]);
+    });
+
+    it('is left failed, not sent over the server, when edited and the server differs', async () => {
+      const server = storingServer();
+      server.save(id(1), request(1));
+      await legacy(2, '999900');
+
+      await syncMovementQueue(ANA, server.api);
+
+      expect(server.puts).toEqual([]);
+      expect(await queuedItem()).toMatchObject({ rejection: { code: 'EDITED_ELSEWHERE' } });
+    });
   });
 });

@@ -1164,7 +1164,8 @@
       }
     },
     "sync": {
-      "deletedElsewhere": "This movement was deleted on another device."
+      "deletedElsewhere": "This movement was deleted on another device.",
+      "editedElsewhere": "This movement was also edited somewhere else. Retry saves your version; discard keeps the saved one."
     }
   },
   "categories": {

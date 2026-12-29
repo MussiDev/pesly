@@ -6,6 +6,12 @@ describe('failureMessageKey', () => {
     expect(failureMessageKey({ operation: 'update', code: 'NOT_FOUND' })).toBe('deletedElsewhere');
   });
 
+  it('says a creation whose stored movement changed was edited elsewhere', () => {
+    expect(failureMessageKey({ operation: 'update', code: 'EDITED_ELSEWHERE' })).toBe(
+      'editedElsewhere',
+    );
+  });
+
   it('uses the existing message of a known API code (AC-05)', () => {
     expect(failureMessageKey({ operation: 'update', code: 'ACCOUNT_ARCHIVED' })).toBe(
       'accountArchived',

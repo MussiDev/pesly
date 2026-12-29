@@ -11,7 +11,7 @@ import { writeSessionPointer } from '../src/lib/local-store/session-pointer';
 import { openLocalStore } from '../src/lib/local-store/stores';
 import { MOVEMENT_QUEUED_EVENT } from '../src/lib/sync/sync-events';
 import { category, uuid } from './support/category-fixtures';
-import { CATALOGS, renderApp, stubApi } from './support/render-app';
+import { CATALOGS, renderApp, stubApi, type ApiCall } from './support/render-app';
 import { typeButton } from './support/type-button';
 import { categoryRadio } from './support/category-radio';
 
@@ -347,5 +347,91 @@ describe('saving a movement without a connection (DISC-001-04b)', () => {
 
     expect(await screen.findByText(es.movements.errors.accountArchived)).toBeDefined();
     expect(await queued()).toEqual([]);
+  });
+});
+
+describe('retrying a save keeps its id', () => {
+  const FAILED = { status: 500, body: { code: 'INTERNAL' } };
+  const sentIds = (calls: ApiCall[]) =>
+    calls.filter((call) => call.method === 'POST').map((call) => (call.body as { id: string }).id);
+
+  async function openOnline(answers: Parameters<typeof stubApi>[0][string]) {
+    const stub = stubApi(onlineRoutes({ [POST]: answers }));
+    renderApp(<CreateMovementContainer />);
+    await screen.findByLabelText(es.movements.fields.amount);
+    return { ...stub, user: userEvent.setup() };
+  }
+
+  async function fillExpense(user: ReturnType<typeof userEvent.setup>, amount = '100') {
+    await user.selectOptions(field(es.movements.fields.account), CAJA);
+    await user.click(categoryRadio(COMIDA));
+    await user.clear(field(es.movements.fields.amount));
+    await user.type(field(es.movements.fields.amount), amount);
+    await user.click(submit());
+  }
+
+  /** The form accepts another submit once the failed one has been reported. */
+  async function failureShown() {
+    await screen.findByRole('alert');
+    await waitFor(() => {
+      expect(submit().hasAttribute('disabled')).toBe(false);
+    });
+  }
+
+  it('sends the same id after a server error, and a new one once the data changes', async () => {
+    const { calls, user } = await openOnline([FAILED, FAILED, FAILED]);
+    await fillExpense(user);
+    await failureShown();
+    await user.click(submit());
+    await waitFor(() => {
+      expect(sentIds(calls)).toHaveLength(2);
+    });
+    await failureShown();
+    await fillExpense(user, '200');
+
+    await waitFor(() => {
+      expect(sentIds(calls)).toHaveLength(3);
+    });
+    const [first, retry, changed] = sentIds(calls);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+  });
+
+  it('gives the same data a new id once it was saved', async () => {
+    const { calls, user } = await openOnline({ status: 201, body: SAVED });
+    await fillExpense(user);
+    await screen.findByText(es.movements.saved.title);
+    await fillExpense(user);
+
+    await waitFor(() => {
+      expect(sentIds(calls)).toHaveLength(2);
+    });
+    const [first, second] = sentIds(calls);
+    expect(second).not.toBe(first);
+  });
+
+  it('queues the id the server may already hold when the retry is made offline', async () => {
+    const { calls, user } = await openOnline(FAILED);
+    await fillExpense(user);
+    await failureShown();
+
+    setOnline(false);
+    await user.click(submit());
+
+    await screen.findByText(es.movements.saved.titleOffline);
+    const items = await queued();
+    expect(items).toHaveLength(1);
+    expect(items[0]?.id).toBe(sentIds(calls)[0]);
+  });
+
+  it('keeps two equal expenses saved offline as two movements', async () => {
+    const { user } = await openOffline();
+    await fillExpense(user);
+    await screen.findByText(es.movements.saved.titleOffline);
+    await fillExpense(user);
+
+    await waitFor(async () => {
+      expect(await queued()).toHaveLength(2);
+    });
   });
 });
