@@ -110,6 +110,9 @@
     "addSheet": {
       "title": "¿Qué pasó?",
       "close": "Cerrar",
+      "pickCard": "¿Con qué tarjeta?",
+      "pickGroup": "¿En qué grupo?",
+      "back": "Volver",
       "options": {
         "expense": {
           "title": "Gasté plata",

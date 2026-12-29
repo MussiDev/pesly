@@ -110,6 +110,9 @@
     "addSheet": {
       "title": "What happened?",
       "close": "Close",
+      "pickCard": "Which card?",
+      "pickGroup": "Which group?",
+      "back": "Back",
       "options": {
         "expense": {
           "title": "I spent money",

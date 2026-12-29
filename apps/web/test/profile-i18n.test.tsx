@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../messages/en.json';
 import es from '../messages/es.json';
 import { ThemeProvider } from '../src/components/theme-provider';
+import { ApiClientProvider } from '../src/lib/api-client-provider';
 import { AuthenticatedShell } from '../src/features/shell/components/authenticated-shell';
 import { PreferencesForm } from '../src/features/profile/components/preferences-form';
 import { ProfileForm } from '../src/features/profile/components/profile-form';
@@ -74,17 +75,19 @@ const SCREENS: [string, ReactElement][] = [
   [
     'authenticated shell',
     <ThemeProvider key="shell">
-      <AuthenticatedShell
-        state={{ kind: 'ready' }}
-        // The home has no back button, so the static render needs no router.
-        currentPath="/"
-        signingOut={false}
-        signOutError={undefined}
-        onRetry={noop}
-        onSignOut={noop}
-      >
-        <p />
-      </AuthenticatedShell>
+      <ApiClientProvider apiOrigin="http://api.argent.test">
+        <AuthenticatedShell
+          state={{ kind: 'ready' }}
+          // The home has no back button, so the static render needs no router.
+          currentPath="/"
+          signingOut={false}
+          signOutError={undefined}
+          onRetry={noop}
+          onSignOut={noop}
+        >
+          <p />
+        </AuthenticatedShell>
+      </ApiClientProvider>
     </ThemeProvider>,
   ],
 ];

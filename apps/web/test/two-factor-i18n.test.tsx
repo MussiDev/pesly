@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import en from '../messages/en.json';
 import es from '../messages/es.json';
 import { ThemeProvider } from '../src/components/theme-provider';
+import { ApiClientProvider } from '../src/lib/api-client-provider';
 import { AuthenticatedShell } from '../src/features/shell/components/authenticated-shell';
 import { SecondFactorForm } from '../src/features/auth/components/second-factor-form';
 import { DisableTwoFactor } from '../src/features/two-factor/components/disable-two-factor';
@@ -110,15 +111,17 @@ const SCREENS: [string, ReactElement][] = [
   [
     'authenticated shell',
     <ThemeProvider key="shell">
-      <AuthenticatedShell
-        state={{ kind: 'ready' }}
-        signingOut={false}
-        signOutError={undefined}
-        onRetry={noop}
-        onSignOut={noop}
-      >
-        <p />
-      </AuthenticatedShell>
+      <ApiClientProvider apiOrigin="http://api.argent.test">
+        <AuthenticatedShell
+          state={{ kind: 'ready' }}
+          signingOut={false}
+          signOutError={undefined}
+          onRetry={noop}
+          onSignOut={noop}
+        >
+          <p />
+        </AuthenticatedShell>
+      </ApiClientProvider>
     </ThemeProvider>,
   ],
 ];
