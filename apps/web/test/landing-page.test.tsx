@@ -69,7 +69,11 @@ describe.each(['es', 'en'] as const)('landing page (%s)', (locale) => {
 
   it('shows the installment purchase whole and once, as the movements list does', () => {
     renderApp(<LandingPage />, { locale });
-    const list = createTranslator({ locale, messages: CATALOGS[locale], namespace: 'movements.list' });
+    const list = createTranslator({
+      locale,
+      messages: CATALOGS[locale],
+      namespace: 'movements.list',
+    });
     const month = within(screen.getByText(copy.sample.title).closest('figure') as HTMLElement);
 
     const rows = month.getAllByText(copy.sample.purchase);
