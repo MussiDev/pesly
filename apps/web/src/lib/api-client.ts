@@ -292,6 +292,7 @@ export type ApiErrorKey =
   | 'exchangeSameCurrency'
   | 'impliedRateOutOfRange'
   | 'movementTypeImmutable'
+  | 'paymentIdReused'
   | 'accountLinkedToCard'
   | 'debitAccountCurrencyMismatch'
   | 'debitAccountIsCardAccount'

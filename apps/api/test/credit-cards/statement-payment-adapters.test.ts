@@ -222,6 +222,7 @@ describe('createStatementPaymentRecorder.record', () => {
       occurredAt,
       note: 'Visa',
     });
+    if (!recorded) throw new Error('nothing was recorded');
 
     const row = await connection.pool.query(
       `select type, account_id, destination_account_id, amount::text, note from movements where id = $1`,
@@ -275,6 +276,7 @@ describe('createStatementPaymentRecorder.record with pesos', () => {
       pesosDebited: 9_147_065n,
       occurredAt: new Date(Date.now() - 60_000),
     });
+    if (!recorded) throw new Error('nothing was recorded');
 
     expect(recorded.exchange).toEqual({ pesosAmount: 9_147_065n, rate: 15_350_000n });
     const row = await connection.pool.query(

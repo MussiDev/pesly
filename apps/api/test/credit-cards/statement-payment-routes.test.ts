@@ -772,7 +772,8 @@ describe('POST /credit-cards/:id/payments with an Idempotency-Key', () => {
     const missing = await payWithKey(s, card.id, randomUUID(), paymentBody(bobBank), s.bob);
 
     expect(stolen.status).toBe(404);
-    expect(stolen.body).toEqual({ ...missing.body, requestId: stolen.body.requestId });
+    const withoutRequestId = (body: unknown) => ({ ...(body as object), requestId: undefined });
+    expect(withoutRequestId(stolen.body)).toEqual(withoutRequestId(missing.body));
     expect(await countMovements(s.anaId)).toBe(1);
     expect(await countMovements(s.bobId)).toBe(0);
   });
