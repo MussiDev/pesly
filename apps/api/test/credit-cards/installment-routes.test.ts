@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import {
+  cardExpenseResponseSchema,
   creditCardResponseSchema,
   installmentExpensesResponseSchema,
   installmentPurchaseResponseSchema,
@@ -557,5 +559,330 @@ describe('references to installment purchases', () => {
 
     expect(response.status).toBe(409);
     expect(response.body).toMatchObject({ code: 'CATEGORY_IN_USE' });
+  });
+});
+
+const HEADER = 'Idempotency-Key';
+
+const postWithKey = (s: Setup, path: string, key: string, body: object, cookies = s.ana) =>
+  call(s.app, 'post', path, cookies, { ...body }).set(HEADER, key);
+
+const countRows = async (table: string, ownerId: string) =>
+  Number(
+    (
+      await connection.pool.query<{ n: string }>(
+        `select count(*) as n from ${table} where owner_id = $1`,
+        [ownerId],
+      )
+    ).rows[0]?.n,
+  );
+
+const writeUnits = async (ownerId: string) =>
+  (
+    await connection.pool.query<{ bucket: string; count: number }>(
+      'select bucket, count from movement_rate_limits where owner_id = $1',
+      [ownerId],
+    )
+  ).rows.reduce((total, row) => total + row.count, 0);
+
+/** Sends the same request twice while inserts into `table` wait, so both pass the lookup first. */
+async function sendTogether(
+  table: 'installment_purchases' | 'movements',
+  send: () => Promise<request.Response>,
+) {
+  const blocker = await connection.pool.connect();
+  let both: Promise<request.Response[]>;
+  try {
+    await blocker.query('begin');
+    await blocker.query(`lock table ${table} in share mode`);
+    both = Promise.all([send(), send()]);
+    await expect
+      .poll(
+        async () =>
+          (
+            await connection.pool.query(
+              'select 1 from pg_locks where not granted and relation = $1::regclass',
+              [table],
+            )
+          ).rowCount,
+        { timeout: 5000 },
+      )
+      .toBe(2);
+    await blocker.query('commit');
+  } finally {
+    blocker.release();
+  }
+  return both;
+}
+
+describe('POST /credit-cards/:id/installment-purchases with an Idempotency-Key', () => {
+  async function ready() {
+    const s = await setup();
+    const { card, categoryId } = await cardWithCategory(s);
+    const path = `/credit-cards/${card.id}/installment-purchases`;
+    return { s, card, categoryId, path };
+  }
+
+  it('answers a retry with the stored purchase, the same body and no new rows', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    const body = purchaseBody(categoryId, { note: '  Heladera  ' });
+
+    const first = await postWithKey(s, path, key, body);
+    const units = await writeUnits(s.anaId);
+    const retry = await postWithKey(s, path, key, body);
+
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ id: key });
+    expect(retry.status).toBe(200);
+    expect(retry.body).toEqual(first.body);
+    expect(await countRows('installment_purchases', s.anaId)).toBe(1);
+    expect(await countRows('installments', s.anaId)).toBe(12);
+    expect(await writeUnits(s.anaId)).toBe(units);
+  });
+
+  it('records one purchase with its installments when two requests arrive together', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+
+    const responses = await sendTogether('installment_purchases', () =>
+      postWithKey(s, path, key, purchaseBody(categoryId)).then((response) => response),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(responses[0]?.body).toEqual(responses[1]?.body);
+    expect(await countRows('installment_purchases', s.anaId)).toBe(1);
+    expect(await countRows('installments', s.anaId)).toBe(12);
+    expect(await writeUnits(s.anaId)).toBe(1);
+  });
+
+  it('answers 409 REQUEST_ID_REUSED when the key comes with other data, storing nothing', async () => {
+    const { s, categoryId, path } = await ready();
+    const otherCategory = await newCategory(connection.pool, s.anaId, 'expense');
+    const otherCard = await call(s.app, 'post', '/credit-cards', s.ana, {
+      name: 'Master',
+      closingDay: 24,
+      dueDay: 5,
+    });
+    const key = randomUUID();
+    expect((await postWithKey(s, path, key, purchaseBody(categoryId))).status).toBe(201);
+
+    const attempts = [
+      postWithKey(s, path, key, purchaseBody(categoryId, { amount: '13000000' })),
+      postWithKey(s, path, key, purchaseBody(categoryId, { installments: 3 })),
+      postWithKey(s, path, key, purchaseBody(categoryId, { currency: 'USD' })),
+      postWithKey(s, path, key, purchaseBody(categoryId, { purchasedOn: '2026-10-05' })),
+      postWithKey(s, path, key, purchaseBody(categoryId, { note: 'Other' })),
+      postWithKey(s, path, key, purchaseBody(otherCategory)),
+      postWithKey(
+        s,
+        `/credit-cards/${creditCardResponseSchema.parse(otherCard.body).id}/installment-purchases`,
+        key,
+        purchaseBody(categoryId),
+      ),
+    ];
+    for (const attempt of attempts) {
+      const response = await attempt;
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'REQUEST_ID_REUSED' });
+    }
+
+    await call(s.app, 'patch', `${path}/${key}`, s.ana, { note: 'Edited' });
+    expect((await postWithKey(s, path, key, purchaseBody(categoryId))).status).toBe(409);
+    expect(await countRows('installment_purchases', s.anaId)).toBe(1);
+  });
+
+  it("answers 404 when the key is another user's purchase, like an unknown card", async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    expect((await postWithKey(s, path, key, purchaseBody(categoryId))).status).toBe(201);
+    const bobCard = await call(s.app, 'post', '/credit-cards', s.bob, {
+      name: 'Visa',
+      closingDay: 24,
+      dueDay: 5,
+    });
+    const bobCategory = await newCategory(connection.pool, s.bobId, 'expense');
+
+    const response = await postWithKey(
+      s,
+      `/credit-cards/${creditCardResponseSchema.parse(bobCard.body).id}/installment-purchases`,
+      key,
+      purchaseBody(bobCategory),
+      s.bob,
+    );
+
+    expect(response.status).toBe(404);
+    expect(await countRows('installment_purchases', s.bobId)).toBe(0);
+    expect(await writeUnits(s.bobId)).toBe(0);
+  });
+
+  it('answers 400 to a key that is not a UUID', async () => {
+    const { s, categoryId, path } = await ready();
+
+    const response = await postWithKey(s, path, 'nope', purchaseBody(categoryId));
+
+    expect(response.status).toBe(400);
+    expect(await countRows('installment_purchases', s.anaId)).toBe(0);
+  });
+
+  it('keeps answering a retry after the statement closed and the category was archived', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    const first = await postWithKey(s, path, key, purchaseBody(categoryId));
+    s.clock.current = new Date('2026-11-10T15:00:00.000Z');
+    await connection.pool.query('update categories set archived_at = now() where id = $1', [
+      categoryId,
+    ]);
+
+    const retry = await postWithKey(s, path, key, purchaseBody(categoryId));
+
+    expect(retry.status).toBe(200);
+    // The statement status is today's, so only the stored data matches the first answer.
+    const stored = (body: unknown) => {
+      const { installments, ...purchase } = installmentPurchaseResponseSchema.parse(body);
+      return { ...purchase, amounts: installments.map((item) => [item.period, item.amount]) };
+    };
+    expect(stored(retry.body)).toEqual(stored(first.body));
+    expect(installmentPurchaseResponseSchema.parse(retry.body).installments[0]?.status).toBe(
+      'closed',
+    );
+    expect(await countRows('installments', s.anaId)).toBe(12);
+  });
+
+  it('does not recreate the installments of a cancelled purchase', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    expect((await postWithKey(s, path, key, purchaseBody(categoryId))).status).toBe(201);
+    s.clock.current = new Date('2026-11-10T15:00:00.000Z');
+    expect((await call(s.app, 'delete', `${path}/${key}`, s.ana)).status).toBe(204);
+    const kept = await countRows('installments', s.anaId);
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThan(12);
+
+    const retry = await postWithKey(s, path, key, purchaseBody(categoryId));
+
+    expect(retry.status).toBe(200);
+    expect(installmentPurchaseResponseSchema.parse(retry.body).installments).toHaveLength(kept);
+    expect(await countRows('installments', s.anaId)).toBe(kept);
+  });
+});
+
+describe('POST /credit-cards/:id/expenses with an Idempotency-Key', () => {
+  const expenseBody = (categoryId: string, overrides: Record<string, unknown> = {}) => ({
+    currency: 'ARS',
+    categoryId,
+    amount: '150000',
+    occurredAt: '2026-10-06T14:00:00.000Z',
+    rate: { source: 'manual', value: '15000000' },
+    ...overrides,
+  });
+
+  async function ready() {
+    const s = await setup();
+    const { card, categoryId } = await cardWithCategory(s);
+    const path = `/credit-cards/${card.id}/expenses`;
+    return { s, card, categoryId, path };
+  }
+
+  it('answers a retry with the stored expense, the same body and no second movement', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    const body = expenseBody(categoryId, { note: '  Lunch  ' });
+
+    const first = await postWithKey(s, path, key, body);
+    const units = await writeUnits(s.anaId);
+    const retry = await postWithKey(s, path, key, body);
+
+    expect(first.status).toBe(201);
+    expect(cardExpenseResponseSchema.parse(first.body).movementId).toBe(key);
+    expect(retry.status).toBe(200);
+    expect(retry.body).toEqual(first.body);
+    expect(await countRows('movements', s.anaId)).toBe(1);
+    expect(await writeUnits(s.anaId)).toBe(units);
+  });
+
+  it('records one expense and spends one unit when two requests arrive together', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+
+    const responses = await sendTogether('movements', () =>
+      postWithKey(s, path, key, expenseBody(categoryId)).then((response) => response),
+    );
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(responses[0]?.body).toEqual(responses[1]?.body);
+    expect(await countRows('movements', s.anaId)).toBe(1);
+    expect(await writeUnits(s.anaId)).toBe(1);
+  });
+
+  it('answers 409 REQUEST_ID_REUSED when the key comes with other data, storing nothing', async () => {
+    const { s, categoryId, path } = await ready();
+    const otherCategory = await newCategory(connection.pool, s.anaId, 'expense');
+    const key = randomUUID();
+    expect((await postWithKey(s, path, key, expenseBody(categoryId))).status).toBe(201);
+
+    for (const overrides of [
+      { amount: '1' },
+      { currency: 'USD' },
+      { categoryId: otherCategory },
+      { occurredAt: '2026-10-06T13:00:00.000Z' },
+      { note: 'Other' },
+      { rate: { source: 'manual', value: '16000000' } },
+      { rate: { source: 'automatic' } },
+    ]) {
+      const response = await postWithKey(s, path, key, expenseBody(categoryId, overrides));
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'REQUEST_ID_REUSED' });
+    }
+
+    await connection.pool.query('update movements set amount = 999 where id = $1', [key]);
+    expect((await postWithKey(s, path, key, expenseBody(categoryId))).status).toBe(409);
+    expect(await countRows('movements', s.anaId)).toBe(1);
+  });
+
+  it("answers 404 when the key is another user's movement", async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    expect((await postWithKey(s, path, key, expenseBody(categoryId))).status).toBe(201);
+    const bobCard = await call(s.app, 'post', '/credit-cards', s.bob, {
+      name: 'Visa',
+      closingDay: 24,
+      dueDay: 5,
+    });
+    const bobCategory = await newCategory(connection.pool, s.bobId, 'expense');
+
+    const response = await postWithKey(
+      s,
+      `/credit-cards/${creditCardResponseSchema.parse(bobCard.body).id}/expenses`,
+      key,
+      expenseBody(bobCategory),
+      s.bob,
+    );
+
+    expect(response.status).toBe(404);
+    expect(await countRows('movements', s.bobId)).toBe(0);
+  });
+
+  it('answers 400 to a key that is not a UUID', async () => {
+    const { s, categoryId, path } = await ready();
+
+    const response = await postWithKey(s, path, 'nope', expenseBody(categoryId));
+
+    expect(response.status).toBe(400);
+    expect(await countRows('movements', s.anaId)).toBe(0);
+  });
+
+  // Accepted behaviour: a hard delete leaves no trace of the id, so a retry from a stale screen
+  // records the expense again.
+  it('records the expense again when it was deleted before the retry', async () => {
+    const { s, categoryId, path } = await ready();
+    const key = randomUUID();
+    expect((await postWithKey(s, path, key, expenseBody(categoryId))).status).toBe(201);
+    await connection.pool.query('delete from movements where id = $1', [key]);
+
+    const retry = await postWithKey(s, path, key, expenseBody(categoryId));
+
+    expect(retry.status).toBe(201);
+    expect(await countRows('movements', s.anaId)).toBe(1);
   });
 });

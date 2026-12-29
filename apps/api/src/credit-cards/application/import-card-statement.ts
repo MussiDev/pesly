@@ -112,7 +112,11 @@ export class ImportCardStatement {
       cards: deps.cards,
       timeZones: deps.timeZones,
       clock: deps.clock,
-      expenses: { record: unmetered, recordUnmetered: unmetered },
+      expenses: {
+        record: unmetered,
+        recordUnmetered: unmetered,
+        find: (...args) => deps.expenses.find(...args),
+      },
     });
   }
 

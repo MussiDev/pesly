@@ -356,10 +356,12 @@ export function createCreditCardRoutes({
         {
           params: creditCardIdParamsSchema,
           body: createCardExpenseRequestSchema,
+          headers: idempotencyHeadersSchema,
           response: cardExpenseResponseSchema,
         },
-        async ({ params, body }, { res, auth, requestId }) => {
+        async ({ params, body, headers }, { res, auth, requestId }) => {
           const scope = await scopeOf(policy, auth, 'write');
+          const id = headers['idempotency-key'];
           const expense = await recordExpense.execute(scope, params.id, {
             currency: body.currency,
             categoryId: body.categoryId,
@@ -370,13 +372,16 @@ export function createCreditCardRoutes({
               body.rate.source === 'manual'
                 ? { source: 'manual', value: BigInt(body.rate.value) }
                 : { source: 'automatic' },
+            ...(id === undefined ? {} : { id }),
           });
           // Ids only: never the amount or the note.
-          audit('card expense recorded', requestId, auth, {
-            cardId: params.id,
-            movementId: expense.movementId,
-          });
-          res.status(201).json(presentCardExpense(expense));
+          audit(
+            expense.replayed ? 'card expense replayed' : 'card expense recorded',
+            requestId,
+            auth,
+            { cardId: params.id, movementId: expense.movementId },
+          );
+          res.status(expense.replayed ? 200 : 201).json(presentCardExpense(expense));
         },
       ),
     );
@@ -521,10 +526,12 @@ export function createCreditCardRoutes({
         {
           params: creditCardIdParamsSchema,
           body: createInstallmentPurchaseRequestSchema,
+          headers: idempotencyHeadersSchema,
           response: installmentPurchaseResponseSchema,
         },
-        async ({ params, body }, { res, auth, requestId }) => {
+        async ({ params, body, headers }, { res, auth, requestId }) => {
           const scope = await scopeOf(policy, auth, 'write');
+          const id = headers['idempotency-key'];
           const purchase = await createPurchase.execute(scope, params.id, {
             categoryId: body.categoryId,
             currency: body.currency,
@@ -532,13 +539,16 @@ export function createCreditCardRoutes({
             installments: body.installments,
             purchasedOn: body.purchasedOn,
             ...(body.note === undefined ? {} : { note: body.note }),
+            ...(id === undefined ? {} : { id }),
           });
           // Ids only: never the amount or the note.
-          audit('installment purchase recorded', requestId, auth, {
-            cardId: params.id,
-            purchaseId: purchase.id,
-          });
-          res.status(201).json(presentInstallmentPurchase(purchase));
+          audit(
+            purchase.replayed ? 'installment purchase replayed' : 'installment purchase recorded',
+            requestId,
+            auth,
+            { cardId: params.id, purchaseId: purchase.id },
+          );
+          res.status(purchase.replayed ? 200 : 201).json(presentInstallmentPurchase(purchase));
         },
       ),
     );

@@ -487,6 +487,35 @@ describe('credit cards api client', () => {
     ).toBe(true);
   });
 
+  it('sends the identifier of a card expense and of an installment purchase as a header', async () => {
+    const { client, fetch } = clientWith(jsonResponse(201, {}), jsonResponse(201, {}));
+    const key = '5a1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
+    const categoryId = '33333333-3333-4333-8333-333333333333';
+
+    await client.createCardExpense(
+      CARD_ID,
+      {
+        currency: 'ARS',
+        categoryId,
+        amount: '1',
+        occurredAt: '2026-10-05T15:00:00.000Z',
+        rate: { source: 'automatic' },
+      },
+      key,
+    );
+    await client.createInstallmentPurchase(
+      CARD_ID,
+      { currency: 'ARS', categoryId, amount: '3', installments: 3, purchasedOn: '2026-10-05' },
+      key,
+    );
+
+    for (const index of [0, 1]) {
+      const { init } = requestAt(fetch, index);
+      expect(new Headers(init.headers).get('Idempotency-Key')).toBe(key);
+      expect(JSON.parse(init.body as string)).not.toHaveProperty('id');
+    }
+  });
+
   it('recordStatementPayment maps a malformed answer to unexpected and refuses ".." (error path)', async () => {
     const { client, fetch } = clientWith(jsonResponse(201, { movementId: 1 }));
     const body = {

@@ -18,6 +18,7 @@ import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useRequestIds } from '@/lib/use-request-ids';
 import {
   CreditCardsLoadStateView,
   type CreditCardsLoadState,
@@ -164,6 +165,9 @@ function InstallmentPurchaseReady({
   const language: CategoryLanguage = locale === 'en' ? 'en' : 'es';
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<InstallmentFormErrors>({});
+  const requestIds = useRequestIds();
+  // One payment dated today is sent with the instant of saving: a retry has to repeat that instant.
+  const [savedAt] = useState(() => new Map<string, Date>());
   const [draft, setDraft] = useState<InstallmentDraftValues>({
     currency: 'ARS',
     amount: '',
@@ -195,11 +199,14 @@ function InstallmentPurchaseReady({
     if (pending) return;
     // Only open expense categories can be picked, so the request builder never sees an archived one.
     const open = ready.categories.filter((item) => item.kind === 'expense' && !item.archived);
+    const typed = JSON.stringify(values);
+    const now = savedAt.get(typed) ?? new Date();
+    savedAt.set(typed, now);
     const { purchase, fields } = buildInstallmentPurchaseRequest(values, {
       categories: open,
       timeZone: ready.timeZone,
       locale,
-      now: new Date(),
+      now,
     });
     if (purchase === undefined) {
       setErrors({ fields });
@@ -210,10 +217,16 @@ function InstallmentPurchaseReady({
     // One payment is a plain card expense (10b); two or more are an installment purchase.
     const result =
       purchase.kind === 'single'
-        ? await api.createCardExpense(cardId, purchase.request)
-        : await api.createInstallmentPurchase(cardId, purchase.request);
+        ? await api.createCardExpense(cardId, purchase.request, requestIds.idFor(purchase.request))
+        : await api.createInstallmentPurchase(
+            cardId,
+            purchase.request,
+            requestIds.idFor(purchase.request),
+          );
     setPending(false);
     if (result.ok) {
+      requestIds.forget(purchase.request);
+      savedAt.delete(typed);
       router.push(`/cards/${cardId}`);
     } else if (result.code === 'UNAUTHENTICATED') {
       router.replace('/sign-in');

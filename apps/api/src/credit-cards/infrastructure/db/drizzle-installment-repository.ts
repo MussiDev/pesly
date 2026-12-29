@@ -1,7 +1,8 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import type { AccessScope } from '../../../shared/access';
+import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
+import { violatedConstraint } from '../../../shared/db/pg-errors';
 import type {
   InstallmentPurchaseChange,
   InstallmentRepository,
@@ -25,6 +26,8 @@ const purchaseColumns = {
   note: installmentPurchases.note,
   createdAt: installmentPurchases.createdAt,
 };
+
+const PRIMARY_KEY = 'installment_purchases_pkey';
 
 type PurchaseRecord = Omit<InstallmentPurchase, 'installments'>;
 
@@ -75,10 +78,11 @@ export class DrizzleInstallmentRepository implements InstallmentRepository {
     scope: AccessScope<'write'>,
     data: NewInstallmentPurchase,
   ): Promise<InstallmentPurchase> {
-    return this.db.transaction(async (tx) => {
+    const inserted = this.db.transaction(async (tx) => {
       const [purchase] = await tx
         .insert(installmentPurchases)
         .values({
+          ...(data.id === undefined ? {} : { id: data.id }),
           ownerId: scope.userId,
           cardId: data.cardId,
           categoryId: data.categoryId,
@@ -99,6 +103,27 @@ export class DrizzleInstallmentRepository implements InstallmentRepository {
       );
       return { ...purchase, installments: [...data.installments] };
     });
+    return inserted.catch((error: unknown) => {
+      if (violatedConstraint(error, '23505') === PRIMARY_KEY) throw new ResourceNotFound();
+      throw error;
+    });
+  }
+
+  async findAnyPurchase(
+    scope: AccessScope,
+    purchaseId: string,
+  ): Promise<InstallmentPurchase | null> {
+    const records = await this.db
+      .select(purchaseColumns)
+      .from(installmentPurchases)
+      .where(
+        and(
+          eq(installmentPurchases.id, purchaseId),
+          scopedTo(scope, { owner: installmentPurchases.ownerId }),
+        ),
+      )
+      .limit(1);
+    return (await this.withInstallments(records))[0] ?? null;
   }
 
   async listPurchases(scope: AccessScope, cardId: string): Promise<InstallmentPurchase[]> {

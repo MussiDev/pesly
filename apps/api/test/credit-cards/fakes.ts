@@ -65,6 +65,7 @@ import type {
 } from '../../src/credit-cards/domain/installment';
 import type {
   ExpenseRecorder,
+  StoredExpense,
   ExpenseToRecord,
 } from '../../src/credit-cards/application/ports/expense-recorder';
 import type {
@@ -296,15 +297,36 @@ export class FakeExpenseRecorder implements ExpenseRecorder {
     return this.record(scope, expense);
   }
 
+  find(scope: AccessScope, id: string): Promise<StoredExpense | null> {
+    const found = this.expenses.find((e) => e.id === id && e.ownerId === scope.userId);
+    return Promise.resolve(
+      found === undefined
+        ? null
+        : {
+            type: 'expense',
+            accountId: found.accountId,
+            categoryId: found.categoryId,
+            amount: found.amount,
+            occurredAt: found.occurredAt,
+            note: found.note ?? null,
+            rate: {
+              source: found.rate.source,
+              value: found.rate.source === 'manual' ? found.rate.value : 0n,
+            },
+          },
+    );
+  }
+
   record(
     scope: AccessScope<'write'>,
     expense: ExpenseToRecord,
+    requestedId?: string,
   ): Promise<{ id: string; occurredAt: Date }> {
     if (this.failWith) return Promise.reject(this.failWith);
     if (expense.occurredAt.getTime() > this.clock.now().getTime()) {
       return Promise.reject(new Error('MOVEMENT_DATE_IN_FUTURE'));
     }
-    const id = randomUUID();
+    const id = requestedId ?? randomUUID();
     this.expenses.push({ ownerId: scope.userId, id, ...expense });
     return Promise.resolve({ id, occurredAt: expense.occurredAt });
   }
@@ -451,7 +473,7 @@ export class InMemoryInstallments implements InstallmentRepository {
 
   create(scope: AccessScope<'write'>, data: NewInstallmentPurchase): Promise<InstallmentPurchase> {
     const purchase: InstallmentPurchase = {
-      id: randomUUID(),
+      id: data.id ?? randomUUID(),
       cardId: data.cardId,
       categoryId: data.categoryId,
       totalAmount: data.totalAmount,
@@ -464,6 +486,11 @@ export class InMemoryInstallments implements InstallmentRepository {
     };
     this.purchases.set(purchase.id, { ownerId: scope.userId, purchase, cancelled: false });
     return Promise.resolve(purchase);
+  }
+
+  findAnyPurchase(scope: AccessScope, purchaseId: string): Promise<InstallmentPurchase | null> {
+    const row = this.purchases.get(purchaseId);
+    return Promise.resolve(row && row.ownerId === scope.userId ? row.purchase : null);
   }
 
   private active(scope: AccessScope, cardId: string, purchaseId: string): PurchaseRow | null {

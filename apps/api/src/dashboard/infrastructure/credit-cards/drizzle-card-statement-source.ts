@@ -36,6 +36,9 @@ class PreloadedInstallments implements InstallmentRepository {
   create(): never {
     return readOnly();
   }
+  findAnyPurchase(): never {
+    return readOnly();
+  }
   listPurchases(): never {
     return readOnly();
   }
