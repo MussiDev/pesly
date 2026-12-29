@@ -418,6 +418,7 @@
     "categoryArchived": "This category is archived, so it cannot be used. Unarchive it first.",
     "movementSameAccount": "The destination must be a different account from the source.",
     "paymentIdReused": "This payment was already recorded with other details. Check the card before paying again.",
+    "requestIdReused": "This was already saved with other details. Check the list before adding it again.",
     "movementCurrencyMismatch": "A transfer needs two accounts in the same currency.",
     "exchangeSameCurrency": "A currency exchange needs accounts in different currencies.",
     "impliedRateOutOfRange": "With those amounts the exchange rate is outside the allowed range.",

@@ -611,3 +611,47 @@ describe('ExpenseFormContainer', () => {
     expect(screen.getByLabelText(form.fields.account)).toBeTruthy();
   });
 });
+
+describe('ExpenseFormContainer retries', () => {
+  const keys = (fetch: ReturnType<typeof stubApi>['fetch']) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'));
+  async function send(fetch: ReturnType<typeof stubApi>['fetch'], count: number) {
+    await userEvent.click(submit());
+    await waitFor(() => {
+      expect(keys(fetch)).toHaveLength(count);
+      expect(submit().disabled).toBe(false);
+    });
+  }
+
+  it('keeps the identifier for the same expense and takes another when the data changes', async () => {
+    const { fetch } = stubApi(routes({ [CREATE]: 'network-error' }));
+    open();
+    await ready();
+    await fillBasics();
+
+    await send(fetch, 1);
+    await send(fetch, 2);
+    await userEvent.type(field(form.fields.description), ' 2');
+    await send(fetch, 3);
+
+    const [first, retry, changed] = keys(fetch);
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(changed).not.toBe(first);
+  });
+
+  it('forgets the identifier once the expense was saved', async () => {
+    const { fetch } = stubApi(routes());
+    open();
+    await ready();
+    await fillBasics();
+
+    await send(fetch, 1);
+    await send(fetch, 2);
+
+    const [first, second] = keys(fetch);
+    expect(second).not.toBe(first);
+  });
+});

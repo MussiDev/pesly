@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { statementResponseSchema } from '../src/credit-cards/credit-card';
 import {
   createStatementPaymentRequestSchema,
-  statementPaymentHeadersSchema,
   statementPaymentResponseSchema,
 } from '../src/credit-cards/statement-payment';
 
@@ -136,23 +135,5 @@ describe('statement payments in the response', () => {
       false,
     );
     expect(statementResponseSchema.safeParse(STATEMENT).success).toBe(false);
-  });
-});
-
-describe('statementPaymentHeadersSchema', () => {
-  it('accepts a UUID or no key, stripping every other header', () => {
-    const key = '5a1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
-    expect(statementPaymentHeadersSchema.parse({ 'idempotency-key': key, host: 'x' })).toEqual({
-      'idempotency-key': key,
-    });
-    expect(statementPaymentHeadersSchema.parse({ host: 'x' })).toEqual({});
-  });
-
-  it('refuses a value that is not a UUID, such as a repeated header (invalid input)', () => {
-    for (const value of ['', 'abc', 'a, b']) {
-      expect(statementPaymentHeadersSchema.safeParse({ 'idempotency-key': value }).success).toBe(
-        false,
-      );
-    }
   });
 });

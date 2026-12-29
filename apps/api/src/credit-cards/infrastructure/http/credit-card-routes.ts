@@ -23,7 +23,7 @@ import {
   settleStatementRequestSchema,
   statementImportResponseSchema,
   statementParamsSchema,
-  statementPaymentHeadersSchema,
+  idempotencyHeadersSchema,
   statementPaymentResponseSchema,
   statementResponseSchema,
   updateCreditCardRequestSchema,
@@ -483,7 +483,7 @@ export function createCreditCardRoutes({
         {
           params: creditCardIdParamsSchema,
           body: createStatementPaymentRequestSchema,
-          headers: statementPaymentHeadersSchema,
+          headers: idempotencyHeadersSchema,
           response: statementPaymentResponseSchema,
         },
         async ({ params, body, headers }, { res, auth, requestId }) => {

@@ -284,6 +284,7 @@ describe('DrizzleGroupExpenseRepository.linkPayerMovement', () => {
       peekAdoptable: (userId, movementId) => recorder.peekAdoptable(userId, movementId),
       lockForAdoption: (tx, userId, movementId) => recorder.lockForAdoption(tx, userId, movementId),
       listCandidates: (userId, query) => recorder.listCandidates(userId, query),
+      findPayerAccount: (userId, movementId) => recorder.findPayerAccount(userId, movementId),
       record: async (tx, movement) => {
         await recorder.record(tx, movement);
         throw new Error('forced failure');

@@ -458,6 +458,7 @@ describe('updateExpense', () => {
       peekAdoptable: (userId, movementId) => recorder.peekAdoptable(userId, movementId),
       lockForAdoption: (tx, userId, movementId) => recorder.lockForAdoption(tx, userId, movementId),
       listCandidates: (userId, query) => recorder.listCandidates(userId, query),
+      findPayerAccount: (userId, movementId) => recorder.findPayerAccount(userId, movementId),
       record: (tx, movement) => recorder.record(tx, movement),
       update: async (tx, change) => {
         await recorder.update(tx, change);

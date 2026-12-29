@@ -80,6 +80,11 @@ export interface PayerMovementRecorder<Tx = unknown> {
    * the user's personal expense categories. Read-only; may run outside the transaction.
    */
   isUsable(check: PayerAccountCheck): Promise<boolean>;
+  /** Where one of the user's movements was recorded; null when it is missing or not theirs. */
+  findPayerAccount(
+    userId: string,
+    movementId: string,
+  ): Promise<{ accountId: string; categoryId: string | null } | null>;
   /**
    * Reads one of the user's movements to decide whether it can be sent to a group; null when it is
    * missing, not the user's, or its account is not the user's. Read-only, no lock.

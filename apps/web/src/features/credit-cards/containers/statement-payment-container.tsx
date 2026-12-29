@@ -7,7 +7,7 @@ import {
   type StatementResponse,
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
@@ -17,6 +17,7 @@ import type { Locale } from '@/i18n/routing';
 import { formatMoney } from '@/lib/format-amount';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useRequestIds } from '@/lib/use-request-ids';
 import {
   CreditCardsLoadStateView,
   type CreditCardsLoadState,
@@ -81,11 +82,7 @@ export function StatementPaymentContainer({
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<StatementPaymentFormErrors>({});
-  /**
-   * One identifier per payment typed on this screen: sending the same data again is a retry of it,
-   * also after other data was tried in between, so a lost answer never records it twice.
-   */
-  const paymentIds = useRef(new Map<string, string>());
+  const paymentIds = useRequestIds();
 
   useEffect(() => {
     let active = true;
@@ -145,12 +142,10 @@ export function StatementPaymentContainer({
     }
     setPending(true);
     setErrors({});
-    const content = JSON.stringify(request);
-    const paymentId = paymentIds.current.get(content) ?? crypto.randomUUID();
-    paymentIds.current.set(content, paymentId);
-    const result = await api.recordStatementPayment(cardId, request, paymentId);
+    const result = await api.recordStatementPayment(cardId, request, paymentIds.idFor(request));
     setPending(false);
     if (result.ok) {
+      paymentIds.forget(request);
       router.push(`/cards/${cardId}`);
     } else if (result.code === 'UNAUTHENTICATED') {
       router.replace('/sign-in');

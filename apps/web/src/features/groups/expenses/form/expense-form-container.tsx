@@ -18,6 +18,7 @@ import { loadAll } from '@/features/movements/use-movement-form-data';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure, ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useRequestIds } from '@/lib/use-request-ids';
 import { groupCategoryLabel } from '../../components/group-categories-list';
 import { GroupNotFoundView } from '../../components/group-not-found';
 import { GroupsLoadStateView, type GroupsLoadState } from '../../components/groups-load-state';
@@ -61,6 +62,7 @@ export function ExpenseFormContainer(props: ExpenseFormContainerProps) {
 
 function ExpenseFormScreen({ groupId, timeZone: timeZoneProp, now }: ExpenseFormContainerProps) {
   const api = useApiClient();
+  const requestIds = useRequestIds();
   const router = useRouter();
   const locale = useLocale();
   const language = locale === 'en' ? 'en' : 'es';
@@ -179,10 +181,16 @@ function ExpenseFormScreen({ groupId, timeZone: timeZoneProp, now }: ExpenseForm
     setFieldErrors({});
     setIssue(undefined);
     setPending(true);
-    const created = await api.createGroupExpense(groupId, result.request);
+    const created = await api.createGroupExpense(
+      groupId,
+      result.request,
+      requestIds.idFor(result.request),
+    );
     setPending(false);
-    if (created.ok) router.push(`/groups/${encodeURIComponent(groupId)}/expenses`);
-    else if (created.code === 'UNAUTHENTICATED') router.replace('/sign-in');
+    if (created.ok) {
+      requestIds.forget(result.request);
+      router.push(`/groups/${encodeURIComponent(groupId)}/expenses`);
+    } else if (created.code === 'UNAUTHENTICATED') router.replace('/sign-in');
     else setIssue(created);
   }
 

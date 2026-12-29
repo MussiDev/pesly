@@ -293,6 +293,7 @@ export type ApiErrorKey =
   | 'impliedRateOutOfRange'
   | 'movementTypeImmutable'
   | 'paymentIdReused'
+  | 'requestIdReused'
   | 'accountLinkedToCard'
   | 'debitAccountCurrencyMismatch'
   | 'debitAccountIsCardAccount'
@@ -412,6 +413,7 @@ const MESSAGE_KEY_BY_CODE: Record<ApiFailureCode, ApiErrorKey> = {
   IMPLIED_RATE_OUT_OF_RANGE: 'impliedRateOutOfRange',
   MOVEMENT_TYPE_IMMUTABLE: 'movementTypeImmutable',
   PAYMENT_ID_REUSED: 'paymentIdReused',
+  REQUEST_ID_REUSED: 'requestIdReused',
   ACCOUNT_LINKED_TO_CARD: 'accountLinkedToCard',
   DEBIT_ACCOUNT_CURRENCY_MISMATCH: 'debitAccountCurrencyMismatch',
   DEBIT_ACCOUNT_IS_CARD_ACCOUNT: 'debitAccountIsCardAccount',
@@ -635,6 +637,11 @@ const MOVEMENT_SUMMARY_QUERY_KEYS = LIST_MOVEMENTS_QUERY_KEYS.filter(
     key !== 'limit' && key !== 'offset',
 );
 
+/** The header a creation that may be retried carries; nothing without a key. */
+function idempotencyHeader(key: string | undefined): { headers?: Record<string, string> } {
+  return key === undefined ? {} : { headers: { [IDEMPOTENCY_KEY_HEADER]: key } };
+}
+
 /** Only a positive whole number of seconds is a usable wait; HTTP dates and junk are ignored. */
 function readRetryAfterSeconds(response: Response): number | undefined {
   const header = response.headers.get('Retry-After');
@@ -836,6 +843,8 @@ export interface ApiClient {
   createGroupExpense(
     groupId: string,
     body: CreateGroupExpenseRequest,
+    /** A repeated one answers the stored expense instead of recording it again. */
+    idempotencyKey?: string,
   ): Promise<ApiResult<GroupExpenseResponse>>;
   listGroupExpenses(
     groupId: string,
@@ -1672,9 +1681,7 @@ export function createApiClient({
           method: 'POST',
           path: `${path}/payments`,
           body,
-          ...(idempotencyKey === undefined
-            ? {}
-            : { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }),
+          ...idempotencyHeader(idempotencyKey),
           response: statementPaymentResponseSchema,
           refreshOnUnauthenticated: true,
         }),
@@ -1988,13 +1995,14 @@ export function createApiClient({
         response: latestRatesResponseSchema,
         refreshOnUnauthenticated: true,
       }),
-    createGroupExpense: (groupId, body) =>
+    createGroupExpense: (groupId, body, idempotencyKey) =>
       onGroup(groupId, (path) =>
         createGroupExpenseRequestSchema.safeParse(body).success
           ? request({
               method: 'POST',
               path: `${path}/expenses`,
               body,
+              ...idempotencyHeader(idempotencyKey),
               response: groupExpenseResponseSchema,
               refreshOnUnauthenticated: true,
             })
