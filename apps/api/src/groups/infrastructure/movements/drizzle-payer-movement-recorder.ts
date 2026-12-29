@@ -57,6 +57,18 @@ export class DrizzlePayerMovementRecorder implements PayerMovementRecorder<Payer
     return category !== null && category.kind === 'expense' && !category.archived;
   }
 
+  async findPayerAccount(
+    userId: string,
+    movementId: string,
+  ): Promise<{ accountId: string; categoryId: string | null } | null> {
+    const [row] = await this.db
+      .select({ accountId: movements.accountId, categoryId: movements.categoryId })
+      .from(movements)
+      .where(and(eq(movements.id, movementId), eq(movements.ownerId, userId)))
+      .limit(1);
+    return row ?? null;
+  }
+
   async listCandidates(
     userId: string,
     query: { amount: bigint; currency: 'ARS' | 'USD'; limit: number },

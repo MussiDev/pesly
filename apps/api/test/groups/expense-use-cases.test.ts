@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, type CreateGroupExpenseRequest } from '@pesly/shared';
 import {
@@ -860,3 +861,15 @@ describe('ListPersonalShares', () => {
 async function extraMember(s: Setup): Promise<Member> {
   return addGhost.execute(ALICE, s.groupId, { displayName: 'Marta' });
 }
+
+describe('RecordGroupExpense with an id', () => {
+  it('rethrows the original failure when nothing was stored under the id', async () => {
+    const s = await setup();
+    expenses.failAfterMovement = true;
+    const body = request(s, { payerMemberId: s.ghost.id });
+
+    await expect(record.execute(ALICE, s.groupId, body, randomUUID())).rejects.toThrow(
+      'forced failure',
+    );
+  });
+});

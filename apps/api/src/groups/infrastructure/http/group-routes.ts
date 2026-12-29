@@ -33,6 +33,7 @@ import {
   groupExpenseSummaryResponseSchema,
   groupExpenseParamsSchema,
   groupExpenseResponseSchema,
+  idempotencyHeadersSchema,
   groupIdParamsSchema,
   groupMemberParamsSchema,
   groupMemberResponseSchema,
@@ -459,12 +460,24 @@ export function createGroupRoutes({
         {
           params: groupIdParamsSchema,
           body: createGroupExpenseRequestSchema,
+          headers: idempotencyHeadersSchema,
           response: groupExpenseResponseSchema,
         },
-        async ({ params, body }, { res, auth, requestId }) => {
-          const expense = await recordExpense.execute(userIdOf(auth), params.id, body);
-          audit('group expense created', requestId, auth, params.id, { expenseId: expense.id });
-          res.status(201).json(presentGroupExpense(expense));
+        async ({ params, body, headers }, { res, auth, requestId }) => {
+          const expense = await recordExpense.execute(
+            userIdOf(auth),
+            params.id,
+            body,
+            headers['idempotency-key'],
+          );
+          audit(
+            expense.replayed ? 'group expense replayed' : 'group expense created',
+            requestId,
+            auth,
+            params.id,
+            { expenseId: expense.id },
+          );
+          res.status(expense.replayed ? 200 : 201).json(presentGroupExpense(expense));
         },
       ),
     );

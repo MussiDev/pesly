@@ -125,6 +125,15 @@ export class InMemoryPayerMovementRecorder implements PayerMovementRecorder<Fake
     return this.peekAdoptable(userId, movementId);
   }
 
+  async findPayerAccount(
+    userId: string,
+    movementId: string,
+  ): Promise<{ accountId: string; categoryId: string | null } | null> {
+    await Promise.resolve();
+    const found = this.movements.find((m) => m.id === movementId && m.userId === userId);
+    return found ? { accountId: found.accountId, categoryId: found.categoryId } : null;
+  }
+
   async listCandidates(
     userId: string,
     query: { amount: bigint; currency: 'ARS' | 'USD'; limit: number },
@@ -353,7 +362,7 @@ export class InMemoryGroupExpenseRepository implements GroupExpenseRepository {
     }
     if (this.failAfterMovement) throw new Error('forced failure');
     const expense: GroupExpense = {
-      id: randomUUID(),
+      id: data.id ?? randomUUID(),
       groupId: data.groupId,
       payerMemberId: data.payerMemberId,
       createdByMemberId: data.createdByMemberId,

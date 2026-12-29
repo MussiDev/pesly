@@ -65,6 +65,8 @@ const CATEGORY_KEY = 'group_expenses_category_id_group_categories_id_fk';
 const AMOUNT_CHECK = 'group_expenses_amount_check';
 const MOVEMENT_LINK_UNIQUE = 'group_expenses_payer_movement_unique';
 
+const PRIMARY_KEY = 'group_expenses_pkey';
+
 const expenseColumns = {
   id: groupExpenses.id,
   groupId: groupExpenses.groupId,
@@ -102,6 +104,8 @@ function mapWriteError(error: unknown): unknown {
   if (MEMBER_KEYS.includes(foreignKey)) return new GroupSplitMemberInvalid();
   if (foreignKey === CATEGORY_KEY) return new GroupExpenseCategoryInvalid();
   if (checkViolation(error) === AMOUNT_CHECK) return new ExpenseAmountNotPositive();
+  // Only an id chosen by the client can be taken; whose it is stays untold.
+  if (violatedConstraint(error, '23505') === PRIMARY_KEY) return new ResourceNotFound();
   // A send that lost the race on the link: the unique index backs up the movement row lock.
   if (violatedConstraint(error, '23505') === MOVEMENT_LINK_UNIQUE) {
     return new GroupMovementAlreadySent();
@@ -218,6 +222,7 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
         const [row] = await tx
           .insert(groupExpenses)
           .values({
+            ...(data.id === undefined ? {} : { id: data.id }),
             groupId: data.groupId,
             payerMemberId: data.payerMemberId,
             createdByMemberId: data.createdByMemberId,

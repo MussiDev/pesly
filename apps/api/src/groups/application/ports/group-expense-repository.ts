@@ -30,6 +30,8 @@ export interface AdoptedMovement {
 export type SavedExpense = GroupExpense & { autoCategory: AutomaticCategoryChange | null };
 
 export interface NewGroupExpense {
+  /** Chosen by the client; a taken one is `ResourceNotFound` and writes nothing. */
+  id?: string;
   groupId: string;
   payerMemberId: string;
   createdByMemberId: string;

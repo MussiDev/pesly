@@ -601,3 +601,199 @@ describe('GET /groups/:id/expenses pagination', () => {
     expect(second.nextCursor).toBeNull();
   });
 });
+
+describe('POST /groups/:id/expenses with an Idempotency-Key', () => {
+  const HEADER = 'Idempotency-Key';
+  const path = (groupId: string) => `/groups/${groupId}/expenses`;
+  const send = (
+    w: World,
+    key: string,
+    body: Record<string, unknown>,
+    user = w.ana,
+    groupId = w.groupId,
+  ) => call(w.api.app, 'post', path(groupId), user.cookies, body).set(HEADER, key);
+
+  const rows = async () => ({
+    expenses: await count('group_expenses'),
+    shares: await count('group_expense_shares'),
+    movements: await count('movements'),
+    activity: await count('group_activity_log'),
+    notices: await count('notices'),
+  });
+
+  it('answers a retry with the same body and writes nothing more, for every member', async () => {
+    const w = await world();
+    const key = randomUUID();
+    const body = equalBody(w, { description: '  Supermercado  ' });
+
+    const first = await send(w, key, body);
+    const written = await rows();
+    const retry = await send(w, key, body);
+
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ id: key });
+    expect(retry.status).toBe(200);
+    expect(retry.body).toEqual(first.body);
+    expect(await rows()).toEqual(written);
+    const seen = await call(w.api.app, 'get', `${path(w.groupId)}/${key}`, w.bob.cookies);
+    expect(seen.body).toEqual(first.body);
+  });
+
+  it('replays percentage and exact splits', async () => {
+    const w = await world();
+    const splits = [
+      {
+        mode: 'percentage',
+        shares: [
+          { memberId: w.anaMember, basisPoints: 7000 },
+          { memberId: w.bobMember, basisPoints: 3000 },
+        ],
+      },
+      {
+        mode: 'exact',
+        shares: [
+          { memberId: w.anaMember, amount: '1000000' },
+          { memberId: w.bobMember, amount: '3000000' },
+        ],
+      },
+    ];
+    for (const split of splits) {
+      const key = randomUUID();
+      expect((await send(w, key, equalBody(w, { split }))).status).toBe(201);
+      expect((await send(w, key, equalBody(w, { split }))).status).toBe(200);
+    }
+    expect(await count('group_expenses')).toBe(2);
+  });
+
+  it('writes one expense, one split, one movement and one notice per person when two arrive at once', async () => {
+    const w = await world();
+    const start = await rows();
+    await record(w, w.ana, equalBody(w));
+    const single = await rows();
+    /** What one expense writes, added to what is there. */
+    const oneMore = Object.fromEntries(
+      Object.entries(single).map(([table, n]) => [
+        table,
+        n + n - start[table as keyof typeof start],
+      ]),
+    );
+    const key = randomUUID();
+    const body = equalBody(w);
+    const blocker = await connection.pool.connect();
+    let both: Promise<Awaited<ReturnType<typeof send>>[]>;
+    try {
+      // Reads go through and inserts wait, so both requests pass the lookup before either writes.
+      await blocker.query('begin');
+      await blocker.query('lock table group_expenses in share mode');
+      both = Promise.all([
+        send(w, key, body).then((response) => response),
+        send(w, key, body).then((response) => response),
+      ]);
+      await expect
+        .poll(
+          async () =>
+            (
+              await connection.pool.query(
+                `select 1 from pg_locks where not granted and relation = 'group_expenses'::regclass`,
+              )
+            ).rowCount,
+          { timeout: 5000 },
+        )
+        .toBe(2);
+      await blocker.query('commit');
+    } finally {
+      blocker.release();
+    }
+
+    const responses = await both;
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(responses[0]?.body).toEqual(responses[1]?.body);
+    expect(await rows()).toEqual(oneMore);
+  });
+
+  it('answers 409 REQUEST_ID_REUSED when the key comes with other data, writing nothing', async () => {
+    const w = await world();
+    const key = randomUUID();
+    expect((await send(w, key, equalBody(w))).status).toBe(201);
+    const written = await rows();
+    const otherAccount = await newAccount(connection.pool, w.ana.id, false, 'ARS');
+    const otherCategory = await newCategory(connection.pool, w.ana.id, 'expense');
+
+    const changes = [
+      { amount: '1' },
+      { description: 'Otro' },
+      { occurredAt: '2026-10-09T10:00:00.000Z' },
+      { split: { mode: 'equal', memberIds: [w.anaMember, w.bobMember] } },
+      { payerAccount: { accountId: otherAccount, categoryId: w.personalCategoryId } },
+      { payerAccount: { accountId: w.accountId, categoryId: otherCategory } },
+      { payerMemberId: w.ghostA, payerAccount: undefined },
+    ];
+    for (const change of changes) {
+      const response = await send(w, key, equalBody(w, change));
+      expect(response.status, JSON.stringify(change)).toBe(409);
+      expect(response.body).toMatchObject({ code: 'REQUEST_ID_REUSED' });
+    }
+    expect(await rows()).toEqual(written);
+  });
+
+  it("answers another member's or another group's key like anything not found", async () => {
+    const w = await world();
+    const key = randomUUID();
+    expect((await send(w, key, ghostPaidBody(w))).status).toBe(201);
+    const written = await rows();
+    const eve = await w.api.makeUser('eve');
+    const eveGroup = await createGroup(w.api.app, eve);
+    const eveDetail = await readGroup(w.api.app, eve, eveGroup.id);
+    const eveOptions = expenseOptionsResponseSchema.parse(
+      (await call(w.api.app, 'get', `/groups/${eveGroup.id}/expense-options`, eve.cookies)).body,
+    );
+    const eveMember = eveDetail.members[0]?.id ?? '';
+    const eveBody = ghostPaidBody(w, {
+      payerMemberId: eveMember,
+      categoryId: eveOptions.categories[0]?.id,
+      split: { mode: 'equal', memberIds: [eveMember] },
+      payerAccount: {
+        accountId: await newAccount(connection.pool, eve.id, false, 'ARS'),
+        categoryId: await newCategory(connection.pool, eve.id, 'expense'),
+      },
+    });
+
+    const outsider = await send(w, key, ghostPaidBody(w), eve);
+    const otherGroup = await send(w, key, eveBody, eve, eveGroup.id);
+    const otherMember = await send(w, key, ghostPaidBody(w), w.bob);
+
+    for (const response of [outsider, otherGroup, otherMember]) {
+      expect(response.status).toBe(404);
+      expect(response.body).toMatchObject({ code: 'NOT_FOUND' });
+      expect(JSON.stringify(response.body)).not.toContain('Supermercado');
+    }
+    expect(await rows()).toEqual(written);
+  });
+
+  it('answers 404 once the caller left, and still replays when another member did', async () => {
+    const w = await world();
+    const key = randomUUID();
+    expect((await send(w, key, ghostPaidBody(w), w.bob)).status).toBe(201);
+    const leave = (memberId: string) =>
+      connection.pool.query('update group_members set left_at = now() where id = $1', [memberId]);
+
+    await leave(w.ghostA);
+    expect((await send(w, key, ghostPaidBody(w), w.bob)).status).toBe(200);
+
+    await leave(w.bobMember);
+    expect((await send(w, key, ghostPaidBody(w), w.bob)).status).toBe(404);
+    expect(await count('group_expenses')).toBe(1);
+  });
+
+  it('answers 400 for a key that is not a UUID and records each request without one', async () => {
+    const w = await world();
+
+    const invalid = await send(w, 'nope', equalBody(w));
+    await record(w, w.ana, equalBody(w));
+    await record(w, w.ana, equalBody(w));
+
+    expect(invalid.status).toBe(400);
+    expect(await count('group_expenses')).toBe(2);
+  });
+});
