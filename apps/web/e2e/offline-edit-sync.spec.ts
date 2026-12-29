@@ -38,9 +38,14 @@ async function idOfRow(page: Page, index: number): Promise<string> {
 
 /** Opens the list and waits for the page of the whole history the device keeps for offline use. */
 async function openListAndCopy(page: Page): Promise<void> {
-  const copied = page.waitForResponse((response) =>
-    response.url().endsWith('/movements?limit=100'),
-  );
+  // By its parameters: the list also asks for what it shows beside the movements.
+  const copied = page.waitForResponse((response) => {
+    const { pathname, searchParams } = new URL(response.url());
+    const filters = [...searchParams.keys()].filter(
+      (key) => key !== 'limit' && key !== 'withCardPurchases',
+    );
+    return pathname === '/movements' && searchParams.get('limit') === '100' && filters.length === 0;
+  });
   await page.goto('/es/movements');
   await (await copied).finished();
 }
