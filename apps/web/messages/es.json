@@ -3022,7 +3022,7 @@
       "badge": "Datos de ejemplo",
       "title": "Un mes en Pesly",
       "purchase": "Heladera",
-      "purchaseDetail": "Tarjeta · cuota {current} de {total}",
+      "purchaseDetail": "Tarjeta · Compra en {total} cuotas",
       "shared": "Supermercado",
       "sharedDetail": "Casa · tu parte de {amount}",
       "foreign": "Auriculares",
@@ -3046,8 +3046,8 @@
       "owed": "Sofi te debe {amount}"
     },
     "currencies": {
-      "title": "Cada dólar con su cotización",
-      "body": "Tenés cuentas en pesos y en dólares. Cada movimiento en dólares guarda su cotización, y no cambia cuando el dólar se mueve.",
+      "title": "Tus dólares, con su cotización",
+      "body": "Tenés cuentas en pesos y en dólares. Cada gasto o ingreso de tus cuentas en dólares guarda su cotización, y no cambia cuando el dólar se mueve.",
       "note": "Elegís entre oficial, blue, MEP, contado con liqui, mayorista, cripto y tarjeta.",
       "then": "El día de la compra",
       "amount": "{amount} a {rate}",

@@ -3022,7 +3022,7 @@
       "badge": "Example data",
       "title": "A month in Pesly",
       "purchase": "Fridge",
-      "purchaseDetail": "Card · installment {current} of {total}",
+      "purchaseDetail": "Card · Purchase in {total} installments",
       "shared": "Groceries",
       "sharedDetail": "Home · your share of {amount}",
       "foreign": "Headphones",
@@ -3046,8 +3046,8 @@
       "owed": "Sofi owes you {amount}"
     },
     "currencies": {
-      "title": "Every dollar keeps its rate",
-      "body": "Have accounts in pesos and in dollars. Each movement in dollars saves its rate, and it does not change when the dollar moves.",
+      "title": "Your dollars keep their rate",
+      "body": "Have accounts in pesos and in dollars. Each expense or income on your dollar accounts saves its rate, and it does not change when the dollar moves.",
       "note": "Choose between official, blue, MEP, contado con liqui, wholesale, crypto and card rates.",
       "then": "On the day of the purchase",
       "amount": "{amount} at {rate}",

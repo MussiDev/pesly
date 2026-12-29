@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
+import { formatMoney } from '@pesly/shared';
 import { screen, within } from '@testing-library/react';
+import { createTranslator } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LandingPage } from '../src/features/landing/components/landing-page';
 import { CATALOGS, renderApp } from './support/render-app';
@@ -56,10 +58,25 @@ describe.each(['es', 'en'] as const)('landing page (%s)', (locale) => {
     }
   });
 
-  it('names dollars by their code, so they never read as pesos', () => {
+  it('writes every amount the way the app does', () => {
     const { container } = renderApp(<LandingPage />, { locale });
+    const text = container.textContent;
 
-    expect(container.textContent).toMatch(/USD\s?60|60\s?USD/);
+    expect(text).toContain(formatMoney(6_000n, 'USD', locale));
+    expect(text).toContain(formatMoney(145_000n, 'ARS', locale));
+    expect(text).toContain(formatMoney(8_700_000n, 'ARS', locale));
+  });
+
+  it('shows the installment purchase whole and once, as the movements list does', () => {
+    renderApp(<LandingPage />, { locale });
+    const list = createTranslator({ locale, messages: CATALOGS[locale], namespace: 'movements.list' });
+    const month = within(screen.getByText(copy.sample.title).closest('figure') as HTMLElement);
+
+    const rows = month.getAllByText(copy.sample.purchase);
+    expect(rows).toHaveLength(1);
+    const row = rows[0]?.closest('li')?.textContent;
+    expect(row).toContain(list('installments', { count: 6 }));
+    expect(row).toContain(formatMoney(54_000_000n, 'ARS', locale));
   });
 
   it('labels the product samples as example data', () => {

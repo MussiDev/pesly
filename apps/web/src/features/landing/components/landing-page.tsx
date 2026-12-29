@@ -1,3 +1,4 @@
+import { formatMoney } from '@pesly/shared';
 import { CreditCard, DollarSign, Users, WifiOff, type LucideIcon } from 'lucide-react';
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -22,15 +23,11 @@ const SAMPLE = {
 /** Each language names itself, whatever the page's language is. */
 const LANGUAGE_NAMES = { es: 'Español', en: 'English' } as const;
 
+/** Whole pesos or dollars, written by the same helper as every amount in the app. */
 function useMoney() {
-  const format = useFormatter();
+  const locale = useLocale();
   return (amount: number, currency: 'ARS' | 'USD' = 'ARS') =>
-    format.number(amount, {
-      style: 'currency',
-      currency,
-      currencyDisplay: 'code',
-      maximumFractionDigits: 0,
-    });
+    formatMoney(BigInt(amount) * 100n, currency, locale);
 }
 
 /**
@@ -182,8 +179,9 @@ function Ledger() {
       icon: CreditCard,
       tone: 'text-chart-1',
       name: t('purchase'),
-      detail: t('purchaseDetail', { current: SAMPLE.current, total: SAMPLE.installments }),
-      amount: money(SAMPLE.purchase / SAMPLE.installments),
+      // As in the movements list: one row on the purchase date, with the whole amount.
+      detail: t('purchaseDetail', { total: SAMPLE.installments }),
+      amount: money(SAMPLE.purchase),
     },
     {
       icon: Users,
