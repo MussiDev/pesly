@@ -34,7 +34,12 @@ export class RecordManualMovement {
     };
   }
 
-  async execute(scope: AccessScope<'write'>, input: CreateMovementInput): Promise<Movement> {
+  /** An `id` already taken throws `DuplicateMovementId` and spends no limit unit. */
+  async execute(
+    scope: AccessScope<'write'>,
+    input: CreateMovementInput,
+    id?: string,
+  ): Promise<Movement> {
     const ownerId = scope.userId;
     const reservation = await this.deps.limiter.record(ownerId, this.policy);
 
@@ -50,7 +55,7 @@ export class RecordManualMovement {
         );
         throw new MovementWriteRateLimited(retryAfter);
       }
-      const movement = await this.deps.createMovement.execute(scope, input);
+      const movement = await this.deps.createMovement.execute(scope, input, id);
       keepUnit = true;
       return movement;
     } finally {

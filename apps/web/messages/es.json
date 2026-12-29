@@ -405,6 +405,7 @@
     "movementCategoryKindMismatch": "Esta categoría no coincide con el tipo de movimiento. Elegí otra.",
     "categoryArchived": "Esta categoría está archivada, por eso no se puede usar. Desarchivala primero.",
     "movementSameAccount": "El destino debe ser una cuenta distinta del origen.",
+    "paymentIdReused": "Este pago ya se había registrado con otros datos. Revisá la tarjeta antes de volver a pagar.",
     "movementCurrencyMismatch": "Una transferencia necesita dos cuentas de la misma moneda.",
     "exchangeSameCurrency": "Un cambio de moneda necesita cuentas de monedas distintas.",
     "impliedRateOutOfRange": "Con esos montos el tipo de cambio queda fuera del rango permitido.",

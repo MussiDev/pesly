@@ -11,6 +11,7 @@ export interface InputSchemas {
   params?: ObjectSchema;
   query?: ObjectSchema;
   body?: BodySchema;
+  headers?: ObjectSchema;
 }
 
 /** Input schemas plus, optionally, the schema of the success body the handler sends. */
@@ -55,6 +56,7 @@ export interface ValidatedInput<S extends RouteSchemas> {
   params: Infer<S['params']>;
   query: Infer<S['query']>;
   body: Infer<S['body']>;
+  headers: Infer<S['headers']>;
 }
 
 /**
@@ -136,10 +138,10 @@ export interface HandlerContext<TBody = unknown> {
   auth: AuthContext | undefined;
 }
 
-const PARTS = ['params', 'query', 'body'] as const;
+const PARTS = ['params', 'query', 'body', 'headers'] as const;
 
 /**
- * The single validation middleware: parses params, query and body with the given Zod schemas
+ * The single validation middleware: parses params, query, body and headers with the given Zod schemas
  * (unknown keys are stripped) and hands the handler only the parsed, typed values.
  * Failures become 400 `VALIDATION_FAILED` listing the failing paths, never the submitted values.
  */

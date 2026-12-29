@@ -23,10 +23,29 @@ export interface RecordedPaymentMovement {
   exchange: { pesosAmount: bigint; rate: bigint } | null;
 }
 
+/** A stored movement, compared against a repeated request before answering it. */
+export interface StoredPaymentMovement extends RecordedPaymentMovement {
+  /** Only a transfer or an exchange can be a payment. */
+  type: string;
+  sourceAccountId: string;
+  destinationAccountId: string | null;
+  /** What the destination received. */
+  amount: bigint;
+  note: string | null;
+  statement: { cardId: string; period: string } | null;
+}
+
 /**
  * Records a transfer between two accounts, or an exchange when pesos are debited for USD; the
  * movements module implements it so every rule of PRD 03 applies unchanged (spec D5, D6).
  */
 export interface StatementPaymentRecorder {
-  record(scope: AccessScope<'write'>, payment: PaymentToRecord): Promise<RecordedPaymentMovement>;
+  /** With an `id`, answers `null` and records nothing when that id is already taken. */
+  record(
+    scope: AccessScope<'write'>,
+    payment: PaymentToRecord,
+    id?: string,
+  ): Promise<RecordedPaymentMovement | null>;
+  /** The caller's movement with that id; `null` when there is none or it belongs to someone else. */
+  find(scope: AccessScope<'write'>, id: string): Promise<StoredPaymentMovement | null>;
 }

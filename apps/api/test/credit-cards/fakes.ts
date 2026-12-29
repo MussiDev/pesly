@@ -81,6 +81,7 @@ import type {
   PaymentToRecord,
   RecordedPaymentMovement,
   StatementPaymentRecorder,
+  StoredPaymentMovement,
 } from '../../src/credit-cards/application/ports/statement-payment-recorder';
 import type { CardCategoryRules } from '../../src/credit-cards/application/ports/card-category-rules';
 import type { StatementImportRepository } from '../../src/credit-cards/application/ports/statement-import-repository';
@@ -591,17 +592,39 @@ export class FakePaymentRecorder implements StatementPaymentRecorder {
   /** When set, the next call rejects with it and stores nothing. */
   failWith: Error | null = null;
 
-  record(scope: AccessScope<'write'>, payment: PaymentToRecord): Promise<RecordedPaymentMovement> {
+  find(scope: AccessScope<'write'>, id: string): Promise<StoredPaymentMovement | null> {
+    const found = this.payments.find((item) => item.id === id && item.ownerId === scope.userId);
+    if (!found) return Promise.resolve(null);
+    return Promise.resolve({
+      id,
+      type: found.pesosDebited === undefined ? 'transfer' : 'exchange',
+      sourceAccountId: found.sourceAccountId,
+      destinationAccountId: found.destinationAccountId,
+      amount: found.amount,
+      occurredAt: found.occurredAt,
+      note: found.note ?? null,
+      statement: found.statement ?? null,
+      exchange: exchangeOf(found),
+    });
+  }
+
+  record(
+    scope: AccessScope<'write'>,
+    payment: PaymentToRecord,
+    chosenId?: string,
+  ): Promise<RecordedPaymentMovement | null> {
     if (this.failWith) return Promise.reject(this.failWith);
-    const id = randomUUID();
+    if (this.payments.some((item) => item.id === chosenId)) return Promise.resolve(null);
+    const id = chosenId ?? randomUUID();
     this.payments.push({ ownerId: scope.userId, id, ...payment });
-    const exchange =
-      payment.pesosDebited === undefined
-        ? null
-        : { pesosAmount: payment.pesosDebited, rate: 15_350_000n };
-    return Promise.resolve({ id, occurredAt: payment.occurredAt, exchange });
+    return Promise.resolve({ id, occurredAt: payment.occurredAt, exchange: exchangeOf(payment) });
   }
 }
+
+const exchangeOf = (payment: PaymentToRecord) =>
+  payment.pesosDebited === undefined
+    ? null
+    : { pesosAmount: payment.pesosDebited, rate: 15_350_000n };
 
 /** Sums the transfers a `FakePaymentRecorder` stored per linked account, as the SQL adapter does. */
 export class FakeCardPayments implements CardPayments {

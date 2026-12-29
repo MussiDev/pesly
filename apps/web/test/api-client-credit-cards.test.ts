@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createStatementPaymentRequestSchema } from '@pesly/shared';
 import { createApiClient, type FetchLike } from '../src/lib/api-client';
 
 const BASE_URL = 'http://api.argent.test';
@@ -465,6 +466,25 @@ describe('credit cards api client', () => {
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body as string)).toEqual(body);
     expect(new Headers(init.headers).get('X-Requested-With')).toBe('argent');
+  });
+
+  it('recordStatementPayment sends the identifier as a header, leaving the body a previous API accepts', async () => {
+    const { client, fetch } = clientWith(jsonResponse(201, {}));
+    const body = {
+      currency: 'ARS' as const,
+      sourceAccountId: '33333333-3333-4333-8333-333333333333',
+      amount: '1',
+      occurredAt: '2026-10-05T15:00:00.000Z',
+    };
+    const key = '5a1d2c34-1e5f-4a67-8b90-0c1d2e3f4a5b';
+
+    await client.recordStatementPayment(CARD_ID, body, key);
+
+    const { init } = requestAt(fetch, 0);
+    expect(new Headers(init.headers).get('Idempotency-Key')).toBe(key);
+    expect(
+      createStatementPaymentRequestSchema.safeParse(JSON.parse(init.body as string)).success,
+    ).toBe(true);
   });
 
   it('recordStatementPayment maps a malformed answer to unexpected and refuses ".." (error path)', async () => {

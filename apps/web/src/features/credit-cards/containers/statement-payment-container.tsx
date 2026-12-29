@@ -7,7 +7,7 @@ import {
   type StatementResponse,
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
@@ -81,6 +81,11 @@ export function StatementPaymentContainer({
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<StatementPaymentFormErrors>({});
+  /**
+   * One identifier per payment typed on this screen: sending the same data again is a retry of it,
+   * also after other data was tried in between, so a lost answer never records it twice.
+   */
+  const paymentIds = useRef(new Map<string, string>());
 
   useEffect(() => {
     let active = true;
@@ -140,7 +145,10 @@ export function StatementPaymentContainer({
     }
     setPending(true);
     setErrors({});
-    const result = await api.recordStatementPayment(cardId, request);
+    const content = JSON.stringify(request);
+    const paymentId = paymentIds.current.get(content) ?? crypto.randomUUID();
+    paymentIds.current.set(content, paymentId);
+    const result = await api.recordStatementPayment(cardId, request, paymentId);
     setPending(false);
     if (result.ok) {
       router.push(`/cards/${cardId}`);
