@@ -11,7 +11,7 @@ function axis(income: bigint, locale: 'es' | 'en' = 'es') {
   cleanup();
   renderApp(
     <MonthBars
-      months={[{ month: '2026-10', income, expenses: 0n }]}
+      months={[{ month: '2026-10', income, expenses: 0n, net: income }]}
       currency="ARS"
       locale={locale}
     />,
@@ -39,7 +39,7 @@ describe('income and expenses axis (M7)', () => {
 
   it('keeps every label within five characters, whatever the scale', () => {
     for (let income = 1n; income < 9_000_000_000_000_000_000n; income *= 7n) {
-      for (const tick of axis(income).ticks) expect(tick?.length).toBeLessThanOrEqual(5);
+      for (const tick of axis(income).ticks) expect(tick.length).toBeLessThanOrEqual(5);
     }
   });
 
