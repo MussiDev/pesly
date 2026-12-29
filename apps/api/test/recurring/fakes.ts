@@ -16,6 +16,7 @@ import type {
 import type {
   ExpenseRecorder,
   ExpenseToRecord,
+  RecordedExpense as StoredExpenseResult,
 } from '../../src/recurring/application/ports/expense-recorder';
 import type {
   NewOccurrence,
@@ -197,11 +198,22 @@ export class InMemoryPayments implements RecurringPaymentRepository {
     this.categories.add(`${ownerId}|${categoryId}`);
   }
 
-  private find(scope: AccessScope, id: string): PaymentRow | undefined {
+  private findRow(scope: AccessScope, id: string): PaymentRow | undefined {
     return this.rows.find((row) => row.ownerId === scope.userId && row.payment.id === id);
   }
 
-  create(scope: AccessScope<'write'>, data: NewRecurringPayment): Promise<RecurringPayment> {
+  find(scope: AccessScope, id: string): Promise<RecurringPayment | null> {
+    return Promise.resolve(
+      this.rows.find((row) => row.ownerId === scope.userId && row.payment.id === id)?.payment ??
+        null,
+    );
+  }
+
+  create(
+    scope: AccessScope<'write'>,
+    data: NewRecurringPayment,
+    id: string = randomUUID(),
+  ): Promise<RecurringPayment> {
     const owned =
       this.accounts.has(`${scope.userId}|${data.accountId}`) &&
       this.categories.has(`${scope.userId}|${data.categoryId}`);
@@ -210,7 +222,7 @@ export class InMemoryPayments implements RecurringPaymentRepository {
     }
     const payment: RecurringPayment = {
       ...data,
-      id: randomUUID(),
+      id,
       status: 'active',
       createdAt: new Date(),
     };
@@ -219,7 +231,7 @@ export class InMemoryPayments implements RecurringPaymentRepository {
   }
 
   get(scope: AccessScope, id: string): Promise<RecurringPayment> {
-    return Promise.resolve(notFoundUnlessAllowed(this.find(scope, id)?.payment));
+    return Promise.resolve(notFoundUnlessAllowed(this.findRow(scope, id)?.payment));
   }
 
   list(scope: AccessScope): Promise<RecurringPayment[]> {
@@ -237,7 +249,7 @@ export class InMemoryPayments implements RecurringPaymentRepository {
     id: string,
     changes: RecurringPaymentChanges,
   ): Promise<RecurringPayment> {
-    const row = notFoundUnlessAllowed(this.find(scope, id));
+    const row = notFoundUnlessAllowed(this.findRow(scope, id));
     row.payment = { ...row.payment, ...changes };
     return Promise.resolve(row.payment);
   }
@@ -248,7 +260,7 @@ export class InMemoryPayments implements RecurringPaymentRepository {
     id: string,
     changes: RecurringStatusChanges,
   ): Promise<RecurringPayment> {
-    const row = notFoundUnlessAllowed(this.find(scope, id));
+    const row = notFoundUnlessAllowed(this.findRow(scope, id));
     row.payment = {
       ...row.payment,
       status: changes.status,
@@ -262,7 +274,7 @@ export class InMemoryPayments implements RecurringPaymentRepository {
 
   // eslint-disable-next-line @typescript-eslint/require-await -- keeps a not-found a rejection, like the database repository
   async delete(scope: AccessScope<'write'>, id: string): Promise<void> {
-    const row = notFoundUnlessAllowed(this.find(scope, id));
+    const row = notFoundUnlessAllowed(this.findRow(scope, id));
     this.rows.splice(this.rows.indexOf(row), 1);
     this.occurrences.removeWhere((item) => item.occurrence.paymentId === id);
   }
@@ -287,36 +299,31 @@ export class FakeExpenseRecorder implements ExpenseRecorder {
     return dateInTimeZone(occurredAt, this.zone) > dateInTimeZone(this.clock.now(), this.zone);
   }
 
+  /** Idempotent by id: a repeat returns the stored expense; another owner's id is not found. */
   record(
     scope: AccessScope<'write'>,
+    id: string,
     expense: ExpenseToRecord,
-  ): Promise<{ id: string; occurredAt: Date }> {
+  ): Promise<StoredExpenseResult> {
+    const stored = this.expenses.find((e) => e.id === id);
+    if (stored) {
+      if (stored.ownerId !== scope.userId) return Promise.reject(new ResourceNotFound());
+      return Promise.resolve({ id, occurredAt: stored.occurredAt, amount: stored.amount });
+    }
     if (this.failWith) return Promise.reject(this.failWith);
     if (this.isFuture(expense.occurredAt)) {
       return Promise.reject(new AppError('MOVEMENT_DATE_IN_FUTURE'));
     }
-    const id = randomUUID();
     this.expenses.push({ ownerId: scope.userId, id, ...expense });
-    return Promise.resolve({ id, occurredAt: expense.occurredAt });
+    return Promise.resolve({ id, occurredAt: expense.occurredAt, amount: expense.amount });
   }
 
-  /** Idempotent by id: a repeat returns the stored expense; another owner's id is not found. */
   recordOnce(
     scope: AccessScope<'write'>,
     id: string,
     expense: ExpenseToRecord,
-  ): Promise<{ id: string; occurredAt: Date }> {
-    const stored = this.expenses.find((e) => e.id === id);
-    if (stored) {
-      if (stored.ownerId !== scope.userId) return Promise.reject(new ResourceNotFound());
-      return Promise.resolve({ id, occurredAt: stored.occurredAt });
-    }
-    if (this.failWith) return Promise.reject(this.failWith);
-    if (this.isFuture(expense.occurredAt)) {
-      return Promise.reject(new AppError('MOVEMENT_DATE_IN_FUTURE'));
-    }
-    this.expenses.push({ ownerId: scope.userId, id, ...expense });
-    return Promise.resolve({ id, occurredAt: expense.occurredAt });
+  ): Promise<StoredExpenseResult> {
+    return this.record(scope, id, expense);
   }
 }
 

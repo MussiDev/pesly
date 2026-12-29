@@ -41,3 +41,23 @@ export function rentOf(
     ...overrides,
   };
 }
+
+/** Makes marking this one occurrence fail, after the expense is stored; returns how to undo it. */
+export async function failResolving(
+  pool: pg.Pool,
+  occurrenceId: string,
+): Promise<() => Promise<void>> {
+  const name = `fail_resolving_${occurrenceId.replaceAll('-', '')}`;
+  await pool.query(
+    `create function ${name}() returns trigger language plpgsql as
+     $$ begin raise exception 'resolving fails'; end $$`,
+  );
+  await pool.query(
+    `create trigger ${name} before update on recurring_occurrences
+     for each row when (old.id = '${occurrenceId}') execute function ${name}()`,
+  );
+  return async () => {
+    await pool.query(`drop trigger ${name} on recurring_occurrences`);
+    await pool.query(`drop function ${name}()`);
+  };
+}

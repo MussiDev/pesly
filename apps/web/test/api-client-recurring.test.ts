@@ -112,6 +112,16 @@ describe('recurring api client', () => {
     expect(JSON.parse(updated.init.body as string)).toEqual({ amount: '100' });
   });
 
+  it('sends the identifier of a creation as a header, leaving the body as it was', async () => {
+    const { client, fetch } = clientWith(jsonResponse(201, payment));
+
+    await client.createRecurringPayment(createBody, OCCURRENCE_ID);
+
+    const { init } = requestAt(fetch, 0);
+    expect(new Headers(init.headers).get('Idempotency-Key')).toBe(OCCURRENCE_ID);
+    expect(JSON.parse(init.body as string)).toEqual(createBody);
+  });
+
   it('pauses, resumes and deletes a payment (AC-13, AC-14, AC-15)', async () => {
     const { client, fetch } = clientWith(
       jsonResponse(200, { ...payment, status: 'paused' }),

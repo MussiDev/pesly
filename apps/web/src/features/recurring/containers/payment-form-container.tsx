@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { useRequestIds } from '@/lib/use-request-ids';
 import {
   RecurringLoadStateView,
   type RecurringLoadState,
@@ -40,6 +41,7 @@ export function PaymentFormContainer() {
   const language: CategoryLanguage = locale === 'en' ? 'en' : 'es';
   const [state, setState] = useState<ScreenState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const requestIds = useRequestIds();
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<RecurringFormErrors>({});
 
@@ -74,8 +76,9 @@ export function PaymentFormContainer() {
     }
     setPending(true);
     setErrors({});
-    const result = await api.createRecurringPayment(request);
+    const result = await api.createRecurringPayment(request, requestIds.idFor(request));
     if (result.ok) {
+      requestIds.forget(request);
       router.push('/recurring');
       return;
     }

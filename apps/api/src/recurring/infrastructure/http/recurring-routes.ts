@@ -1,6 +1,7 @@
 import {
   confirmOccurrenceSchema,
   createRecurringPaymentSchema,
+  idempotencyHeadersSchema,
   listRecurringPaymentsResponseSchema,
   occurrenceParamsSchema,
   recurringPaymentIdParamsSchema,
@@ -106,12 +107,27 @@ export function createRecurringRoutes({
     router.post(
       '/recurring/payments',
       validate(
-        { body: createRecurringPaymentSchema, response: recurringPaymentResponseSchema },
-        async ({ body }, { res, auth, requestId }) => {
+        {
+          body: createRecurringPaymentSchema,
+          headers: idempotencyHeadersSchema,
+          response: recurringPaymentResponseSchema,
+        },
+        async ({ body, headers }, { res, auth, requestId }) => {
           const scope = await scopeOf(policy, auth, 'write');
-          const created = await create.execute(scope, { ...body, amount: BigInt(body.amount) });
-          audit('recurring payment created', requestId, auth, { paymentId: created.id });
-          res.status(201).json(presentRecurringPayment(await get.execute(scope, created.id)));
+          const created = await create.execute(
+            scope,
+            { ...body, amount: BigInt(body.amount) },
+            headers['idempotency-key'],
+          );
+          audit(
+            created.replayed ? 'recurring payment replayed' : 'recurring payment created',
+            requestId,
+            auth,
+            { paymentId: created.id },
+          );
+          res
+            .status(created.replayed ? 200 : 201)
+            .json(presentRecurringPayment(await get.execute(scope, created.id)));
         },
       ),
     );
