@@ -36,6 +36,7 @@ import {
 import { ConsolidationPreviewView } from './consolidation-preview';
 import { ConsolidationRateField } from './consolidation-rate-field';
 import { ConsolidationResult } from './consolidation-result';
+import { useLoadErrorText } from '@/lib/use-load-error-text';
 
 type ScreenState =
   GroupsLoadState | { kind: 'not-found' } | { kind: 'ready'; group: GroupDetailResponse };
@@ -64,7 +65,7 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
   const tAll = useTranslations();
   const tApp = useTranslations('app');
   const tUi = useTranslations('ui');
-  const tErrors = useTranslations('errors');
+  const loadErrorText = useLoadErrorText();
   const tNotFound = useTranslations('groups.detail.notFound');
   const tDetail = useTranslations('groups.detail');
   const locale = useLocale();
@@ -287,7 +288,7 @@ export function ConsolidationContainer({ groupId }: { groupId: string }) {
         {current?.kind === 'failed' ? (
           <ErrorState
             title={tUi('error.title')}
-            description={tErrors(current.failure.messageKey)}
+            description={loadErrorText(current.failure.messageKey)}
             retryLabel={tApp('retry')}
             onRetry={retryPreview}
           />

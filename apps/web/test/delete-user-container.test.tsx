@@ -276,7 +276,7 @@ describe('DeleteUserContainer, password path', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(es.ui.error.title);
-    expect(alert.textContent).toContain(es.errors.unexpected);
+    expect(alert.textContent).toContain(es.ui.error.advice);
     expect(within(alert).getByRole('button', { name: es.app.retry })).toBeDefined();
     expect(screen.queryByLabelText(es.deleteUser.password)).toBeNull();
     expect(screen.queryByRole('button', { name: es.deleteUser.submit })).toBeNull();
@@ -287,7 +287,7 @@ describe('DeleteUserContainer, password path', () => {
     renderApp(<DeleteUserContainer />);
     const user = userEvent.setup();
 
-    expect(await screen.findByText(es.errors.unexpected)).toBeDefined();
+    expect(await screen.findByText(es.ui.error.advice)).toBeDefined();
     await user.click(screen.getByRole('button', { name: es.app.retry }));
 
     await loadedPasswordForm();

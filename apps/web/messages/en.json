@@ -264,7 +264,8 @@
       "action": "Get started"
     },
     "error": {
-      "title": "Something went wrong",
+      "title": "We couldn't load this information",
+      "advice": "Check your connection and try again.",
       "description": "We could not load this content. Check your connection and try again."
     },
     "designSystem": {

@@ -11,6 +11,7 @@ import { BottomNav } from './bottom-nav';
 import { SignOutAlert } from './sign-out-alert';
 import { TopBar } from './top-bar';
 import { TopNav } from './top-nav';
+import { useLoadErrorText } from '@/lib/use-load-error-text';
 
 export type ShellState =
   { kind: 'loading' } | { kind: 'ready' } | { kind: 'failed'; error: ApiErrorKey };
@@ -50,14 +51,14 @@ export function AuthenticatedShell({
 }: AuthenticatedShellProps) {
   const t = useTranslations('app');
   const tUi = useTranslations('ui');
-  const tErrors = useTranslations('errors');
+  const loadErrorText = useLoadErrorText();
 
   if (state.kind === 'failed') {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center p-4">
         <ErrorState
           title={tUi('error.title')}
-          description={tErrors(state.error)}
+          description={loadErrorText(state.error)}
           retryLabel={t('retry')}
           onRetry={onRetry}
         />

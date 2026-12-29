@@ -264,7 +264,8 @@
       "action": "Comenzar"
     },
     "error": {
-      "title": "Algo salió mal",
+      "title": "No pudimos cargar esta información",
+      "advice": "Revisá tu conexión y volvé a intentarlo.",
       "description": "No pudimos cargar este contenido. Revisá tu conexión e intentalo de nuevo."
     },
     "designSystem": {
