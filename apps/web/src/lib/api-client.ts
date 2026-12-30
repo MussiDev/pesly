@@ -910,7 +910,7 @@ export interface ApiClient {
   getGroupBalances(groupId: string): Promise<ApiResult<BalancesResponse>>;
   listSettlements(
     groupId: string,
-    query: { limit?: number; cursor?: string },
+    query: { limit?: number; cursor?: string; from?: string; to?: string },
   ): Promise<ApiResult<SettlementPage>>;
   /** Newest-first activity log; a query that fails the shared schema is refused before any request. */
   listGroupActivity(
@@ -2168,10 +2168,12 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         }),
       ),
-    listSettlements: (groupId, { limit, cursor }) =>
+    listSettlements: (groupId, { limit, cursor, from, to }) =>
       onGroup(groupId, (path) => {
         const query = new URLSearchParams();
         if (limit !== undefined) query.set('limit', String(limit));
+        if (from !== undefined) query.set('from', from);
+        if (to !== undefined) query.set('to', to);
         if (cursor !== undefined) query.set('cursor', cursor);
         const queryString = query.toString();
         return request({

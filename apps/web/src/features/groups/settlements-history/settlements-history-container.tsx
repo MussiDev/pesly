@@ -3,16 +3,20 @@
 import type { GroupDetailResponse, SettlementPairTotal, SettlementResponse } from '@pesly/shared';
 import { Users } from 'lucide-react';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
-import { buttonVariants } from '@/components/ui/button';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
+import type { ApiClient } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { formatDateTime } from '@/lib/format-amount';
 import { onSyncFinished } from '@/lib/sync/sync-events';
 import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-load-state';
+import { ALL_MONTHS, MonthPicker } from '../category-views/components/month-picker';
+import { formatMonth } from '../category-views/format';
+import { currentMonth, monthBounds, offeredMonths } from '../category-views/months';
 import { canEditRecord, isConsolidatedSettlement, selfRole } from '../edit/permissions';
 import { applyQueuedValues } from '../edit/queued-values';
 import { useGroupChanges } from '../edit/use-group-changes';
@@ -36,7 +40,28 @@ type ScreenState =
       totals: SettlementPairTotal[];
       loadingMore: boolean;
       moreFailed: boolean;
+      /** The month (or `ALL_MONTHS`) these items and totals belong to. */
+      period: string;
+      /** `false` when the API predates the period filter: only the whole history can be read. */
+      filterable: boolean;
     };
+
+/**
+ * The first page of a period. An API that does not know `from` and `to` refuses them (the web app
+ * is published on its own), so the whole history is read instead and said to be so.
+ */
+async function firstPage(api: ApiClient, groupId: string, period: string, timeZone: string) {
+  if (period !== ALL_MONTHS) {
+    const page = await api.listSettlements(groupId, {
+      limit: PAGE_SIZE,
+      ...monthBounds(period, timeZone),
+    });
+    if (page.ok || page.code !== 'VALIDATION_FAILED') return { page, filterable: true };
+  }
+  const page = await api.listSettlements(groupId, { limit: PAGE_SIZE });
+  // Refused with a month and answered without it: this API has no period filter.
+  return { page, filterable: period === ALL_MONTHS };
+}
 
 /** Appends a page, dropping any settlement whose id is already shown (D10). */
 function appendPage(shown: SettlementResponse[], page: SettlementResponse[]): SettlementResponse[] {
@@ -71,57 +96,65 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
   const [deleting, setDeleting] = useState(false);
   const [actionFailed, setActionFailed] = useState(false);
   const reloadGeneration = useRef(0);
+  const [now] = useState(() => new Date());
+  const months = useMemo(() => offeredMonths(now, timeZone), [now, timeZone]);
+  const [period, setPeriod] = useState(() => currentMonth(now, timeZone));
+  const periodRef = useRef(period);
+  periodRef.current = period;
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      api.getGroup(groupId),
-      api.listSettlements(groupId, { limit: PAGE_SIZE }),
-    ]).then(([group, page]) => {
-      if (!active) return;
-      if (
-        (!group.ok && group.code === 'UNAUTHENTICATED') ||
-        (!page.ok && page.code === 'UNAUTHENTICATED')
-      ) {
-        router.replace('/sign-in');
-      } else if (!group.ok) {
-        setState(
-          group.code === 'NOT_FOUND'
-            ? { kind: 'not-found' }
-            : { kind: 'failed', error: group.messageKey },
-        );
-      } else if (!page.ok) {
-        setState(
-          page.code === 'NOT_FOUND'
-            ? { kind: 'not-found' }
-            : { kind: 'failed', error: page.messageKey },
-        );
-      } else {
-        setState({
-          kind: 'ready',
-          group: group.data,
-          items: appendPage([], page.data.items),
-          nextCursor: page.data.nextCursor,
-          totals: page.data.totals,
-          loadingMore: false,
-          moreFailed: false,
-        });
-      }
-    });
+    void Promise.all([api.getGroup(groupId), firstPage(api, groupId, period, timeZone)]).then(
+      ([group, result]) => {
+        if (!active) return;
+        const { page } = result;
+        if (
+          (!group.ok && group.code === 'UNAUTHENTICATED') ||
+          (!page.ok && page.code === 'UNAUTHENTICATED')
+        ) {
+          router.replace('/sign-in');
+        } else if (!group.ok) {
+          setState(
+            group.code === 'NOT_FOUND'
+              ? { kind: 'not-found' }
+              : { kind: 'failed', error: group.messageKey },
+          );
+        } else if (!page.ok) {
+          setState(
+            page.code === 'NOT_FOUND'
+              ? { kind: 'not-found' }
+              : { kind: 'failed', error: page.messageKey },
+          );
+        } else {
+          setState({
+            kind: 'ready',
+            group: group.data,
+            items: appendPage([], page.data.items),
+            nextCursor: page.data.nextCursor,
+            totals: page.data.totals,
+            loadingMore: false,
+            moreFailed: false,
+            period,
+            filterable: result.filterable,
+          });
+        }
+      },
+    );
     return () => {
       active = false;
     };
-  }, [api, groupId, router, attempt]);
+  }, [api, groupId, router, attempt, period, timeZone]);
 
   useEffect(
     () =>
       // An applied change shows the server's values: the first page is read again (D13).
       onSyncFinished(() => {
         const generation = ++reloadGeneration.current;
-        void api.listSettlements(groupId, { limit: PAGE_SIZE }).then((page) => {
+        const shown = periodRef.current;
+        void firstPage(api, groupId, shown, timeZone).then(({ page }) => {
           if (generation !== reloadGeneration.current || !page.ok) return;
           setState((current) =>
-            current.kind === 'ready'
+            current.kind === 'ready' && current.period === shown
               ? {
                   ...current,
                   items: appendPage([], page.data.items),
@@ -133,7 +166,7 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
           );
         });
       }),
-    [api, groupId],
+    [api, groupId, timeZone],
   );
 
   if (state.kind === 'not-found') {
@@ -163,7 +196,11 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
     );
   }
 
-  const { group, items, nextCursor, totals, loadingMore, moreFailed } = state;
+  const { group, items, nextCursor, totals, loadingMore, moreFailed, filterable } = state;
+  // Another period was picked and its page has not arrived: nothing old may stand under its name.
+  const switching = state.period !== period;
+  const whole = !filterable || state.period === ALL_MONTHS;
+  const periodLabel = whole ? t('period.all') : formatMonth(state.period, language);
   const names = new Map<string, string>(
     [...group.members, ...group.formerMembers].map((member) => [
       member.id,
@@ -232,13 +269,16 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
     setState((current) =>
       current.kind === 'ready' ? { ...current, loadingMore: true, moreFailed: false } : current,
     );
-    void api.listSettlements(groupId, { limit: PAGE_SIZE, cursor: nextCursor }).then((page) => {
+    const shown = period;
+    const bounds = whole ? {} : monthBounds(shown, timeZone);
+    const query = { limit: PAGE_SIZE, cursor: nextCursor, ...bounds };
+    void api.listSettlements(groupId, query).then((page) => {
       if (!page.ok && page.code === 'UNAUTHENTICATED') {
         router.replace('/sign-in');
         return;
       }
       setState((current) => {
-        if (current.kind !== 'ready') return current;
+        if (current.kind !== 'ready' || current.period !== shown) return current;
         if (!page.ok) return { ...current, loadingMore: false, moreFailed: true };
         return {
           ...current,
@@ -260,8 +300,37 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
           {tEdit('unavailable')}
         </p>
       ) : null}
-      {rows.length > 0 && totalRows.length > 0 ? <SettlementsTotals totals={totalRows} /> : null}
-      {rows.length === 0 ? (
+      {filterable ? (
+        <MonthPicker
+          months={months}
+          value={period}
+          allLabel={t('period.all')}
+          onChange={(next) => {
+            setConfirmingId(null);
+            setPeriod(next);
+          }}
+        />
+      ) : null}
+      {!switching && rows.length > 0 && totalRows.length > 0 ? (
+        <SettlementsTotals period={periodLabel} totals={totalRows} />
+      ) : null}
+      {switching ? (
+        <GroupsLoadStateView state={{ kind: 'loading' }} onRetry={() => undefined} />
+      ) : rows.length === 0 && !whole ? (
+        <EmptyState
+          title={t('period.emptyTitle')}
+          description={t('period.emptyDescription', { period: periodLabel })}
+          action={
+            <Button
+              onClick={() => {
+                setPeriod(ALL_MONTHS);
+              }}
+            >
+              {t('period.showAll')}
+            </Button>
+          }
+        />
+      ) : rows.length === 0 ? (
         <SettlementsEmptyState groupId={groupId} />
       ) : (
         <SettlementsList

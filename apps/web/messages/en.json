@@ -1886,6 +1886,12 @@
         "to": "paid",
         "count": "{count, plural, one {# payment} other {# payments}}"
       },
+      "period": {
+        "all": "All history",
+        "emptyTitle": "No payments this month",
+        "emptyDescription": "No payments between members were recorded in {period}.",
+        "showAll": "See all history"
+      },
       "partiesByYou": "You paid {payee}",
       "partiesToYou": "{payer} paid you"
     },

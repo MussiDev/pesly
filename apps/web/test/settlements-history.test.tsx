@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettlementsHistoryContainer } from '../src/features/groups/settlements-history/settlements-history-container';
 import { formatDateTime, formatMoney } from '../src/lib/format-amount';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
@@ -14,8 +14,22 @@ const OLD = '77777777-7777-4777-8777-777777777773';
 const money = (value: bigint, currency: 'ARS' | 'USD'): string =>
   formatMoney(value, currency, 'en').replaceAll(String.fromCharCode(0xa0), ' ');
 const GET_GROUP = `GET /groups/${GROUP_ID}`;
-const FIRST_PAGE = `GET /groups/${GROUP_ID}/settlements?limit=50`;
-const SECOND_PAGE = `GET /groups/${GROUP_ID}/settlements?limit=50&cursor=next-1`;
+const ALL_HISTORY = `GET /groups/${GROUP_ID}/settlements?limit=50`;
+const monthQuery = (from: string, to: string) =>
+  `&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+const OCTOBER = monthQuery('2026-10-01T00:00:00.000Z', '2026-10-31T23:59:59.999Z');
+const SEPTEMBER = monthQuery('2026-09-01T00:00:00.000Z', '2026-09-30T23:59:59.999Z');
+const FIRST_PAGE = `${ALL_HISTORY}${OCTOBER}`;
+const SECOND_PAGE = `${FIRST_PAGE}&cursor=next-1`;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-15T12:00:00.000Z'));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const group = {
   id: GROUP_ID,
@@ -161,7 +175,7 @@ describe('SettlementsHistoryContainer', () => {
     expect(screen.queryByRole('button', { name: en.groups.settlements.loadMore })).toBeNull();
     // NFR-02: the group (for names) and the first page.
     expect(calls.map((call) => call.path).sort()).toEqual(
-      [`/groups/${GROUP_ID}`, `/groups/${GROUP_ID}/settlements?limit=50`].sort(),
+      [`/groups/${GROUP_ID}`, FIRST_PAGE.slice('GET '.length)].sort(),
     );
   });
 
@@ -187,7 +201,7 @@ describe('SettlementsHistoryContainer', () => {
     expect(screen.getByText(money(700n, 'ARS'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: en.groups.settlements.loadMore })).toBeNull();
     // Earlier pages are never fetched again.
-    expect(calls.filter((call) => call.path.endsWith('limit=50')).length).toBe(1);
+    expect(calls.filter((call) => `GET ${call.path}` === FIRST_PAGE).length).toBe(1);
   });
 
   it('names a former member from formerMembers (AC-18)', async () => {
@@ -205,8 +219,10 @@ describe('SettlementsHistoryContainer', () => {
   });
 
   it('shows the empty state with a link to the balances (AC-18)', async () => {
-    stubApi(routes({ [FIRST_PAGE]: { status: 200, body: { items: [], nextCursor: null } } }));
+    const none = { status: 200, body: { items: [], nextCursor: null } };
+    stubApi(routes({ [FIRST_PAGE]: none, [ALL_HISTORY]: none }));
     open();
+    await userEvent.selectOptions(await monthSelect(), 'all');
 
     expect(await screen.findByText(en.groups.settlements.emptyTitle)).toBeTruthy();
     const link = screen.getByRole('link', { name: en.groups.settlements.emptyAction });
@@ -252,7 +268,7 @@ describe('SettlementsHistoryContainer', () => {
     await userEvent.click(await screen.findByRole('button', { name: en.app.retry }));
 
     expect(await screen.findAllByRole('listitem')).toHaveLength(1);
-    expect(calls.filter((call) => call.path.endsWith('limit=50')).length).toBe(2);
+    expect(calls.filter((call) => `GET ${call.path}` === FIRST_PAGE).length).toBe(2);
   });
 
   it('shows the not-found state with a link back (AC-23)', async () => {
@@ -266,7 +282,93 @@ describe('SettlementsHistoryContainer', () => {
   it('renders Spanish and English strings (AC-22)', async () => {
     stubApi(routes({ [FIRST_PAGE]: { status: 200, body: { items: [], nextCursor: null } } }));
     open('es');
-    expect(await screen.findByText(es.groups.settlements.emptyTitle)).toBeTruthy();
+    expect(await screen.findByText(es.groups.settlements.period.emptyTitle)).toBeTruthy();
     expect(screen.getByText(es.groups.settlements.title)).toBeTruthy();
+  });
+});
+
+const monthSelect = (label = en.groups.categoryViews.month.label) =>
+  screen.findByRole<HTMLSelectElement>('combobox', { name: label });
+
+describe('SettlementsHistoryContainer by period', () => {
+  const p = en.groups.settlements.period;
+  const total = (amount: string, count: number) => [
+    { fromMemberId: ANA, toMemberId: BEA, currency: 'ARS', amount, count },
+  ];
+  const answer = (items: object[], totals: object[] = []) => ({
+    status: 200,
+    body: { items, nextCursor: null, totals },
+  });
+  const totalsRegion = () =>
+    screen.findByRole('region', { name: en.groups.settlements.totals.title });
+
+  it('opens on the current month, written next to the total', async () => {
+    stubApi(routes({ [FIRST_PAGE]: answer([settlement(S1)], total('150050', 1)) }));
+    open();
+
+    const region = await totalsRegion();
+    expect(within(region).getByText('October 2026')).toBeTruthy();
+    expect((await monthSelect()).value).toBe('2026-10');
+  });
+
+  it('changes the list and the total together, and shows the whole history on request', async () => {
+    const { calls } = stubApi(
+      routes({
+        [FIRST_PAGE]: answer([settlement(S1)], total('150050', 1)),
+        [`${ALL_HISTORY}${SEPTEMBER}`]: answer(
+          [settlement(S3, { amount: '700' })],
+          total('700', 1),
+        ),
+        [ALL_HISTORY]: answer(
+          [settlement(S1), settlement(S3, { amount: '700' })],
+          total('150750', 2),
+        ),
+      }),
+    );
+    open();
+    await totalsRegion();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: en.groups.categoryViews.month.previous }),
+    );
+    await waitFor(async () => {
+      expect(within(await totalsRegion()).getByText('September 2026')).toBeTruthy();
+    });
+    expect(screen.queryByText(money(150050n, 'ARS'))).toBeNull();
+    expect(screen.getAllByText(money(700n, 'ARS'))).toHaveLength(2);
+
+    await userEvent.selectOptions(await monthSelect(), 'all');
+    await waitFor(async () => {
+      expect(within(await totalsRegion()).getByText(p.all)).toBeTruthy();
+    });
+    expect(screen.getByText(money(150750n, 'ARS'))).toBeTruthy();
+    expect(calls.some((call) => `GET ${call.path}` === ALL_HISTORY)).toBe(true);
+  });
+
+  it('says a month has no payments and offers the whole history', async () => {
+    stubApi(
+      routes({
+        [FIRST_PAGE]: answer([]),
+        [ALL_HISTORY]: answer([settlement(S1)], total('150050', 1)),
+      }),
+    );
+    open();
+
+    expect(await screen.findByText(p.emptyTitle)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: p.showAll }));
+    expect(await screen.findByRole('list', { name: en.groups.settlements.listLabel })).toBeTruthy();
+  });
+
+  it('shows the whole history, labelled, when the API does not know the period', async () => {
+    stubApi(
+      routes({
+        [FIRST_PAGE]: { status: 400, body: { code: 'VALIDATION_FAILED' } },
+        [ALL_HISTORY]: answer([settlement(S1)], total('150050', 1)),
+      }),
+    );
+    open();
+
+    expect(within(await totalsRegion()).getByText(p.all)).toBeTruthy();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });

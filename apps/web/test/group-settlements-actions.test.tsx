@@ -3,7 +3,7 @@ import type { SettlementResponse } from '@pesly/shared';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettlementsHistoryContainer } from '../src/features/groups/settlements-history/settlements-history-container';
 import { formatMoney } from '../src/lib/format-amount';
 import {
@@ -32,7 +32,10 @@ const S2 = '88888888-8888-4888-8888-888888888802';
 const money = (value: bigint): string =>
   formatMoney(value, 'ARS', 'en').replaceAll(String.fromCharCode(0xa0), ' ');
 const GET_GROUP = `GET /groups/${GROUP_ID}`;
-const FIRST_PAGE = `GET /groups/${GROUP_ID}/settlements?limit=50`;
+// The screen opens on the current month, frozen here to October 2026.
+const FIRST_PAGE =
+  `GET /groups/${GROUP_ID}/settlements?limit=50` +
+  '&from=2026-10-01T00%3A00%3A00.000Z&to=2026-10-31T23%3A59%3A59.999Z';
 const actions = en.groups.edit.common.actions;
 
 function group(selfMemberId: string, selfRole: 'admin' | 'member') {
@@ -111,7 +114,13 @@ async function seedRejected(code: string) {
   });
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-15T12:00:00.000Z'));
   globalThis.indexedDB = new IDBFactory();
   localStorage.clear();
   writeSessionPointer({ userId: USER, emailVerified: true });
@@ -291,7 +300,7 @@ describe('Settlement history actions (DISC-001-05h Block 8)', () => {
       expect(screen.queryByText(en.groups.edit.common.sync.pending)).toBeNull();
     });
     expect(screen.getByText(money(99900n))).toBeTruthy();
-    expect(calls.filter((call) => call.path.endsWith('limit=50')).length).toBe(2);
+    expect(calls.filter((call) => `GET ${call.path}` === FIRST_PAGE).length).toBe(2);
   });
 
   it('makes exactly 2 requests on load', async () => {
