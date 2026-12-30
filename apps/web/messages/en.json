@@ -811,6 +811,7 @@
       "settle": "It was already paid",
       "settleLabel": "Mark {period} as already paid",
       "settleConfirm": "We will mark {period} as paid without taking money from any account. Use it if you paid it before using Pesly or from an account you do not have here.",
+      "refreshFailed": "We couldn't update what this page shows. Reload it to see the latest.",
       "undo": {
         "ars": "Undo peso payment",
         "usd": "Undo dollar payment",
