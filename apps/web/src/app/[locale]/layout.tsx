@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ServiceWorkerRegistrar } from '@/components/service-worker-registrar';
 import { ThemeProvider } from '@/components/theme-provider';
+import { defaultPreview } from '@/features/landing/landing-metadata';
 import { routing } from '@/i18n/routing';
 import { ENTRY_SCRIPT } from '@/lib/entry-hint';
 import { ApiClientProvider } from '@/lib/api-client-provider';
@@ -38,7 +39,14 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
   return {
     title: t('title'),
     description: t('description'),
-    icons: { apple: '/icons/apple-touch-icon.png' },
+    icons: {
+      icon: [
+        { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { url: '/icons/favicon.svg', type: 'image/svg+xml' },
+      ],
+      apple: '/icons/apple-touch-icon.png',
+    },
+    ...defaultPreview(locale),
     appleWebApp: { capable: true, title: t('title'), statusBarStyle: 'default' },
   };
 }
