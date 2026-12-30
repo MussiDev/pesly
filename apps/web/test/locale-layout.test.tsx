@@ -1,6 +1,7 @@
 import { createTranslator } from 'next-intl';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultPreview } from '../src/features/landing/landing-metadata';
 import en from '../messages/en.json';
 import es from '../messages/es.json';
 
@@ -135,7 +136,14 @@ describe('[locale] layout', () => {
     await expect(generateMetadata(props(locale))).resolves.toEqual({
       title: catalog.metadata.title,
       description: catalog.metadata.description,
-      icons: { apple: '/icons/apple-touch-icon.png' },
+      icons: {
+        icon: [
+          { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+          { url: '/icons/favicon.svg', type: 'image/svg+xml' },
+        ],
+        apple: '/icons/apple-touch-icon.png',
+      },
+      ...defaultPreview(locale),
       appleWebApp: { capable: true, title: catalog.metadata.title, statusBarStyle: 'default' },
     });
   });
