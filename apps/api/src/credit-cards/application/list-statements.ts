@@ -1,5 +1,6 @@
 import { notFoundUnlessAllowed, type AccessScope } from '../../shared/access';
 import type { StatementView } from '../domain/credit-card';
+import { attributePayments } from '../domain/statement-payment';
 import { zoneAndToday, type CreditCardDependencies } from './dependencies';
 import { ensureStatements } from './ensure-statements';
 import { buildStatementViews } from './statement-views';
@@ -22,6 +23,12 @@ export class ListStatements {
     const { timeZone, today } = await zoneAndToday(this.deps, scope.userId);
     const statements = await ensureStatements(this.deps.cards, scope, card, today);
     const views = await buildStatementViews(this.deps, scope, card, statements, timeZone, today);
-    return views.reverse();
+    const applied = attributePayments(
+      views.filter((view) => view.status === 'closed'),
+      await this.deps.cardPayments.listByCard(scope, card),
+    );
+    return views
+      .map((view) => ({ ...view, appliedPayments: applied.get(view.id) ?? [] }))
+      .reverse();
   }
 }

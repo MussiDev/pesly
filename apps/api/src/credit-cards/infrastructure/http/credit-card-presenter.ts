@@ -58,6 +58,17 @@ export function presentStatement(statement: StatementView): StatementResponse {
         status: statement.payments.USD.status,
       },
     },
+    ...(statement.appliedPayments?.length
+      ? {
+          appliedPayments: statement.appliedPayments.map((payment) => ({
+            ...payment,
+            amount: payment.amount.toString(),
+            applied: payment.applied.toString(),
+            sourceAmount: payment.sourceAmount?.toString() ?? null,
+            occurredAt: payment.occurredAt.toISOString(),
+          })),
+        }
+      : {}),
   };
 }
 

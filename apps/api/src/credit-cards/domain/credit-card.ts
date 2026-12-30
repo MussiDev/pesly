@@ -1,7 +1,7 @@
 import { LINKED_ACCOUNT_SUFFIXES, type StatementStatus } from '@pesly/shared';
 import type { StatementInstallmentView } from './installment';
 import type { StatementTotals } from './statement-assignment';
-import type { StatementPaymentView } from './statement-payment';
+import type { AppliedPaymentView, StatementPaymentView } from './statement-payment';
 
 /** The bank account a card is paid from automatically; `linkedOn` is the owner's local date at link time. */
 export interface DebitLink {
@@ -42,6 +42,8 @@ export interface StatementView extends Statement {
   installments: StatementInstallmentView[];
   /** Paid amount and status per currency; `null` while the statement is open (spec D3). */
   payments: StatementPaymentView | null;
+  /** The movements behind `payments`; only the statement list fills it. */
+  appliedPayments?: AppliedPaymentView[];
 }
 
 /** "<card name> ARS" and "<card name> USD" (FR-02). */
