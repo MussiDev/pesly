@@ -81,6 +81,9 @@ export interface ListSettlementsPageQuery {
   limit: number;
   /** Opaque; produced by a previous page. */
   cursor?: string;
+  /** Inclusive bounds on `occurredAt`; they narrow the items and the totals alike. */
+  from?: Date;
+  to?: Date;
 }
 
 export interface SettlementPairTotal {

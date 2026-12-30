@@ -586,6 +586,48 @@ describe('GET /groups/:id/settlements', () => {
     expect(second.nextCursor).toBeNull();
   });
 
+  it('keeps the list and the totals to the asked period, over every page of it', async () => {
+    const w = await world();
+    const at = async (occurredAt: string, amount: string) =>
+      (await settle(w, w.ana, singleBody(w.anaMember, w.bobMember, { amount, occurredAt }))).id;
+    // America/Cordoba is UTC-3: September runs from 03:00 of day 1.
+    await at('2026-09-01T02:59:59.999Z', '1');
+    const first = await at('2026-09-01T03:00:00.000Z', '20');
+    const last = await at('2026-10-01T02:59:59.999Z', '300');
+    await at('2026-10-01T03:00:00.000Z', '4000');
+    const before = await balances(w);
+    const period = 'from=2026-09-01T03%3A00%3A00.000Z&to=2026-10-01T02%3A59%3A59.999Z';
+    const read = async (query: string) =>
+      settlementPageSchema.parse(
+        (await call(w.api.app, 'get', `/groups/${w.groupId}/settlements?${query}`, w.ana.cookies))
+          .body,
+      );
+
+    const page = await read(`limit=1&${period}`);
+    const next = await read(
+      `limit=1&${period}&cursor=${encodeURIComponent(page.nextCursor ?? '')}`,
+    );
+
+    expect([...page.items, ...next.items].map((item) => item.id)).toEqual([last, first]);
+    expect(next.nextCursor).toBeNull();
+    expect(page.totals).toEqual([expect.objectContaining({ amount: '320', count: 2 })]);
+    expect((await read('')).totals).toEqual([
+      expect.objectContaining({ amount: '4321', count: 4 }),
+    ]);
+    expect(await balances(w)).toEqual(before);
+  });
+
+  it('answers 400 for a period that ends before it starts (invalid query)', async () => {
+    const w = await world();
+    const response = await call(
+      w.api.app,
+      'get',
+      `/groups/${w.groupId}/settlements?from=2026-10-01T00%3A00%3A00.000Z&to=2026-09-01T00%3A00%3A00.000Z`,
+      w.ana.cookies,
+    );
+    expect(response.status).toBe(400);
+  });
+
   it('answers 400 for a limit above the maximum or an unknown query key (invalid query)', async () => {
     const w = await world();
     for (const query of ['limit=101', 'limit=0', 'other=1']) {

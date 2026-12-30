@@ -1904,6 +1904,12 @@
         "to": "le pagó a",
         "count": "{count, plural, one {# pago} other {# pagos}}"
       },
+      "period": {
+        "all": "Todo el historial",
+        "emptyTitle": "No hay pagos en este mes",
+        "emptyDescription": "No se registraron pagos entre miembros en {period}.",
+        "showAll": "Ver todo el historial"
+      },
       "partiesByYou": "Le pagaste a {payee}",
       "partiesToYou": "{payer} te pagó"
     },

@@ -4,6 +4,7 @@ import { scaledRateStringSchema } from '../exchange-rates/exchange-rate';
 import { exactIntegerStringSchema, minorUnitsStringSchema } from '../money';
 import { movementAmountSchema, occurredAtSchema } from '../movements/movement';
 import { rateTypeSchema } from '../rate-types';
+import { dateRangeRefinement } from './expense-summary';
 import {
   GROUP_EXPENSES_PAGE_SIZE_DEFAULT,
   GROUP_EXPENSES_PAGE_SIZE_MAX,
@@ -123,11 +124,18 @@ const pageLimitSchema = z.coerce
   .max(GROUP_SETTLEMENTS_PAGE_SIZE_MAX)
   .optional();
 
-/** `GET /groups/:id/settlements`; `limit` defaults to 50 where it is applied. */
-export const listSettlementsQuerySchema = z.strictObject({
-  limit: pageLimitSchema,
-  cursor: z.string().min(1).max(512).optional(),
-});
+/**
+ * `GET /groups/:id/settlements`; `limit` defaults to 50 where it is applied. `from` and `to` are
+ * inclusive UTC instants that narrow both the list and the totals.
+ */
+export const listSettlementsQuerySchema = z
+  .strictObject({
+    limit: pageLimitSchema,
+    cursor: z.string().min(1).max(512).optional(),
+    from: occurredAtSchema.optional(),
+    to: occurredAtSchema.optional(),
+  })
+  .superRefine(dateRangeRefinement);
 
 export type ListSettlementsQuery = z.infer<typeof listSettlementsQuerySchema>;
 
@@ -197,7 +205,7 @@ export type SettlementPairTotal = z.infer<typeof settlementPairTotalSchema>;
 export const settlementPageSchema = z.object({
   items: z.array(settlementResponseSchema),
   nextCursor: z.string().nullable(),
-  /** Over the whole group, not the page; consolidated settlements move no cash and are left out. */
+  /** Over the whole asked period, not the page; consolidated settlements move no cash and are left out. */
   totals: z.array(settlementPairTotalSchema).default([]),
 });
 
