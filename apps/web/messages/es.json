@@ -811,6 +811,7 @@
       "settle": "Ya estaba pagado",
       "settleLabel": "Marcar {period} como ya pagado",
       "settleConfirm": "Vamos a marcar {period} como pagado sin descontar plata de ninguna cuenta. Usalo si lo pagaste antes de usar Pesly o desde una cuenta que no tenés acá.",
+      "refreshFailed": "No pudimos actualizar los datos de esta página. Recargala para ver los últimos.",
       "undo": {
         "ars": "Deshacer pago en pesos",
         "usd": "Deshacer pago en dólares",

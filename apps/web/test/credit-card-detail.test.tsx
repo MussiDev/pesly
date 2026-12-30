@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import type { CreditCardResponse, StatementResponse } from '@pesly/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { CreditCardDetailContainer } from '../src/features/credit-cards/containers/credit-card-detail-container';
+import { notifySyncFinished } from '../src/lib/sync/sync-events';
 import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const { en } = CATALOGS;
@@ -179,6 +180,10 @@ describe('CreditCardDetailContainer', () => {
     const moved = statement({ closingDate: '2026-10-26' });
     const { calls } = stubApi({
       ...loaded(),
+      [`GET ${STATEMENTS_PATH}`]: [
+        { status: 200, body: { items: [OCTOBER, SEPTEMBER] } },
+        { status: 200, body: { items: [moved, SEPTEMBER] } },
+      ],
       [`PATCH ${STATEMENTS_PATH}/${OCTOBER.id}`]: { status: 200, body: moved },
     });
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
@@ -828,5 +833,172 @@ describe('undoing a statement payment', () => {
     await screen.findByRole('listitem', { name: month('2026-09') });
 
     expect(screen.queryByRole('button', { name: new RegExp(u.ars) })).toBeNull();
+  });
+});
+
+describe('reading the card page again after a change', () => {
+  const d = en.creditCards.detail;
+  const r = en.creditCards.restart;
+  const i = en.creditCards.installments;
+  const inPeriod = (text: string) => text.replace('{period}', month('2026-09'));
+  const unpaid: StatementResponse = {
+    ...SEPTEMBER,
+    totals: { ARS: '900000', USD: '0' },
+    payments: { ARS: { paid: '0', status: 'unpaid' }, USD: { paid: '0', status: 'paid' } },
+  };
+  const owing = (balance: string) => ({
+    status: 200,
+    body: {
+      ...NO_ACCOUNTS.body,
+      items: [card.arsAccountId, card.usdAccountId].map((id, index) => ({
+        id,
+        name: `Visa ${String(index)}`,
+        currency: index === 0 ? 'ARS' : 'USD',
+        type: 'credit_card',
+        openingBalance: '0',
+        balance: index === 0 ? balance : '0',
+        includeInAvailable: false,
+        archived: false,
+        archivedAt: null,
+        createdAt: '2026-10-06T12:00:00.000Z',
+      })),
+      total: 2,
+    },
+  });
+  /** 9,000 owed on the first read, 1,000 on the next one. */
+  const paidDown = { [ACCOUNTS_PATH]: [owing('-900000'), owing('-100000')] };
+  const debtShows = (amount: string) =>
+    waitFor(() => {
+      expect(screen.getByText(d.totalDebt).parentElement?.textContent).toContain(amount);
+    });
+  const show = () => {
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    return userEvent.setup();
+  };
+
+  it('reads the total debt again after marking a statement as paid', async () => {
+    stubApi({
+      ...loaded([OCTOBER, unpaid]),
+      ...paidDown,
+      [`POST ${STATEMENTS_PATH}/${SEPTEMBER.id}/settle`]: { status: 200, body: unpaid },
+    });
+    const user = show();
+    await debtShows('9,000');
+
+    await user.click(screen.getByRole('button', { name: inPeriod(d.settleLabel) }));
+    await user.click(screen.getByRole('button', { name: d.settleSubmit }));
+
+    await debtShows('1,000');
+  });
+
+  it('reads the total debt again after restarting the card', async () => {
+    stubApi({
+      ...loaded([OCTOBER, unpaid]),
+      ...paidDown,
+      [`GET ${CARD_PATH}/contents?from=2026-09`]: {
+        status: 200,
+        body: {
+          expenses: 1,
+          installmentPurchases: 0,
+          payments: 0,
+          adjustments: 0,
+          keptGroupExpenses: 0,
+        },
+      },
+      [`DELETE ${CARD_PATH}/contents?from=2026-09`]: { status: 204 },
+    });
+    const user = show();
+    await debtShows('9,000');
+
+    await user.click(screen.getByRole('button', { name: r.title }));
+    await screen.findByText('1 expense');
+    await user.click(screen.getByRole('button', { name: r.submit }));
+
+    await debtShows('1,000');
+  });
+
+  it('reads the total debt again after deleting an installment purchase', async () => {
+    const purchase = {
+      id: '66666666-6666-4666-8666-666666666666',
+      cardId: ID,
+      categoryId: '77777777-7777-4777-8777-777777777777',
+      amount: '800000',
+      currency: 'ARS',
+      installmentCount: 2,
+      purchasedOn: '2026-10-01',
+      note: 'Desk',
+      createdAt: '2026-10-01T12:00:00.000Z',
+      installments: [],
+    };
+    stubApi({
+      ...loaded(),
+      ...paidDown,
+      [`GET ${PURCHASES_PATH}`]: [
+        { status: 200, body: { items: [purchase], pendingDebt: { ARS: '800000', USD: '0' } } },
+        NO_PURCHASES,
+      ],
+      [`DELETE ${PURCHASES_PATH}/${purchase.id}`]: { status: 204 },
+    });
+    const user = show();
+    await debtShows('9,000');
+
+    await user.click(screen.getByRole('button', { name: i.delete }));
+    await user.click(screen.getByRole('button', { name: i.confirmDelete }));
+
+    await debtShows('1,000');
+    expect(screen.getByText(i.empty)).toBeDefined();
+  });
+
+  it('reads every statement again after moving the dates of one', async () => {
+    const moved = statement({ closingDate: '2026-10-26' });
+    stubApi({
+      ...loaded(),
+      ...paidDown,
+      [`GET ${STATEMENTS_PATH}`]: [
+        { status: 200, body: { items: [OCTOBER, SEPTEMBER] } },
+        { status: 200, body: { items: [moved, unpaid] } },
+      ],
+      [`PATCH ${STATEMENTS_PATH}/${OCTOBER.id}`]: { status: 200, body: moved },
+    });
+    const user = show();
+
+    const october = await screen.findByRole('listitem', { name: month('2026-10') });
+    await user.click(within(october).getByRole('button', { name: d.edit }));
+    await user.click(within(october).getByRole('button', { name: d.save }));
+
+    expect(await screen.findByRole('link', { name: inPeriod(d.payLabel) })).toBeDefined();
+    await debtShows('1,000');
+  });
+
+  it('reads again after a queued change is sent, keeping the open form', async () => {
+    stubApi({ ...loaded(), ...paidDown });
+    const user = show();
+    await debtShows('9,000');
+    await user.click(screen.getByRole('button', { name: d.edit }));
+    const closing = screen.getByLabelText(d.closingDate);
+    await user.clear(closing);
+    await user.type(closing, '2026-10-27');
+
+    act(() => {
+      notifySyncFinished();
+    });
+
+    // No loading state in between: the page and the typed date stay.
+    expect(screen.getByLabelText(d.closingDate)).toBe(closing);
+    await debtShows('1,000');
+    expect(screen.getByLabelText<HTMLInputElement>(d.closingDate).value).toBe('2026-10-27');
+  });
+
+  it('keeps the page and says so when reading it again fails (sad path)', async () => {
+    stubApi({ ...loaded(), [ACCOUNTS_PATH]: [owing('-900000'), 'network-error'] });
+    show();
+    await debtShows('9,000');
+
+    act(() => {
+      notifySyncFinished();
+    });
+
+    expect(await screen.findByText(d.refreshFailed)).toBeDefined();
+    await debtShows('9,000');
   });
 });

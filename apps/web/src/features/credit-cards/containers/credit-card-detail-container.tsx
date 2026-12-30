@@ -8,7 +8,7 @@ import {
   type StatementResponse,
 } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FoldSection } from '@/components/ui/fold-section';
@@ -18,6 +18,7 @@ import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { onSyncFinished } from '@/lib/sync/sync-events';
 import {
   CardDaysForm,
   type CardDaysMessage,
@@ -59,6 +60,7 @@ type PageState =
 type Notice =
   | `errors.${ApiFailure['messageKey']}`
   | 'creditCards.detail.datesInvalid'
+  | 'creditCards.detail.refreshFailed'
   | 'creditCards.detail.debitNotSaved';
 
 /** The card page: default days, statements and deletion (FR-05 to FR-08). */
@@ -93,6 +95,17 @@ export function CreditCardDetailContainer({
   const [restarted, setRestarted] = useState(false);
   const [debitError, setDebitError] = useState<string | undefined>();
 
+  /**
+   * Reads the whole page again after a change, keeping what is on screen until the answer arrives.
+   * Debt, balances and statements all come from the API: nothing is worked out here.
+   */
+  const refresh = useCallback(() => {
+    setRequest((current) => current + 1);
+  }, []);
+
+  // A change queued offline moves the same figures once it is sent.
+  useEffect(() => onSyncFinished(refresh), [refresh]);
+
   useEffect(() => {
     let active = true;
     let pendingInstallments: Readonly<Record<string, string>> = {};
@@ -112,6 +125,9 @@ export function CreditCardDetailContainer({
     ]).then(([card, statements, purchases, accounts]) => {
       if (!active) return;
       if (card.ok && statements.ok && purchases.ok && accounts.ok) {
+        setNotice((current) =>
+          current === 'creditCards.detail.refreshFailed' ? undefined : current,
+        );
         setState({
           kind: 'ready',
           card: card.data,
@@ -129,7 +145,13 @@ export function CreditCardDetailContainer({
       if (failure === undefined) return;
       if (failure.code === 'UNAUTHENTICATED') router.replace('/sign-in');
       else if (failure.code === 'NOT_FOUND') setState({ kind: 'notFound' });
-      else setState({ kind: 'failed', error: failure.messageKey });
+      else {
+        // A page that is already shown stays; only the first read can fail as a whole.
+        setNotice('creditCards.detail.refreshFailed');
+        setState((current) =>
+          current.kind === 'ready' ? current : { kind: 'failed', error: failure.messageKey },
+        );
+      }
     });
     return () => {
       active = false;
@@ -149,34 +171,6 @@ export function CreditCardDetailContainer({
     return false;
   }
 
-  async function reloadStatements() {
-    const result = await api.listStatements(cardId);
-    if (result.ok) {
-      setState((current) =>
-        current.kind === 'ready' ? { ...current, statements: result.data.items } : current,
-      );
-    }
-  }
-
-  async function reloadPurchases() {
-    const [statements, purchases] = await Promise.all([
-      api.listStatements(cardId),
-      api.listInstallmentPurchases(cardId),
-    ]);
-    if (statements.ok && purchases.ok) {
-      setState((current) =>
-        current.kind === 'ready'
-          ? {
-              ...current,
-              statements: statements.data.items,
-              purchases: purchases.data.items,
-              pendingDebt: purchases.data.pendingDebt,
-            }
-          : current,
-      );
-    }
-  }
-
   async function removePurchase(id: string) {
     setPending(true);
     setNotice(undefined);
@@ -184,7 +178,7 @@ export function CreditCardDetailContainer({
     setPending(false);
     setConfirmingPurchaseId(undefined);
     if (result.ok) {
-      await reloadPurchases();
+      refresh();
     } else if (!handleShared(result)) {
       // The purchase stays listed: nothing was removed.
       setNotice(`errors.${result.messageKey}`);
@@ -197,8 +191,8 @@ export function CreditCardDetailContainer({
     const result = await api.settleStatement(cardId, id);
     setPending(false);
     setSettlingId(undefined);
-    // What was paid beyond this statement moves to others, so all of them are read again.
-    if (result.ok) await reloadStatements();
+    // What was paid beyond this statement moves to others, and the debt goes down.
+    if (result.ok) refresh();
     else if (!handleShared(result)) setNotice(`errors.${result.messageKey}`);
   }
 
@@ -213,8 +207,7 @@ export function CreditCardDetailContainer({
     if (result.ok || result.code === 'NOT_FOUND') {
       setUndoTarget(undefined);
       setUndoResult(result.ok ? 'done' : 'alreadyUndone');
-      // Balances, debt and every statement the payment reached are read again.
-      setRequest((current) => current + 1);
+      refresh();
     } else if (!handleShared(result)) {
       setNotice(`errors.${result.messageKey}`);
     }
@@ -236,6 +229,8 @@ export function CreditCardDetailContainer({
             }
           : current,
       );
+      // The new dates can move purchases and payments between the other statements.
+      refresh();
     } else if (handleShared(result)) {
       return;
     } else if (result.code === 'VALIDATION_FAILED') {
@@ -245,7 +240,7 @@ export function CreditCardDetailContainer({
       setNotice(`errors.${result.messageKey}`);
       if (result.code === 'STATEMENT_CLOSED') {
         setEditingId(undefined);
-        await reloadStatements();
+        refresh();
       }
     }
   }
@@ -277,7 +272,7 @@ export function CreditCardDetailContainer({
     if (result.ok) {
       const card = result.data;
       setState((current) => (current.kind === 'ready' ? { ...current, card } : current));
-      if (movesDays) await reloadStatements();
+      if (movesDays) refresh();
     } else if (handleShared(result)) {
       return;
     } else if (result.code === 'VALIDATION_FAILED') {
@@ -523,7 +518,7 @@ export function CreditCardDetailContainer({
               setNotice(undefined);
               setDeleteError(undefined);
               setRestarted(true);
-              void reloadPurchases();
+              refresh();
               window.scrollTo({ top: 0 });
             }}
             onFailure={(failure) => {
