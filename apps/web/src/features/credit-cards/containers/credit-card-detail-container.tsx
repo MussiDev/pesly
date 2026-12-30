@@ -32,6 +32,7 @@ import { DebitAccountsForm } from '../components/debit-accounts-form';
 import { InstallmentPurchaseList } from '../components/installment-purchase-list';
 import type { StatementDatesValues } from '../components/statement-dates-form';
 import { StatementList } from '../components/statement-list';
+import type { UndoTarget } from '../components/undo-payment';
 import { RestartCardContainer } from './restart-card-container';
 import { buildCardUpdate, parseReminderDays } from '../card-reminder-request';
 import { parseDay } from '../credit-card-form-errors';
@@ -87,6 +88,8 @@ export function CreditCardDetailContainer({
     debitFailed ? 'creditCards.detail.debitNotSaved' : undefined,
   );
   const [settlingId, setSettlingId] = useState<string | undefined>();
+  const [undoTarget, setUndoTarget] = useState<UndoTarget | undefined>();
+  const [undoResult, setUndoResult] = useState<'done' | 'alreadyUndone' | undefined>();
   const [restarted, setRestarted] = useState(false);
   const [debitError, setDebitError] = useState<string | undefined>();
 
@@ -197,6 +200,24 @@ export function CreditCardDetailContainer({
     // What was paid beyond this statement moves to others, so all of them are read again.
     if (result.ok) await reloadStatements();
     else if (!handleShared(result)) setNotice(`errors.${result.messageKey}`);
+  }
+
+  /** The same delete the movements screen uses; a payment is an ordinary movement. */
+  async function undoPayment(movementId: string) {
+    setPending(true);
+    setNotice(undefined);
+    setUndoResult(undefined);
+    const result = await api.deleteMovement(movementId);
+    setPending(false);
+    // Already gone (404) is what was asked for, done from somewhere else.
+    if (result.ok || result.code === 'NOT_FOUND') {
+      setUndoTarget(undefined);
+      setUndoResult(result.ok ? 'done' : 'alreadyUndone');
+      // Balances, debt and every statement the payment reached are read again.
+      setRequest((current) => current + 1);
+    } else if (!handleShared(result)) {
+      setNotice(`errors.${result.messageKey}`);
+    }
   }
 
   async function saveStatement(id: string, values: StatementDatesValues) {
@@ -371,6 +392,11 @@ export function CreditCardDetailContainer({
           <AlertDescription>{t(notice)}</AlertDescription>
         </Alert>
       ) : null}
+      {undoResult ? (
+        <Alert role="status">
+          <AlertDescription>{t(`creditCards.detail.undo.${undoResult}`)}</AlertDescription>
+        </Alert>
+      ) : null}
       <CardSummary
         cardName={state.card.name}
         statements={state.statements}
@@ -402,6 +428,22 @@ export function CreditCardDetailContainer({
             void settle(id);
           }}
           pending={pending}
+          undo={{
+            target: undoTarget,
+            accountNames: new Map(accounts.map((account) => [account.id, account.name])),
+            autoDebit: {
+              ARS: card.debitArsAccountId !== null,
+              USD: card.debitUsdAccountId !== null,
+            },
+            onAsk: (target) => {
+              setNotice(undefined);
+              setUndoResult(undefined);
+              setUndoTarget(target);
+            },
+            onUndo: (movementId) => {
+              void undoPayment(movementId);
+            },
+          }}
           onEdit={(id) => {
             setNotice(undefined);
             setEditingId(id);

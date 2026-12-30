@@ -657,3 +657,176 @@ describe('CreditCardDetailContainer total debt', () => {
     expect(tile?.textContent).toContain('8,000');
   });
 });
+
+describe('undoing a statement payment', () => {
+  const d = en.creditCards.detail;
+  const u = en.creditCards.detail.undo;
+  const inPeriod = (text: string) => text.replace('{period}', month('2026-09'));
+  const account = {
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Bank',
+    type: 'bank_account',
+    currency: 'ARS',
+    openingBalance: '0',
+    balance: '500000',
+    includeInAvailable: true,
+    archivedAt: null,
+    archived: false,
+    createdAt: '2026-10-01T12:00:00.000Z',
+  };
+  const applied = (overrides: Partial<NonNullable<StatementResponse['appliedPayments']>[0]>) => ({
+    movementId: '44444444-4444-4444-8444-444444444444',
+    kind: 'transfer' as const,
+    currency: 'ARS' as const,
+    amount: '300000',
+    applied: '300000',
+    sourceAccountId: account.id,
+    sourceAmount: '300000',
+    occurredAt: '2026-10-02T15:00:00.000Z',
+    alsoCovers: [],
+    ...overrides,
+  });
+  const first = applied({});
+  const second = applied({
+    movementId: '55555555-5555-4555-8555-555555555555',
+    amount: '600000',
+    applied: '600000',
+    sourceAmount: '600000',
+    occurredAt: '2026-10-04T15:00:00.000Z',
+  });
+  const paidWith = (...payments: ReturnType<typeof applied>[]): StatementResponse => ({
+    ...SEPTEMBER,
+    totals: { ARS: '900000', USD: '1000' },
+    payments: {
+      ARS: { paid: '900000', status: 'paid' },
+      USD: { paid: '1000', status: 'paid' },
+    },
+    appliedPayments: payments,
+  });
+  const unpaid: StatementResponse = {
+    ...SEPTEMBER,
+    totals: { ARS: '900000', USD: '1000' },
+    payments: { ARS: { paid: '0', status: 'unpaid' }, USD: { paid: '0', status: 'unpaid' } },
+  };
+
+  const routes = (
+    statements: StatementResponse,
+    removal: { status: number; body?: unknown } | 'network-error' = { status: 204 },
+    after: StatementResponse = unpaid,
+    movementId = first.movementId,
+  ) => ({
+    ...loaded(),
+    [`GET ${STATEMENTS_PATH}`]: [
+      { status: 200, body: { items: [statements] } },
+      { status: 200, body: { items: [after] } },
+    ],
+    [ACCOUNTS_PATH]: {
+      status: 200,
+      body: { ...NO_ACCOUNTS.body, items: [account], total: 1 },
+    },
+    [`DELETE /movements/${movementId}`]: removal,
+  });
+
+  const open = async (name = u.ars) => {
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', {
+        name: u.buttonLabel.replace('{action}', name).replace('{period}', month('2026-09')),
+      }),
+    );
+    return user;
+  };
+
+  it('says what happens to the money, deletes that movement and offers to pay again', async () => {
+    const { calls } = stubApi(routes(paidWith(first)));
+    const user = await open();
+
+    expect(screen.getByText(/go back to Bank/)).toBeDefined();
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+    await user.click(screen.getByRole('button', { name: u.submit }));
+
+    expect(await screen.findByText(u.done)).toBeDefined();
+    expect(screen.getByRole('link', { name: inPeriod(d.payLabel) })).toBeDefined();
+    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('lets the person choose among several payments and deletes only that one', async () => {
+    const { calls } = stubApi(
+      routes(paidWith(first, second), { status: 204 }, unpaid, second.movementId),
+    );
+    const user = await open();
+
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: u.submit });
+    expect(submit.disabled).toBe(true);
+    await user.click(screen.getByRole('radio', { name: /6,000/ }));
+    await user.click(submit);
+
+    await screen.findByText(u.done);
+    expect(calls.filter((call) => call.method === 'DELETE').map((call) => call.path)).toEqual([
+      `/movements/${second.movementId}`,
+    ]);
+  });
+
+  it('explains a dollar payment made with pesos that also covers another statement', async () => {
+    stubApi(
+      routes(
+        paidWith(
+          applied({
+            kind: 'exchange',
+            currency: 'USD',
+            amount: '1000',
+            applied: '1000',
+            sourceAmount: '1500000',
+            alsoCovers: ['2026-08'],
+          }),
+        ),
+      ),
+    );
+    await open(u.usd);
+
+    expect(screen.getByText(/15,000.*go back to Bank/)).toBeDefined();
+    expect(screen.getByText(new RegExp(month('2026-08')))).toBeDefined();
+    const ars = u.buttonLabel.replace('{action}', u.ars).replace('{period}', month('2026-09'));
+    expect(screen.queryByRole('button', { name: ars })).toBeNull();
+  });
+
+  it('says that no money moves when the statement was only marked as paid', async () => {
+    stubApi(
+      routes(paidWith(applied({ kind: 'settled', sourceAccountId: null, sourceAmount: null }))),
+    );
+    await open();
+
+    expect(screen.getByText(/No money moves/)).toBeDefined();
+  });
+
+  it('reloads and says so when the payment was already undone elsewhere (404)', async () => {
+    stubApi(routes(paidWith(first), { status: 404, body: { code: 'NOT_FOUND' } }));
+    const user = await open();
+
+    await user.click(screen.getByRole('button', { name: u.submit }));
+
+    expect(await screen.findByText(u.alreadyUndone)).toBeDefined();
+    expect(screen.getByRole('heading', { name: card.name })).toBeDefined();
+  });
+
+  it('keeps the payment and says why when there is no connection (sad path)', async () => {
+    stubApi(routes(paidWith(first), 'network-error'));
+    const user = await open();
+
+    await user.click(screen.getByRole('button', { name: u.submit }));
+
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.queryByText(u.done)).toBeNull();
+  });
+
+  it('offers no undo when the API does not list the payments', async () => {
+    const old = { ...paidWith(first), appliedPayments: undefined };
+    stubApi(routes(old));
+    renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
+
+    await screen.findByRole('listitem', { name: month('2026-09') });
+
+    expect(screen.queryByRole('button', { name: new RegExp(u.ars) })).toBeNull();
+  });
+});

@@ -10,6 +10,7 @@ import type { Locale } from '@/i18n/routing';
 import { formatCalendarDate, formatPeriod } from '../format-dates';
 import { unpaidRemainders } from '../statement-remainder';
 import { StatementDatesForm, type StatementDatesValues } from './statement-dates-form';
+import { UndoPayment, type UndoPaymentProps } from './undo-payment';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface StatementListProps {
@@ -24,6 +25,7 @@ interface StatementListProps {
   onSave: (id: string, values: StatementDatesValues) => void;
   onAskSettle: (id: string | undefined) => void;
   onSettle: (id: string) => void;
+  undo: Omit<UndoPaymentProps, 'statement' | 'pending'>;
 }
 
 /** Newest first; only open statements can have their dates edited (FR-05, FR-07). */
@@ -38,6 +40,7 @@ export function StatementList({
   onSave,
   onAskSettle,
   onSettle,
+  undo,
 }: StatementListProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.detail');
@@ -187,6 +190,7 @@ export function StatementList({
                 </div>
               </div>
             ) : null}
+            <UndoPayment statement={statement} pending={pending} {...undo} />
             {editingId === statement.id ? (
               <StatementDatesForm
                 statement={statement}
