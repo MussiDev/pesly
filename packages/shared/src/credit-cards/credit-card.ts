@@ -165,6 +165,26 @@ export const statementInstallmentSchema = z.object({
 
 export type StatementInstallment = z.infer<typeof statementInstallmentSchema>;
 
+/** One movement that paid part of a statement in one currency (FR-02). */
+export const appliedPaymentSchema = z.object({
+  movementId: z.string(),
+  /** `settled` marked the statement as paid without taking money from any account. */
+  kind: z.enum(['transfer', 'exchange', 'settled']),
+  currency: z.enum(['ARS', 'USD']),
+  /** What the card received with this movement. */
+  amount: exactIntegerStringSchema,
+  /** The part of it that covers this statement. */
+  applied: exactIntegerStringSchema,
+  sourceAccountId: z.string().nullable(),
+  /** What left the source account, in its currency. */
+  sourceAmount: exactIntegerStringSchema.nullable(),
+  occurredAt: z.iso.datetime(),
+  /** The months (`YYYY-MM`) of the other statements this movement also covers. */
+  alsoCovers: z.array(z.string()),
+});
+
+export type AppliedPayment = z.infer<typeof appliedPaymentSchema>;
+
 export const statementResponseSchema = z.object({
   id: z.string(),
   cardId: z.string(),
@@ -176,6 +196,8 @@ export const statementResponseSchema = z.object({
   installments: z.array(statementInstallmentSchema),
   /** Paid amount and status per currency; `null` while the statement is open (spec D3). */
   payments: statementPaymentsSchema.nullable(),
+  /** Only in the statement list, on closed statements with payments; an older API omits it. */
+  appliedPayments: z.array(appliedPaymentSchema).optional(),
 });
 
 export type StatementResponse = z.infer<typeof statementResponseSchema>;

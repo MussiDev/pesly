@@ -824,3 +824,172 @@ describe('POST /credit-cards/:id/payments with an Idempotency-Key', () => {
     expect(preflight.headers['access-control-allow-headers']).toContain('idempotency-key');
   });
 });
+
+/** The movement a payment request recorded. */
+const idOf = (response: { body: unknown }) =>
+  statementPaymentResponseSchema.parse(response.body).movementId;
+
+/** Everything an undone payment must leave as it was before the payment. */
+async function snapshot(s: Setup, cardId: string, accounts: readonly string[]) {
+  const read = async (path: string) => {
+    const response = await call(s.app, 'get', path, s.ana);
+    expect(response.status).toBe(200);
+    return response.body as unknown;
+  };
+  return {
+    statements: await read(`/credit-cards/${cardId}/statements`),
+    purchases: await read(`/credit-cards/${cardId}/installment-purchases`),
+    spent: await read('/movements/summary'),
+    balances: await Promise.all(accounts.map((id) => balanceOf(s, id))),
+  };
+}
+
+async function statementsOf(s: Setup, cardId: string) {
+  const response = await call(s.app, 'get', `/credit-cards/${cardId}/statements`, s.ana);
+  expect(response.status).toBe(200);
+  return listStatementsResponseSchema.parse(response.body).items;
+}
+
+const undo = (s: Setup, movementId: string | undefined, cookies = s.ana) =>
+  call(s.app, 'delete', `/movements/${String(movementId)}`, cookies);
+
+/** Adds a 10.00 USD purchase to the October statement of the card. */
+async function usdPurchase(s: Setup, cardId: string, categoryId: string) {
+  const response = await call(s.app, 'post', `/credit-cards/${cardId}/expenses`, s.ana, {
+    currency: 'USD',
+    categoryId,
+    amount: '1000',
+    occurredAt: '2026-10-06T14:00:00.000Z',
+    rate: MANUAL_RATE,
+  });
+  expect(response.status).toBe(201);
+}
+
+const settle = (s: Setup, cardId: string, statementId: string) =>
+  call(s.app, 'post', `/credit-cards/${cardId}/statements/${statementId}/settle`, s.ana, {});
+
+describe('undoing a statement payment', () => {
+  it('lists each partial payment of a statement and deleting one restores only that one', async () => {
+    const s = await setup();
+    const { card } = await closedOctober(s);
+    const bank = await newAccount(connection.pool, s.anaId);
+    const other = await newAccount(connection.pool, s.anaId);
+    const first = await pay(s, card.id, paymentBody(bank, { amount: '2000000' }));
+    const before = await snapshot(s, card.id, [bank, other, card.arsAccountId]);
+
+    const second = await pay(
+      s,
+      card.id,
+      paymentBody(other, { amount: '4000000', occurredAt: '2026-11-02T14:00:00.000Z' }),
+    );
+    expect((await october(s, card.id)).appliedPayments).toEqual([
+      {
+        movementId: idOf(first),
+        kind: 'transfer',
+        currency: 'ARS',
+        amount: '2000000',
+        applied: '2000000',
+        sourceAccountId: bank,
+        sourceAmount: '2000000',
+        occurredAt: '2026-10-06T14:00:00.000Z',
+        alsoCovers: [],
+      },
+      expect.objectContaining({ movementId: idOf(second), applied: '4000000' }),
+    ]);
+
+    expect((await undo(s, idOf(second))).status).toBe(204);
+    expect(await snapshot(s, card.id, [bank, other, card.arsAccountId])).toEqual(before);
+    // A second click, or a second device, finds nothing left to undo.
+    expect((await undo(s, idOf(second))).status).toBe(404);
+    expect((await pay(s, card.id, paymentBody(other, { amount: '4000000' }))).status).toBe(201);
+    expect((await october(s, card.id)).payments?.ARS.status).toBe('paid');
+  });
+
+  it('says which other statements a payment covers and restores all of them', async () => {
+    const s = await setup();
+    const { card, categoryId } = await closedOctober(s);
+    await call(s.app, 'post', `/credit-cards/${card.id}/expenses`, s.ana, {
+      currency: 'ARS',
+      categoryId,
+      amount: '1000000',
+      occurredAt: '2026-11-05T14:00:00.000Z',
+      rate: MANUAL_RATE,
+    });
+    s.clock.current = new Date('2026-12-10T15:00:00.000Z');
+    const bank = await newAccount(connection.pool, s.anaId);
+    const before = await snapshot(s, card.id, [bank, card.arsAccountId]);
+
+    const paid = await pay(s, card.id, paymentBody(bank, { amount: '7000000' }));
+    const [september, later] = ['2026-10', '2026-11'];
+    const items = await statementsOf(s, card.id);
+    const of = (period: string) => items.find((item) => item.period === period)?.appliedPayments;
+    expect(of(september)).toEqual([
+      expect.objectContaining({ applied: '6000000', alsoCovers: [later] }),
+    ]);
+    expect(of(later)).toEqual([
+      expect.objectContaining({ applied: '1000000', alsoCovers: [september] }),
+    ]);
+
+    expect((await undo(s, idOf(paid))).status).toBe(204);
+    expect(await snapshot(s, card.id, [bank, card.arsAccountId])).toEqual(before);
+  });
+
+  it('returns the pesos that paid dollars to the peso account', async () => {
+    const s = await setup();
+    const { card, categoryId } = await closedOctober(s);
+    await usdPurchase(s, card.id, categoryId);
+    const bank = await newAccount(connection.pool, s.anaId);
+    const before = await snapshot(s, card.id, [bank, card.usdAccountId]);
+
+    const paid = await pay(
+      s,
+      card.id,
+      paymentBody(bank, { currency: 'USD', amount: '1000', pesosAmount: '1500000' }),
+    );
+    expect((await october(s, card.id)).appliedPayments).toEqual([
+      expect.objectContaining({
+        kind: 'exchange',
+        currency: 'USD',
+        amount: '1000',
+        applied: '1000',
+        sourceAccountId: bank,
+        sourceAmount: '1500000',
+      }),
+    ]);
+
+    expect((await undo(s, idOf(paid))).status).toBe(204);
+    expect(await snapshot(s, card.id, [bank, card.usdAccountId])).toEqual(before);
+  });
+
+  it('undoes "already paid" in each currency and lets it be marked again', async () => {
+    const s = await setup();
+    const { card, categoryId } = await closedOctober(s);
+    await usdPurchase(s, card.id, categoryId);
+    const before = await snapshot(s, card.id, [card.arsAccountId, card.usdAccountId]);
+    const { id } = await october(s, card.id);
+
+    expect((await settle(s, card.id, id)).status).toBe(200);
+    const applied = (await october(s, card.id)).appliedPayments ?? [];
+    expect(applied).toEqual([
+      expect.objectContaining({ kind: 'settled', currency: 'ARS', sourceAccountId: null }),
+      expect.objectContaining({ kind: 'settled', currency: 'USD', sourceAmount: null }),
+    ]);
+
+    for (const payment of applied) {
+      expect((await undo(s, payment.movementId)).status).toBe(204);
+    }
+    expect(await snapshot(s, card.id, [card.arsAccountId, card.usdAccountId])).toEqual(before);
+    expect((await settle(s, card.id, id)).status).toBe(200);
+    expect((await october(s, card.id)).payments?.ARS.status).toBe('paid');
+  });
+
+  it("answers 404 to someone else's undo and keeps the payment (sad path)", async () => {
+    const s = await setup();
+    const { card } = await closedOctober(s);
+    const bank = await newAccount(connection.pool, s.anaId);
+    const paid = await pay(s, card.id, paymentBody(bank));
+
+    expect((await undo(s, idOf(paid), s.bob)).status).toBe(404);
+    expect((await october(s, card.id)).appliedPayments).toHaveLength(1);
+  });
+});

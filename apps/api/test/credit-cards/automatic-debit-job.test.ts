@@ -576,3 +576,20 @@ describe('createAutomaticDebitJob', () => {
     expect(index).not.toMatch(/jobs|automatic-debit-source|automatic-debit-job|AutomaticDebitJob/);
   });
 });
+
+describe('an automatic debit that was undone', () => {
+  it('is not recorded again by the next pass', async () => {
+    const { ownerId, card } = await scenario();
+    const { deps } = dependenciesFor(new MutableClock(new Date(DUE_0610)));
+    const job = createAutomaticDebitJob(deps);
+    await job.runOnce();
+    const [transfer] = await transfersOf(ownerId);
+    expect(transfer).toBeDefined();
+    await connection.pool.query('delete from movements where id = $1', [transfer?.id]);
+
+    await job.runOnce();
+
+    expect(await transfersOf(ownerId)).toEqual([]);
+    expect(await rowsOf(card.id)).toEqual([expect.objectContaining({ status: 'recorded' })]);
+  });
+});

@@ -1,6 +1,6 @@
 import type { AccessScope } from '../../../shared/access';
 import type { CreditCard } from '../../domain/credit-card';
-import type { CardReceipts } from '../../domain/statement-payment';
+import type { CardReceipts, ReceivedPayment } from '../../domain/statement-payment';
 
 /**
  * What the card has received, in minor units per currency: the transfers whose destination is one
@@ -9,4 +9,6 @@ import type { CardReceipts } from '../../domain/statement-payment';
  */
 export interface CardPayments {
   receivedByCard(scope: AccessScope, card: CreditCard): Promise<CardReceipts>;
+  /** The same movements one by one. */
+  listByCard(scope: AccessScope, card: CreditCard): Promise<ReceivedPayment[]>;
 }

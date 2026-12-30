@@ -660,6 +660,10 @@ export class FakeCardPayments implements CardPayments {
     private readonly credits?: FakeCardCredits,
   ) {}
 
+  listByCard(): Promise<[]> {
+    return Promise.resolve([]);
+  }
+
   receivedByCard(scope: AccessScope, card: CreditCard): Promise<CardReceipts> {
     const unassigned: StatementTotals = { ARS: 0n, USD: 0n };
     const byPeriod = new Map<string, StatementTotals>();
