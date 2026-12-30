@@ -601,7 +601,8 @@ describe('AGENTS.md (Q4, D8)', () => {
   );
 
   it('lists categories among the modules', () => {
-    const modules = /Modules follow the PRDs[^.]*?\)\s*:\s*([^.]*)\./.exec(agents)?.[1] ?? '';
+    const modules =
+      /Modules follow the product areas[^.]*?\)\s*:\s*([^.]*)\./.exec(agents)?.[1] ?? '';
     expect(modules).toContain('`categories`');
   });
 

@@ -9,8 +9,7 @@ const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 const OLD_SCOPE = ['@', 'argent/'].join('');
 const OLD_SCOPE_ESCAPED = ['@', 'argent', '\\', '/'].join('');
 
-/** History keeps the old scope on purpose (PRD Out of Scope). */
-const EXCLUDED_PREFIXES = ['docs/ddw/'];
+/** History keeps the old scope on purpose. */
 const EXCLUDED_FILES = ['CHANGELOG.md'];
 
 /** Keeps only the paths outside the history that is allowed to name the old scope. */
@@ -18,8 +17,7 @@ function oldScopeReferences(paths: readonly string[]): string[] {
   return paths
     .map((p) => p.replaceAll('\\', '/'))
     .filter((p) => p.length > 0)
-    .filter((p) => !EXCLUDED_FILES.includes(p))
-    .filter((p) => !EXCLUDED_PREFIXES.some((prefix) => p.startsWith(prefix)));
+    .filter((p) => !EXCLUDED_FILES.includes(p));
 }
 
 function scanTrackedFiles(): string[] {
@@ -37,7 +35,7 @@ function scanTrackedFiles(): string[] {
       '--untracked',
       '--',
       '.',
-      ...[...EXCLUDED_PREFIXES, ...EXCLUDED_FILES].map((excluded) => `:(exclude)${excluded}`),
+      ...EXCLUDED_FILES.map((excluded) => `:(exclude)${excluded}`),
     ],
     { cwd: repoRoot, encoding: 'utf8' },
   );
@@ -49,7 +47,7 @@ function scanTrackedFiles(): string[] {
 }
 
 describe('package scope', () => {
-  it('no tracked file outside docs/ddw and CHANGELOG.md references the old scope', () => {
+  it('no tracked file other than CHANGELOG.md references the old scope', () => {
     expect(scanTrackedFiles()).toEqual([]);
   });
 
@@ -59,15 +57,19 @@ describe('package scope', () => {
     expect(source).not.toContain(OLD_SCOPE_ESCAPED);
   });
 
-  it('package scope error: a file still referencing the old scope is reported by path, and docs/ddw and CHANGELOG.md are not', () => {
+  it('package scope error: a file still referencing the old scope is reported by path, and CHANGELOG.md is not', () => {
     expect(
       oldScopeReferences([
         'apps/web/src/lib/api-client.ts',
-        'docs/ddw/specs/spec-FEAT-002.md',
+        'docs/audit/audit.md',
         'CHANGELOG.md',
         'apps\\api\\scripts\\build.mjs',
         '',
       ]),
-    ).toEqual(['apps/web/src/lib/api-client.ts', 'apps/api/scripts/build.mjs']);
+    ).toEqual([
+      'apps/web/src/lib/api-client.ts',
+      'docs/audit/audit.md',
+      'apps/api/scripts/build.mjs',
+    ]);
   });
 });
