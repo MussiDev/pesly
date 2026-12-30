@@ -12,7 +12,7 @@ const SCANNED = ['src/features/reports', 'src/app/[locale]/(app)/reports'];
 /** The dependency lists of `apps/web/package.json` on main: the slice adds no library (NFR-07). */
 const RUNTIME_DEPENDENCIES = {
   '@pesly/shared': 'workspace:*',
-  // On-device text recognition of image-only statements (docs/ddw/specs/spec-statement-ocr.md).
+  // On-device text recognition of image-only statements.
   '@tesseract.js-data/spa': '1.0.0',
   '@serwist/turbopack': '9.5.12',
   'class-variance-authority': '^0.7.1',

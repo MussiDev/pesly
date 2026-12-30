@@ -26,7 +26,7 @@ const SCANNED = [
  */
 const RUNTIME_DEPENDENCIES = {
   '@pesly/shared': 'workspace:*',
-  // On-device text recognition of image-only statements (docs/ddw/specs/spec-statement-ocr.md).
+  // On-device text recognition of image-only statements.
   '@tesseract.js-data/spa': '1.0.0',
   '@serwist/turbopack': '9.5.12',
   'class-variance-authority': '^0.7.1',

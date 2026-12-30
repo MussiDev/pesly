@@ -5,7 +5,7 @@
 - Conversation with the user: the language the user writes in.
 - Working language for artifacts (code, identifiers, comments, docs, PRDs, specs, ADRs, commit
   messages): **English**.
-- User-facing UI copy: **Spanish and English** (bilingual interface, PRD 01 FR-26). Never hardcode
+- User-facing UI copy: **Spanish and English** (bilingual interface). Never hardcode
   UI strings; every string goes through the i18n catalogs.
 
 ## What this project is
@@ -15,8 +15,9 @@ daily movements in ARS and USD with frozen exchange rates, credit cards with ins
 Splitwise-style groups and households, savings goals, budgets, investments and recurring
 payments — usable offline at the moment of paying.
 
-**Reference:** `docs/ddw/discovery/concept-DISC-001.md` and the PRDs in `docs/ddw/prd/`
-(`prd-DISC-001-01.md` to `prd-DISC-001-10.md`).
+**Past planning documents:** identifiers such as `PRD 01 FR-24` or `DISC-001-03b` in code comments and
+the CHANGELOG point to discovery, PRD and spec documents that were removed from the tree; they remain
+in Git history. The rules that are in force are the ones written in this file.
 
 ## Stack
 
@@ -46,7 +47,7 @@ payments — usable offline at the moment of paying.
 - **API (hexagonal):** `apps/api/src/<module>/` with `domain/` (entities, value objects, pure
   rules), `application/` (use cases, ports), `infrastructure/` (Drizzle repositories, HTTP
   routes, external adapters). Domain never imports from infrastructure.
-- **Modules follow the PRDs** (screaming architecture): `identity`, `accounts`, `categories`,
+- **Modules follow the product areas** (screaming architecture): `identity`, `accounts`, `categories`,
   `movements`, `exchange-rates`, `sync`, `groups`, `budgets`, `goals`, `investments`, `recurring`,
   `credit-cards`, `reports`, `data-export`.
 - **Approved exception to the i18n catalogs:** default category names (Spanish and English) live in
@@ -61,7 +62,7 @@ payments — usable offline at the moment of paying.
 - **External services behind adapters:** dolarapi.com (rates), CoinGecko (crypto prices), Google
   OAuth, the email provider and Web Push each live behind a port with one adapter, so they can be
   replaced.
-- **Stateless API:** no session or cache state in process memory (PRD 01 NFR-09).
+- **Stateless API:** no session or cache state in process memory.
 - **Validation and typing:** every route validates params, query and body with a Zod schema
   from `packages/shared` through one shared validation middleware, and handlers receive the
   inferred types; responses are typed with the same schemas. No route reads `req.body`
@@ -70,7 +71,7 @@ payments — usable offline at the moment of paying.
   middleware; no silent `catch`.
 - **Naming:** files in kebab-case, React components in PascalCase, database tables and columns in
   snake_case.
-- **Dependencies:** a new runtime dependency is justified in the spec before it is added.
+- **Dependencies:** a new runtime dependency is justified in the pull request that adds it.
 
 ## Code conventions
 
@@ -80,7 +81,7 @@ payments — usable offline at the moment of paying.
 - **Rounding leftovers are deterministic:** leftover minor units go to the payer first (groups)
   or to the first installment (credit cards).
 - **Dates:** stored in UTC; "today", "this month" and schedules are computed in the user's time
-  zone (PRD 01 FR-24).
+  zone.
 - **Every query on user data is scoped by owner or group membership**; access to data that is not
   the user's answers 404, never 403.
 - No `any`. If it is unavoidable, it carries a comment explaining why.

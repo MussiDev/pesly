@@ -14,7 +14,7 @@ The project is designed around a simple principle:
 
 ## 📍 Status
 
-Pesly is under active development. This README describes the product the project is building; this section says what exists today. The list is kept honest by the PRDs in `docs/ddw/prd/` and by the CHANGELOG.
+Pesly is under active development. This README describes the product the project is building; this section says what exists today. The list is kept honest by the CHANGELOG.
 
 ### Built
 
@@ -143,7 +143,7 @@ pesly/
 │   └── shared/              # Shared contracts and domain utilities
 │
 ├── docs/
-│   └── ddw/                 # Discovery, PRDs, specs and security docs
+│   └── audit/               # Product and UX audits
 │
 ├── scripts/
 │
@@ -956,42 +956,7 @@ Domain concepts such as predefined categories are treated differently from UI st
 
 # 📚 Documentation
 
-Documentation is treated as part of the engineering process.
-
-The repository contains documentation for:
-
-```text
-Discovery
-PRDs
-Specifications
-Security
-Architecture
-Implementation
-Validation
-Reports
-```
-
-The development process is based on traceability:
-
-```text
-Product idea
-     ↓
-Discovery
-     ↓
-PRD
-     ↓
-Acceptance criteria
-     ↓
-Technical specification
-     ↓
-Implementation
-     ↓
-Tests
-     ↓
-Validation
-```
-
-This makes architectural decisions discoverable rather than leaving them implicit in the code.
+This README describes the product and its architecture, `AGENTS.md` holds the conventions in force, and the CHANGELOG records what was built. Earlier discovery, PRD, specification and validation documents were removed from the tree and remain in Git history.
 
 ---
 
@@ -1133,12 +1098,7 @@ Check `.env.example` for the variables each application reads, and `docker-compo
 │           └── ...
 │
 ├── docs/
-│   └── ddw/
-│       ├── discovery/
-│       ├── prd/
-│       ├── specs/
-│       ├── security/
-│       └── reports/
+│   └── audit/
 │
 ├── scripts/
 ├── package.json
