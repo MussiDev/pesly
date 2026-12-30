@@ -167,15 +167,21 @@ export function attributePayments(
           ([a], [b]) =>
             a.currency.localeCompare(b.currency) || ordered.indexOf(a) - ordered.indexOf(b),
         )
-        .map(([{ period: _period, ...payment }, applied]) => ({
-          ...payment,
+        .map(([{ movementId, kind, currency, amount, ...source }, applied]) => ({
+          movementId,
+          kind,
+          currency,
+          amount,
+          sourceAccountId: source.sourceAccountId,
+          sourceAmount: source.sourceAmount,
+          occurredAt: source.occurredAt,
           applied,
           alsoCovers: closedStatements
             .filter(
               (other) =>
                 other.id !== statement.id &&
                 [...(parts.get(other.id) ?? [])].some(
-                  ([p, amount]) => p.movementId === payment.movementId && amount > 0n,
+                  ([p, part]) => p.movementId === movementId && part > 0n,
                 ),
             )
             .map((other) => other.period),

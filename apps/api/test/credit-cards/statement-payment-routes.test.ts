@@ -825,6 +825,10 @@ describe('POST /credit-cards/:id/payments with an Idempotency-Key', () => {
   });
 });
 
+/** The movement a payment request recorded. */
+const idOf = (response: { body: unknown }) =>
+  statementPaymentResponseSchema.parse(response.body).movementId;
+
 /** Everything an undone payment must leave as it was before the payment. */
 async function snapshot(s: Setup, cardId: string, accounts: readonly string[]) {
   const read = async (path: string) => {
@@ -880,7 +884,7 @@ describe('undoing a statement payment', () => {
     );
     expect((await october(s, card.id)).appliedPayments).toEqual([
       {
-        movementId: first.body.movementId,
+        movementId: idOf(first),
         kind: 'transfer',
         currency: 'ARS',
         amount: '2000000',
@@ -890,13 +894,13 @@ describe('undoing a statement payment', () => {
         occurredAt: '2026-10-06T14:00:00.000Z',
         alsoCovers: [],
       },
-      expect.objectContaining({ movementId: second.body.movementId, applied: '4000000' }),
+      expect.objectContaining({ movementId: idOf(second), applied: '4000000' }),
     ]);
 
-    expect((await undo(s, second.body.movementId as string)).status).toBe(204);
+    expect((await undo(s, idOf(second))).status).toBe(204);
     expect(await snapshot(s, card.id, [bank, other, card.arsAccountId])).toEqual(before);
     // A second click, or a second device, finds nothing left to undo.
-    expect((await undo(s, second.body.movementId as string)).status).toBe(404);
+    expect((await undo(s, idOf(second))).status).toBe(404);
     expect((await pay(s, card.id, paymentBody(other, { amount: '4000000' }))).status).toBe(201);
     expect((await october(s, card.id)).payments?.ARS.status).toBe('paid');
   });
@@ -926,7 +930,7 @@ describe('undoing a statement payment', () => {
       expect.objectContaining({ applied: '1000000', alsoCovers: [september] }),
     ]);
 
-    expect((await undo(s, paid.body.movementId as string)).status).toBe(204);
+    expect((await undo(s, idOf(paid))).status).toBe(204);
     expect(await snapshot(s, card.id, [bank, card.arsAccountId])).toEqual(before);
   });
 
@@ -953,7 +957,7 @@ describe('undoing a statement payment', () => {
       }),
     ]);
 
-    expect((await undo(s, paid.body.movementId as string)).status).toBe(204);
+    expect((await undo(s, idOf(paid))).status).toBe(204);
     expect(await snapshot(s, card.id, [bank, card.usdAccountId])).toEqual(before);
   });
 
@@ -985,7 +989,7 @@ describe('undoing a statement payment', () => {
     const bank = await newAccount(connection.pool, s.anaId);
     const paid = await pay(s, card.id, paymentBody(bank));
 
-    expect((await undo(s, paid.body.movementId as string, s.bob)).status).toBe(404);
+    expect((await undo(s, idOf(paid), s.bob)).status).toBe(404);
     expect((await october(s, card.id)).appliedPayments).toHaveLength(1);
   });
 });
