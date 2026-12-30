@@ -28,6 +28,8 @@ export class ListSettlements {
     return this.deps.settlements.listSettlements(groupId, {
       limit: query.limit ?? GROUP_SETTLEMENTS_PAGE_SIZE_DEFAULT,
       ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
+      ...(query.from !== undefined ? { from: new Date(query.from) } : {}),
+      ...(query.to !== undefined ? { to: new Date(query.to) } : {}),
     });
   }
 }

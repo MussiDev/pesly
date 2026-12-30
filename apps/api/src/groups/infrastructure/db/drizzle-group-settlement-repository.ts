@@ -1,5 +1,5 @@
 import { AppError, type AccountCurrency, type RateType } from '@pesly/shared';
-import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import { ResourceNotFound } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
 import { violatedConstraint } from '../../../shared/db/pg-errors';
@@ -471,10 +471,15 @@ export class DrizzleGroupSettlementRepository implements GroupSettlementReposito
     query: ListSettlementsPageQuery,
   ): Promise<GroupSettlementPageResult> {
     const cursor = query.cursor === undefined ? null : decodeCursor(query.cursor);
+    const inPeriod = and(
+      eq(groupSettlements.groupId, groupId),
+      query.from === undefined ? undefined : gte(groupSettlements.occurredAt, query.from),
+      query.to === undefined ? undefined : lte(groupSettlements.occurredAt, query.to),
+    );
     const rows = await this.db
       .select(settlementColumns)
       .from(groupSettlements)
-      .where(and(eq(groupSettlements.groupId, groupId), afterCursor(cursor)))
+      .where(and(inPeriod, afterCursor(cursor)))
       .orderBy(desc(groupSettlements.occurredAt), desc(groupSettlements.id))
       .limit(query.limit + 1);
     const page = pageOf(rows, query.limit);
@@ -494,7 +499,7 @@ export class DrizzleGroupSettlementRepository implements GroupSettlementReposito
           count: sql<number>`count(*)::int`,
         })
         .from(groupSettlements)
-        .where(and(eq(groupSettlements.groupId, groupId), sql`${groupSettlements.amount} > 0`))
+        .where(and(inPeriod, sql`${groupSettlements.amount} > 0`))
         .groupBy(
           groupSettlements.fromMemberId,
           groupSettlements.toMemberId,
