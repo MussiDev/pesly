@@ -168,15 +168,13 @@ export function IncomeExpensesScreen({
                 </Button>
               }
             >
-              <p className="sr-only">
-                {t('incomeExpenses.chartSummary', {
+              <ColumnChart
+                label={t('incomeExpenses.chartName')}
+                summary={t('incomeExpenses.chartSummary', {
                   from: day(view.from),
                   to: day(view.to),
                   months: months.length,
                 })}
-              </p>
-              <ColumnChart
-                label={t('incomeExpenses.chartName')}
                 legend={{ up: t('incomeExpenses.income'), down: t('incomeExpenses.expenses') }}
                 formatTick={(value) => (hidden ? '' : formatCompact(value, locale))}
                 columns={months.map((month) => ({

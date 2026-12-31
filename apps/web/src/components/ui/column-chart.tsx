@@ -23,6 +23,8 @@ interface ColumnChartProps {
   formatTick: (value: bigint) => string;
   /** The names of the two halves of a mirrored chart. */
   legend?: { up: string; down: string };
+  /** What the chart covers, in one sentence, for who does not see it. */
+  summary?: string;
   className?: string;
 }
 
@@ -36,7 +38,14 @@ const largest = (values: readonly bigint[]) => values.reduce((a, b) => (b > a ? 
  * Columns over a scale, with a second series mirrored under the baseline when there is one. The
  * list under the drawing is the drawing: each column carries its values as text.
  */
-export function ColumnChart({ label, columns, formatTick, legend, className }: ColumnChartProps) {
+export function ColumnChart({
+  label,
+  columns,
+  formatTick,
+  legend,
+  summary,
+  className,
+}: ColumnChartProps) {
   // With one column pointed out, the others step back.
   const hasHighlight = columns.some((column) => column.highlighted === true);
   const top = scaleTop(largest(columns.map((column) => column.up)));
@@ -53,6 +62,7 @@ export function ColumnChart({ label, columns, formatTick, legend, className }: C
 
   return (
     <figure aria-label={label} data-slot="column-chart" className={cn('grid gap-3', className)}>
+      {summary === undefined ? null : <figcaption className="sr-only">{summary}</figcaption>}
       {legend ? <ChartLegend entries={[legend.up, legend.down]} /> : null}
       <div className="flex min-w-0 gap-2">
         <div
