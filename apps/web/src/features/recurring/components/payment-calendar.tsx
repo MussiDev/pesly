@@ -1,7 +1,6 @@
 'use client';
 import {
   addMonths,
-  clampDay,
   dueDatesBetween,
   todayInTimeZone,
   type RecurringPaymentResponse,
@@ -25,6 +24,17 @@ export function scheduleFor(
   );
 }
 
+/** Every day of the month `start` opens, `YYYY-MM-DD`. */
+function daysOfMonth(start: Date): string[] {
+  const days: string[] = [];
+  const day = new Date(start);
+  while (day.getUTCMonth() === start.getUTCMonth()) {
+    days.push(day.toISOString().slice(0, 10));
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return days;
+}
+
 export function PaymentCalendar({
   payments,
   lookups,
@@ -42,7 +52,8 @@ export function PaymentCalendar({
   const year = month.slice(0, 4);
   const first = month + '-01';
   const start = new Date(first + 'T12:00:00Z');
-  const last = clampDay(Number(year), start.getUTCMonth() + 1, 31);
+  const days = daysOfMonth(start);
+  const last = days.at(-1) ?? first;
   const dates = scheduleFor(payments, first, last);
   const annual = scheduleFor(payments, year + '-01-01', year + '-12-31');
   const sums = (items: typeof dates) => {
@@ -103,8 +114,7 @@ export function PaymentCalendar({
             })}
           </span>
         ))}
-        {Array.from({ length: Number(last.slice(-2)) }, (_, i) => {
-          const day = month + '-' + String(i + 1).padStart(2, '0');
+        {days.map((day, i) => {
           const due = dates.filter((e) => e.date === day);
           const style =
             i === 0 ? { gridColumnStart: 1 + ((start.getUTCDay() + 6) % 7) } : undefined;

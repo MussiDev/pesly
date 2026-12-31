@@ -4,6 +4,7 @@ import { ACCOUNT_CURRENCIES, exactIntegerStringSchema } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { Amount } from '@/components/ui/amount';
 import { BalanceCard } from '@/components/ui/balance-card';
+import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/routing';
 import type { CurrencyTotals } from '../totals';
 
@@ -51,10 +52,16 @@ export interface AccountsHeadlineProps {
   availableTotals: CurrencyTotals;
   /** Minor-unit strings per currency: every active account, card debt included. */
   netWorthTotals: CurrencyTotals;
+  /** What can be done with the money, on the same card. */
+  actions?: ReactNode;
 }
 
 /** Per currency, Available as the main figure and Net worth as the smaller secondary one. */
-export function AccountsHeadline({ availableTotals, netWorthTotals }: AccountsHeadlineProps) {
+export function AccountsHeadline({
+  availableTotals,
+  netWorthTotals,
+  actions,
+}: AccountsHeadlineProps) {
   const t = useTranslations('accounts');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
 
@@ -85,6 +92,7 @@ export function AccountsHeadline({ availableTotals, netWorthTotals }: AccountsHe
           }
         />
       ))}
+      {actions ? <div className="flex flex-wrap gap-2 sm:col-span-2">{actions}</div> : null}
     </div>
   );
 }

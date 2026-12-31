@@ -64,10 +64,16 @@ export const incomeExpensesResponseSchema = z.object({
 });
 export type IncomeExpensesResponse = z.infer<typeof incomeExpensesResponseSchema>;
 
+const currencyAmountsSchema = z.object({
+  ARS: exactIntegerStringSchema,
+  USD: exactIntegerStringSchema,
+});
+
 /**
  * `ars` and `usd` are in their own currencies; `total` is in the display currency. Exactly one of
  * `total` and `reason` is set: no rate for a non-zero foreign component gives `total` null and
- * `reason` `no_rate`.
+ * `reason` `no_rate`. `accounts` (cards included, as what they owe) and `investments` are two of the
+ * parts of `ars` and `usd`; the rest is what groups owe and the installments not billed yet.
  */
 export const netWorthPointSchema = z
   .object({
@@ -77,6 +83,9 @@ export const netWorthPointSchema = z
     total: exactIntegerStringSchema.nullable(),
     reason: z.literal('no_rate').nullable(),
     investmentsIncomplete: z.boolean(),
+    /** Absent in the previous release. */
+    accounts: currencyAmountsSchema.optional(),
+    investments: currencyAmountsSchema.optional(),
   })
   .refine((point) => (point.total === null) === (point.reason !== null), {
     message: 'Exactly one of total and reason must be set',

@@ -7,9 +7,11 @@ import {
   type ListAccountsResponse,
   type SetAccountBalanceRequest,
 } from '@pesly/shared';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { SavedCopyNotice } from '@/components/saved-copy-notice';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
+import { ValueHistoryContainer } from '@/features/reports/value-history-container';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
@@ -78,6 +80,7 @@ interface BalanceDialogState {
  */
 export function AccountsContainer({ cardsElsewhere = false, onAccounts }: AccountsContainerProps) {
   const api = useApiClient();
+  const t = useTranslations('reports');
   const router = useRouter();
   const online = useOnlineStatus();
   const [state, setState] = useState<ListState>({ kind: 'loading' });
@@ -366,6 +369,17 @@ export function AccountsContainer({ cardsElsewhere = false, onAccounts }: Accoun
         void startSetBalance(id);
       }}
       actionError={actionError}
+      history={
+        savedAt === undefined ? (
+          <ValueHistoryContainer
+            // Read again after a change, with the list.
+            key={request.id}
+            part="accounts"
+            title={t('history.accounts')}
+            description={t('history.accountsDescription')}
+          />
+        ) : null
+      }
       onToggleArchived={toggleArchived}
       onStartRename={(id) => {
         clearTransient();

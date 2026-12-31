@@ -15,6 +15,8 @@ export interface AssembledPoint {
   total: bigint | null;
   reason: 'no_rate' | null;
   investmentsIncomplete: boolean;
+  accounts: CurrencyAmounts;
+  investments: CurrencyAmounts;
 }
 
 export interface AssembleInput {
@@ -88,6 +90,8 @@ export function assemblePoints(input: AssembleInput): AssembledPoint[] {
       ars,
       usd,
       investmentsIncomplete: input.investments.incompleteDates.has(point.date),
+      accounts: account,
+      investments: investment,
     };
 
     const home = input.displayCurrency === 'ARS' ? ars : usd;

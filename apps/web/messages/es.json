@@ -3067,7 +3067,18 @@
       "selectedPoint": "Punto seleccionado: {date}",
       "announce": "{date}, {value}"
     },
-    "unconvertedRefunds": "{count, plural, one {# reembolso en otra moneda no tiene cotización y no se resta.} other {# reembolsos en otra moneda no tienen cotización y no se restan.}}"
+    "unconvertedRefunds": "{count, plural, one {# reembolso en otra moneda no tiene cotización y no se resta.} other {# reembolsos en otra moneda no tienen cotización y no se restan.}}",
+    "history": {
+      "accounts": "Evolución del saldo",
+      "accountsDescription": "Cuentas menos tarjetas, al cierre de cada mes.",
+      "investments": "Evolución del valor",
+      "investmentsDescription": "Lo que valían tus carteras al cierre de cada mes.",
+      "currency": "Moneda",
+      "range": "Período",
+      "months": "Últimos {count} meses",
+      "change": "{amount} este mes ({percent})",
+      "point": "{date}: {value}"
+    }
   },
   "categorySpending": {
     "title": "Gastos de la categoría",

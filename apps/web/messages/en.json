@@ -3067,7 +3067,18 @@
       "selectedPoint": "Selected point: {date}",
       "announce": "{date}, {value}"
     },
-    "unconvertedRefunds": "{count, plural, one {# refund in another currency has no rate and is not subtracted.} other {# refunds in another currency have no rate and are not subtracted.}}"
+    "unconvertedRefunds": "{count, plural, one {# refund in another currency has no rate and is not subtracted.} other {# refunds in another currency have no rate and are not subtracted.}}",
+    "history": {
+      "accounts": "Balance history",
+      "accountsDescription": "Accounts minus cards, at the end of each month.",
+      "investments": "Value history",
+      "investmentsDescription": "What your portfolios were worth at the end of each month.",
+      "currency": "Currency",
+      "range": "Period",
+      "months": "Last {count} months",
+      "change": "{amount} this month ({percent})",
+      "point": "{date}: {value}"
+    }
   },
   "categorySpending": {
     "title": "Category spending",
