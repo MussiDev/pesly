@@ -42,10 +42,10 @@ export function LedgerRow({ leading, title, cells, trailing }: LedgerRowProps) {
   return (
     <div
       data-slot="ledger-row"
-      className={cn('flex min-h-11 items-center gap-3 px-1 py-2.5', COLUMNS)}
+      className={cn('flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-1 py-2.5', COLUMNS)}
     >
       <div className="shrink-0">{leading}</div>
-      <div className="grid min-w-0 flex-1 gap-0.5 xl:contents">
+      <div className="grid min-w-0 flex-1 basis-26 gap-0.5 xl:contents">
         <div className="line-clamp-2 text-small font-medium break-words">{title}</div>
         <div className="text-caption break-words text-muted-foreground xl:contents">
           {cells.map((cell, index) =>
@@ -64,7 +64,8 @@ export function LedgerRow({ leading, title, cells, trailing }: LedgerRowProps) {
           )}
         </div>
       </div>
-      <div className="shrink-0 xl:justify-self-end">{trailing}</div>
+      {/* Goes to its own line rather than leave the title without room for a word. */}
+      <div className="ml-auto max-w-full shrink-0 xl:justify-self-end">{trailing}</div>
     </div>
   );
 }

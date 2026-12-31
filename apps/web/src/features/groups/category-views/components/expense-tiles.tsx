@@ -45,7 +45,7 @@ export function ExpenseTiles({
       {balances === undefined ? null : (
         <StatTile
           highlighted
-          className="max-md:col-span-2"
+          className="max-md:col-span-full"
           icon={<ArrowLeftRight />}
           label={t('balance')}
           values={pending.length === 0 ? [tDetail('settled')] : pending.map(standing)}

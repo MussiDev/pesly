@@ -324,7 +324,7 @@ export function MovementList({
           )}
           {days.map((group) => (
             <section key={group.key} className="grid gap-1">
-              <div className="flex items-center justify-between gap-2 px-1 text-small text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 px-1 text-small text-muted-foreground">
                 <h3>
                   <time dateTime={group.key}>
                     {formatDay(group.occurredAt, locale, group.zone)}
@@ -332,7 +332,7 @@ export function MovementList({
                 </h3>
                 {/* A day with one movement already shows its amount on the row: no repeated figure. */}
                 {group.items.length + group.purchases.length > 1 ? (
-                  <span className="tabular-nums">
+                  <span className="ml-auto tabular-nums">
                     {dayTotal(group.items, locale, formatMoney, group.purchases)}
                   </span>
                 ) : null}

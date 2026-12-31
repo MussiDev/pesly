@@ -124,7 +124,7 @@ export function CategoriesScreen({
                       name={row.label}
                       className="size-9"
                     />
-                    <span className="min-w-0 flex-1 basis-20 wrap-anywhere">{row.label}</span>
+                    <span className="min-w-0 flex-1 basis-28 wrap-anywhere">{row.label}</span>
                     <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 tabular-nums">
                       <span>{formatMoney(row.amount, view.currency, locale)}</span>
                       <span className="w-10 shrink-0 text-right text-muted-foreground">
