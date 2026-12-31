@@ -132,7 +132,8 @@ describe('BottomNav (AC-07, AC-08)', () => {
     const pill = nav.querySelector('ul');
     expect(pill?.classList.contains('border-t')).toBe(true);
     expect(pill?.classList.contains('rounded-pill')).toBe(false);
-    expect(pill?.classList.contains('bg-card')).toBe(true);
+    // On the landmark, so it also paints the home indicator's inset below the buttons.
+    expect(nav.classList.contains('bg-card')).toBe(true);
   });
 
   it('centres a raised circular add button', () => {
