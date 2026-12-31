@@ -114,21 +114,24 @@ export function CategoriesScreen({
             <Panel title={t('categories.detail')} headingAs="h3">
               <ul aria-label={t('categories.listName')} className="divide-y divide-border/70">
                 {view.rows.map((row) => (
-                  <li key={row.key} className="flex min-w-0 items-center gap-3 py-2.5 text-small">
+                  <li
+                    key={row.key}
+                    className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-small"
+                  >
                     <CategoryVisual
                       icon={row.icon ?? ''}
                       color={row.color ?? ''}
                       name={row.label}
                       className="size-9"
                     />
-                    <span className="min-w-0 flex-1 wrap-anywhere">{row.label}</span>
-                    <span className="shrink-0 tabular-nums">
-                      {formatMoney(row.amount, view.currency, locale)}
-                    </span>
-                    <span className="w-10 shrink-0 text-right text-muted-foreground tabular-nums">
-                      {row.underOne
-                        ? t('categories.underOne')
-                        : t('categories.percent', { percent: row.percent })}
+                    <span className="min-w-0 flex-1 basis-20 wrap-anywhere">{row.label}</span>
+                    <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 tabular-nums">
+                      <span>{formatMoney(row.amount, view.currency, locale)}</span>
+                      <span className="w-10 shrink-0 text-right text-muted-foreground">
+                        {row.underOne
+                          ? t('categories.underOne')
+                          : t('categories.percent', { percent: row.percent })}
+                      </span>
                     </span>
                   </li>
                 ))}
@@ -143,7 +146,7 @@ export function CategoriesScreen({
   }
 
   return (
-    <section aria-label={t('categories.title')} className="grid gap-4">
+    <section aria-label={t('categories.title')} className="grid grid-cols-1 gap-4">
       <h2 className="sr-only">{t('categories.title')}</h2>
       {filters}
       {body}

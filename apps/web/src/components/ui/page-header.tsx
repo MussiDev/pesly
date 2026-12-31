@@ -32,7 +32,7 @@ export function PageHeader({
       )}
       {...props}
     >
-      <div className="flex min-w-0 flex-1 basis-60 items-center gap-4">
+      <div className="flex min-w-0 flex-1 basis-60 flex-wrap items-center gap-4">
         {banner && icon ? (
           <span
             aria-hidden="true"
@@ -41,7 +41,8 @@ export function PageHeader({
             {icon}
           </span>
         ) : null}
-        <div className="grid min-w-0 gap-1">
+        {/* With very large text the words go under the icon instead of past the edge. */}
+        <div className="grid min-w-0 flex-1 basis-40 grid-cols-1 gap-1">
           <h1 className="text-title wrap-anywhere short:text-heading">{title}</h1>
           {description ? (
             <p className={cn('text-small', banner ? 'text-hero-muted' : 'text-muted-foreground')}>

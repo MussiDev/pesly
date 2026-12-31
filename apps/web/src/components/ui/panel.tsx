@@ -29,7 +29,7 @@ export function Panel({
       aria-labelledby={id}
       data-slot="panel"
       className={cn(
-        'grid min-w-0 content-start gap-4 rounded-card bg-card p-4 text-card-foreground md:p-5',
+        'grid min-w-0 grid-cols-1 content-start gap-4 rounded-card bg-card p-4 text-card-foreground md:p-5',
         className,
       )}
     >

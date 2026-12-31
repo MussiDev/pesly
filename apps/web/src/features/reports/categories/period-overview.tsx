@@ -80,7 +80,7 @@ export function PeriodOverview({
       </Remote>
       <div className="flex flex-wrap gap-3">
         <Link
-          className={buttonVariants()}
+          className={buttonVariants({ className: 'max-w-full whitespace-normal' })}
           href={
             '/reports/income-expenses?' +
             serializeReportFilters({ ...filters, from, to }).toString()

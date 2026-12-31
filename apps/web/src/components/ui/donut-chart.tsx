@@ -37,7 +37,7 @@ const ARC_CLASSES = [
 ] as const;
 const DOT_CLASSES = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5'] as const;
 
-const SIZE_CLASSES = { sm: 'size-24', md: 'size-32', lg: 'size-44' } as const;
+const SIZE_CLASSES = { sm: 'w-24', md: 'w-32', lg: 'w-44' } as const;
 
 const RADIUS = 56;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
@@ -83,7 +83,7 @@ export function DonutChart({
       data-slot="donut-chart"
       className={cn('flex min-w-0 flex-wrap items-center gap-5', className)}
     >
-      <div className={cn('relative mx-auto shrink-0', SIZE_CLASSES[size])}>
+      <div className={cn('relative mx-auto aspect-square max-w-full shrink-0', SIZE_CLASSES[size])}>
         <svg
           viewBox="0 0 140 140"
           role="img"
@@ -112,7 +112,7 @@ export function DonutChart({
         ) : null}
       </div>
       {legend ? (
-        <ul className="grid min-w-0 flex-1 basis-44">
+        <ul className="grid min-w-0 flex-1 basis-44 grid-cols-1">
           {arcs.map(({ segment, index }) => {
             const row = (
               <>
@@ -134,7 +134,7 @@ export function DonutChart({
             );
             const rowClass = 'flex min-h-9 min-w-0 items-center gap-2 text-small';
             return (
-              <li key={segment.key}>
+              <li key={segment.key} className="min-w-0">
                 {segment.href === undefined ? (
                   <span className={rowClass}>{row}</span>
                 ) : (
