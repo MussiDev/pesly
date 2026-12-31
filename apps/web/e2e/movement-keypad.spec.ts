@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
+import { fillWhen, openMoreDetails } from './support/more-details';
+import { chooseCategory } from './support/movement-type';
 
 const es = catalogs.es;
 
@@ -48,6 +50,23 @@ for (const height of [844, 664]) {
     }
   });
 }
+
+test('one tap is enough to unfold the details and to save after changing the date', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openNewExpense(page);
+  await chooseCategory(page, es.movements.fields.category, 'Comida');
+  await page.getByLabel(es.movements.fields.amount, { exact: true }).fill('50,00');
+  await fillWhen(page, '2026-01-15T10:00');
+  await openMoreDetails(page);
+  await page.getByLabel(es.movements.fields.note, { exact: true }).fill('Almuerzo');
+
+  await page.getByRole('button', { name: es.movements.form.submit }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: es.movements.saved.title }),
+  ).toBeVisible();
+});
 
 test('on a desktop there is no keypad and the save button is on screen', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

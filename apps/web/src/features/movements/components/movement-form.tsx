@@ -186,7 +186,9 @@ export function MovementForm({
       ? (initialValues?.amount ?? '')
       : formatMoney(lockedMinor, source.currency, locale === 'en' ? 'en' : 'es');
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
-  // The system keyboard is up while another field is typed in, so the keypad leaves the room to it.
+  // The system keyboard is up while another field is typed in, so the keypad leaves the room to it
+  // until an amount is touched again. Coming back on any other focus change would move the page
+  // under a finger already pressing a button, and that tap would do nothing.
   const [typingElsewhere, setTypingElsewhere] = useState(false);
   // A missing or old stored rate must be seen: the section stays open while it is the case.
   const rateNeedsAttention =
@@ -234,11 +236,8 @@ export function MovementForm({
   }
 
   function handleFocus(event: FocusEvent<HTMLFormElement>) {
-    setTypingElsewhere(isTextEntry(event.target));
-  }
-
-  function handleBlur(event: FocusEvent<HTMLFormElement>) {
-    if (event.relatedTarget === null) setTypingElsewhere(false);
+    if (isTextEntry(event.target)) setTypingElsewhere(true);
+    else if (isAmount(event.target)) setTypingElsewhere(false);
   }
 
   function handleSourceChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -274,7 +273,6 @@ export function MovementForm({
         noValidate
         onSubmit={handleSubmit}
         onFocus={handleFocus}
-        onBlur={handleBlur}
       >
         {/* The columns are only for a wide screen: on a phone the action row must be a child of the
             form itself, or it could not stay docked past the end of its own column. */}
@@ -579,11 +577,18 @@ export function MovementForm({
   );
 }
 
+function isAmount(element: Element): boolean {
+  return (
+    element instanceof HTMLInputElement &&
+    (element.name === 'amount' || element.name === 'destinationAmount')
+  );
+}
+
 /** Whether focusing `element` raises the system keyboard; the amounts are typed on the keypad. */
 function isTextEntry(element: Element): boolean {
   if (element instanceof HTMLTextAreaElement) return true;
   if (!(element instanceof HTMLInputElement)) return false;
-  if (element.name === 'amount' || element.name === 'destinationAmount') return false;
+  if (isAmount(element)) return false;
   return !['radio', 'checkbox', 'button', 'submit', 'hidden'].includes(element.type);
 }
 

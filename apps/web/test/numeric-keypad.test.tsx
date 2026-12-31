@@ -131,4 +131,20 @@ describe('where the keypad sits', () => {
     await user.click(screen.getByLabelText(catalog.movements.fields.amount));
     expect(group(catalog)).not.toBeNull();
   });
+
+  it('stays away while a button is pressed after typing elsewhere, so the button does not move', async () => {
+    const catalog = renderForm();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByText(catalog.movements.form.moreDetails));
+    for (const pressed of [
+      key(catalog.movements.form.submit),
+      screen.getByText(catalog.movements.form.moreDetails),
+    ]) {
+      await user.click(screen.getByLabelText(catalog.movements.fields.note));
+      await user.pointer({ keys: '[MouseLeft>]', target: pressed });
+      expect(group(catalog)).toBeNull();
+      await user.pointer('[/MouseLeft]');
+    }
+  });
 });
