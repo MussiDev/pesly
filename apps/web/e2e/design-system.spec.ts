@@ -97,10 +97,10 @@ test.describe('navigation by viewport (AC-07, AC-10, AC-11, AC-12)', () => {
     await expect(page.getByRole('navigation', { name: es.app.nav.label })).toHaveCount(1);
     const [box, ...others] = await visibleBoxes(page);
     expect(others).toHaveLength(0);
-    // The side menu is a 264 px column down the left edge, as tall as the viewport.
+    // The side menu is a 248 px column down the left edge, as tall as the viewport.
     expect(box?.x).toBe(0);
     expect(box?.y).toBe(0);
-    expect(box?.width).toBe(264);
+    expect(box?.width).toBe(248);
     expect(box?.height).toBe(DESKTOP.height);
   });
 });

@@ -255,7 +255,7 @@ function shownPesos(typed: string, whole = false): RegExp {
 test.describe('real data', () => {
   test.use({ viewport: DESK });
 
-  test('the category report shows the real total, the shares and 6 ring segments for 8 categories (FR-04, FR-05, FR-06, AC-08, AC-11, AC-13)', async ({
+  test('the category report shows the real total, the shares and a ring of 5 parts for 8 categories (FR-04, FR-05, FR-06, AC-08, AC-11, AC-13)', async ({
     page,
   }) => {
     await signedIn(page);
@@ -276,10 +276,13 @@ test.describe('real data', () => {
 
     const shownShares = SEEDED_SHARES.reduce<number>((sum, share) => sum + share, 0);
     expect(shownShares, 'the shares shown add up to 100%').toBe(100);
-    // One arc per category, each named with its amount and share in the legend.
-    await expect(page.locator('figure[data-slot="category-pie"] circle[data-segment]')).toHaveCount(
-      SEEDED_EXPENSES.length,
+    // The four largest have their own arc and the rest share one; the list still names all eight.
+    await expect(page.locator('figure[data-slot="donut-chart"] circle[data-segment]')).toHaveCount(
+      5,
     );
+    await expect(
+      page.locator('figure[data-slot="donut-chart"]').getByText(r.categories.other),
+    ).toBeVisible();
   });
 
   test('income against expenses shows 12 months and the net result signs (FR-07, AC-15, AC-16)', async ({
@@ -291,8 +294,9 @@ test.describe('real data', () => {
 
     // The chart draws the 12 months; the list keeps the months that had movements.
     await expect(figures(page, 'incomeExpenses').getByRole('listitem')).not.toHaveCount(0);
-    await expect(page.locator('svg [data-bar="income"]')).toHaveCount(12);
-    await expect(page.locator('svg [data-bar="expenses"]')).toHaveCount(12);
+    const chart = page.locator(`figure[aria-label="${r.incomeExpenses.chartName}"]`);
+    await expect(chart.locator('[data-bar="up"]')).toHaveCount(12);
+    await expect(chart.locator('[data-bar="down"]')).toHaveCount(12);
 
     const thisMonth = figures(page, 'incomeExpenses')
       .getByRole('listitem')
@@ -389,6 +393,11 @@ test.describe('fixtures', () => {
       stubs.answer(
         'categories',
         ok('categories', categoriesFixture(today, { currency: 'USD', total: '20000000' })),
+      );
+      // The summary over the report reads this one.
+      stubs.answer(
+        'incomeExpenses',
+        ok('incomeExpenses', incomeExpensesFixture(today, { currency: 'USD' })),
       );
       await visit(page, 'categories');
       await expect(page.getByText(/· en USD$/)).toBeVisible();
@@ -504,7 +513,13 @@ test.describe('fixtures', () => {
         const figure = page.locator(`figure[aria-label="${name}"]`);
         await expect(figure).toHaveCount(1);
         await expect(figure.locator('figcaption')).not.toBeEmpty();
-        await expect(figure.locator('> div[aria-hidden="true"]')).toHaveCount(1);
+        // Whatever is drawn is hidden from assistive technology; the text is not.
+        const drawn = figure.locator('[data-bar], [data-chart-line]');
+        await expect(drawn).not.toHaveCount(0);
+        const exposed = await drawn.evaluateAll(
+          (marks) => marks.filter((mark) => mark.closest('[aria-hidden="true"]') === null).length,
+        );
+        expect(exposed, `exposed marks of ${key}`).toBe(0);
         await expect(figures(page, key).getByRole('listitem')).not.toHaveCount(0);
       }
     });
@@ -795,7 +810,9 @@ test.describe('connection and requests', () => {
     });
   });
 
-  test('one filter change sends exactly one report request (NFR-02)', async ({ page }) => {
+  test('one filter change sends exactly one report request, and two for the summary (NFR-02)', async ({
+    page,
+  }) => {
     test.skip(!PRODUCTION_BUILD, 'next dev runs effects twice; run with E2E_PRODUCTION_BUILD=1');
     await signedIn(page);
     // The home's own requests must be over before the counting starts.
@@ -805,7 +822,9 @@ test.describe('connection and requests', () => {
       await expectReport(page, 'categories');
       await page.waitForLoadState('networkidle');
       expect(stubs.count('categories'), 'one request per screen').toBe(1);
-      expect(stubs.count('incomeExpenses') + stubs.count('netWorth')).toBe(0);
+      // The summary over the report compares this period with the one before it.
+      expect(stubs.count('incomeExpenses'), 'two periods in the summary').toBe(2);
+      expect(stubs.count('netWorth')).toBe(0);
 
       stubs.reset();
       await page
@@ -814,12 +833,16 @@ test.describe('connection and requests', () => {
       await expect.poll(() => stubs.count('categories')).toBe(1);
       await page.waitForLoadState('networkidle');
       expect(stubs.count('categories')).toBe(1);
+      expect(stubs.count('incomeExpenses')).toBe(2);
+      expect(stubs.count('netWorth')).toBe(0);
 
       stubs.reset();
       await page.getByRole('button', { name: r.range.presets.last3 }).click();
       await expect.poll(() => stubs.count('categories')).toBe(1);
       await page.waitForLoadState('networkidle');
       expect(stubs.count('categories')).toBe(1);
+      expect(stubs.count('incomeExpenses')).toBe(2);
+      expect(stubs.count('netWorth')).toBe(0);
     });
   });
 
@@ -882,7 +905,7 @@ test('Spanish labels, months and number format on all three screens (FR-04, FR-0
 
   await visit(page, 'categories');
   await expectReport(page, 'categories');
-  for (const text of [r.categories.total, r.range.presets.thisMonth, r.filters.account]) {
+  for (const text of [r.categories.centre, r.range.presets.thisMonth, r.filters.account]) {
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }
   await expect(page.getByText(/(?<!US)\$\s\d{1,3}(\.\d{3})*(,\d{2})?$/).first()).toBeVisible();

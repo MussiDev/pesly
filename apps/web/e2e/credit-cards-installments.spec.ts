@@ -82,6 +82,13 @@ const TOTAL = formatMoney(12_000_000n, 'ARS', 'es');
 const EACH = formatMoney(1_000_000n, 'ARS', 'es');
 const ZERO = formatMoney(0n, 'ARS', 'es');
 
+/** The summary tile with the pending debt: the one that stays once there are no purchases. */
+function futureInstallments(page: Page) {
+  return page
+    .locator('[data-slot="stat-tile"]')
+    .filter({ has: page.getByText(t.detail.futureInstallments, { exact: true }) });
+}
+
 test.beforeEach(async () => {
   await resetAttemptLimits();
 });
@@ -168,7 +175,7 @@ test('records an installment purchase, sees the pending debt and the installment
   await page.getByRole('button', { name: t.installments.delete, exact: true }).click();
   await page.getByRole('button', { name: t.installments.confirmDelete }).click();
   await expect(page.getByText(t.installments.empty)).toBeVisible();
-  await expect(debt).toContainText(ZERO);
+  await expect(futureInstallments(page)).toContainText(ZERO);
   await expect(openStatement(page)).not.toContainText(
     t.detail.installmentLine
       .replace('{number}', '1')
@@ -191,9 +198,7 @@ test('the purchase form refuses 61 installments and creates nothing (AC-02)', as
 
   await page.goto(`/es/cards/${cardId}`);
   await expect(page.getByText(t.installments.empty)).toBeVisible();
-  await expect(
-    page.getByText(t.installments.pendingDebt, { exact: true }).locator('..'),
-  ).toContainText(ZERO);
+  await expect(futureInstallments(page)).toContainText(ZERO);
 });
 
 test('one installment is saved as a plain card expense, not an installment purchase', async ({
