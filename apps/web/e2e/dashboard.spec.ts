@@ -15,6 +15,7 @@ import {
   horizontalOverflow,
   installOfflineSwitch,
   leaveAndReturnHome,
+  loadPanels,
   openWithTheme,
   overflowingNavigations,
   registerNewUser,
@@ -360,6 +361,7 @@ for (const width of [360, 1280]) {
     await page.goto('/es');
     await expectReady(page);
 
+    await loadPanels(page);
     expect(await undersizedTargets(page)).toEqual([]);
     expect(await unreachableByKeyboard(page)).toEqual([]);
 

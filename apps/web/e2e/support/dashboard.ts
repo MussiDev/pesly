@@ -357,6 +357,36 @@ export async function openWithTheme(page: Page, theme: 'light' | 'dark'): Promis
   );
 }
 
+/**
+ * Brings every panel that loads when it comes into view on screen and waits for its content, then
+ * goes back to the top. A check of the whole page would otherwise depend on which panels had
+ * loaded: until then a panel shows a load button that is not a Tab stop.
+ */
+export async function loadPanels(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ load, loading }) => {
+            const waiting = [...document.querySelectorAll<HTMLElement>('main button')].filter(
+              (button) => button.textContent.trim() === load,
+            );
+            waiting[0]?.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const busy = [...document.querySelectorAll('main [role="status"]')].filter(
+              (status) => status.textContent.trim() === loading,
+            );
+            return waiting.length + busy.length;
+          },
+          { load: es.fynix.load, loading: es.app.loading },
+        ),
+      { message: 'panels still to load', intervals: [100] },
+    )
+    .toBe(0);
+  await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+}
+
 /** How many pixels the document is wider than the window. */
 export async function horizontalOverflow(page: Page): Promise<number> {
   return page.evaluate(
