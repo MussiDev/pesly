@@ -43,7 +43,7 @@ export function StatTile({
     <div
       data-slot="stat-tile"
       className={cn(
-        'grid min-w-0 content-start gap-1.5 rounded-card p-4',
+        'grid min-w-0 content-start gap-1.5 rounded-card p-3 sm:p-4',
         highlighted ? 'bg-accent text-accent-foreground' : 'bg-card',
         className,
       )}
@@ -57,7 +57,7 @@ export function StatTile({
         <span className="min-w-0 wrap-anywhere">{label}</span>
       </dt>
       {values.map((value) => (
-        <dd key={value} className="text-heading wrap-anywhere tabular-nums">
+        <dd key={value} className="text-body wrap-anywhere tabular-nums sm:text-heading">
           {value}
         </dd>
       ))}

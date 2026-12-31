@@ -103,10 +103,7 @@ export function TopNav({ profileName, currentPath, signingOut, onSignOut }: TopN
           <ul className="grid">{PLAN_ITEMS.map(destination)}</ul>
         </div>
         <ul className="mt-auto grid">{destination(SETTINGS_ITEM)}</ul>
-        <div
-          data-slot="top-nav-footer"
-          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1"
-        >
+        <div data-slot="top-nav-footer" className="grid gap-1">
           <div data-slot="top-nav-theme" className="min-w-0">
             <ThemeToggle iconOnly />
           </div>

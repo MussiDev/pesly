@@ -22,7 +22,7 @@ interface OwnBalanceSummaryProps {
 }
 
 const ACTION_CLASS =
-  'inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-pill px-4 text-small font-medium md:px-6 transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-hero-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-hero-from [&>svg]:size-4.5 [&>svg]:shrink-0';
+  'inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-pill px-3 text-small font-medium md:px-6 transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-hero-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-hero-from [&>svg]:size-4.5 [&>svg]:shrink-0';
 
 /**
  * The group's saturated card: the caller's balance in each currency, never mixed, and the two
@@ -69,13 +69,13 @@ export function OwnBalanceSummary({ groupId, name, members, lines }: OwnBalanceS
           </ul>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2 md:col-span-2 md:flex">
+      <div className="grid grid-cols-[auto_1fr] gap-2 md:col-span-2 md:flex">
         <Link
           href={`${groupHref}/expenses/new`}
           className={cn(ACTION_CLASS, 'bg-primary text-primary-foreground hover:bg-primary/90')}
         >
           <Plus aria-hidden />
-          <span className="min-w-0 truncate">{t('addExpenseLink')}</span>
+          <span className="min-w-0">{t('addExpenseLink')}</span>
         </Link>
         <Link
           href={`${groupHref}/balances`}
