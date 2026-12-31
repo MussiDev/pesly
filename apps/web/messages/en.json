@@ -1930,6 +1930,25 @@
       "facts": "Facts about your investments",
       "largestLabel": "Largest holding",
       "largest": "{ticker} · {percent}"
+    },
+    "return": {
+      "title": "Return over the last {days} days",
+      "period": "From {from} to {to}",
+      "currency": {
+        "ARS": "In pesos",
+        "USD": "In dollars"
+      },
+      "priceChange": "Price change",
+      "contributions": "What you added",
+      "withdrawals": "What you withdrew",
+      "explanation": "The percentage measures prices only: what you added or withdrew is not a gain or a loss.",
+      "notEnough": "Not enough history yet",
+      "reasons": {
+        "insufficient_history": "{days} days of stored prices are needed and there are {recorded}.",
+        "incomplete_history": "A day of the period was not stored, so the price change cannot be told apart.",
+        "missing_price": "A holding had no price during the period. Set its price and keep it up to date.",
+        "stale_price": "A price in the period was more than 7 days old. Update your prices to see the return."
+      }
     }
   },
   "notices": {

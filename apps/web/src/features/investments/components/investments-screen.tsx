@@ -73,6 +73,8 @@ export interface InvestmentsScreenProps {
   loadError?: InvestmentErrorKey;
   language: Locale;
   timeZone: string;
+  /** What prices did in the last 30 days; it loads on its own. */
+  periodReturn?: ReactNode;
   /** The value of the portfolios month by month; it loads on its own. */
   history?: ReactNode;
   pending: boolean;
@@ -392,6 +394,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
       ) : (
         <>
           <InvestmentsHero portfolios={portfolios} language={language} />
+          {props.periodReturn}
           {openForm?.kind === 'create' ? (
             <Panel title={t('forms.createPortfolio.title')} level="h2">
               {createForm}

@@ -212,10 +212,16 @@ export class InMemorySnapshots implements SnapshotRepository {
   readonly rows = new Map<string, SnapshotRow>();
   pageRequests: { zone: string; date: string; afterId: string | null; limit: number }[] = [];
   saveCalls = 0;
+  readonly holdingDays: { zone: string; date: string; takenAt: Date }[] = [];
 
   async zonesInUse(): Promise<string[]> {
     await Promise.resolve();
     return [...new Set(this.portfolios.map((p) => p.zone))];
+  }
+
+  async saveHoldings(zone: string, date: string, takenAt: Date): Promise<void> {
+    await Promise.resolve();
+    this.holdingDays.push({ zone, date, takenAt });
   }
 
   async portfoliosToSnapshot(

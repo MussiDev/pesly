@@ -167,6 +167,7 @@ describe('0028_group_settlements migration', () => {
     const countBefore = await appliedMigrations();
 
     // 0031, 0030 and 0029 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
@@ -190,8 +191,8 @@ describe('0028_group_settlements migration', () => {
     expect(await hasLeftAtColumn()).toBe(false);
     expect(await indexDefinition('group_members_group_user_unique')).not.toMatch(/left_at/);
     expect(await indexDefinition('group_members_group_user_unique')).toMatch(/user_id IS NOT NULL/);
-    expect(await publicTableCount()).toBe(tablesBefore - ADDED_TABLES.length - 15);
-    expect(await appliedMigrations()).toBe(countBefore - 17);
+    expect(await publicTableCount()).toBe(tablesBefore - ADDED_TABLES.length - 16);
+    expect(await appliedMigrations()).toBe(countBefore - 18);
     const group = await createGroup();
     const member = await createGhost(group);
     expect(

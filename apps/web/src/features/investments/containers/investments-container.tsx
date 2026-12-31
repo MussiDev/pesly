@@ -36,6 +36,7 @@ import {
   type HoldingFormErrors,
   type InvestmentErrorKey,
 } from '../holding-form-errors';
+import { InvestmentsReturnContainer } from './investments-return-container';
 
 type ListState =
   | { kind: 'loading' }
@@ -425,6 +426,7 @@ export function InvestmentsContainer() {
       language={language}
       timeZone={timeZone ?? browserTimeZone()}
       pending={pending}
+      periodReturn={<InvestmentsReturnContainer />}
       history={
         <ValueHistoryContainer
           part="investments"

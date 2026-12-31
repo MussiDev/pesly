@@ -209,6 +209,7 @@ describe('0031_group_record_version migration', () => {
     const countBefore = await appliedMigrations();
 
     // 0032 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
@@ -227,8 +228,8 @@ describe('0031_group_record_version migration', () => {
 
     expect(await versionColumns()).toEqual([]);
     expect(await checkNames()).toEqual([]);
-    expect(await publicTableCount()).toBe(tablesBefore - 14);
-    expect(await appliedMigrations()).toBe(countBefore - 14);
+    expect(await publicTableCount()).toBe(tablesBefore - 15);
+    expect(await appliedMigrations()).toBe(countBefore - 15);
     const kept = await client.query('select 1 from group_expenses where group_id = $1', [f.group]);
     expect(kept.rowCount).toBe(1);
 

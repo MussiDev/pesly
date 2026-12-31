@@ -47,6 +47,7 @@ export class TakeDailySnapshots {
         continue;
       }
 
+      await snapshots.saveHoldings(zone, date, now);
       let afterId: string | null = null;
       for (;;) {
         const page: SnapshotCandidate[] = await snapshots.portfoliosToSnapshot(

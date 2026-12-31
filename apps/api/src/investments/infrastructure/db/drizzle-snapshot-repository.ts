@@ -1,3 +1,4 @@
+import { databaseTimeZone } from '@pesly/shared';
 import { and, asc, eq, exists, gt, inArray, isNotNull, notExists, sql } from 'drizzle-orm';
 import type {
   SnapshotCandidate,
@@ -7,7 +8,13 @@ import type {
 } from '../../application/price-ports';
 // Deliberate read-only import across modules: the user's stored time zone decides the snapshot day.
 import { users } from '../../../identity/infrastructure/db/schema';
-import { holdings, portfolios, portfolioValueSnapshots, type InvestmentsDb } from './schema';
+import {
+  holdingPriceSnapshots,
+  holdings,
+  portfolios,
+  portfolioValueSnapshots,
+  type InvestmentsDb,
+} from './schema';
 
 /**
  * Worker side only. It reads the portfolios of every user at once, by design: the snapshot job is
@@ -22,6 +29,25 @@ export class DrizzleSnapshotRepository implements SnapshotRepository {
       .from(users)
       .innerJoin(portfolios, eq(portfolios.ownerId, users.id));
     return rows.map((row) => row.zone);
+  }
+
+  async saveHoldings(zone: string, date: string, takenAt: Date): Promise<void> {
+    const localDay = sql`(${holdings.createdAt} at time zone ${databaseTimeZone(zone)})::date`;
+    await this.db.execute(sql`
+      insert into ${holdingPriceSnapshots}
+        (holding_id, portfolio_id, owner_id, snapshot_date, currency, quantity, unit_price, priced_at, taken_at)
+      select ${holdings.id}, ${holdings.portfolioId}, ${holdings.ownerId}, ${date}::date,
+             ${holdings.valuationCurrency}, ${holdings.quantity}, ${holdings.unitPrice},
+             ${holdings.pricedAt}, ${takenAt.toISOString()}::timestamptz
+      from ${holdings}
+      inner join ${users} on ${users.id} = ${holdings.ownerId}
+      where ${users.timeZone} = ${zone}
+        and ${localDay} <= ${date}::date
+        and not exists (
+          select 1 from ${holdingPriceSnapshots} stored
+          where stored.owner_id = ${holdings.ownerId} and stored.snapshot_date = ${date}::date
+        )
+      on conflict (holding_id, snapshot_date) do nothing`);
   }
 
   async portfoliosToSnapshot(

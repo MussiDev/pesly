@@ -438,6 +438,20 @@ const REGISTRY: readonly RegisteredTable[] = [
     },
   },
   {
+    table: 'holding_price_snapshots',
+    userColumn: 'owner_id',
+    policy: 'cascade',
+    seed: async (context) => {
+      await query(
+        context,
+        `insert into holding_price_snapshots (holding_id, portfolio_id, owner_id, snapshot_date, currency, quantity, taken_at)
+         select id, portfolio_id, owner_id, '2026-10-01', 'ARS', quantity, now()
+         from holdings where owner_id = $1 limit 1`,
+        [context.userId],
+      );
+    },
+  },
+  {
     table: 'credit_cards',
     userColumn: 'owner_id',
     policy: 'erase-step',

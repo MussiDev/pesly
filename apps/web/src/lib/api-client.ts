@@ -82,6 +82,7 @@ import {
   listTagsResponseSchema,
   movementResponseSchema,
   tagSuggestionsResponseSchema,
+  investmentsReturnResponseSchema,
   portfolioListResponseSchema,
   portfolioResponseSchema,
   passwordResetConfirmResponseSchema,
@@ -124,6 +125,7 @@ import {
   type ImportHoldingsResponse,
   type CreatePortfolioRequest,
   type HoldingResponse,
+  type InvestmentsReturnResponse,
   type PortfolioListResponse,
   type PortfolioResponse,
   type SetPriceRequest,
@@ -847,6 +849,7 @@ export interface ApiClient {
   /** The Google URL where a password-less user confirms the deletion. */
   startDeletionReauth(): Promise<ApiResult<StartDeletionReauthResponse>>;
   listPortfolios(): Promise<ApiResult<PortfolioListResponse>>;
+  getInvestmentsReturn(): Promise<ApiResult<InvestmentsReturnResponse>>;
   createPortfolio(body: CreatePortfolioRequest): Promise<ApiResult<PortfolioResponse>>;
   deletePortfolio(portfolioId: string): Promise<ApiResult<undefined>>;
   /** 201 when created, 200 when merged into an existing holding: see `merged`. */
@@ -1925,6 +1928,13 @@ export function createApiClient({
         method: 'GET',
         path: '/investments/portfolios',
         response: portfolioListResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    getInvestmentsReturn: () =>
+      request({
+        method: 'GET',
+        path: '/investments/return',
+        response: investmentsReturnResponseSchema,
         refreshOnUnauthenticated: true,
       }),
     createPortfolio: (body) =>

@@ -54,6 +54,7 @@ const ALL_TABLES = [
   'group_settlement_legs',
   'group_settlements',
   'groups',
+  'holding_price_snapshots',
   'holdings',
   'installment_purchases',
   'installments',

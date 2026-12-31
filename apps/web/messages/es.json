@@ -1930,6 +1930,25 @@
       "facts": "Datos de tus inversiones",
       "largestLabel": "Mayor posición",
       "largest": "{ticker} · {percent}"
+    },
+    "return": {
+      "title": "Rendimiento de los últimos {days} días",
+      "period": "Del {from} al {to}",
+      "currency": {
+        "ARS": "En pesos",
+        "USD": "En dólares"
+      },
+      "priceChange": "Cambio de precios",
+      "contributions": "Lo que sumaste",
+      "withdrawals": "Lo que retiraste",
+      "explanation": "El porcentaje mide solo los precios: lo que sumaste o retiraste no cuenta como ganancia ni pérdida.",
+      "notEnough": "Todavía no hay historial suficiente",
+      "reasons": {
+        "insufficient_history": "Hacen falta {days} días de precios guardados y hay {recorded}.",
+        "incomplete_history": "Falta guardar algún día del período, así que no se puede separar el cambio de precios.",
+        "missing_price": "Alguna posición estuvo sin precio en el período. Cargale un precio y mantenelo al día.",
+        "stale_price": "Algún precio del período tenía más de 7 días. Actualizá los precios para ver el rendimiento."
+      }
     }
   },
   "notices": {

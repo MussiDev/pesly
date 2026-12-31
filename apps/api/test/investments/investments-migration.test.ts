@@ -59,12 +59,14 @@ const LATER_MIGRATIONS = [
   '0042_card_category_rules',
   '0043_movement_card_statements',
   '0044_fynix_details',
+  '0045_holding_price_history',
 ];
 const PRICE_TABLES = [
   'crypto_market_prices',
   'crypto_price_refresh_failures',
   'crypto_price_sync',
   'crypto_price_usage',
+  'holding_price_snapshots',
   'portfolio_value_snapshots',
 ];
 const TAG_TABLES = ['movement_tags', 'tags'];
