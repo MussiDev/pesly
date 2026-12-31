@@ -89,7 +89,7 @@ describe('auth layout', () => {
     expect(card?.contains(wordmark)).toBe(false);
   });
 
-  it('shows a navy brand mark next to the wordmark (AC-34)', () => {
+  it('shows the brand mark next to the wordmark (AC-34)', () => {
     renderApp(
       <AuthLayout>
         <p>child</p>
@@ -99,7 +99,7 @@ describe('auth layout', () => {
     const mark = document.querySelector('[data-slot="brand-mark"]');
     expect(mark?.tagName.toLowerCase()).toBe('svg');
     expect(mark?.getAttribute('aria-hidden')).toBe('true');
-    expect(mark?.querySelector('.fill-primary')).not.toBeNull();
+    expect(mark?.querySelector('.fill-brand')).not.toBeNull();
   });
 
   it('takes the wordmark from the catalog in both languages', () => {

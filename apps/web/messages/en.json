@@ -61,7 +61,8 @@
       "myMoney": "My money",
       "share": "Share",
       "organize": "Organize",
-      "understand": "Understand"
+      "understand": "Understand",
+      "settingsGeneral": "General"
     },
     "topBar": {
       "upToDate": "Up to date",
@@ -105,7 +106,25 @@
     },
     "more": {
       "title": "More",
-      "description": "Groups, budgets, goals, reports and your account."
+      "description": "Quick access to every tool to manage your money.",
+      "hints": {
+        "addMovement": "Record an expense, income or a transfer",
+        "myMoney": "Accounts, cards and balances",
+        "groups": "Share expenses with other people",
+        "budgets": "Set limits by category",
+        "goals": "Set targets and save",
+        "recurring": "Scheduled payments",
+        "investments": "Follow your portfolios and holdings",
+        "reports": "Look into your income, expenses and trends",
+        "categories": "Manage the categories of your movements",
+        "notices": "Due dates, alerts and news from your groups",
+        "settings": "Theme, language and currency",
+        "profile": "Your personal details",
+        "security": "Password, two-step verification and sessions",
+        "notificationSettings": "What we tell you about, and where",
+        "dataExport": "Download your data as a file"
+      },
+      "start": "Your money"
     },
     "addSheet": {
       "title": "What happened?",
@@ -3005,7 +3024,8 @@
       "net": "Result",
       "chartName": "Income against expenses by month chart",
       "chartSummary": "From {from} to {to}, {months, plural, one {# month} other {# months}}.",
-      "listName": "Month by month"
+      "listName": "Month by month",
+      "monthDescription": "{month}: income {income}, expenses {expenses}"
     },
     "netWorth": {
       "noRateOnce": "Months without a stored exchange rate show pesos and dollars apart, with no total.",
@@ -3176,6 +3196,30 @@
     "allTime": "Since period start",
     "versus": "Spending change since previous period",
     "spendingTotal": "Spending breakdown",
-    "credit": "Credit card purchases"
+    "credit": "Credit card purchases",
+    "other": "Other",
+    "total": "Total",
+    "month": "Month",
+    "monthSpending": "Total spent this month"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "How Pesly looks and the currency it shows totals in.",
+    "theme": "Theme",
+    "themeDescription": "Choose how Pesly looks on this device.",
+    "themeHints": {
+      "light": "Light background, brighter.",
+      "dark": "Dark background, best in low light.",
+      "system": "Follows the choice of your device."
+    },
+    "other": "Other preferences",
+    "otherDescription": "Saved as soon as you change them.",
+    "currency": "Main currency",
+    "currencies": {
+      "ARS": "ARS (Argentine peso)",
+      "USD": "USD (US dollar)"
+    },
+    "saving": "Saving…",
+    "saved": "Changes saved."
   }
 }

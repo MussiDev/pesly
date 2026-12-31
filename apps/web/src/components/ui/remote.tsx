@@ -1,6 +1,8 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { Button } from './button';
+import { Skeleton } from './skeleton';
 /** Load supplemental data when its card is visible, leaving primary content usable offline. */
 export function Remote<T>({
   load,
@@ -39,35 +41,36 @@ export function Remote<T>({
   if (!visible)
     return (
       <div ref={target} className="grid min-h-16 place-items-center">
-        <button
+        <Button
+          variant="ghost"
           onClick={() => {
             setVisible(true);
           }}
-          className="min-h-11 text-small text-primary"
         >
           {t('fynix.load')}
-        </button>
+        </Button>
       </div>
     );
   if (state?.source !== load)
     return (
-      <p role="status" className="text-small">
-        {t('app.loading')}
-      </p>
+      <div role="status">
+        <span className="sr-only">{t('app.loading')}</span>
+        <Skeleton className="h-24 w-full rounded-xl" />
+      </div>
     );
   if (state.value === null)
     return (
-      <div className="grid gap-2 text-small">
+      <div role="alert" className="grid justify-items-start gap-2 text-small">
         <span>{t('fynix.failed')}</span>
-        <button
-          className="min-h-11 rounded-lg bg-accent"
+        <Button
+          variant="secondary"
           onClick={() => {
             setState(undefined);
             retry((n) => n + 1);
           }}
         >
           {t('app.retry')}
-        </button>
+        </Button>
       </div>
     );
   return children(state.value);

@@ -195,7 +195,7 @@ export function MovementFilters({
     <form
       role="search"
       aria-label={t('filters.title')}
-      className="fynix-wave grid gap-3 rounded-card p-4"
+      className="grid gap-3 rounded-card bg-hero p-4 text-hero-foreground"
       onSubmit={(event) => {
         event.preventDefault();
         if (!disabled) {
@@ -218,13 +218,9 @@ export function MovementFilters({
             onPreview?.(event.currentTarget.value);
           }}
         />
-        <button
-          disabled={disabled}
-          className="rounded-lg bg-primary px-4 text-primary-foreground"
-          type="submit"
-        >
+        <Button disabled={disabled} type="submit">
           {labels('submit')}
-        </button>
+        </Button>
       </div>
       <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0">
         {/* The kind of movement is the filter people reach for: one tap, always in view. */}

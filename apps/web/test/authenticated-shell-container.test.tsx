@@ -184,7 +184,7 @@ describe('AuthenticatedShellContainer', () => {
     return screen.getAllByRole('link', { name }).map((link) => link.getAttribute('aria-current'));
   }
 
-  it('marks the security link as the current page on the security settings', async () => {
+  it('marks the settings link as the current page on the security settings', async () => {
     stubApi({ 'GET /auth/session': session(true) });
     renderApp(
       <ThemeProvider>
@@ -195,7 +195,7 @@ describe('AuthenticatedShellContainer', () => {
       { pathname: '/es/settings/security' },
     );
 
-    const link = await screen.findByRole('link', { name: es.app.nav.security });
+    const link = await screen.findByRole('link', { name: es.app.nav.settings });
     expect(link.getAttribute('aria-current')).toBe('page');
     expect(currents(es.app.nav.home)).toEqual([null, null]);
     expect(currents(es.app.nav.investments)).toEqual([null]);
@@ -217,7 +217,7 @@ describe('AuthenticatedShellContainer', () => {
     for (const link of screen.getAllByRole('link', { name: es.app.nav.investments })) {
       expect(link.getAttribute('href')).toBe('/es/investments');
     }
-    for (const name of [es.app.nav.home, es.app.nav.security, es.app.nav.settings]) {
+    for (const name of [es.app.nav.home, es.app.nav.settings]) {
       expect(currents(name).every((value) => value === null)).toBe(true);
     }
   });
@@ -256,7 +256,7 @@ describe('AuthenticatedShellContainer', () => {
     expect(link.getAttribute('href')).toBe('/es/categories');
     expect(link.getAttribute('aria-current')).toBe('page');
     expect(
-      screen.getByRole('link', { name: es.app.nav.security }).getAttribute('aria-current'),
+      screen.getByRole('link', { name: es.app.nav.settings }).getAttribute('aria-current'),
     ).toBeNull();
   });
 });

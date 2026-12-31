@@ -6,10 +6,13 @@ import {
   type GoalResponse,
   type MovementResponse,
 } from '@pesly/shared';
-import { ArrowDownUp, ArrowUpRight, ArrowLeftRight } from 'lucide-react';
+import { ArrowDownUp, ArrowLeftRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useCallback, useState, type ReactNode } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useCallback, useState } from 'react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Panel, PanelLink } from '@/components/ui/panel';
+import { Select } from '@/components/ui/select';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { useApiClient } from '@/lib/api-client-provider';
@@ -21,33 +24,12 @@ import { CashFlow } from '../components/cash-flow';
 import type { DashboardView, Currency } from '../dashboard-view';
 import { setExchangeDraft } from '@/features/movements/exchange-draft';
 
-function Panel({
-  label,
-  href,
-  children,
-  actions,
-}: {
-  label: string;
-  href: string;
-  children: ReactNode;
-  actions?: ReactNode;
-}) {
+function SeeAll({ href, of }: { href: string; of: string }) {
   const t = useTranslations('fynix');
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle as="h2">{label}</CardTitle>
-        {actions}
-        <Link
-          className="grid size-11 place-items-center rounded-lg border"
-          aria-label={label + ' · ' + t('all')}
-          href={href}
-        >
-          <ArrowUpRight className="size-4" />
-        </Link>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <PanelLink href={href} label={`${t('all')} · ${of}`}>
+      {t('all')}
+    </PanelLink>
   );
 }
 
@@ -66,23 +48,25 @@ export function FlowPanel({ today, locale }: { today: string; locale: Locale }) 
   }, [api, today, count]);
   return (
     <Panel
-      label={t('flow')}
-      href="/reports/income-expenses"
+      title={t('flow')}
       actions={
-        <select
-          className="ml-auto min-h-10 rounded-lg border bg-card px-2 text-small"
-          aria-label={t('flow')}
-          value={count}
-          onChange={(e) => {
-            setCount(parseInt(e.target.value, 10));
-          }}
-        >
-          {[3, 6, 12].map((n) => (
-            <option key={n} value={n}>
-              {t('months', { count: n })}
-            </option>
-          ))}
-        </select>
+        <span className="flex flex-wrap items-center gap-2">
+          <Select
+            className="w-auto"
+            aria-label={t('flow')}
+            value={count}
+            onChange={(e) => {
+              setCount(parseInt(e.target.value, 10));
+            }}
+          >
+            {[3, 6, 12].map((n) => (
+              <option key={n} value={n}>
+                {t('months', { count: n })}
+              </option>
+            ))}
+          </Select>
+          <SeeAll href="/reports/income-expenses" of={t('flow')} />
+        </span>
       }
     >
       <Remote load={load}>
@@ -91,7 +75,7 @@ export function FlowPanel({ today, locale }: { today: string; locale: Locale }) 
             <p>{t('empty')}</p>
           ) : (
             <>
-              <CashFlow view={view} locale={locale} />
+              <CashFlow view={view} locale={locale} label={t('flow')} />
               {view.unconvertedShareCount +
                 view.unconvertedInstallmentCount +
                 view.unconvertedRefundCount >
@@ -115,7 +99,7 @@ export function GoalPanel({ view, locale }: { view: DashboardView; locale: Local
     return result.ok ? result.data.goals : null;
   }, [api]);
   return (
-    <Panel label={t('fynix.summary')} href="/goals">
+    <Panel title={t('fynix.summary')} actions={<SeeAll href="/goals" of={t('app.nav.goals')} />}>
       <div className="mb-4 grid grid-cols-2 gap-2 text-small">
         {(
           [
@@ -180,7 +164,10 @@ export function RecentPanel({ locale }: { locale: Locale }) {
       : null;
   }, [api]);
   return (
-    <Panel label={t('fynix.recent')} href="/movements">
+    <Panel
+      title={t('fynix.recent')}
+      actions={<SeeAll href="/movements" of={t('app.nav.movements')} />}
+    >
       <Remote load={load}>
         {({ items, accounts }) =>
           items.length === 0 ? (
@@ -234,7 +221,7 @@ export function ExchangePanel({ rate, locale }: { rate: DashboardView['rate']; l
   const result =
     rate && value !== null && value > 0n ? convertMinorUnits(value, from, rate.value) : null;
   return (
-    <Panel label={t('fynix.exchange')} href="/settings/profile">
+    <Panel title={t('fynix.exchange')}>
       {rate === null ? (
         <p>{t('dashboard.hero.conversionUnavailable')}</p>
       ) : (
@@ -243,10 +230,9 @@ export function ExchangePanel({ rate, locale }: { rate: DashboardView['rate']; l
             {t('fynix.quote', { rate: formatAmount(rate.value / 100n, locale) })} ·{' '}
             {t('dashboard.hero.rateTypes.' + rate.type)}
           </p>
-          <label className="flex items-center gap-2 rounded-lg border px-3">
+          <label className="flex items-center gap-3">
             {from}
-            <input
-              className="h-11 min-w-0 flex-1"
+            <Input
               aria-label={t('fynix.amount') + ' ' + from}
               inputMode="decimal"
               maxLength={18}
@@ -256,16 +242,17 @@ export function ExchangePanel({ rate, locale }: { rate: DashboardView['rate']; l
               }}
             />
           </label>
-          <button
-            className="grid size-11 place-items-center justify-self-center rounded-full border"
-            type="button"
+          <Button
+            variant="outline"
+            size="icon"
+            className="justify-self-center rounded-pill"
             aria-label={t('fynix.reverse')}
             onClick={() => {
               setFrom(to);
             }}
           >
-            <ArrowDownUp className="size-4" />
-          </button>
+            <ArrowDownUp aria-hidden />
+          </Button>
           <output className="rounded-lg border p-3">
             {to} {result === null ? '—' : formatAmount(result, locale)}
           </output>
@@ -273,7 +260,7 @@ export function ExchangePanel({ rate, locale }: { rate: DashboardView['rate']; l
             <p role="alert">{t('movements.errors.amountInvalid')}</p>
           ) : null}
           <Link
-            className="min-h-11 rounded-lg bg-accent p-3 text-center text-accent-foreground"
+            className={buttonVariants({ variant: 'secondary' })}
             href="/movements/new?type=exchange"
             onClick={() => {
               if (result && value)

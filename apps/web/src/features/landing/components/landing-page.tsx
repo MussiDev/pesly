@@ -41,7 +41,7 @@ export function LandingPage() {
   const locale = useLocale();
 
   return (
-    <div data-slot="landing" className="flex min-h-dvh flex-col">
+    <div data-slot="landing" className="flex min-h-dvh flex-col bg-scene">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:m-2 focus:rounded-lg focus:bg-card focus:p-3"
@@ -70,7 +70,7 @@ export function LandingPage() {
       </header>
 
       <main id="content" className="flex flex-col gap-16 pb-16 md:gap-24">
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pt-4 md:px-8 lg:grid-cols-[1.15fr_1fr] lg:pt-12">
+        <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pt-4 md:px-8 md:min-h-144 lg:grid-cols-[1.15fr_1fr] lg:pt-12">
           <div className="grid justify-items-start gap-5">
             <p className="border-l-4 border-primary pl-3 text-small font-semibold text-muted-foreground">
               {t('hero.eyebrow')}
@@ -209,7 +209,7 @@ function Ledger() {
   ];
 
   return (
-    <figure className="overflow-hidden rounded-card bg-card shadow-md">
+    <figure className="overflow-hidden rounded-card border-8 border-card/70 bg-card shadow-md lg:-rotate-3">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2 bg-hero px-5 py-5 text-hero-foreground">
         <span className="font-display text-title">{t('title')}</span>
         <SampleBadge className="text-hero-muted" />

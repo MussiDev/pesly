@@ -7,14 +7,16 @@ import {
   House,
   Landmark,
   Repeat,
+  Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Tags,
   Target,
   TrendingUp,
+  UserRound,
   Users,
   Wallet,
   ChartLine,
+  CirclePlus,
   ChartPie,
   Download,
   type LucideIcon,
@@ -27,6 +29,7 @@ export type NavLabelKey =
   | 'movements'
   | 'investments'
   | 'more'
+  | 'addMovement'
   | 'categories'
   | 'reports'
   | 'cards'
@@ -99,26 +102,40 @@ export const UNDERSTAND_ITEMS: readonly NavItem[] = [
 /** The "plan ahead" block of the side menu. */
 export const PLAN_ITEMS: readonly NavItem[] = [...ORGANIZE_ITEMS, ...UNDERSTAND_ITEMS];
 
-/** The settings block: the profile page stands for "Settings", security is its sibling. */
+/** "Settings" gathers the pages below it: the menus link to it and its tabs reach the rest. */
+export const SETTINGS_ITEM: NavItem = { href: '/settings', labelKey: 'settings', icon: Settings };
+
+/** The settings pages, in the order of their tabs. */
 export const SETTINGS_ITEMS: readonly NavItem[] = [
-  { href: '/settings/profile', labelKey: 'settings', icon: SlidersHorizontal },
+  SETTINGS_ITEM,
+  { href: '/settings/profile', labelKey: 'profile', icon: UserRound },
   { href: '/settings/security', labelKey: 'security', icon: ShieldCheck },
   { href: '/settings/notifications', labelKey: 'notificationSettings', icon: BellRing },
   { href: '/settings/export', labelKey: 'dataExport', icon: Download },
 ];
 
-/** The More page's groups, in the side menu's order; together they are `MORE_LIST_ITEMS`. */
+const ADD_MOVEMENT_ITEM: NavItem = {
+  href: '/movements/new',
+  labelKey: 'addMovement',
+  icon: CirclePlus,
+};
+
+/** The More page's groups, in the side menu's order. */
 export const MORE_SECTIONS: readonly { labelKey: NavLabelKey; items: readonly NavItem[] }[] = [
-  { labelKey: 'share', items: [GROUPS_ITEM] },
+  { labelKey: 'money', items: [ADD_MOVEMENT_ITEM, MONEY_ITEM, GROUPS_ITEM] },
   { labelKey: 'organize', items: ORGANIZE_ITEMS },
   { labelKey: 'understand', items: UNDERSTAND_ITEMS },
   { labelKey: 'accountSection', items: [NOTICES_ITEM, ...SETTINGS_ITEMS] },
 ];
 
-/** What the bottom bar has no room for, so the More page lists it. */
-export const MORE_LIST_ITEMS: readonly NavItem[] = MORE_SECTIONS.flatMap(
-  (section) => section.items,
-);
+/** What the bottom bar has no room for: More is current on these pages. */
+export const MORE_LIST_ITEMS: readonly NavItem[] = [
+  GROUPS_ITEM,
+  ...ORGANIZE_ITEMS,
+  ...UNDERSTAND_ITEMS,
+  NOTICES_ITEM,
+  ...SETTINGS_ITEMS,
+];
 
 /** The pages "My money" gathers: it is current on them in the bottom bar. */
 export const MONEY_LIST_ITEMS: readonly NavItem[] = [ACCOUNTS_ITEM, CARDS_ITEM];

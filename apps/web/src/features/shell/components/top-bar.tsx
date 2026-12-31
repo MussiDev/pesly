@@ -1,10 +1,11 @@
 'use client';
 
-import { Bell, Search, UserRound, ChevronLeft, CloudUpload, WifiOff } from 'lucide-react';
+import { Bell, ChevronLeft, CloudUpload, Search, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { HideAmountsButton } from '@/components/hide-amounts-button';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { InitialAvatar } from '@/components/ui/initial-avatar';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
@@ -23,6 +24,8 @@ export interface TopBarProps {
   currentPath?: string | undefined;
   /** The notices link with its unread badge; without it the bell stays a disabled placeholder. */
   notices?: ReactNode;
+  /** Searches the movements; without it the bar has no search box. */
+  onSearch?: ((query: string) => void) | undefined;
 }
 
 /**
@@ -48,7 +51,14 @@ function BackLink({ parent, desk }: { parent: ParentRoute; desk: boolean }) {
 }
 
 /** The strip above every page: how in sync the device is, and the notifications entry point. */
-export function TopBar({ profileName, online, pending, currentPath, notices }: TopBarProps) {
+export function TopBar({
+  profileName,
+  online,
+  pending,
+  currentPath,
+  notices,
+  onSearch,
+}: TopBarProps) {
   const t = useTranslations('app.topBar');
   const labels = useTranslations('fynix');
   const tApp = useTranslations('app');
@@ -60,7 +70,7 @@ export function TopBar({ profileName, online, pending, currentPath, notices }: T
   return (
     <div
       data-slot="top-bar"
-      className="sticky top-0 z-30 flex items-center justify-end gap-2 bg-background px-4 py-2.5 short:static desk:px-8"
+      className="sticky top-0 z-30 mx-auto flex w-full max-w-7xl items-center justify-end gap-1 bg-background px-3 py-2.5 sm:gap-2 md:px-6 short:static desk:pt-4 desk:pb-1"
     >
       {parent !== undefined && (back.compact || back.desk) ? (
         <BackLink parent={parent} desk={back.desk} />
@@ -79,33 +89,28 @@ export function TopBar({ profileName, online, pending, currentPath, notices }: T
       {currentPath === '/' ? (
         <span className="mr-auto hidden text-title desk:block">{tApp('nav.home')}</span>
       ) : null}
-      <form
-        action="movements"
-        className="hidden min-w-0 items-center gap-2 rounded-lg border bg-card px-3 desk:flex"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const form = event.currentTarget;
-          const q = form.querySelector('input')?.value.trim();
-          if (q)
-            window.location.assign(
-              '/' +
-                document.documentElement.lang +
-                '/movements?period=all&q=' +
-                encodeURIComponent(q),
-            );
-        }}
-      >
-        <Search aria-hidden className="size-5 text-muted-foreground" />
-        <input
-          name="q"
-          type="search"
-          className="h-10 w-56 text-small"
-          aria-label={labels('search')}
-          placeholder={labels('search')}
-          maxLength={100}
-          required
-        />
-      </form>
+      {onSearch === undefined ? null : (
+        <form
+          role="search"
+          className="hidden min-w-0 items-center gap-2 rounded-xl border bg-card px-3 focus-within:ring-2 focus-within:ring-ring desk:flex"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const q = event.currentTarget.querySelector('input')?.value.trim();
+            if (q) onSearch(q);
+          }}
+        >
+          <Search aria-hidden className="size-5 text-muted-foreground" />
+          <input
+            name="q"
+            type="search"
+            className="h-10 w-56 bg-transparent text-small outline-none placeholder:text-muted-foreground"
+            aria-label={labels('search')}
+            placeholder={labels('search')}
+            maxLength={100}
+            required
+          />
+        </form>
+      )}
       {/* Being in sync is the normal state and says nothing: only a problem earns the pill. */}
       {online && !waiting ? (
         <p className="sr-only">{t('upToDate')}</p>
@@ -130,9 +135,9 @@ export function TopBar({ profileName, online, pending, currentPath, notices }: T
       <Link
         href="/settings/profile"
         aria-label={labels('open')}
-        className="fynix-avatar hidden desk:flex"
+        className="hidden rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-ring desk:block"
       >
-        {profileName?.slice(0, 1).toUpperCase() ?? <UserRound aria-hidden />}
+        <InitialAvatar name={profileName} />
       </Link>
     </div>
   );

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
+import { PageMain } from '@/components/ui/page-main';
 import { AccountsContainer } from '@/features/accounts/containers/accounts-container';
 import { CreditCardsContainer } from '@/features/credit-cards/containers/credit-cards-container';
 
@@ -31,7 +32,7 @@ export function MyMoneyPage() {
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 p-4 md:p-8">
+    <PageMain>
       <PageHeader title={t('nav.myMoney')} description={t('myMoney.description')} />
       <section aria-labelledby="my-money-accounts" className="grid gap-4">
         {/* The accounts list brings its own visible "Active accounts" title. */}
@@ -49,6 +50,6 @@ export function MyMoneyPage() {
         </div>
         <CreditCardsContainer balances={balances} pendingInstallments={pendingInstallments} />
       </section>
-    </main>
+    </PageMain>
   );
 }

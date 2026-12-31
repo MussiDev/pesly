@@ -28,19 +28,19 @@ export type SlotName =
 
 /** Each slot reserves the height of its card, so the skeleton and the loaded cards do not move. */
 export const SLOT_CLASS: Record<SlotName, string> = {
-  goal: 'grid min-w-0',
-  flow: 'grid min-w-0',
-  recent: 'grid min-w-0',
-  exchange: 'grid min-w-0',
-  firstSteps: 'grid min-w-0 min-h-40',
-  hero: 'grid min-w-0 min-h-72',
-  quickActions: 'grid min-w-0 min-h-24',
-  toPay: 'grid min-w-0 min-h-40',
-  spending: 'grid min-w-0 min-h-56',
+  firstSteps: 'grid min-w-0 min-h-40 md:col-span-full',
+  hero: 'grid min-w-0 min-h-64 md:col-span-full xl:col-span-8',
+  quickActions: 'grid min-w-0 min-h-24 md:col-span-full',
+  goal: 'grid min-w-0 xl:col-span-4',
+  toPay: 'grid min-w-0 min-h-40 xl:col-span-5',
+  flow: 'grid min-w-0 md:col-span-full xl:col-span-7',
+  recent: 'grid min-w-0 xl:col-span-4',
+  spending: 'grid min-w-0 min-h-56 xl:col-span-4',
+  exchange: 'grid min-w-0 xl:col-span-4',
   // These only show when there is something to say, so the skeleton does not announce them.
-  budgets: 'grid min-w-0',
-  groups: 'grid min-w-0',
-  insight: 'grid min-w-0',
+  budgets: 'grid min-w-0 xl:col-span-6',
+  groups: 'grid min-w-0 xl:col-span-6',
+  insight: 'grid min-w-0 md:col-span-full',
 };
 
 // On a phone the three blocks stack in this order: the balance and what is due come first; what
@@ -63,7 +63,7 @@ export function DashboardFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * One stack below `desk`, two columns from it. A slot that is absent from `slots` is not rendered;
+ * One stack on a phone, two columns from `md` and a twelve-column grid from `xl`. A slot that is absent from `slots` is not rendered;
  * the loaded screen and the skeleton fill the same slots, so both share this one layout.
  */
 export function DashboardLayout({ slots }: { slots: Partial<Record<SlotName, ReactNode>> }) {
@@ -80,7 +80,7 @@ export function DashboardLayout({ slots }: { slots: Partial<Record<SlotName, Rea
     });
 
   return (
-    <div className="fynix-grid grid min-w-0 gap-4">
+    <div className="grid min-w-0 grid-flow-dense gap-4 md:grid-cols-2 xl:grid-cols-12">
       {column(MAIN_SLOTS)}
       {column(SIDE_SLOTS)}
       {column(DETAIL_SLOTS)}

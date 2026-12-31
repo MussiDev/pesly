@@ -40,7 +40,7 @@ export function DailySpending({
       verified: sum === view.spent && details.every((item) => item.amount !== null),
     };
   }, [api, view.month, view.spent, view.currency, groups, selected]);
-  const days = Number(monthRange(view.month).to.slice(-2));
+  const days = Number.parseInt(monthRange(view.month).to.slice(-2), 10);
   return (
     <section className="grid min-w-0 gap-4 rounded-card bg-card p-4">
       <h2 className="text-heading">{t('daily')}</h2>
@@ -50,7 +50,7 @@ export function DailySpending({
           if (items.length === 0) return <p>{t('empty')}</p>;
           const daily = Array.from({ length: days }, (_, i) =>
             items
-              .filter((item) => Number(item.day.slice(-2)) === i + 1)
+              .filter((item) => Number.parseInt(item.day.slice(-2), 10) === i + 1)
               .reduce((a, b) => a + BigInt(b.amount ?? 0), 0n),
           );
           const max = daily.reduce((a, b) => (a > b ? a : b), 1n);

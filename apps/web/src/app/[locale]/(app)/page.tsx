@@ -1,3 +1,4 @@
+import { PageMain } from '@/components/ui/page-main';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { notFound } from 'next/navigation';
@@ -18,9 +19,9 @@ export async function generateMetadata({ params }: PageProps<'/[locale]'>): Prom
 export default function HomePage() {
   return (
     <HomeEntry landing={<LandingPage />}>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4 md:p-8">
+      <PageMain>
         <DashboardContainer />
-      </main>
+      </PageMain>
     </HomeEntry>
   );
 }

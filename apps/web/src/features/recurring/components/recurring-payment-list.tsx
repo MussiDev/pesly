@@ -4,6 +4,7 @@ import type { RecurringPaymentResponse } from '@pesly/shared';
 import { ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { ListRow } from '@/components/ui/list-row';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
 import { Link } from '@/i18n/navigation';
@@ -78,27 +79,14 @@ export function RecurringPaymentList({
               />
             </Link>
             {onToggle ? (
-              <button
-                role="switch"
-                type="button"
-                className="flex h-11 w-12 shrink-0 items-center"
+              <Switch
                 disabled={pending}
-                aria-checked={payment.status === 'active'}
-                onClick={() => {
+                checked={payment.status === 'active'}
+                onChange={() => {
                   onToggle(payment);
                 }}
                 aria-label={payment.name}
-              >
-                <span
-                  className={
-                    payment.status === 'active'
-                      ? 'flex w-full justify-end rounded-full bg-primary p-1'
-                      : 'flex w-full rounded-full bg-muted-foreground p-1'
-                  }
-                >
-                  <span className="size-4 rounded-full bg-card" />
-                </span>
-              </button>
+              />
             ) : null}
           </li>
         );

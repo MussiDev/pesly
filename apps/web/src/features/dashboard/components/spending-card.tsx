@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { DistributionRing } from '@/components/ui/distribution-ring';
+import { DonutChart } from '@/components/ui/donut-chart';
 import { CardPurchasesNote } from '@/components/card-purchases-note';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatShortDate } from '@/features/credit-cards/format-dates';
@@ -14,6 +14,8 @@ import { DeltaChip } from './delta-chip';
 import { MonthNotice } from './month-notice';
 
 const TOP_CATEGORIES = 3;
+/** The colours of the first parts of the ring beside them. */
+const BARS = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3'] as const;
 
 /** The month's spending, how it compares, and the three categories that took the most. */
 export function SpendingCard({
@@ -34,7 +36,7 @@ export function SpendingCard({
     <Card className="min-w-0 gap-4">
       <CardHeader>
         <CardTitle as="h2">{t('spending.title')}</CardTitle>
-        <p className="text-title font-bold wrap-anywhere tabular-nums">
+        <p className="text-title wrap-anywhere tabular-nums">
           {formatMoney(month.expenses.value, currency, locale)}
         </p>
         {/* Without a previous month there is nothing to compare: no chip rather than a dash. */}
@@ -48,12 +50,28 @@ export function SpendingCard({
         {categories.length === 0 ? (
           <p className="text-small text-muted-foreground">{t('spending.empty')}</p>
         ) : (
-          <div className="grid grid-cols-[30%_minmax(0,1fr)] items-center gap-3">
-            <DistributionRing amounts={categories.map((c) => c.amount)} />
-            <ul aria-label={t('spending.topLabel')} className="grid min-w-0 gap-1">
-              {categories.slice(0, TOP_CATEGORIES).map((category) => (
+          <div className="flex min-w-0 items-center gap-3">
+            <DonutChart
+              size="sm"
+              legend={false}
+              label={t('spending.title')}
+              segments={categories.map((category) => ({
+                key: category.key,
+                label: category.label,
+                // A share under 1% still gets a sliver.
+                basisPoints: Math.max(25, category.share * 100),
+              }))}
+              formatPercent={String}
+            />
+            <ul aria-label={t('spending.topLabel')} className="grid min-w-0 flex-1 gap-1">
+              {categories.slice(0, TOP_CATEGORIES).map((category, index) => (
                 <li key={category.key} className="min-w-0">
-                  <CategoryLine locale={locale} currency={currency} category={category} />
+                  <CategoryLine
+                    locale={locale}
+                    currency={currency}
+                    category={category}
+                    bar={BARS[index] ?? BARS[0]}
+                  />
                 </li>
               ))}
             </ul>
@@ -101,10 +119,12 @@ function CategoryLine({
   locale,
   currency,
   category,
+  bar,
 }: {
   locale: Locale;
   currency: Currency;
   category: CategoryView;
+  bar: string;
 }) {
   const t = useTranslations('dashboard');
   const formatMoney = useMoneyFormatter();
@@ -126,7 +146,7 @@ function CategoryLine({
       <span aria-hidden="true" className="h-2 overflow-hidden rounded-pill bg-muted">
         <span
           data-slot="share-bar"
-          className="block h-full rounded-pill bg-primary"
+          className={`block h-full rounded-pill ${bar}`}
           style={{ width: `${Math.min(100, Math.max(1, category.share))}%` }}
         />
       </span>

@@ -61,7 +61,8 @@
       "myMoney": "Mi plata",
       "share": "Compartir",
       "organize": "Organizarme",
-      "understand": "Entender"
+      "understand": "Entender",
+      "settingsGeneral": "General"
     },
     "topBar": {
       "upToDate": "Al día",
@@ -105,7 +106,25 @@
     },
     "more": {
       "title": "Más",
-      "description": "Grupos, presupuestos, metas, reportes y tu cuenta."
+      "description": "Accedé rápido a todas las herramientas para administrar tu plata.",
+      "hints": {
+        "addMovement": "Registrá un gasto, un ingreso o una transferencia",
+        "myMoney": "Cuentas, tarjetas y saldos",
+        "groups": "Compartí gastos con otras personas",
+        "budgets": "Asigná límites por categoría",
+        "goals": "Definí objetivos y ahorrá",
+        "recurring": "Pagos y cobros programados",
+        "investments": "Seguí tus carteras y posiciones",
+        "reports": "Analizá tus ingresos, gastos y tendencias",
+        "categories": "Administrá las categorías de tus movimientos",
+        "notices": "Vencimientos, alertas y novedades de tus grupos",
+        "settings": "Tema, idioma y moneda",
+        "profile": "Tus datos personales",
+        "security": "Contraseña, verificación en dos pasos y sesiones",
+        "notificationSettings": "Qué te avisamos y por dónde",
+        "dataExport": "Descargá tus datos en un archivo"
+      },
+      "start": "Tu plata"
     },
     "addSheet": {
       "title": "¿Qué pasó?",
@@ -3005,7 +3024,8 @@
       "net": "Resultado",
       "chartName": "Gráfico de ingresos contra gastos por mes",
       "chartSummary": "Del {from} al {to}, {months, plural, one {# mes} other {# meses}}.",
-      "listName": "Mes a mes"
+      "listName": "Mes a mes",
+      "monthDescription": "{month}: ingresos {income}, gastos {expenses}"
     },
     "netWorth": {
       "noRateOnce": "Los meses sin tipo de cambio guardado muestran pesos y dólares por separado, sin total.",
@@ -3176,6 +3196,30 @@
     "allTime": "Desde el inicio del período",
     "versus": "Cambio de gastos frente al período anterior",
     "spendingTotal": "Distribución de gastos",
-    "credit": "Compras con tarjeta"
+    "credit": "Compras con tarjeta",
+    "other": "Otros",
+    "total": "Total",
+    "month": "Mes",
+    "monthSpending": "Total de gastos del mes"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "description": "Cómo se ve Pesly y en qué moneda te muestra los totales.",
+    "theme": "Tema",
+    "themeDescription": "Elegí cómo querés ver Pesly en este dispositivo.",
+    "themeHints": {
+      "light": "Fondo claro, mayor luminosidad.",
+      "dark": "Fondo oscuro, ideal para lugares con poca luz.",
+      "system": "Sigue lo que elegiste en tu dispositivo."
+    },
+    "other": "Otras preferencias",
+    "otherDescription": "Se guardan apenas las cambiás.",
+    "currency": "Moneda principal",
+    "currencies": {
+      "ARS": "ARS (peso argentino)",
+      "USD": "USD (dólar estadounidense)"
+    },
+    "saving": "Guardando…",
+    "saved": "Cambios guardados."
   }
 }

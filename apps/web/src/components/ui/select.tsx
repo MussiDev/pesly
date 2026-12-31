@@ -9,7 +9,7 @@ export function Select({ className, ...props }: ComponentProps<'select'>) {
     <select
       data-slot="select"
       className={cn(
-        'min-h-11 w-full min-w-0 rounded-xl border border-input bg-card px-3 py-2 text-body text-foreground shadow-xs transition-colors outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 pointer-fine:md:text-small',
+        'select-chevron min-h-11 w-full min-w-0 appearance-none truncate rounded-xl border border-input bg-card py-2 pr-9 pl-3 text-body text-foreground shadow-xs transition-colors outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 pointer-fine:md:text-small',
         '[&>option]:bg-popover [&>option]:text-popover-foreground',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         'aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive',

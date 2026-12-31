@@ -1,11 +1,12 @@
 'use client';
 
-import { ChevronRight, Plus, UserRound } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { buttonVariants } from '@/components/ui/button';
+import { InitialAvatar } from '@/components/ui/initial-avatar';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
@@ -14,7 +15,7 @@ import {
   MONEY_ITEM,
   PLAN_ITEMS,
   PRIMARY_ITEMS,
-  SETTINGS_ITEMS,
+  SETTINGS_ITEM,
   type NavItem,
 } from '../nav-items';
 import { AddSheetContainer } from '../containers/add-sheet-container';
@@ -51,11 +52,11 @@ export function TopNav({ profileName, currentPath, signingOut, onSignOut }: TopN
           href={item.href}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'flex h-10 items-center gap-3 rounded-xl px-3 text-small font-medium text-foreground transition-colors outline-none motion-reduce:transition-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring',
-            active && 'bg-card text-card-foreground shadow-xs',
+            'flex h-11 shrink-0 items-center gap-3 rounded-xl px-3 text-small text-foreground transition-colors outline-none motion-reduce:transition-none hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-ring',
+            active && 'bg-card font-medium text-card-foreground shadow-xs',
           )}
         >
-          <Icon aria-hidden className="size-5 shrink-0" />
+          <Icon aria-hidden strokeWidth={1.6} className="size-5 shrink-0" />
           {tNav(item.labelKey)}
         </Link>
       </li>
@@ -67,19 +68,17 @@ export function TopNav({ profileName, currentPath, signingOut, onSignOut }: TopN
       <nav
         data-slot="top-nav"
         aria-label={tNav('label')}
-        className="sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-3 overflow-y-auto bg-card bg-linear-to-b from-surface to-background px-4 py-4 desk:flex"
+        className="sticky top-0 hidden h-dvh w-62 shrink-0 flex-col gap-3 overflow-y-auto bg-linear-to-b from-surface to-background px-4 py-3 desk:flex"
       >
-        <p className="flex items-center gap-2.5 px-2 py-1 text-heading font-bold tracking-tight">
+        <p className="flex items-center gap-2.5 px-2 py-1 text-heading tracking-tight">
           <BrandMark className="size-8" />
           {t('brand')}
         </p>
         <Link
           href="/settings/profile"
-          className="flex min-w-0 items-center gap-3 rounded-xl bg-card p-3 shadow-xs"
+          className="flex min-w-0 items-center gap-3 rounded-xl bg-card px-3 py-2 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span aria-hidden className="fynix-avatar">
-            {profileName?.slice(0, 1).toUpperCase() ?? <UserRound />}
-          </span>
+          <InitialAvatar name={profileName} />
           <span className="min-w-0 flex-1 text-small">
             <span className="block truncate">{profileName ?? tNav('profile')}</span>
             <span className="text-caption text-muted-foreground">{labels('personal')}</span>
@@ -93,41 +92,21 @@ export function TopNav({ profileName, currentPath, signingOut, onSignOut }: TopN
           onClick={() => {
             setAdding(true);
           }}
-          className={cn(buttonVariants({ variant: 'default' }), 'h-12 w-full font-bold')}
+          className={cn(buttonVariants({ variant: 'default' }), 'w-full')}
         >
           <Plus aria-hidden />
           {tNav('addMovement')}
         </button>
-        <ul className="grid gap-0.5">{PRIMARY_ITEMS.map(destination)}</ul>
-        <div className="grid gap-0.5">
-          <p className="px-3 pb-1.5 text-caption font-semibold text-muted-foreground">
-            {tNav('plan')}
-          </p>
-          <ul className="grid gap-0.5">{PLAN_ITEMS.map(destination)}</ul>
+        <ul className="grid">{PRIMARY_ITEMS.map(destination)}</ul>
+        <div className="grid">
+          <p className="px-3 pb-1 text-caption text-muted-foreground">{tNav('plan')}</p>
+          <ul className="grid">{PLAN_ITEMS.map(destination)}</ul>
         </div>
-        <div className="flex-1" />
-        <div className="grid gap-2">
-          <ul className="grid gap-0.5">{SETTINGS_ITEMS.slice(0, 1).map(destination)}</ul>
-          <ul className="flex justify-around">
-            {SETTINGS_ITEMS.slice(1).map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    className="grid size-11 place-items-center rounded-lg hover:bg-card"
-                    href={item.href}
-                    title={tNav(item.labelKey)}
-                    aria-label={tNav(item.labelKey)}
-                    aria-current={isActivePath(item.href, currentPath) ? 'page' : undefined}
-                  >
-                    <Icon aria-hidden className="size-5" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        <div data-slot="top-nav-footer" className="flex items-center gap-2">
+        <ul className="mt-auto grid">{destination(SETTINGS_ITEM)}</ul>
+        <div
+          data-slot="top-nav-footer"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1"
+        >
           <div data-slot="top-nav-theme" className="min-w-0">
             <ThemeToggle iconOnly />
           </div>

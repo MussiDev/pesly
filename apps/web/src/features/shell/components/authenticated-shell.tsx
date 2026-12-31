@@ -33,6 +33,8 @@ export interface AuthenticatedShellProps {
   notices?: ReactNode;
   /** Connection and queue state for the top bar; without it the bar shows "up to date". */
   connection?: { online: boolean; pending: number };
+  /** Searches the movements from the top bar. */
+  onSearch?: (query: string) => void;
   children: ReactNode;
 }
 
@@ -49,6 +51,7 @@ export function AuthenticatedShell({
   signOutConfirmation,
   notices,
   connection = { online: true, pending: 0 },
+  onSearch,
   children,
 }: AuthenticatedShellProps) {
   const t = useTranslations('app');
@@ -115,6 +118,7 @@ export function AuthenticatedShell({
               pending={connection.pending}
               currentPath={currentPath}
               notices={notices}
+              onSearch={onSearch}
             />
             {signOutError ? (
               <div className="px-4 pt-4">

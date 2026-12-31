@@ -1,15 +1,15 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ArrowRight, LayoutGrid } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
-import { listRowVariants } from '@/components/ui/list-row';
+import { IconTile } from '@/components/ui/icon-tile';
 import { PageHeader } from '@/components/ui/page-header';
+import { PageMain } from '@/components/ui/page-main';
 import { Link } from '@/i18n/navigation';
 import type { ApiErrorKey } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
-import { MORE_SECTIONS, NOTICES_ITEM } from '../nav-items';
+import { MORE_SECTIONS, NOTICES_ITEM, type NavItem } from '../nav-items';
 import { SignOutAlert } from './sign-out-alert';
 import { SignOutButton } from './sign-out-button';
 
@@ -23,10 +23,7 @@ export interface MoreMenuProps {
   noticesBadge?: ReactNode;
 }
 
-/**
- * What the bottom bar has no room for, in the side menu's groups (Hick's law: three short lists
- * instead of one of twelve): your money, plan ahead, and account and settings with the theme.
- */
+/** Every tool that is not one tap away, in short groups, each with what it is for. */
 export function MoreMenu({
   signingOut,
   signOutError,
@@ -38,8 +35,13 @@ export function MoreMenu({
   const tNav = useTranslations('app.nav');
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4">
-      <PageHeader title={t('more.title')} description={t('more.description')} />
+    <PageMain className="gap-6">
+      <PageHeader
+        variant="banner"
+        icon={<LayoutGrid />}
+        title={t('more.title')}
+        description={t('more.description')}
+      />
       {MORE_SECTIONS.map((section) => (
         <section
           key={section.labelKey}
@@ -48,37 +50,21 @@ export function MoreMenu({
         >
           <h2
             id={`more-${section.labelKey}`}
-            className="px-1 text-caption font-semibold tracking-wide text-muted-foreground uppercase"
+            className="px-1 text-small font-medium text-muted-foreground"
           >
             {tNav(section.labelKey)}
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {section.items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li className="rounded-card bg-card px-4 py-3" key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      listRowVariants({ interactive: true }),
-                      'min-h-14 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
-                    >
-                      <Icon className="size-5" />
-                    </span>
-                    <span className="flex-1 text-small font-semibold">{tNav(item.labelKey)}</span>
-                    {item.href === NOTICES_ITEM.href ? noticesBadge : null}
-                    <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-                  </Link>
-                </li>
-              );
-            })}
+            {section.items.map((item) => (
+              <li key={item.href}>
+                <Tool
+                  item={item}
+                  badge={item.href === NOTICES_ITEM.href ? noticesBadge : undefined}
+                />
+              </li>
+            ))}
             {section.labelKey === 'accountSection' ? (
-              <li className="py-3">
+              <li className="flex items-center">
                 <ThemeToggle />
               </li>
             ) : null}
@@ -88,6 +74,34 @@ export function MoreMenu({
       <SignOutAlert error={signOutError} />
       {signOutConfirmation}
       <SignOutButton pending={signingOut} onSignOut={onSignOut} />
-    </main>
+    </PageMain>
+  );
+}
+
+function Tool({ item, badge }: { item: NavItem; badge?: ReactNode }) {
+  const t = useTranslations('app');
+  const Icon = item.icon;
+  const id = `more-item-${item.labelKey}`;
+  return (
+    <Link
+      href={item.href}
+      aria-labelledby={badge === undefined ? id : `${id} ${id}-badge`}
+      aria-describedby={`${id}-hint`}
+      className="flex h-full min-h-20 items-center gap-3 rounded-card bg-card p-4 transition-colors outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+    >
+      <IconTile size="md">
+        <Icon />
+      </IconTile>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span id={id} className="text-body font-medium">
+          {t(`nav.${item.labelKey}`)}
+        </span>
+        <span id={`${id}-hint`} className="text-small text-muted-foreground">
+          {t(`more.hints.${item.labelKey}` as 'more.hints.groups')}
+        </span>
+      </span>
+      {badge === undefined ? null : <span id={`${id}-badge`}>{badge}</span>}
+      <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+    </Link>
   );
 }

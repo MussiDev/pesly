@@ -151,7 +151,12 @@ export function NoticesContainer() {
 
   if (state.items.length === 0) {
     return (
-      <EmptyState icon={<Bell aria-hidden="true" />} title={t('title')} description={t('empty')} />
+      <EmptyState
+        size="page"
+        icon={<Bell aria-hidden="true" />}
+        title={t('title')}
+        description={t('empty')}
+      />
     );
   }
 

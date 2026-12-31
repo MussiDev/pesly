@@ -262,6 +262,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
       onSignOut={() => {
         void requestSignOut();
       }}
+      onSearch={(query) => {
+        router.push(`/movements?period=all&q=${encodeURIComponent(query)}`);
+      }}
       signOutConfirmation={
         confirming !== undefined ? (
           <SignOutConfirmation

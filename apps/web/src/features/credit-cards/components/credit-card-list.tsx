@@ -88,7 +88,7 @@ export function CreditCardList({
               >
                 <span
                   aria-hidden
-                  className="fynix-plastic grid aspect-[1.78] w-full max-w-80 content-between justify-self-center rounded-card p-5 lg:row-span-3"
+                  className="grid aspect-[1.78] w-full max-w-80 content-between justify-self-center rounded-card bg-plastic p-5 text-plastic-foreground lg:row-span-3"
                 >
                   <span className="flex items-center justify-between">
                     {app('brand')}

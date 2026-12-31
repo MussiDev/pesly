@@ -1,6 +1,6 @@
 'use client';
 
-import { DistributionRing } from '@/components/ui/distribution-ring';
+import { ProgressRing } from '@/components/ui/progress-ring';
 import { Link } from '@/i18n/navigation';
 import type { GoalView } from '../helpers/goal-view';
 import { GoalProgress } from './goal-progress';
@@ -15,12 +15,12 @@ export function GoalCard({ goal }: { goal: GoalView }) {
       >
         <span className="text-body font-medium">{goal.name}</span>
         <div className="grid grid-cols-[32%_minmax(0,1fr)] items-center gap-4">
-          <DistributionRing amounts={[BigInt(goal.barWidth), BigInt(100 - goal.barWidth)]}>
+          <ProgressRing percent={goal.barWidth}>
             <span>
               {goal.percentage}
               <span>%</span>
             </span>
-          </DistributionRing>
+          </ProgressRing>
           <GoalProgress goal={goal} />
         </div>
       </Link>

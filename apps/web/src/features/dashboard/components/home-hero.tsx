@@ -105,7 +105,7 @@ export function HomeHero({ locale, view }: HomeHeroProps) {
         value={tab}
         onChange={setTab}
       >
-        <div className="grid min-w-0 gap-3">
+        <div className="grid min-w-0 gap-3 xl:grid-cols-2 xl:items-end xl:gap-x-8">
           <div className="grid min-w-0">
             <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3">
               <span className="flex min-w-0 items-center gap-0.5 text-small text-hero-muted">
@@ -136,7 +136,7 @@ export function HomeHero({ locale, view }: HomeHeroProps) {
                 <span className="@container min-w-0 flex-1 text-display">
                   <span
                     data-slot="hero-figure"
-                    className="fit-figure font-bold tabular-nums"
+                    className="fit-figure tabular-nums"
                     style={figureStyle(formatMoney(figure.value, figure.currency, locale))}
                   >
                     <SoftDecimals text={formatMoney(figure.value, figure.currency, locale)} />
@@ -150,7 +150,7 @@ export function HomeHero({ locale, view }: HomeHeroProps) {
           {second.value === null ? null : (
             <p
               data-slot="hero-second"
-              className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-hero-foreground/15 pt-3 text-small"
+              className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-t border-hero-foreground/15 pt-3 text-small xl:min-h-14 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8"
             >
               <span className="min-w-0 flex-1 basis-40 text-hero-muted">{second.label}</span>
               <span className="font-semibold wrap-anywhere tabular-nums">
@@ -159,11 +159,11 @@ export function HomeHero({ locale, view }: HomeHeroProps) {
             </p>
           )}
           {tab === 'investments' && investments.holdingsWithoutPrice > 0 ? (
-            <p role="note" className="text-caption text-hero-muted">
+            <p role="note" className="text-caption text-hero-muted xl:col-span-full">
               {t('holdingsWithoutPrice', { count: investments.holdingsWithoutPrice })}
             </p>
           ) : null}
-          <ul aria-label={t('actions.label')} className="flex min-w-0 gap-2 pt-1">
+          <ul aria-label={t('actions.label')} className="flex min-w-0 gap-2 pt-1 xl:col-span-full">
             {tab === 'investments' ? (
               <HeroAction highlighted href="/investments" icon={<TrendingUp />}>
                 {t('actions.investments')}
@@ -187,7 +187,7 @@ export function HomeHero({ locale, view }: HomeHeroProps) {
   );
 }
 
-/** An action on the navy card. The main one is wider and light, so it reads first. */
+/** An action on the hero card. The main one is wider and dark, so it reads first. */
 function HeroAction({
   highlighted,
   href,
@@ -204,10 +204,10 @@ function HeroAction({
       <Link
         href={href}
         className={cn(
-          'flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-caption font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5',
+          'flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-caption font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring desk:min-h-12 desk:flex-row desk:gap-2 desk:text-small [&_svg]:size-5',
           highlighted
-            ? 'bg-hero-action text-hero-action-foreground'
-            : 'bg-hero-foreground/10 text-hero-foreground',
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-hero-action text-hero-action-foreground',
         )}
       >
         <span aria-hidden="true">{icon}</span>

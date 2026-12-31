@@ -9,11 +9,14 @@ import {
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
-import { DistributionRing } from '@/components/ui/distribution-ring';
-import { Link } from '@/i18n/navigation';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CreateLink } from '@/components/ui/create-link';
+import { DonutChart } from '@/components/ui/donut-chart';
+import { Panel } from '@/components/ui/panel';
+import { Link } from '@/i18n/navigation';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { formatRingPercent, ringShares } from '@/lib/ring-shares';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
@@ -180,6 +183,7 @@ export function AccountList(props: AccountListProps) {
   } = props;
   const t = useTranslations('accounts');
   const labels = useTranslations();
+  const money = useMoneyFormatter();
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
 
   function renderRow(account: AccountResponse) {
@@ -223,7 +227,7 @@ export function AccountList(props: AccountListProps) {
             {(['income', 'transfer', 'expense'] as const).map((type) => (
               <Link
                 key={type}
-                className="min-h-11 rounded-full bg-primary px-4 py-3 text-small text-primary-foreground"
+                className={buttonVariants({ variant: type === 'income' ? 'default' : 'outline' })}
                 href={'/movements/new?type=' + type}
               >
                 {labels('home.quickActions.' + type)}
@@ -235,34 +239,25 @@ export function AccountList(props: AccountListProps) {
               (a) => a.currency === currency && (parseMinor(a.balance) ?? 0n) > 0n,
             );
             return balances.length === 0 ? null : (
-              <div
+              <Panel
                 key={currency}
-                className="grid grid-cols-[30%_1fr] items-center gap-4 rounded-card bg-card p-4"
+                headingAs="h3"
+                title={`${labels('fynix.composition')} · ${currency}`}
               >
-                <DistributionRing amounts={balances.map((a) => BigInt(a.balance))} />
-                <div className="grid gap-2">
-                  <h3>
-                    {labels('fynix.composition')} · {currency}
-                  </h3>
-                  {balances.map((a, i) => (
-                    <Link
-                      key={a.id}
-                      href={'/movements?accountId=' + a.id}
-                      className="flex flex-wrap items-center gap-2 text-small"
-                    >
-                      <span
-                        aria-hidden
-                        className="size-3 rounded-sm"
-                        style={{ background: 'var(--chart-' + String((i % 5) + 1) + ')' }}
-                      />
-                      {a.name}
-                      <span className="ml-auto">
-                        <MinorAmount value={a.balance} currency={a.currency} locale={locale} />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
+                <DonutChart
+                  label={labels('fynix.composition')}
+                  segments={ringShares(
+                    balances.map((a) => ({
+                      key: a.id,
+                      label: a.name,
+                      amount: BigInt(a.balance),
+                      href: `/movements?period=all&accountId=${a.id}`,
+                    })),
+                    labels('fynix.other'),
+                  ).map((part) => ({ ...part, amount: money(part.amount, currency, locale) }))}
+                  formatPercent={(share) => formatRingPercent(share, locale)}
+                />
+              </Panel>
             );
           })}
         </div>

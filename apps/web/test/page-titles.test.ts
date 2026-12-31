@@ -67,6 +67,7 @@ const TITLES: Record<string, string> = {
   '(app)/reports/categories': 'reports.title',
   '(app)/reports/income-expenses': 'reports.title',
   '(app)/reports/net-worth': 'reports.title',
+  '(app)/settings': 'settings.title',
   '(app)/settings/delete-account': 'deleteUser.title',
   '(app)/settings/export': 'dataExport.title',
   '(app)/settings/notifications': 'notifications.title',

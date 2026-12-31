@@ -1,6 +1,8 @@
 'use client';
 
-import { DistributionRing } from '@/components/ui/distribution-ring';
+import { DonutChart } from '@/components/ui/donut-chart';
+import { Panel } from '@/components/ui/panel';
+import { formatRingPercent, ringShares } from '@/lib/ring-shares';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -72,27 +74,21 @@ export function BudgetsList({ budgets }: { budgets: readonly BudgetView[] }) {
       {(['ARS', 'USD'] as const).map((c) => {
         const rows = budgets.filter((b) => b.currency === c && b.spent > 0n);
         return rows.length > 1 ? (
-          <section key={c} className="grid gap-4 rounded-card bg-card p-5">
-            <h2 className="text-heading">
-              {t('budgetSplit')} · {c}
-            </h2>
-            <div className="grid grid-cols-[30%_1fr] items-center gap-4">
-              <DistributionRing amounts={rows.map((b) => b.spent)} />
-              <ul className="grid gap-2">
-                {rows.map((b, i) => (
-                  <li className="flex flex-wrap items-center gap-2 text-small" key={b.id}>
-                    <span
-                      className="size-3 rounded-sm"
-                      style={{ background: 'var(--chart-' + String((i % 5) + 1) + ')' }}
-                    />
-                    {b.name}
-                    <span className="ml-auto">{money(b.spent, c, locale)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <p className="text-caption text-muted-foreground">{t('budgetHint')}</p>
-          </section>
+          <Panel key={c} title={`${t('budgetSplit')} · ${c}`} description={t('budgetHint')}>
+            <DonutChart
+              label={t('budgetSplit')}
+              segments={ringShares(
+                rows.map((b) => ({
+                  key: b.id,
+                  label: b.name,
+                  amount: b.spent,
+                  href: `/budgets/${b.id}`,
+                })),
+                t('other'),
+              ).map((part) => ({ ...part, amount: money(part.amount, c, locale) }))}
+              formatPercent={(share) => formatRingPercent(share, locale)}
+            />
+          </Panel>
         ) : null;
       })}
     </>
