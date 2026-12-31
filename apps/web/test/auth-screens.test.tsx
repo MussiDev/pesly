@@ -126,7 +126,8 @@ describe('auth screens use the design system', () => {
       for (const target of container.querySelectorAll('a, button, input')) {
         const label = target.textContent || target.getAttribute('name') || target.tagName;
         expect(
-          /\b(min-h-11|size-11)\b/.test(target.className),
+          // A checkbox is pressed through its label.
+          /\b(min-h-11|size-11)\b/.test((target.closest('label') ?? target).className),
           `"${label}" carries the min-h-11 class contract`,
         ).toBe(true);
       }

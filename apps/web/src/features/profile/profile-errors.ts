@@ -3,9 +3,22 @@ import type { ApiErrorKey, ApiFailure } from '@/lib/api-client';
 import { displayNameErrorKind } from '@/lib/display-name-error';
 
 /** Keys of `profile.errors` in the i18n catalogs that only client-side validation produces. */
-export type ProfileFieldErrorKey = 'displayNameRequired' | 'displayNameTooLong' | 'timeZoneInvalid';
+export type ProfileFieldErrorKey =
+  | 'displayNameRequired'
+  | 'displayNameTooLong'
+  | 'timeZoneInvalid'
+  | 'phoneInvalid'
+  | 'birthDateInvalid'
+  | 'countryInvalid';
 
-export type ProfileField = 'displayName' | 'timeZone';
+export type ProfileField = 'displayName' | 'timeZone' | 'phone' | 'birthDate' | 'country';
+
+const ONE_ERROR = {
+  timeZone: 'timeZoneInvalid',
+  phone: 'phoneInvalid',
+  birthDate: 'birthDateInvalid',
+  country: 'countryInvalid',
+} as const;
 
 /** What a profile form shows: one message above the fields and/or one message per field. */
 export interface ProfileFormErrors {
@@ -41,8 +54,13 @@ export function toProfileValidationErrors(
         ...errors.fields,
         displayName: errors.fields?.displayName ?? displayNameKey(issue, input.displayName),
       };
-    } else if (field === 'timeZone') {
-      errors.fields = { ...errors.fields, timeZone: 'timeZoneInvalid' };
+    } else if (
+      field === 'timeZone' ||
+      field === 'phone' ||
+      field === 'birthDate' ||
+      field === 'country'
+    ) {
+      errors.fields = { ...errors.fields, [field]: ONE_ERROR[field] };
     } else {
       errors.form ??= 'validationFailed';
     }

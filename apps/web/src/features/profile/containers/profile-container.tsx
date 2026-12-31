@@ -15,13 +15,15 @@ import type { ApiErrorKey, ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { notifyTimeZoneChanged } from '@/lib/time-zone-events';
 import { PreferencesForm, type PreferencesValues } from '../components/preferences-form';
-import { ProfileForm } from '../components/profile-form';
+import { ProfileForm, type ProfileFormValues } from '../components/profile-form';
 import { ProfileLoadStateView } from '../components/profile-load-state';
 import {
   toProfileFailure,
   toProfileValidationErrors,
   type ProfileFormErrors,
 } from '../profile-errors';
+import { countryOptions } from '../countries';
+import { profileChanges } from '../profile-changes';
 import { deviceTimeZone, suggestedTimeZones, timeZoneOptions } from '../time-zones';
 
 type State =
@@ -78,6 +80,8 @@ export function ProfileContainer() {
     [savedTimeZone],
   );
 
+  const countries = useMemo(() => countryOptions(locale), [locale]);
+
   if (state.kind === 'loading' || state.kind === 'failed') {
     return (
       <ProfileLoadStateView
@@ -122,24 +126,34 @@ export function ProfileContainer() {
     }));
   }
 
-  function saveAccount(values: { displayName: string }) {
-    const parsed = updateProfileRequestSchema.safeParse(values);
+  function saveAccount(values: ProfileFormValues) {
+    const changes = profileChanges(profile, values);
+    if (Object.keys(changes).length === 0) {
+      setAccount((form) => ({ ...IDLE, saved: true, revision: form.revision + 1 }));
+      return;
+    }
+    const parsed = updateProfileRequestSchema.safeParse(changes);
     if (!parsed.success) {
       setAccount((form) => ({
         ...form,
         saved: false,
-        errors: toProfileValidationErrors(parsed.error, values),
+        errors: toProfileValidationErrors(parsed.error, changes),
       }));
-      return;
-    }
-    if (parsed.data.displayName === profile.displayName) {
-      setAccount((form) => ({ ...IDLE, saved: true, revision: form.revision + 1 }));
       return;
     }
     void send(setAccount, parsed.data, (saved) => {
       setState((prev) =>
         prev.kind === 'ready'
-          ? { kind: 'ready', profile: { ...prev.profile, displayName: saved.displayName } }
+          ? {
+              kind: 'ready',
+              profile: {
+                ...prev.profile,
+                displayName: saved.displayName,
+                phone: saved.phone,
+                birthDate: saved.birthDate,
+                country: saved.country,
+              },
+            }
           : prev,
       );
     });
@@ -184,11 +198,15 @@ export function ProfileContainer() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid items-start gap-6 lg:grid-cols-2">
       <ProfileForm
         key={`account-${account.revision}`}
         displayName={profile.displayName}
         email={profile.email}
+        phone={profile.phone}
+        birthDate={profile.birthDate}
+        country={profile.country}
+        countries={countries}
         twoFactorEnabled={profile.twoFactorEnabled}
         pending={account.pending}
         saved={account.saved}

@@ -51,8 +51,9 @@ export function SignInContainer() {
     if (error) setErrors({ form: MESSAGE_BY_SIGN_IN_ERROR[error] });
   }, []);
 
-  async function signIn(values: SignInFormValues) {
-    const parsed = signInRequestSchema.safeParse(values);
+  async function signIn({ remember, ...values }: SignInFormValues) {
+    // Being remembered is what the API does unless told otherwise.
+    const parsed = signInRequestSchema.safeParse(remember ? values : { ...values, remember });
     if (!parsed.success) {
       setErrors(toValidationErrors(parsed.error));
       return;

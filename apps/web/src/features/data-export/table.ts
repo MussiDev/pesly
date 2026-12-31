@@ -1,19 +1,10 @@
-import type { DataExportResponse } from '@pesly/shared';
+import {
+  DATA_EXPORT_SECTIONS,
+  type DataExportFileFormat,
+  type DataExportResponse,
+  type DataExportSection,
+} from '@pesly/shared';
 import { downloadFile } from '@/lib/download-file';
-
-export const sections = [
-  'accounts',
-  'categories',
-  'movements',
-  'creditCards',
-  'statements',
-  'installmentPurchases',
-  'groupExpenses',
-  'recurringPayments',
-  'budgets',
-] as const;
-export type Section = (typeof sections)[number];
-export type ExportFormat = 'json' | 'csv' | 'xlsx';
 
 export function csv(rows: readonly string[][]) {
   return (
@@ -35,8 +26,8 @@ export function csv(rows: readonly string[][]) {
   );
 }
 
-export function exportTable(data: DataExportResponse, chosen: readonly Section[]) {
-  const records: { section: Section; record: Record<string, unknown> }[] = chosen.flatMap(
+export function exportTable(data: DataExportResponse, chosen: readonly DataExportSection[]) {
+  const records: { section: DataExportSection; record: Record<string, unknown> }[] = chosen.flatMap(
     (section) => data[section].map((record) => ({ section, record })),
   );
   const keys = [...new Set(records.flatMap(({ record }) => Object.keys(record)))];
@@ -52,12 +43,23 @@ export function exportTable(data: DataExportResponse, chosen: readonly Section[]
   ];
 }
 
-export async function downloadTable(
+/** The whole export without the sections left out. */
+function exportJson(data: DataExportResponse, chosen: readonly DataExportSection[]): string {
+  const left = new Set<string>(DATA_EXPORT_SECTIONS.filter((section) => !chosen.includes(section)));
+  const kept = Object.fromEntries(Object.entries(data).filter(([key]) => !left.has(key)));
+  return JSON.stringify(kept, null, 2);
+}
+
+export async function downloadExport(
   data: DataExportResponse,
-  format: Exclude<ExportFormat, 'json'>,
-  chosen: readonly Section[],
+  format: DataExportFileFormat,
+  chosen: readonly DataExportSection[],
   fileName: string,
 ) {
+  if (format === 'json') {
+    downloadFile(exportJson(data, chosen), fileName, 'application/json');
+    return;
+  }
   const table = exportTable(data, chosen);
   if (format === 'csv') downloadFile(csv(table), fileName, 'text/csv;charset=utf-8');
   else {

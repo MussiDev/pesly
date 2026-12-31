@@ -43,6 +43,34 @@ describe('SignInContainer', () => {
     ]);
   });
 
+  it('asks for a session that ends with the browser when not to be remembered', async () => {
+    const { calls } = stubApi({ 'POST /auth/sign-in': signedIn(true, 'es') });
+    renderApp(<SignInContainer />);
+
+    await userEvent.click(screen.getByRole('checkbox', { name: es.auth.signIn.remember }));
+    await signInAs('ana@example.com', 'correct horse battery');
+
+    await waitFor(() => {
+      expect(calls[0]?.body).toEqual({
+        email: 'ana@example.com',
+        password: 'correct horse battery',
+        remember: false,
+      });
+    });
+  });
+
+  it('shows and hides the typed password', async () => {
+    stubApi({});
+    renderApp(<SignInContainer />);
+    const field = screen.getByLabelText<HTMLInputElement>(es.auth.fields.password);
+
+    expect(field.type).toBe('password');
+    await userEvent.click(screen.getByRole('button', { name: es.ui.password.show }));
+    expect(field.type).toBe('text');
+    await userEvent.click(screen.getByRole('button', { name: es.ui.password.hide }));
+    expect(field.type).toBe('password');
+  });
+
   it('lands on the first expense once, right after the email was verified (P-07)', async () => {
     window.localStorage.setItem('pesly.firstExpense', '1');
     stubApi({ 'POST /auth/sign-in': signedIn(true, 'es') });

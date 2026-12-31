@@ -1,8 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { SubmitEvent } from 'react';
+import { useId, useState, type SubmitEvent } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import type { FormErrors } from '../form-errors';
@@ -15,6 +16,8 @@ import { GoogleSignInOption } from './google-sign-in-button';
 export interface SignInFormValues {
   email: string;
   password: string;
+  /** False: the session ends with the browser. */
+  remember: boolean;
 }
 
 export interface SignInFormProps {
@@ -28,12 +31,15 @@ export interface SignInFormProps {
 export function SignInForm({ pending, errors, googleStartUrl, onSubmit }: SignInFormProps) {
   const t = useTranslations('auth');
   const formRef = useFocusFirstInvalid(errors);
+  const rememberId = useId();
+  const [remember, setRemember] = useState(true);
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     onSubmit({
       email: readField(event.currentTarget, 'email'),
       password: readField(event.currentTarget, 'password'),
+      remember,
     });
   }
 
@@ -63,6 +69,16 @@ export function SignInForm({ pending, errors, googleStartUrl, onSubmit }: SignIn
             required
             error={errors.fields?.password}
           />
+          <label htmlFor={rememberId} className="flex min-h-11 items-center gap-3 text-small">
+            <Checkbox
+              id={rememberId}
+              checked={remember}
+              onChange={(event) => {
+                setRemember(event.target.checked);
+              }}
+            />
+            {t('signIn.remember')}
+          </label>
           <Button type="submit" disabled={pending}>
             {pending ? t('signIn.pending') : t('signIn.submit')}
           </Button>

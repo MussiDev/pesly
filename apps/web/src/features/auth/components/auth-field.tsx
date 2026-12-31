@@ -9,6 +9,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { PasswordControl } from '@/components/ui/password-control';
 import type { ErrorMessageKey } from '../form-errors';
 
 interface AuthFieldProps extends ComponentProps<typeof FormControl> {
@@ -23,7 +24,11 @@ export function AuthField({ label, description, error, ...inputProps }: AuthFiel
   return (
     <FormItem invalid={Boolean(error)} hasDescription={Boolean(description)}>
       <FormLabel>{label}</FormLabel>
-      <FormControl {...inputProps} />
+      {inputProps.type === 'password' ? (
+        <PasswordControl {...inputProps} />
+      ) : (
+        <FormControl {...inputProps} />
+      )}
       {description ? <FormDescription>{description}</FormDescription> : null}
       <FormMessage>{error ? t(error) : null}</FormMessage>
     </FormItem>
