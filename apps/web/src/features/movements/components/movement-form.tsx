@@ -276,12 +276,14 @@ export function MovementForm({
         onFocus={handleFocus}
         onBlur={handleBlur}
       >
-        <div className="grid min-w-0 gap-4 empty:hidden desk:col-span-2">
+        {/* The columns are only for a wide screen: on a phone the action row must be a child of the
+            form itself, or it could not stay docked past the end of its own column. */}
+        <div className="contents min-w-0 gap-4 desk:col-span-2 desk:grid desk:empty:hidden">
           {groupNotice}
           <FormAlert error={errors.form} />
           <RateLimitAlert rateLimit={errors.rateLimit} />
         </div>
-        <div className="grid min-w-0 gap-4">
+        <div className="contents min-w-0 gap-4 desk:grid">
           <div className={heroFieldCardClass}>
             <TypePills value={type} disabled={mode === 'edit'} onChange={handleTypeChange} />
             {locked ? (
@@ -381,7 +383,7 @@ export function MovementForm({
             </div>
           ) : null}
         </div>
-        <div className="grid min-w-0 gap-4 desk:rounded-card desk:bg-card desk:p-5">
+        <div className="contents min-w-0 gap-4 desk:grid desk:rounded-card desk:bg-card desk:p-5">
           {locked ? (
             <LockedValue
               label={t('fields.account')}
