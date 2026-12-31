@@ -26,7 +26,7 @@ export function PasswordControl({
         onClick={() => {
           setShown((value) => !value);
         }}
-        className="absolute inset-y-0 right-0 my-auto grid size-11 place-items-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&>svg]:size-5"
+        className="absolute inset-y-0 right-0 my-auto grid size-11 place-items-center rounded-xl text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&>svg]:size-5"
       >
         {shown ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
       </button>

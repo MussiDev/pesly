@@ -42,7 +42,7 @@ export function PublicHeader({
               <li key={section}>
                 <a
                   href={onLanding ? `#${section}` : `${landing}#${section}`}
-                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-small outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-small transition-colors outline-none hover:bg-card focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {t(section)}
                 </a>
