@@ -33,6 +33,7 @@ const VIEW: GroupMonthView = {
           shareBasisPoints: 3000,
         },
       ],
+      categories: [],
       topCategories: [
         {
           key: 'c1',

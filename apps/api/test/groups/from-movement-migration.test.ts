@@ -266,6 +266,8 @@ describe('0037_group_expense_from_movement migration', () => {
 
   it('aborts the migration with the pre-check when two expenses share a movement, changing nothing', async () => {
     // 0038 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
@@ -304,6 +306,8 @@ describe('0037_group_expense_from_movement migration', () => {
     const whensBefore = await appliedWhens();
 
     // 0038 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
@@ -320,8 +324,8 @@ describe('0037_group_expense_from_movement migration', () => {
     expect(await checkDefinition('group_activity_log_auto_category_check')).toBeUndefined();
     expect(await indexDefinition(UNIQUE_INDEX)).toBeUndefined();
     expect(await indexDefinition(PLAIN_INDEX)).toMatch(/\(payer_movement_id\)/);
-    expect(await publicTableCount()).toBe(tablesBefore - 5);
-    expect(await appliedWhens()).toEqual(whensBefore.slice(0, -7));
+    expect(await publicTableCount()).toBe(tablesBefore - 8);
+    expect(await appliedWhens()).toEqual(whensBefore.slice(0, -9));
     const links = await client.query<{ payer_movement_id: string | null }>(
       'select payer_movement_id from group_expenses where group_id = $1 order by payer_movement_id nulls first',
       [w.group],

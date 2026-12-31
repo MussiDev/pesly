@@ -16,6 +16,8 @@ import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { cn } from '@/lib/utils';
+import { Select } from '@/components/ui/select';
 import { formatShortDate } from '@/lib/format-amount';
 import { resolveCategory } from '../../category-views/resolve-category';
 import type { CategoryDisplay, FilteredTotal } from '../../category-views/types';
@@ -57,8 +59,11 @@ export interface GroupExpensesContainerProps {
   /** Per currency, from the summary of the same filter (D10). */
   filteredTotals?: readonly FilteredTotal[];
   onClearFilter?: () => void;
+  /** Only what this member paid; empty, everyone. The page owns it, its summary follows it too. */
+  payerMemberId?: string;
+  onPayerChange?: (memberId: string) => void;
   /** Hands the group's categories to the page, which offers them as the filter (D8). */
-  onLoadedOptions?: (categories: GroupCategoryResponse[]) => void;
+  onLoadedOptions?: (categories: GroupCategoryResponse[], selfMemberId: string) => void;
   /**
    * Displays the page already knows (the summary names archived categories, which the options
    * omit); used for a row whose category the options do not list, so no extra request is made.
@@ -66,12 +71,15 @@ export interface GroupExpensesContainerProps {
   knownCategories?: ReadonlyMap<string, CategoryDisplay>;
   /** Rendered right after the page header and before the list (month picker, summary, filter). */
   controls?: ReactNode;
+  /** Beside the list on a wide screen, before it on a phone. */
+  aside?: ReactNode;
 }
 
 interface PageFilter {
   from?: string;
   to?: string;
   categoryIds?: string[];
+  payerMemberId?: string;
 }
 
 /**
@@ -93,9 +101,12 @@ function GroupExpensesScreen({
   categoryIds,
   filteredTotals,
   onClearFilter,
+  payerMemberId = '',
+  onPayerChange,
   onLoadedOptions,
   knownCategories,
   controls,
+  aside,
 }: GroupExpensesContainerProps) {
   const formatMoney = useMoneyFormatter();
   const api = useApiClient();
@@ -111,6 +122,7 @@ function GroupExpensesScreen({
   const [refresh, setRefresh] = useState(0);
   const changes = useGroupChanges(groupId);
   const tEdit = useTranslations('groups.edit.common');
+  const labels = useTranslations('fynix');
   const [confirming, setConfirming] = useState<string>();
   const loadedKey = useRef('');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -131,7 +143,7 @@ function GroupExpensesScreen({
   const from = range?.from;
   const to = range?.to;
   const idsKey = categoryIds === undefined ? '' : categoryIds.join(',');
-  const filterKey = `${from ?? ''}|${to ?? ''}|${idsKey}`;
+  const filterKey = `${from ?? ''}|${to ?? ''}|${idsKey}|${payerMemberId}`;
 
   useEffect(
     () =>
@@ -152,6 +164,7 @@ function GroupExpensesScreen({
     if (from !== undefined) filter.from = from;
     if (to !== undefined) filter.to = to;
     if (idsKey !== '') filter.categoryIds = idsKey.split(',');
+    if (payerMemberId !== '') filter.payerMemberId = payerMemberId;
     const cached = base.current?.key === baseKey ? base.current : undefined;
     const pageRequest = api.listGroupExpenses(groupId, { limit: PAGE_SIZE, ...filter });
     void Promise.all([
@@ -176,7 +189,7 @@ function GroupExpensesScreen({
             role: selfRole(group.data.members, optionsResult.data.selfMemberId) ?? group.data.role,
           };
           base.current = loaded;
-          onLoaded.current?.(optionsResult.data.categories);
+          onLoaded.current?.(optionsResult.data.categories, optionsResult.data.selfMemberId);
         }
         if (loaded === undefined) return;
         loadedKey.current = key;
@@ -202,7 +215,7 @@ function GroupExpensesScreen({
     return () => {
       active = false;
     };
-  }, [api, groupId, router, attempt, refresh, from, to, idsKey, filterKey]);
+  }, [api, groupId, router, attempt, refresh, from, to, idsKey, payerMemberId, filterKey]);
 
   if (state.kind === 'not-found') return <GroupNotFoundView />;
 
@@ -229,6 +242,24 @@ function GroupExpensesScreen({
     />
   );
 
+  // One tree for every state: the controls and the summary keep their place, so they load once.
+  const layout = (list: ReactNode, notice: ReactNode = null) => (
+    <div className="grid grid-cols-1 gap-6">
+      {header}
+      {controls}
+      {notice}
+      <div
+        className={cn(
+          'grid min-w-0 grid-cols-1 items-start gap-5',
+          aside !== undefined && 'desk:grid-cols-[minmax(0,1fr)_20rem]',
+        )}
+      >
+        {aside === undefined ? null : <div className="min-w-0 desk:order-2">{aside}</div>}
+        {list}
+      </div>
+    </div>
+  );
+
   if (state.kind !== 'ready') {
     const loadState = (
       <GroupsLoadStateView
@@ -241,13 +272,7 @@ function GroupExpensesScreen({
     );
     if (controls === undefined) return loadState;
     // The controls own their requests: they stay while the list loads or fails (AC-30).
-    return (
-      <div className="grid grid-cols-1 gap-6">
-        {header}
-        {controls}
-        {loadState}
-      </div>
-    );
+    return layout(loadState);
   }
 
   const { options, role, expenses, nextCursor } = state;
@@ -310,6 +335,10 @@ function GroupExpensesScreen({
     currency: entry.currency,
     amount: formatMoney(entry.total, entry.currency, language),
     count: entry.count,
+    ownShare:
+      entry.ownShare === undefined
+        ? undefined
+        : formatMoney(entry.ownShare, entry.currency, language),
   }));
 
   function loadMore() {
@@ -337,29 +366,43 @@ function GroupExpensesScreen({
       });
   }
 
-  return (
-    <div className="grid grid-cols-1 gap-6">
-      {header}
-      {controls}
-      {changes.ready && !changes.available ? (
-        <p role="alert" className="text-small text-destructive">
-          {tEdit('unavailable')}
-        </p>
-      ) : null}
-      <GroupExpensesList
-        groupId={groupId}
-        items={items}
-        focusedId={focusExpenseId}
-        hasMore={nextCursor !== null}
-        loadingMore={loadingMore}
-        loadMoreError={loadMoreError === undefined ? undefined : tErrors(loadMoreError)}
-        onLoadMore={loadMore}
-        filtered={idsKey !== ''}
-        monthScoped={range !== undefined}
-        filteredTotals={totals}
-        onClearFilter={onClearFilter}
-        reloadError={reloadError === undefined ? undefined : tErrors(reloadError)}
-      />
-    </div>
+  return layout(
+    <GroupExpensesList
+      groupId={groupId}
+      items={items}
+      payerFilter={
+        onPayerChange === undefined ? undefined : (
+          <Select
+            aria-label={labels('payer')}
+            value={payerMemberId}
+            onChange={(event) => {
+              onPayerChange(event.currentTarget.value);
+            }}
+          >
+            <option value="">{labels('everyone')}</option>
+            {options.members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {memberName(member.id)}
+              </option>
+            ))}
+          </Select>
+        )
+      }
+      focusedId={focusExpenseId}
+      hasMore={nextCursor !== null}
+      loadingMore={loadingMore}
+      loadMoreError={loadMoreError === undefined ? undefined : tErrors(loadMoreError)}
+      onLoadMore={loadMore}
+      filtered={payerMemberId !== '' || idsKey !== ''}
+      monthScoped={range !== undefined}
+      filteredTotals={totals}
+      onClearFilter={onClearFilter}
+      reloadError={reloadError === undefined ? undefined : tErrors(reloadError)}
+    />,
+    changes.ready && !changes.available ? (
+      <p role="alert" className="text-small text-destructive">
+        {tEdit('unavailable')}
+      </p>
+    ) : null,
   );
 }

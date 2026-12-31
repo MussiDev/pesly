@@ -26,6 +26,7 @@ export function RecurringHero({
   const toConfirm = items.filter((item) => item.kind !== 'scheduled').length;
   return (
     <HeroCard
+      tone="plain"
       label={t('label')}
       title={t('total')}
       figures={figures.length === 0 ? [formatMoney(0n, 'ARS', locale)] : figures}

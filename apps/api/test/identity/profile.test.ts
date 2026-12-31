@@ -98,6 +98,9 @@ describe('GET /profile', () => {
     expect(response.body).toEqual({
       displayName: null,
       email: EMAIL,
+      phone: null,
+      birthDate: null,
+      country: null,
       twoFactorEnabled: false,
       deletionReauth: 'password',
       preferences: {
@@ -182,6 +185,38 @@ describe('GET /profile', () => {
 });
 
 describe('PATCH /profile', () => {
+  it('saves the personal details, clears one with null and never logs them', async () => {
+    const { cookies } = await signedIn();
+    const details = { phone: '+5491123456789', birthDate: '1990-02-28', country: 'AR' };
+
+    const saved = await patchProfile(cookies, details);
+    const cleared = await patchProfile(cookies, { phone: null });
+
+    expect(saved.status).toBe(200);
+    expect(saved.body).toMatchObject(details);
+    expect(cleared.body).toMatchObject({ ...details, phone: null });
+    expect(harness.lines.join('\n')).not.toContain('5491123456789');
+  });
+
+  it.each([
+    { phone: '1123456789' },
+    { phone: '+54 9 11' },
+    { birthDate: '2999-01-01' },
+    { birthDate: '1990-02-30' },
+    { birthDate: '1899-12-31' },
+    { country: 'ar' },
+    { country: 'ZZ' },
+  ])('answers 400 for %j and keeps the details empty (sad path)', async (body) => {
+    const { cookies } = await signedIn();
+
+    expect((await patchProfile(cookies, body)).status).toBe(400);
+    expect((await getProfile(cookies)).body).toMatchObject({
+      phone: null,
+      birthDate: null,
+      country: null,
+    });
+  });
+
   it('persists a name of 1 to 50 characters and the next GET shows it', async () => {
     const { userId, cookies } = await signedIn();
 

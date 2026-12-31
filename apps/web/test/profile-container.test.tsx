@@ -5,7 +5,7 @@ import {
   RATE_TYPES,
   type ProfileResponse,
 } from '@pesly/shared';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { ProfileContainer } from '../src/features/profile/containers/profile-container';
@@ -24,6 +24,9 @@ const PREFERENCES: ProfileResponse['preferences'] = {
 function profile(
   overrides: {
     displayName?: string | null;
+    phone?: string | null;
+    birthDate?: string | null;
+    country?: string | null;
     twoFactorEnabled?: boolean;
     deletionReauth?: 'password' | 'google';
   } = {},
@@ -117,6 +120,50 @@ describe('ProfileContainer', () => {
     expect(await screen.findByText(es.profile.saved)).toBeDefined();
     expect(patches(calls).map((call) => call.body)).toEqual([{ displayName: 'Ana María' }]);
     expect(nameField().value).toBe('Ana María');
+  });
+
+  it('saves the personal details alone, cleans the phone and clears an emptied one', async () => {
+    const details = { phone: '+5491112345678', birthDate: '1990-02-28', country: 'AR' };
+    const { calls } = stubApi({
+      'GET /profile': profile({ displayName: null }),
+      'PATCH /profile': [
+        profile({ displayName: null, ...details }),
+        profile({ displayName: null, ...details, phone: null }),
+      ],
+    });
+    renderApp(<ProfileContainer />);
+    await loaded();
+    const user = userEvent.setup();
+    const phone = () => screen.getByLabelText<HTMLInputElement>(es.profile.account.phone);
+    const submit = () => screen.getByRole('button', { name: es.profile.account.submit });
+
+    await user.type(phone(), '+54 9 (11) 1234-5678');
+    fireEvent.change(screen.getByLabelText(es.profile.account.birthDate), {
+      target: { value: '1990-02-28' },
+    });
+    await user.selectOptions(screen.getByLabelText(es.profile.account.country), 'Argentina');
+    await user.click(submit());
+    await screen.findByText(es.profile.saved);
+    await user.clear(phone());
+    await user.click(submit());
+    await waitFor(() => {
+      expect(patches(calls)).toHaveLength(2);
+    });
+
+    expect(patches(calls).map((call) => call.body)).toEqual([details, { phone: null }]);
+  });
+
+  it('explains a phone without its country code and sends nothing (sad path)', async () => {
+    const { calls } = stubApi({ 'GET /profile': profile() });
+    renderApp(<ProfileContainer />);
+    await loaded();
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(es.profile.account.phone), '11 1234 5678');
+    await user.click(screen.getByRole('button', { name: es.profile.account.submit }));
+
+    expect(await screen.findByText(es.profile.errors.phoneInvalid)).toBeDefined();
+    expect(patches(calls)).toEqual([]);
   });
 
   it('accepts a 1-character and a 50-character name (AC-02)', async () => {
@@ -214,7 +261,6 @@ describe('ProfileContainer', () => {
     const user = userEvent.setup();
 
     const email = screen.getByText('ana@example.com');
-    expect(['INPUT', 'TEXTAREA', 'SELECT']).not.toContain(email.tagName);
     expect(email.closest('input, textarea, select, [contenteditable]')).toBeNull();
     expect(screen.queryByDisplayValue('ana@example.com')).toBeNull();
     expect(screen.queryByLabelText(es.profile.account.email)).toBeNull();

@@ -3,7 +3,9 @@
 import type { PortfolioResponse } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { DonutChart } from '@/components/ui/donut-chart';
+import { Panel } from '@/components/ui/panel';
+import { cn } from '@/lib/utils';
+import { DonutCentre, DonutChart } from '@/components/ui/donut-chart';
 import type { Locale } from '@/i18n/routing';
 import { formatPercentage } from '@/lib/format-amount';
 import { composeByInstrumentType } from '../composition';
@@ -67,49 +69,66 @@ export function PortfolioCard({
           </p>
         )}
       </header>
-      {compositions.length > 0 && (
-        <div className="grid gap-4 rounded-card bg-card p-5 shadow-xs sm:grid-cols-2">
-          {compositions.map(({ currency, segments }) => (
-            <DonutChart
-              key={currency}
-              label={t('portfolio.compositionLabel', { currency })}
-              segments={segments.map((segment) => ({
-                key: segment.instrumentType,
-                label: typeLabel(segment.instrumentType),
-                basisPoints: segment.basisPoints,
-              }))}
-              formatPercent={(basisPoints) => formatPercentage(BigInt(basisPoints), language)}
-              centre={
-                <span className="text-caption font-semibold text-muted-foreground">{currency}</span>
-              }
-            />
-          ))}
-        </div>
-      )}
-      {portfolio.holdings.length === 0 ? (
-        <p className="rounded-card bg-card p-5 text-small text-muted-foreground shadow-xs">
-          {t('portfolio.noHoldings')}
-        </p>
-      ) : (
-        <ul
-          aria-label={t('portfolio.holdingsLabel')}
-          className="grid divide-y divide-border/70 rounded-card bg-card px-4 py-1 shadow-xs"
-        >
-          {portfolio.holdings.map((holding) => (
-            <HoldingRow
-              key={holding.id}
-              holding={holding}
-              language={language}
-              timeZone={timeZone}
-              pending={pending}
-              onEdit={onEditHolding}
-              onSetPrice={onSetPrice}
-              onDelete={onDeleteHolding}
-              onUseAutomaticPrice={onUseAutomaticPrice}
-            />
-          ))}
-        </ul>
-      )}
+      <div
+        className={cn(
+          'grid min-w-0 grid-cols-1 items-start gap-4',
+          compositions.length > 0 && 'desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
+        )}
+      >
+        {compositions.length > 0 && (
+          <Panel title={t('portfolio.composition')} headingAs="h3">
+            {compositions.map(({ currency, segments }) => (
+              <DonutChart
+                key={currency}
+                label={t('portfolio.compositionLabel', { currency })}
+                segments={segments.map((segment) => ({
+                  key: segment.instrumentType,
+                  label: typeLabel(segment.instrumentType),
+                  basisPoints: segment.basisPoints,
+                }))}
+                size="lg"
+                formatPercent={(basisPoints) => formatPercentage(BigInt(basisPoints), language)}
+                centre={
+                  <DonutCentre
+                    label={currency}
+                    value={formatMoney(
+                      BigInt(
+                        portfolio.totals.find((total) => total.currency === currency)?.value ?? 0,
+                      ),
+                      currency,
+                      language,
+                    )}
+                  />
+                }
+              />
+            ))}
+          </Panel>
+        )}
+        {portfolio.holdings.length === 0 ? (
+          <p className="rounded-card bg-card p-5 text-small text-muted-foreground ">
+            {t('portfolio.noHoldings')}
+          </p>
+        ) : (
+          <ul
+            aria-label={t('portfolio.holdingsLabel')}
+            className="grid divide-y divide-border/70 rounded-card bg-card px-4 py-1 "
+          >
+            {portfolio.holdings.map((holding) => (
+              <HoldingRow
+                key={holding.id}
+                holding={holding}
+                language={language}
+                timeZone={timeZone}
+                pending={pending}
+                onEdit={onEditHolding}
+                onSetPrice={onSetPrice}
+                onDelete={onDeleteHolding}
+                onUseAutomaticPrice={onUseAutomaticPrice}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
       {(onAddHolding !== undefined ||
         onImportHoldings !== undefined ||
         onDeletePortfolio !== undefined) && (

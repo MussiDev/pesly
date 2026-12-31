@@ -12,6 +12,8 @@ export interface GroupExpenseSummaryLine {
   categoryId: string;
   total: bigint;
   count: number;
+  /** The caller's own part. */
+  ownShare: bigint;
 }
 
 export interface GroupExpenseSummaryPayer {
@@ -24,6 +26,8 @@ export interface GroupExpenseSummaryCurrency {
   currency: AccountCurrency;
   total: bigint;
   count: number;
+  /** The caller's own part of the total. */
+  ownShare: bigint;
   categories: GroupExpenseSummaryLine[];
   /** Who paid the expenses of the currency, most first. */
   payers: GroupExpenseSummaryPayer[];
@@ -62,7 +66,12 @@ function currencyBlock(
   payerRows: readonly PayerSummaryRow[],
 ): GroupExpenseSummaryCurrency {
   const categories = rows
-    .map((row) => ({ categoryId: row.categoryId, total: row.total, count: row.count }))
+    .map((row) => ({
+      categoryId: row.categoryId,
+      total: row.total,
+      count: row.count,
+      ownShare: row.ownShare,
+    }))
     .sort(byTotalThenCategory);
   const payers = payerRows
     .filter((row) => row.currency === currency)
@@ -72,6 +81,7 @@ function currencyBlock(
     currency,
     total: categories.reduce((sum, line) => sum + line.total, 0n),
     count: categories.reduce((sum, line) => sum + line.count, 0),
+    ownShare: categories.reduce((sum, line) => sum + line.ownShare, 0n),
     categories,
     payers,
   };
@@ -93,12 +103,17 @@ export class SummarizeGroupExpenses {
     groupId: string,
     query: GroupExpenseSummaryQuery,
   ): Promise<GroupExpenseSummary> {
-    await this.access.member(userId, groupId);
+    const member = await this.access.member(userId, groupId);
     const from = new Date(query.from);
     const to = new Date(query.to);
+    const range = {
+      from,
+      to,
+      ...(query.payerMemberId === undefined ? {} : { payerMemberId: query.payerMemberId }),
+    };
     const [rows, payerRows] = await Promise.all([
-      this.deps.summaries.summarize(groupId, { from, to }),
-      this.deps.summaries.summarizePayers(groupId, { from, to }),
+      this.deps.summaries.summarize(groupId, range, member.id),
+      this.deps.summaries.summarizePayers(groupId, range),
     ]);
     const currencies = CURRENCY_ORDER.flatMap((currency) => {
       const own = rows.filter((row) => row.currency === currency);

@@ -1,6 +1,6 @@
 'use client';
 
-import type { CategoryLanguage, GroupCategoryResponse } from '@pesly/shared';
+import type { BalancesResponse, CategoryLanguage, GroupCategoryResponse } from '@pesly/shared';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApiClient } from '@/lib/api-client-provider';
@@ -8,6 +8,8 @@ import { GroupExpensesContainer } from '../expenses/list/group-expenses-containe
 import { GroupNotFoundView } from '../components/group-not-found';
 import { isGroupId } from '../group-id';
 import { ActiveFilterChips } from './components/active-filter-chips';
+import { ExpenseTiles } from './components/expense-tiles';
+import { ownBalanceLines } from './own-balances';
 import { CategoryFilter } from './components/category-filter';
 import { MonthPicker } from './components/month-picker';
 import { currentMonth, monthBounds, offeredMonths } from './months';
@@ -51,8 +53,11 @@ function GroupExpensesPageScreen({
   const months = useMemo(() => offeredMonths(now, timeZone), [now, timeZone]);
   const [month, setMonth] = useState(() => currentMonth(now, timeZone));
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const [payerMemberId, setPayerMemberId] = useState('');
+  const [selfMemberId, setSelfMemberId] = useState<string>();
+  const [balances, setBalances] = useState<BalancesResponse>();
   const [categories, setCategories] = useState<GroupCategoryResponse[]>([]);
-  const [loaded, setLoaded] = useState<{ month: string; view: SummaryView }>();
+  const [loaded, setLoaded] = useState<{ key: string; view: SummaryView }>();
   const range = useMemo(() => monthBounds(month, timeZone), [month, timeZone]);
 
   // A linked expense may belong to an earlier month: the picker moves there so the row is in view.
@@ -69,18 +74,32 @@ function GroupExpensesPageScreen({
     };
   }, [api, groupId, focusExpenseId, months, timeZone]);
 
-  const onLoadedOptions = useCallback((next: GroupCategoryResponse[]) => {
+  // Secondary: without it the tile of the balance stays out.
+  useEffect(() => {
+    let active = true;
+    void api.getGroupBalances(groupId).then((result) => {
+      if (!active || !result.ok) return;
+      setBalances(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [api, groupId]);
+
+  const onLoadedOptions = useCallback((next: GroupCategoryResponse[], self: string) => {
     setCategories(next);
+    setSelfMemberId(self);
   }, []);
+  const summaryKey = `${month}|${payerMemberId}`;
   const onLoadedSummary = useCallback(
     (view: SummaryView) => {
-      setLoaded({ month, view });
+      setLoaded({ key: summaryKey, view });
     },
-    [month],
+    [summaryKey],
   );
 
   // The summary of another month says nothing about this one (D8, D10).
-  const view = loaded?.month === month ? loaded.view : undefined;
+  const view = loaded?.key === summaryKey ? loaded.view : undefined;
 
   const displays = new Map<string, CategoryDisplay>();
   for (const category of categories) {
@@ -113,6 +132,11 @@ function GroupExpensesPageScreen({
     return display === undefined ? [] : [display];
   });
 
+  const ownLines =
+    balances === undefined || selfMemberId === undefined
+      ? undefined
+      : ownBalanceLines(balances, selfMemberId);
+
   function changeMonth(next: string) {
     if (!months.includes(next)) return;
     setMonth(next);
@@ -136,22 +160,35 @@ function GroupExpensesPageScreen({
       focusExpenseId={focusExpenseId}
       range={range}
       categoryIds={categoryIds}
-      filteredTotals={view === undefined ? undefined : filteredTotals(view, categoryIds)}
+      filteredTotals={
+        view === undefined
+          ? undefined
+          : categoryIds.length === 0
+            ? view.currencies
+            : filteredTotals(view, categoryIds)
+      }
+      payerMemberId={payerMemberId}
+      onPayerChange={setPayerMemberId}
       onClearFilter={() => {
         setCategoryIds([]);
+        setPayerMemberId('');
       }}
       onLoadedOptions={onLoadedOptions}
       knownCategories={displays}
+      aside={
+        <CategorySummaryContainer
+          groupId={groupId}
+          range={range}
+          payerMemberId={payerMemberId}
+          selectedCategoryIds={categoryIds}
+          onSelectCategory={setCategoryIds}
+          onLoaded={onLoadedSummary}
+        />
+      }
       controls={
         <section aria-label={t('filters')} className="grid grid-cols-1 gap-4">
           <MonthPicker months={months} value={month} onChange={changeMonth} />
-          <CategorySummaryContainer
-            groupId={groupId}
-            range={range}
-            selectedCategoryIds={categoryIds}
-            onSelectCategory={setCategoryIds}
-            onLoaded={onLoadedSummary}
-          />
+          <ExpenseTiles view={view} balances={ownLines} />
           <CategoryFilter options={options} selected={categoryIds} onToggle={toggle} />
           <ActiveFilterChips
             selected={selected}

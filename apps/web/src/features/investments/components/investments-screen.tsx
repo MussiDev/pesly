@@ -11,7 +11,7 @@ import {
   type UpdateHoldingRequest,
   type ValuationCurrency,
 } from '@pesly/shared';
-import { Briefcase, CircleAlert, Plus } from 'lucide-react';
+import { Briefcase, CircleAlert, Layers, PieChart, Plus, TrendingUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -20,10 +20,12 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { HeroCard } from '@/components/ui/hero-card';
+import { StatTile, StatTiles } from '@/components/ui/stat-tile';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Locale } from '@/i18n/routing';
-import { formatQuantity } from '@/lib/format-amount';
+import { formatPercentage, formatQuantity } from '@/lib/format-amount';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { composeByAsset } from '../composition';
 import type { HoldingFormErrors, InvestmentErrorKey } from '../holding-form-errors';
 import { AddHoldingForm } from './add-holding-form';
 import { CreatePortfolioForm } from './create-portfolio-form';
@@ -71,6 +73,10 @@ export interface InvestmentsScreenProps {
   loadError?: InvestmentErrorKey;
   language: Locale;
   timeZone: string;
+  /** What prices did in the last 30 days; it loads on its own. */
+  periodReturn?: ReactNode;
+  /** The value of the portfolios month by month; it loads on its own. */
+  history?: ReactNode;
   pending: boolean;
   openForm: OpenForm | null;
   /** Remounts the create form after each successful creation, so it starts empty. */
@@ -152,6 +158,14 @@ function InvestmentsHero({
 }) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('investments');
+  const labels = useTranslations('fynix');
+  const holdings = portfolios.flatMap((p) => p.holdings);
+  const gains = ACCOUNT_CURRENCIES.flatMap((currency) => {
+    const amounts = holdings
+      .filter((h) => h.valuationCurrency === currency)
+      .flatMap((h) => (h.gain ? [BigInt(h.gain.amount)] : []));
+    return amounts.length ? [formatMoney(sumExact(amounts), currency, language)] : [];
+  });
   const figures = ACCOUNT_CURRENCIES.flatMap((currency) => {
     const values = portfolios.flatMap(({ totals }) =>
       totals.filter((total) => total.currency === currency).map(({ value }) => BigInt(value)),
@@ -159,18 +173,38 @@ function InvestmentsHero({
     return values.length === 0 ? [] : [formatMoney(sumExact(values), currency, language)];
   });
   const withoutPrice = portfolios.reduce((sum, item) => sum + item.holdingsWithoutPrice, 0);
+  const largest = composeByAsset(holdings).map(({ currency, segments: [first] }) =>
+    first === undefined
+      ? currency
+      : t('hero.largest', {
+          ticker: first.ticker,
+          percent: formatPercentage(first.basisPoints, language),
+        }),
+  );
   return (
-    <HeroCard
-      label={t('hero.label')}
-      title={t('hero.total')}
-      figures={figures.length === 0 ? [formatMoney(0n, 'ARS', language)] : figures}
-    >
-      {withoutPrice > 0 ? (
-        <p className="text-small text-hero-muted">
-          {t('portfolio.holdingsWithoutPrice', { count: withoutPrice })}
-        </p>
-      ) : null}
-    </HeroCard>
+    <div className="grid min-w-0 grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <HeroCard
+        label={t('hero.label')}
+        title={t('hero.total')}
+        tone="plain"
+        figures={figures.length === 0 ? [formatMoney(0n, 'ARS', language)] : figures}
+      >
+        {withoutPrice > 0 ? (
+          <p className="text-small text-muted-foreground">
+            {t('portfolio.holdingsWithoutPrice', { count: withoutPrice })}
+          </p>
+        ) : null}
+      </HeroCard>
+      <StatTiles label={t('hero.facts')}>
+        <StatTile icon={<Layers />} label={labels('assets')} values={[String(holdings.length)]} />
+        {gains.length > 0 ? (
+          <StatTile icon={<TrendingUp />} label={labels('reportedGain')} values={gains} />
+        ) : null}
+        {largest.length > 0 ? (
+          <StatTile icon={<PieChart />} label={t('hero.largestLabel')} values={largest} />
+        ) : null}
+      </StatTiles>
+    </div>
   );
 }
 
@@ -360,6 +394,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
       ) : (
         <>
           <InvestmentsHero portfolios={portfolios} language={language} />
+          {props.periodReturn}
           {openForm?.kind === 'create' ? (
             <Panel title={t('forms.createPortfolio.title')} level="h2">
               {createForm}
@@ -512,6 +547,7 @@ export function InvestmentsScreen(props: InvestmentsScreenProps) {
               </section>
             );
           })}
+          {props.history}
         </>
       )}
     </div>

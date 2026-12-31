@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { HoldingResponse, PortfolioResponse } from '@pesly/shared';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { PortfolioCard } from '../src/features/investments/components/portfolio-card';
@@ -125,8 +125,9 @@ describe('PortfolioCard', () => {
     renderCard();
 
     expect(screen.getByRole('heading', { name: 'Balanz' })).toBeTruthy();
-    expect(screen.getByText('$ 200,000')).toBeTruthy();
-    expect(screen.getByText('US$ 500')).toBeTruthy();
+    const totals = screen.getByRole('list', { name: en.investments.portfolio.totalsLabel });
+    expect(within(totals).getByText('$ 200,000')).toBeTruthy();
+    expect(within(totals).getByText('US$ 500')).toBeTruthy();
   });
 
   it('FEAT-004: heads the portfolio with its totals as a labelled list, one entry per currency', () => {
@@ -140,8 +141,9 @@ describe('PortfolioCard', () => {
   it('AC-13/AC-20: formats the totals with Spanish separators in Spanish', () => {
     renderCard({}, 'es');
 
-    expect(screen.getByText('$ 200.000')).toBeTruthy();
-    expect(screen.getByText('US$ 500')).toBeTruthy();
+    const totals = screen.getByRole('list', { name: es.investments.portfolio.totalsLabel });
+    expect(within(totals).getByText('$ 200.000')).toBeTruthy();
+    expect(within(totals).getByText('US$ 500')).toBeTruthy();
   });
 
   it('AC-21: shows "2 holdings without price" for 2', () => {

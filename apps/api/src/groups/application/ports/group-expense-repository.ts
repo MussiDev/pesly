@@ -98,6 +98,8 @@ export interface ListExpensesQuery {
   cursor?: string;
   /** Keeps only expenses of these categories (already validated, 1 to 50 distinct ids). */
   categoryIds?: readonly string[];
+  /** Keeps only what this member paid. */
+  payerMemberId?: string;
   /** Inclusive UTC bounds on `occurredAt`. */
   from?: Date;
   to?: Date;

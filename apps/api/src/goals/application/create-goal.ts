@@ -1,7 +1,7 @@
 import type { AccountCurrency } from '@pesly/shared';
 import { notFoundUnlessAllowed, type AccessScope } from '../../shared/access';
 import { GoalAccountArchived, GoalAccountCurrencyMismatch } from '../domain/errors';
-import { assertGoalAmount, assertGoalName } from '../domain/goal';
+import { assertGoalAmount, assertGoalName, assertGoalPlan, type GoalPlan } from '../domain/goal';
 import { viewOf, type GoalDependencies, type GoalView } from './goal-view';
 
 export interface CreateGoalInput {
@@ -10,6 +10,7 @@ export interface CreateGoalInput {
   currency: AccountCurrency;
   targetDate?: string | undefined;
   accountId?: string | undefined;
+  plan?: GoalPlan | undefined;
 }
 
 export class CreateGoal {
@@ -23,6 +24,7 @@ export class CreateGoal {
   async execute(scope: AccessScope<'write'>, input: CreateGoalInput): Promise<GoalView> {
     assertGoalName(input.name);
     assertGoalAmount(input.targetAmount, 'body.targetAmount');
+    if (input.plan !== undefined) assertGoalPlan(input.plan);
     if (input.accountId !== undefined) {
       const account = notFoundUnlessAllowed(
         await this.deps.accounts.findLinkable(scope, input.accountId),
@@ -36,6 +38,7 @@ export class CreateGoal {
       currency: input.currency,
       targetDate: input.targetDate ?? null,
       accountId: input.accountId ?? null,
+      plan: input.plan ?? null,
     });
     return viewOf(this.deps, scope, goal);
   }

@@ -37,6 +37,9 @@ const CHANGEABLE_FIELDS = [
   'displayCurrency',
   'timeZone',
   'language',
+  'phone',
+  'birthDate',
+  'country',
 ] as const;
 
 /**

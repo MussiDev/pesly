@@ -7,7 +7,7 @@ const OTHER_UUID = '5d7c2b1a-9e84-4f3a-8b61-0c2d4e6f8a10';
 describe('movement list filters', () => {
   it('exposes the filter shape', () => {
     expect(Object.keys(movementFilterShape).sort()).toEqual(
-      ['accountId', 'categoryId', 'from', 'hideAdjustments', 'tag', 'to', 'type'].sort(),
+      ['accountId', 'categoryId', 'from', 'hideAdjustments', 'q', 'tag', 'to', 'type'].sort(),
     );
   });
 
@@ -43,6 +43,13 @@ describe('movement list filters', () => {
       limit: 20,
       offset: 5,
     });
+  });
+
+  it('trims the searched text and rejects a blank or endless one', () => {
+    expect(listMovementsQuerySchema.parse({ q: ' café ' }).q).toBe('café');
+    for (const q of ['', '   ', 'a'.repeat(101)]) {
+      expect(listMovementsQuerySchema.safeParse({ q }).success, JSON.stringify(q)).toBe(false);
+    }
   });
 
   it('still defaults to limit 50 and rejects 101 (AC-01)', () => {

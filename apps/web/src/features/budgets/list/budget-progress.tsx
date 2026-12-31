@@ -26,11 +26,11 @@ export function BudgetProgress({ view }: { view: BudgetView }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={view.barWidth}
-          className="h-2 w-full overflow-hidden rounded-pill bg-muted"
+          className="h-2 w-full overflow-hidden rounded-pill bg-accent"
         >
           <div
             data-testid="budget-bar-fill"
-            className={`h-full rounded-pill ${view.overBudget ? 'bg-destructive' : 'bg-primary'}`}
+            className={`h-full rounded-pill ${view.overBudget ? 'bg-destructive' : 'bg-chart-1'}`}
             style={{ width: `${view.barWidth}%` }}
           />
         </div>

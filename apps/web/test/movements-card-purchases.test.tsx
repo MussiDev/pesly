@@ -172,7 +172,7 @@ describe('installment purchases in the movement list (P-08)', () => {
   it('adds it to the figure of its day', async () => {
     render({ items: [movement({})], total: 1, installmentPurchases: [purchase] });
 
-    const heading = await screen.findByRole('heading', { level: 2, name: /2 de octubre/i });
+    const heading = await screen.findByRole('heading', { level: 3, name: /2 de octubre/i });
     expect(heading.parentElement?.textContent).toMatch(/150[.,]000/);
   });
 
@@ -186,14 +186,14 @@ describe('installment purchases in the movement list (P-08)', () => {
       cardRefundIds: [REFUND],
     });
 
-    const heading = await screen.findByRole('heading', { level: 2, name: /2 de octubre/i });
+    const heading = await screen.findByRole('heading', { level: 3, name: /2 de octubre/i });
     expect(heading.parentElement?.textContent).toMatch(/25[.,]000/);
   });
 
   it('keeps the list of an API of the previous release, with no purchases', async () => {
     render({ items: [movement({})], total: 1 });
 
-    expect(await screen.findByRole('heading', { level: 2 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 3 })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Visa\b.*cuotas/ })).toBeNull();
   });
 

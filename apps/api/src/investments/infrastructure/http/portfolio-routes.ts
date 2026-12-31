@@ -1,5 +1,6 @@
 import {
   createPortfolioRequestSchema,
+  investmentsReturnResponseSchema,
   portfolioIdParamsSchema,
   portfolioListResponseSchema,
   portfolioResponseSchema,
@@ -11,11 +12,12 @@ import type {
   GetPortfolio,
   ListPortfolios,
 } from '../../application/portfolio-use-cases';
+import type { GetInvestmentsReturn } from '../../application/get-investments-return';
 import type { AccessPolicy } from '../../../shared/access';
 import { validate } from '../../../shared/http/validate';
 import type { Logger } from '../../../shared/logging/logger';
 import { scopeOf } from './scope';
-import { serializePortfolio } from './serializers';
+import { serializeInvestmentsReturn, serializePortfolio } from './serializers';
 
 export interface PortfolioRoutesDependencies {
   policy: AccessPolicy;
@@ -24,6 +26,7 @@ export interface PortfolioRoutesDependencies {
   listPortfolios: ListPortfolios;
   getPortfolio: GetPortfolio;
   deletePortfolio: DeletePortfolio;
+  getInvestmentsReturn: GetInvestmentsReturn;
 }
 
 /**
@@ -37,6 +40,7 @@ export function portfolioRoutes({
   listPortfolios,
   getPortfolio,
   deletePortfolio,
+  getInvestmentsReturn,
 }: PortfolioRoutesDependencies): Router {
   const router = Router();
 
@@ -46,6 +50,14 @@ export function portfolioRoutes({
       const scope = await scopeOf(policy, auth, 'read');
       const portfolios = await listPortfolios.execute(scope);
       res.json({ portfolios: portfolios.map(serializePortfolio) });
+    }),
+  );
+
+  router.get(
+    '/investments/return',
+    validate({ response: investmentsReturnResponseSchema }, async (_input, { res, auth }) => {
+      const scope = await scopeOf(policy, auth, 'read');
+      res.json(serializeInvestmentsReturn(await getInvestmentsReturn.execute(scope)));
     }),
   );
 

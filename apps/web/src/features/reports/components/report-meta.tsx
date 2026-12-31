@@ -19,7 +19,7 @@ export function ReportPeriod({ from, to, currency }: ReportPeriodProps) {
       timeZone: 'UTC',
     });
   return (
-    <p className="text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+    <p className="text-small text-muted-foreground">
       {t('period', { from: day(from), to: day(to) })} · {t('currency', { currency })}
     </p>
   );

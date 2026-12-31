@@ -73,6 +73,11 @@ describe('assemblePoints', () => {
     expect(july?.ars).toBe(1_400_250n);
     expect(july?.usd).toBe(10_001n);
     expect(july?.investmentsIncomplete).toBe(true);
+    // The parts a screen of its own shows, with neither groups nor debt in them.
+    expect(june?.accounts).toEqual(amounts(1_300_000n, 10_000n));
+    expect(june?.investments).toEqual(amounts(1_000n, 5n));
+    expect(july?.accounts).toEqual(amounts(1_400_000n, 10_000n));
+    expect(july?.investments).toEqual(amounts(0n));
   });
 
   it('(AC-39) converts the USD component to ARS with the point rate (display ARS)', () => {

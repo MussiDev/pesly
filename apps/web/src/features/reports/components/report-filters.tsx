@@ -154,7 +154,7 @@ export function ReportFilters({
   );
 
   const body = (
-    <div className="grid gap-3">
+    <div className="grid items-start gap-3 lg:grid-cols-2">
       <div className="grid grid-cols-2 gap-3">
         {(['from', 'to'] as const).map((field) => (
           <div key={field} className="grid gap-2">

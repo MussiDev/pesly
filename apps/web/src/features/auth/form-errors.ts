@@ -12,6 +12,9 @@ export type FieldErrorKey =
   | 'passwordTooLong'
   | 'passwordTooShort'
   | 'passwordBreached'
+  | 'passwordSame'
+  | 'passwordMismatch'
+  | 'currentPasswordWrong'
   | 'totpCodeFormat'
   | 'secondFactorCodeFormat';
 

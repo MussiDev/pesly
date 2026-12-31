@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
+import { Panel } from '@/components/ui/panel';
+import { signedPercent } from '@/lib/signed-percent';
 import { HeroCard } from '@/components/ui/hero-card';
 import type { Locale } from '@/i18n/routing';
 import { ReportFootnote, ReportPeriod } from '../components/report-meta';
@@ -19,6 +21,7 @@ import type { ReportFilterValues } from '../report-filters-state';
 import type { NetWorthView } from '../report-view';
 import type { ReportState } from '../use-report';
 import { NetWorthAreaChart } from './net-worth-area-chart';
+import { NetWorthComposition } from './net-worth-composition';
 import { NetWorthDetail } from './net-worth-detail';
 import { NetWorthSkeleton } from './net-worth-skeleton';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
@@ -44,6 +47,8 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
   const points = data.points.slice(-MAX_POINTS);
   const withTotal = points.filter((point) => point.total !== null);
   const latest = withTotal.at(-1);
+  const initial = withTotal[0];
+  const labels = useTranslations('fynix');
   const missingRate = points.some((point) => point.total === null);
   const selected = points.find((point) => point.date === selectedDate && point.total !== null);
 
@@ -62,6 +67,19 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
           rows={[
             { label: t('ars'), values: [formatMoney(latest.ars, 'ARS', locale)] },
             { label: t('usd'), values: [formatMoney(latest.usd, 'USD', locale)] },
+            ...(initial &&
+            initial.total !== null &&
+            initial.total > 0n &&
+            initial !== latest &&
+            !initial.incomplete &&
+            !latest.incomplete
+              ? [
+                  {
+                    label: labels('annualChange'),
+                    values: [signedPercent(latest.total - initial.total, initial.total)],
+                  },
+                ]
+              : []),
           ]}
         >
           {latest.incomplete ? (
@@ -71,7 +89,7 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
       )}
       {/* One month with a total is a dot, not a line: the chart waits for two. */}
       {withTotal.length >= 2 ? (
-        <div className="rounded-card bg-card p-4">
+        <Panel title={t('evolution')} headingAs="h3">
           <NetWorthAreaChart
             locale={locale}
             currency={data.currency}
@@ -81,29 +99,24 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
             from={data.from}
             to={data.to}
           />
-        </div>
+        </Panel>
       ) : null}
       {selected === undefined ? null : (
         <NetWorthDetail locale={locale} currency={data.currency} point={selected} />
       )}
-      <section aria-labelledby="net-worth-history" className="grid gap-2">
-        <h3
-          id="net-worth-history"
-          className="text-caption font-semibold tracking-wide text-muted-foreground uppercase"
-        >
-          {t('history')}
-        </h3>
+      {latest === undefined ? null : (
+        <NetWorthComposition locale={locale} currency={data.currency} point={latest} />
+      )}
+      <Panel title={t('history')} headingAs="h3">
         {missingRate && withTotal.length > 0 ? (
           <p className="text-caption text-muted-foreground">{t('noRateOnce')}</p>
         ) : null}
-        <ul aria-label={t('listName')} className="grid divide-y divide-border rounded-card bg-card">
+        <ul aria-label={t('listName')} className="grid divide-y divide-border/70">
           {[...points].reverse().map((point) => (
-            <li key={point.date} className="grid gap-0.5 px-4 py-3">
+            <li key={point.date} className="grid gap-0.5 py-3">
               <span className="flex items-baseline justify-between gap-3 wrap-anywhere">
-                <span className="text-small font-semibold">
-                  {formatCalendarDate(point.date, locale)}
-                </span>
-                <span className="text-small font-semibold tabular-nums">
+                <span className="text-small">{formatCalendarDate(point.date, locale)}</span>
+                <span className="text-small font-medium tabular-nums">
                   {point.total === null ? '' : formatMoney(point.total, data.currency, locale)}
                 </span>
               </span>
@@ -114,7 +127,7 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
       <ReportFootnote />
     </>
   );

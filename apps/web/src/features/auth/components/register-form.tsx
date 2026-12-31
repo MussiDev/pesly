@@ -5,6 +5,7 @@ import type { SubmitEvent } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 import type { FormErrors } from '../form-errors';
 import { readField } from '../read-field';
 import { useFocusFirstInvalid } from '../use-focus-first-invalid';
@@ -46,7 +47,6 @@ export function RegisterForm({ pending, errors, googleStartUrl, onSubmit }: Regi
         <CardDescription>{t('register.description')}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-6">
-        {googleStartUrl === undefined ? null : <GoogleSignInOption href={googleStartUrl} />}
         <form ref={formRef} className="grid gap-4" noValidate onSubmit={handleSubmit}>
           <FormAlert error={errors.form} />
           <AuthField
@@ -77,16 +77,14 @@ export function RegisterForm({ pending, errors, googleStartUrl, onSubmit }: Regi
           <Button type="submit" disabled={pending}>
             {pending ? t('register.pending') : t('register.submit')}
           </Button>
-          <p className="flex flex-wrap items-center justify-center gap-x-1 text-small text-muted-foreground">
-            {t('register.haveAccount')}{' '}
-            <Link
-              href="/sign-in"
-              className={buttonVariants({ variant: 'link', className: 'px-0' })}
-            >
-              {t('register.signInLink')}
-            </Link>
-          </p>
         </form>
+        {googleStartUrl === undefined ? null : <GoogleSignInOption href={googleStartUrl} />}
+        <p className="flex flex-wrap items-center justify-center gap-x-1 text-small text-muted-foreground">
+          {t('register.haveAccount')}{' '}
+          <Link href="/sign-in" className={cn(buttonVariants({ variant: 'link' }), 'px-0')}>
+            {t('register.signInLink')}
+          </Link>
+        </p>
       </CardContent>
     </Card>
   );

@@ -6,7 +6,10 @@ import {
   type GoalResponse,
 } from '@pesly/shared';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconTile } from '@/components/ui/icon-tile';
+import { Panel } from '@/components/ui/panel';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import type { Locale } from '@/i18n/routing';
 import { formatDateTime } from '@/lib/format-amount';
@@ -40,10 +43,7 @@ export function GoalEntriesList({
   const timeZone = useTimeZone() ?? 'UTC';
 
   return (
-    <section aria-labelledby="goal-entries-title" className="grid gap-3">
-      <h2 id="goal-entries-title" className="text-h3">
-        {t('title')}
-      </h2>
+    <Panel title={t('title')}>
       {entries.length >= GOAL_ENTRIES_PAGE_SIZE_MAX ? (
         <p className="text-small text-muted-foreground">
           {t('latestNote', { count: GOAL_ENTRIES_PAGE_SIZE_MAX })}
@@ -52,17 +52,26 @@ export function GoalEntriesList({
       {entries.length === 0 ? (
         <p>{t('empty')}</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border/70">
           {entries.map((entry) => (
             <li key={entry.id} className="flex items-center justify-between gap-3 py-3">
-              <div className="grid">
-                <span>{t(entry.kind)}</span>
-                <span className="text-small text-muted-foreground">
+              <IconTile>
+                {entry.kind === 'contribution' ? <ArrowDownLeft /> : <ArrowUpRight />}
+              </IconTile>
+              <div className="grid min-w-0 flex-1">
+                {entry.note == null ? null : (
+                  <span className="text-small font-medium wrap-anywhere">{entry.note}</span>
+                )}
+                <span className={entry.note == null ? 'text-small font-medium' : 'text-caption'}>
+                  {t(entry.kind)}
+                </span>
+                <span className="text-caption text-muted-foreground">
                   {formatDateTime(entry.createdAt, timeZone, language)}
                 </span>
               </div>
-              <span className="tabular-nums">
-                {formatMoney(BigInt(entry.amount), currency, language)}
+              <span className="flex text-small font-medium tabular-nums">
+                <span aria-hidden="true">{entry.kind === 'contribution' ? '+' : '−'}</span>
+                <span>{formatMoney(BigInt(entry.amount), currency, language)}</span>
               </span>
             </li>
           ))}
@@ -80,6 +89,6 @@ export function GoalEntriesList({
           {t('loadMore')}
         </Button>
       ) : null}
-    </section>
+    </Panel>
   );
 }

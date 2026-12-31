@@ -5,9 +5,9 @@
  */
 export const THEME_COLORS = {
   /** `--background` in light. */
-  lightBackground: '#f4f7fb',
+  lightBackground: '#f3f5fb',
   /** `--background` in dark. */
   darkBackground: '#090d16',
   /** `--primary` in light: the icon tile. */
-  brand: '#4f46e5',
+  brand: '#212354',
 } as const;

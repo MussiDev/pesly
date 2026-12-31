@@ -1,3 +1,4 @@
+import { matchingCategoryIds } from '../db/search-categories';
 import { and, eq, inArray } from 'drizzle-orm';
 import { DrizzleFlowReader, matchShareCategory, type FlowWindow } from '../../../reports';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
@@ -53,8 +54,23 @@ export class ReportsSpendingOutsideList implements SpendingOutsideList {
       from: options.from ?? FIRST_DAY,
       to: options.to ?? LAST_DAY,
     });
+    const phrase = options.q?.toLowerCase();
+    const categoryMatches =
+      options.q === undefined
+        ? new Set<string>()
+        : new Set(
+            (await this.db.execute(matchingCategoryIds(scope, options.q))).rows.map((row) =>
+              String(row.id),
+            ),
+          );
     return rows
-      .filter((row) => inCategory(row, options.categoryId))
+      .filter(
+        (row) =>
+          inCategory(row, options.categoryId) &&
+          (phrase === undefined ||
+            row.note?.toLowerCase().includes(phrase) ||
+            categoryMatches.has(row.categoryId)),
+      )
       .map((row) => ({
         id: row.id,
         cardId: row.cardId,
@@ -92,6 +108,16 @@ export class ReportsSpendingOutsideList implements SpendingOutsideList {
   ): Promise<MovementSummaryRow[]> {
     const { type, accountId, tag, categoryId, from, to } = options;
     if (type !== undefined && type !== 'expense') return [];
+    if (options.q !== undefined) {
+      const matches = await this.installmentPurchases(scope, options);
+      return matches.map((item) => ({
+        categoryId: item.categoryId,
+        currency: item.currency,
+        type: 'expense',
+        amount: item.amount,
+        count: 1,
+      }));
+    }
     const { timeZone } = await this.preferences.find(scope.userId);
     const range = localDayRange(from, to, timeZone);
     const window: FlowWindow = {

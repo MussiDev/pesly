@@ -2,6 +2,7 @@
 
 import type { CategoryLanguage, CategoryResponse } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
+import { Panel } from '@/components/ui/panel';
 import { categoryLabel, compareCategories } from '@/features/categories/category-display';
 
 export interface CoveredCategoryGroup {
@@ -55,11 +56,10 @@ export function BudgetCategories({ groups }: { groups: ReadonlyArray<CoveredCate
   const t = useTranslations('budgets.detail');
   const tForm = useTranslations('budgets.form');
   return (
-    <section className="grid gap-2">
-      <h2 className="text-h3 font-semibold">{t('categories')}</h2>
-      <ul aria-label={t('categories')} className="grid gap-2">
+    <Panel title={t('categories')}>
+      <ul aria-label={t('categories')} className="divide-y divide-border/70">
         {groups.map((group) => (
-          <li key={group.id} className="rounded-xl border bg-card px-4 py-3 text-body">
+          <li key={group.id} className="py-2.5 text-small">
             <span>{group.unavailable ? tForm('categoryUnavailable') : group.label}</span>
             {group.children.length === 0 ? null : (
               <ul className="mt-1 grid gap-1 ps-4 text-small text-muted-foreground">
@@ -71,6 +71,6 @@ export function BudgetCategories({ groups }: { groups: ReadonlyArray<CoveredCate
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }

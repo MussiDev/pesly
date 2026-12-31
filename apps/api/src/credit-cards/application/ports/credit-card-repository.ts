@@ -1,5 +1,5 @@
 import type { AccessScope } from '../../../shared/access';
-import type { CreditCard, Statement, StatementDraft } from '../../domain/credit-card';
+import type { CardPlastic, CreditCard, Statement, StatementDraft } from '../../domain/credit-card';
 import type { CardDays } from '../../domain/statement-schedule';
 
 export type { CardDays } from '../../domain/statement-schedule';
@@ -14,7 +14,10 @@ export interface CardSettings extends CardDays {
   reminderDays: number;
 }
 
-export interface CreateCreditCardData extends CardSettings {
+/** What an update may carry besides the settings; an absent key leaves the value as it is. */
+export type CardChanges = CardSettings & Partial<CardPlastic>;
+
+export interface CreateCreditCardData extends CardSettings, Partial<CardPlastic> {
   name: string;
   firstStatement: StatementDraft;
 }
@@ -53,7 +56,7 @@ export interface CreditCardRepository {
   updateDays(
     scope: AccessScope<'write'>,
     cardId: string,
-    settings: CardSettings,
+    settings: CardChanges,
     statements: readonly Statement[],
   ): Promise<CreditCard | null>;
   /** Saves both debit links in one statement; `null` when the card is missing or not the caller's. */

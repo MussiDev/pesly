@@ -1,6 +1,7 @@
 import { formatMoney } from '@pesly/shared';
 import { expect, test, type Page } from '@playwright/test';
 import { openAccountOptions } from './support/account-options';
+import { openMovementFilters } from './support/more-details';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
@@ -358,7 +359,7 @@ test('setting a balance records an adjustment, keeps the opening balance read-on
   await page.goto('/es/movements');
   await expect(page.getByText(movementsT.types.adjustment, { exact: true }).first()).toBeVisible();
   // The adjustments switch lives in the folded filters panel.
-  await page.locator('summary', { hasText: movementsT.filters.title }).click();
+  await openMovementFilters(page);
   // By role: the active-filter chip ("Remove filter Hide adjustments") carries the words too.
   const hideAdjustments = page.getByRole('checkbox', { name: movementsT.filters.hideAdjustments });
   await hideAdjustments.check();

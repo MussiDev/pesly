@@ -72,6 +72,7 @@ export class RefreshSession {
           // Inherited, never re-read: a successor committed after a reset stays as dead as its
           // predecessor.
           credentialsVersion: current.credentialsVersion,
+          userAgent: current.userAgent ?? null,
         });
         if (!(await sessions.markReplaced(current.id, successor.id, now))) {
           throw new RotationAlreadyClaimed();

@@ -83,11 +83,15 @@ describe('goals schema introspection', () => {
     expect(await constraintNames('goals', 'c')).toEqual([
       'goals_currency_check',
       'goals_name_length_check',
+      'goals_plan_complete_check',
+      'goals_planned_amount_check',
+      'goals_planned_day_check',
       'goals_target_amount_check',
     ]);
     expect(await constraintNames('goal_entries', 'c')).toEqual([
       'goal_entries_amount_check',
       'goal_entries_kind_check',
+      'goal_entries_note_length_check',
     ]);
     expect(await constraintNames('goals', 'u')).toEqual(['goals_id_owner_unique']);
   });

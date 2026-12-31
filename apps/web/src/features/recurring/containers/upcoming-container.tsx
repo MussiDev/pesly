@@ -10,6 +10,7 @@ import { Repeat } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { CreateLink } from '@/components/ui/create-link';
+import { Panel } from '@/components/ui/panel';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiFailure } from '@/lib/api-client';
@@ -21,6 +22,8 @@ import {
   type RecurringLoadState,
 } from '../components/recurring-load-state';
 import { RecurringHero } from '../components/recurring-hero';
+import { RecurringFacts } from '../components/recurring-facts';
+import { PaymentCalendar } from '../components/payment-calendar';
 import { RecurringPaymentList } from '../components/recurring-payment-list';
 import { UpcomingList } from '../components/upcoming-list';
 import { failurePath } from '../recurring-failure';
@@ -169,8 +172,36 @@ export function UpcomingContainer() {
   const { lookups } = state;
   return (
     <div className="grid gap-6">
-      <RecurringHero items={state.upcoming} lookups={lookups} />
-      <h2 className="text-heading">{t('nav.upcoming')}</h2>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <RecurringHero items={state.upcoming} lookups={lookups} />
+        <RecurringFacts payments={state.payments} lookups={lookups} />
+      </div>
+      {state.payments.length === 0 ? null : (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <PaymentCalendar payments={state.payments} lookups={lookups} />
+          <Panel title={t('nav.all')}>
+            <RecurringPaymentList
+              payments={state.payments}
+              lookups={lookups}
+              pending={pending}
+              onToggle={(payment) => {
+                if (pending) return;
+                setPending(true);
+                setNotice(undefined);
+                void (
+                  payment.status === 'active'
+                    ? api.pauseRecurringPayment(payment.id)
+                    : api.resumeRecurringPayment(payment.id)
+                ).then(async (result) => {
+                  if (result.ok) await refresh();
+                  else if (!(await handleShared(result))) setNotice(failurePath(result));
+                  setPending(false);
+                });
+              }}
+            />
+          </Panel>
+        </div>
+      )}
       <UpcomingList
         items={state.upcoming}
         lookups={lookups}
@@ -194,12 +225,6 @@ export function UpcomingContainer() {
           void skip(item);
         }}
       />
-      {state.payments.length === 0 ? null : (
-        <section className="grid gap-3">
-          <h2 className="text-heading">{t('nav.all')}</h2>
-          <RecurringPaymentList payments={state.payments} lookups={lookups} />
-        </section>
-      )}
     </div>
   );
 }

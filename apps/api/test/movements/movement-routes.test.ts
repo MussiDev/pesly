@@ -695,6 +695,37 @@ describe('tags and filters through the real stack', () => {
     expect(page.total).toBe(2);
   });
 
+  it('searches the note and the category by name, in either language, as plain text', async () => {
+    const s = await setup();
+    const f = await fixture(s.anaId);
+    const food = await connection.pool.query<{ id: string }>(
+      `insert into categories (owner_id, kind, default_key, icon, color)
+       values ($1, 'expense', 'food', 'utensils', 'orange') returning id`,
+      [s.anaId],
+    );
+    const noted = await post(s.app, expenseBody(f, { note: 'Asado 100% del Domingo' }), s.ana);
+    const categorized = await post(s.app, expenseBody(f, { categoryId: food.rows[0]?.id }), s.ana);
+    const theirs = await fixture(s.bobId);
+    await post(s.app, expenseBody(theirs, { note: 'Asado de Bob' }), s.bob);
+    const notedId = movementResponseSchema.parse(noted.body).id;
+    const categorizedId = movementResponseSchema.parse(categorized.body).id;
+    const ids = async (q: string) =>
+      listMovementsResponseSchema
+        .parse((await get(s.app, `/movements?q=${encodeURIComponent(q)}`, s.ana)).body)
+        .items.map((item) => item.id);
+
+    expect(await ids('asado')).toEqual([notedId]);
+    expect(await ids('comida')).toEqual([categorizedId]);
+    expect(await ids('FOOD')).toEqual([categorizedId]);
+    // A wildcard is searched for, not obeyed.
+    expect(await ids('100%')).toEqual([notedId]);
+    expect(await ids('%')).toEqual([notedId]);
+    expect(await ids('_')).toEqual([]);
+    const tooLong = await get(s.app, `/movements?q=${'x'.repeat(101)}`, s.ana);
+    expect(tooLong.status).toBe(400);
+    expect((await get(s.app, '/movements?q=%20', s.ana)).status).toBe(400);
+  });
+
   it('answers the same empty body for foreign ids and tags as for a filter matching nothing (AC-07, R-02)', async () => {
     const s = await setup();
     const mine = await fixture(s.anaId);

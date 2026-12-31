@@ -126,5 +126,21 @@ export function presentDataExport({ generatedAt, window, data }: ExportResult): 
       effectiveFrom: budget.effectiveFrom,
       categoryIds: budget.categoryIds,
     })),
+    goals: data.goals.map((goal) => ({
+      id: goal.id,
+      name: goal.name,
+      currency: goal.currency,
+      targetAmount: money(goal.targetAmount),
+      targetDate: goal.targetDate,
+      linkedAccountId: goal.linkedAccountId,
+      plannedAmount: maybeMoney(goal.plannedAmount),
+      plannedDay: goal.plannedDay,
+      entries: goal.entries.map((entry) => ({
+        kind: entry.kind,
+        amount: money(entry.amount),
+        note: entry.note,
+        createdAt: entry.createdAt.toISOString(),
+      })),
+    })),
   };
 }

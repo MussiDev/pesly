@@ -41,9 +41,13 @@ export function dateRangeRefinement(
   }
 }
 
-/** `GET /groups/:id/expenses/summary`; both bounds are required. */
+/** `GET /groups/:id/expenses/summary`; both bounds are required, the payer narrows it. */
 export const groupExpenseSummaryQuerySchema = z
-  .strictObject({ from: occurredAtSchema, to: occurredAtSchema })
+  .strictObject({
+    from: occurredAtSchema,
+    to: occurredAtSchema,
+    payerMemberId: z.uuid().optional(),
+  })
   .superRefine(dateRangeRefinement);
 
 export type GroupExpenseSummaryQuery = z.infer<typeof groupExpenseSummaryQuerySchema>;
@@ -55,6 +59,8 @@ export const groupExpenseSummaryCategoryLineSchema = z.object({
   categoryId: z.string(),
   total: totalStringSchema,
   count: countSchema,
+  /** The caller's own part of the line; an API that predates it leaves it out. */
+  ownShare: totalStringSchema.optional(),
 });
 
 export type GroupExpenseSummaryCategoryLine = z.infer<typeof groupExpenseSummaryCategoryLineSchema>;
@@ -71,6 +77,8 @@ export const groupExpenseSummaryCurrencySchema = z.object({
   currency: accountCurrencySchema,
   total: totalStringSchema,
   count: countSchema,
+  /** The caller's own part of the total; an API that predates it leaves it out. */
+  ownShare: totalStringSchema.optional(),
   categories: z.array(groupExpenseSummaryCategoryLineSchema),
   /** Who paid the expenses of the currency, most first. */
   payers: z.array(groupExpenseSummaryPayerLineSchema),

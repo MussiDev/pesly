@@ -145,9 +145,15 @@ describe('DrizzleGoalRepository entries (D6)', () => {
   it('records contributions and withdrawals and returns the new progress (AC-05, AC-08)', async () => {
     const { scope, goal } = await ownerWithGoal();
 
-    const first = await repository.recordEntry(scope, goal.id, 'contribution', 30_000n);
-    await repository.recordEntry(scope, goal.id, 'contribution', 20_000n);
-    const last = await repository.recordEntry(scope, goal.id, 'withdrawal', 10_000n);
+    const first = await repository.recordEntry(scope, goal.id, {
+      kind: 'contribution',
+      amount: 30_000n,
+    });
+    await repository.recordEntry(scope, goal.id, { kind: 'contribution', amount: 20_000n });
+    const last = await repository.recordEntry(scope, goal.id, {
+      kind: 'withdrawal',
+      amount: 10_000n,
+    });
 
     expect(first?.progress).toBe(30_000n);
     expect(last?.progress).toBe(40_000n);
@@ -157,12 +163,15 @@ describe('DrizzleGoalRepository entries (D6)', () => {
 
   it('allows a withdrawal equal to the progress and refuses one cent more (AC-06, AC-07)', async () => {
     const { scope, goal } = await ownerWithGoal();
-    await repository.recordEntry(scope, goal.id, 'contribution', 10_000n);
+    await repository.recordEntry(scope, goal.id, { kind: 'contribution', amount: 10_000n });
 
     await expect(
-      repository.recordEntry(scope, goal.id, 'withdrawal', 10_001n),
+      repository.recordEntry(scope, goal.id, { kind: 'withdrawal', amount: 10_001n }),
     ).rejects.toBeInstanceOf(GoalWithdrawalExceedsProgress);
-    const drained = await repository.recordEntry(scope, goal.id, 'withdrawal', 10_000n);
+    const drained = await repository.recordEntry(scope, goal.id, {
+      kind: 'withdrawal',
+      amount: 10_000n,
+    });
 
     expect(drained?.progress).toBe(0n);
     expect(await countRows('goal_entries', scope.userId)).toBe(2);
@@ -170,11 +179,11 @@ describe('DrizzleGoalRepository entries (D6)', () => {
 
   it('lets exactly one of two concurrent withdrawals of 80.00 from 100.00 succeed (AC-07)', async () => {
     const { scope, goal } = await ownerWithGoal();
-    await repository.recordEntry(scope, goal.id, 'contribution', 10_000n);
+    await repository.recordEntry(scope, goal.id, { kind: 'contribution', amount: 10_000n });
 
     const results = await Promise.allSettled([
-      repository.recordEntry(scope, goal.id, 'withdrawal', 8_000n),
-      repository.recordEntry(scope, goal.id, 'withdrawal', 8_000n),
+      repository.recordEntry(scope, goal.id, { kind: 'withdrawal', amount: 8_000n }),
+      repository.recordEntry(scope, goal.id, { kind: 'withdrawal', amount: 8_000n }),
     ]);
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
@@ -187,11 +196,14 @@ describe('DrizzleGoalRepository entries (D6)', () => {
 
   it('refuses a contribution that pushes progress above the largest amount (NFR-01)', async () => {
     const { scope, goal } = await ownerWithGoal();
-    await repository.recordEntry(scope, goal.id, 'contribution', MOVEMENT_AMOUNT_MAX_MINOR_UNITS);
+    await repository.recordEntry(scope, goal.id, {
+      kind: 'contribution',
+      amount: MOVEMENT_AMOUNT_MAX_MINOR_UNITS,
+    });
 
-    await expect(repository.recordEntry(scope, goal.id, 'contribution', 1n)).rejects.toBeInstanceOf(
-      GoalProgressTooLarge,
-    );
+    await expect(
+      repository.recordEntry(scope, goal.id, { kind: 'contribution', amount: 1n }),
+    ).rejects.toBeInstanceOf(GoalProgressTooLarge);
     expect((await repository.progressOf(scope, [goal.id])).get(goal.id)).toBe(
       MOVEMENT_AMOUNT_MAX_MINOR_UNITS,
     );
@@ -204,7 +216,7 @@ describe('DrizzleGoalRepository entries (D6)', () => {
     const linked = await repository.create(scope, newGoal('Linked', accountId));
 
     await expect(
-      repository.recordEntry(scope, linked.id, 'contribution', 1n),
+      repository.recordEntry(scope, linked.id, { kind: 'contribution', amount: 1n }),
     ).rejects.toBeInstanceOf(GoalLinkedToAccount);
     expect(await countRows('goal_entries', userId)).toBe(0);
   });
@@ -212,7 +224,7 @@ describe('DrizzleGoalRepository entries (D6)', () => {
   it('lists entries newest first, at most the limit (AC-20)', async () => {
     const { scope, goal } = await ownerWithGoal();
     for (const amount of [1n, 2n, 3n]) {
-      await repository.recordEntry(scope, goal.id, 'contribution', amount);
+      await repository.recordEntry(scope, goal.id, { kind: 'contribution', amount: amount });
     }
 
     const entries = await repository.listEntries(scope, goal.id, 2);
@@ -230,10 +242,10 @@ describe('DrizzleGoalRepository progressOf', () => {
     const b = await repository.create(scope, newGoal('B'));
     const c = await repository.create(scope, newGoal('C'));
     const linked = await repository.create(scope, newGoal('L', accountId));
-    await repository.recordEntry(scope, a.id, 'contribution', 300n);
-    await repository.recordEntry(scope, a.id, 'contribution', 200n);
-    await repository.recordEntry(scope, a.id, 'withdrawal', 100n);
-    await repository.recordEntry(scope, b.id, 'contribution', 7n);
+    await repository.recordEntry(scope, a.id, { kind: 'contribution', amount: 300n });
+    await repository.recordEntry(scope, a.id, { kind: 'contribution', amount: 200n });
+    await repository.recordEntry(scope, a.id, { kind: 'withdrawal', amount: 100n });
+    await repository.recordEntry(scope, b.id, { kind: 'contribution', amount: 7n });
 
     const progress = await repository.progressOf(scope, [a.id, b.id, c.id, linked.id]);
 
@@ -274,7 +286,7 @@ describe('DrizzleGoalRepository delete (AC-14)', () => {
     const scope = await writeScope(userId);
     const accountId = await newAccount(connection.pool, userId);
     const goal = await repository.create(scope, newGoal());
-    await repository.recordEntry(scope, goal.id, 'contribution', 500n);
+    await repository.recordEntry(scope, goal.id, { kind: 'contribution', amount: 500n });
     const before = await connection.pool.query('select * from accounts where id = $1', [accountId]);
 
     expect(await repository.delete(scope, goal.id)).toBe(true);
@@ -290,7 +302,10 @@ describe('DrizzleGoalRepository delete (AC-14)', () => {
 describe('DrizzleGoalRepository scoping (AC-15, AC-16)', () => {
   it("returns nothing for another owner's ids and changes nothing", async () => {
     const owner = await ownerWithGoal();
-    await repository.recordEntry(owner.scope, owner.goal.id, 'contribution', 100n);
+    await repository.recordEntry(owner.scope, owner.goal.id, {
+      kind: 'contribution',
+      amount: 100n,
+    });
     const strangerId = await newUserId(connection.db);
     const stranger = await writeScope(strangerId);
     const strangerRead = await readScope(strangerId);
@@ -299,7 +314,9 @@ describe('DrizzleGoalRepository scoping (AC-15, AC-16)', () => {
     expect(await repository.findById(strangerRead, owner.goal.id)).toBeNull();
     expect(await repository.update(stranger, owner.goal.id, { name: 'Hacked' })).toBeNull();
     expect((await repository.progressOf(strangerRead, [owner.goal.id])).size).toBe(0);
-    expect(await repository.recordEntry(stranger, owner.goal.id, 'contribution', 1n)).toBeNull();
+    expect(
+      await repository.recordEntry(stranger, owner.goal.id, { kind: 'contribution', amount: 1n }),
+    ).toBeNull();
     expect(await repository.listEntries(strangerRead, owner.goal.id, 10)).toBeNull();
     expect(await repository.delete(stranger, owner.goal.id)).toBe(false);
 

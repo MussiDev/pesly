@@ -33,6 +33,7 @@ const FILTER_MOVEMENT_TYPES = ['expense', 'income', 'transfer', 'exchange', 'adj
 
 /** The optional filter fields of `GET /movements`; all are absent by default. */
 export const movementFilterShape = {
+  q: z.string().trim().min(1).max(100).optional(),
   accountId: z.uuid().optional(),
   categoryId: z.uuid().optional(),
   type: z.enum(FILTER_MOVEMENT_TYPES).optional(),

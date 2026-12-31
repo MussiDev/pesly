@@ -9,6 +9,10 @@ export interface CategoryRowView {
   amount: bigint;
   percent: number;
   underOne: boolean;
+  /** Null for group shares, which have no category page. */
+  categoryId?: string | null | undefined;
+  /** The catalog icon of a default category. */
+  icon?: string | undefined;
   /** The catalog colour of a default category; others take the ring's own colours. */
   color?: string | undefined;
 }

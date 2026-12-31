@@ -2024,3 +2024,67 @@ describe('MovementsContainer: opens on the current month', () => {
     expect(screen.queryByText('Taxi de agosto')).toBeNull();
   });
 });
+
+describe('exporting the movements', () => {
+  const saved = () => {
+    const files: Blob[] = [];
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      files.push(blob as Blob);
+      return 'blob:pesly';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    return files;
+  };
+  const SECOND = `${FIRST_PAGE}&offset=1`;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('counts every match and saves them all with plain decimal amounts', async () => {
+    const files = saved();
+    const older = movement({ id: uuid(702), type: 'income', note: '=Cobro', amount: '5' });
+    stubApi(
+      routes({
+        [FIRST_PAGE]: movementPage(
+          [movement({ id: uuid(701), note: 'Cena, "bar"', amount: '150050' })],
+          2,
+        ),
+        [SECOND]: movementPage([older], 2),
+      }),
+    );
+    renderApp(<MovementsContainer />, { search: 'period=all' });
+
+    expect(
+      await screen.findByRole('heading', {
+        name: es.movements.list.heading.replace('{count}', '2+'),
+      }),
+    ).toBeDefined();
+    await userEvent.click(screen.getByRole('button', { name: es.movements.list.export }));
+    await waitFor(() => {
+      expect(files).toHaveLength(1);
+    });
+    const lines = (await files[0]?.text())?.split('\r\n') ?? [];
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain(es.movements.list.exportColumns.amount);
+    expect(lines[1]).toContain('"Cena, ""bar""');
+    expect(lines[1]).toContain('"-1500.50"');
+    // A note that a spreadsheet would run as a formula is kept as text.
+    expect(lines[2]).toContain('"\'=Cobro"');
+    expect(lines[2]).toContain('"0.05"');
+  });
+
+  it('error: says why nothing was saved when a page does not load', async () => {
+    const files = saved();
+    stubApi(
+      routes({
+        [FIRST_PAGE]: movementPage([movement({ id: uuid(703), note: 'Cena' })], 2),
+        [SECOND]: 'network-error',
+      }),
+    );
+    renderApp(<MovementsContainer />, { search: 'period=all' });
+    await userEvent.click(await screen.findByRole('button', { name: es.movements.list.export }));
+    expect((await screen.findByRole('alert')).textContent).toContain(es.errors.network);
+    expect(files).toHaveLength(0);
+  });
+});

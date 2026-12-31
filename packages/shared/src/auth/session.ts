@@ -13,7 +13,10 @@ export type RefreshResponse = z.infer<typeof refreshResponseSchema>;
 
 /** `GET /auth/session`: who is signed in. */
 export const sessionResponseSchema = z.object({
-  user: signedInUserSchema.extend({ timeZone: z.string() }),
+  user: signedInUserSchema.extend({
+    timeZone: z.string(),
+    displayName: z.string().nullable().optional(),
+  }),
 });
 
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;

@@ -49,7 +49,7 @@ export function BottomNav({ currentPath }: BottomNavProps) {
         >
           <span
             className={cn(
-              'flex h-7.5 w-14 items-center justify-center rounded-pill transition-colors motion-reduce:transition-none',
+              'flex h-7.5 w-14 max-w-full items-center justify-center rounded-pill transition-colors motion-reduce:transition-none',
               active && 'bg-accent',
             )}
           >

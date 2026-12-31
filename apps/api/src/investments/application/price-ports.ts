@@ -80,6 +80,11 @@ export interface SnapshotRow {
 
 export interface SnapshotRepository {
   zonesInUse(): Promise<string[]>;
+  /**
+   * Stores the quantity and price of every holding of the zone that existed on that local day,
+   * priced or not, in one idempotent statement: an owner's day is stored whole or not at all.
+   */
+  saveHoldings(zone: string, date: string, takenAt: Date): Promise<void>;
   /** Portfolios of the zone with a priced holding and no row for the date, by id after the cursor. */
   portfoliosToSnapshot(
     zone: string,

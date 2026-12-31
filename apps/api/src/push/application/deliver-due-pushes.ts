@@ -1,5 +1,6 @@
 import { PUSH_MAX_ATTEMPTS as MAX_ATTEMPTS, PUSH_TTL_SECONDS } from '@pesly/shared';
-import { renderPushPayload, type PushNoticeKind } from '../domain/push-payload';
+import { renderPushPayload } from '../domain/push-payload';
+import { heldUntil, isPushWanted } from '../domain/push-schedule';
 import { processSendLimiter, type Limiter } from './limit-concurrency';
 import type { Clock } from './ports/clock';
 import type { DueDelivery, PushDeliveryQueue } from './ports/push-delivery-queue';
@@ -68,11 +69,18 @@ export class DeliverDuePushes {
     const { queue, provider, clock } = this.deps;
     if (
       row.readAt !== null ||
-      row.noticeKind === 'budget_alert' ||
+      !isPushWanted(row.noticeKind, row.ownerPreferences) ||
       row.subscriptionOwnerId !== row.noticeOwnerId ||
       clock.now().getTime() - row.noticeCreatedAt.getTime() > STALE_AFTER_MS
     ) {
       await queue.mark(row.id, 'skipped', clock.now());
+      return;
+    }
+
+    // Outside the hours the owner chose nothing is sent; the notice is already in the app.
+    const until = heldUntil(clock.now(), row.ownerTimeZone, row.ownerPreferences.activeHours);
+    if (until !== null) {
+      await queue.hold(row.id, until, clock.now());
       return;
     }
 
@@ -84,7 +92,7 @@ export class DeliverDuePushes {
 
     const payload = renderPushPayload({
       noticeId: row.noticeId,
-      kind: row.noticeKind as PushNoticeKind,
+      kind: row.noticeKind,
       language: row.ownerLanguage,
       storedText: row.noticeText,
       dueDate: row.dueDate,

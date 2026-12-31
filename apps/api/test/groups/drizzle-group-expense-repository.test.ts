@@ -401,6 +401,16 @@ describe('listExpenses', () => {
     expect(next.nextCursor).toBeNull();
     expect(union.items).toHaveLength(4);
     expect(foreign.items).toEqual([]);
+    const byPayer = await repository.listExpenses(w.groupId, {
+      limit: 50,
+      payerMemberId: union.items[0]?.payerMemberId ?? '',
+    });
+    const byNobody = await repository.listExpenses(w.groupId, {
+      limit: 50,
+      payerMemberId: randomUUID(),
+    });
+    expect(byPayer.items.length).toBeGreaterThanOrEqual(4);
+    expect(byNobody.items).toEqual([]);
   });
 
   it('answers a validation error for a cursor it did not produce (sad path)', async () => {

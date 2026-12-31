@@ -16,6 +16,16 @@ export async function openMoreDetails(page: Page): Promise<void> {
   }
 }
 
+/** Unfolds the filters of the movement list; on a wide screen they are open from the start. */
+export async function openMovementFilters(page: Page): Promise<void> {
+  const details = page.locator('details').filter({
+    has: page.locator('summary', { hasText: es.movements.filters.title }),
+  });
+  if ((await details.getAttribute('open')) === null) {
+    await details.locator('summary').click();
+  }
+}
+
 /** Fills the date of the new-movement form, unfolding its "When" row first when it is folded. */
 export async function fillWhen(page: Page, value: string): Promise<void> {
   const field = page.getByLabel(es.movements.fields.occurredAt, { exact: true });

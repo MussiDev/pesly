@@ -1,7 +1,9 @@
+import { Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
+import { PageMain } from '@/components/ui/page-main';
 import { GroupsListContainer } from '@/features/groups/containers/groups-list-container';
 import { Link } from '@/i18n/navigation';
 import { pageTitle } from '@/lib/page-title';
@@ -12,10 +14,12 @@ export default function GroupsPage() {
   const t = useTranslations('groups.list');
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 md:p-8">
+    <PageMain>
       <PageHeader
         title={t('title')}
         description={t('description')}
+        variant="banner"
+        icon={<Users />}
         actions={
           <>
             <Link
@@ -29,6 +33,6 @@ export default function GroupsPage() {
         }
       />
       <GroupsListContainer />
-    </main>
+    </PageMain>
   );
 }

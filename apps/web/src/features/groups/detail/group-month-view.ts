@@ -27,6 +27,10 @@ export interface MonthCurrencyView {
   total: bigint;
   count: number;
   payers: MonthPayerRow[];
+  /** The caller's own part of the total; absent when the API does not send it. */
+  ownShare?: bigint | undefined;
+  /** Every category, most first. */
+  categories: SummaryLine[];
   topCategories: SummaryLine[];
   /** Categories past the top ones. */
   otherCategories: number;
@@ -72,7 +76,8 @@ export function buildGroupMonthView(
 
   const currencies = summary.currencies.map((entry): MonthCurrencyView => {
     const total = BigInt(entry.total);
-    const lines = categories.currencies.find((view) => view.currency === entry.currency)?.lines;
+    const lines =
+      categories.currencies.find((view) => view.currency === entry.currency)?.lines ?? [];
     return {
       currency: entry.currency,
       total,
@@ -85,8 +90,10 @@ export function buildGroupMonthView(
         count: payer.count,
         shareBasisPoints: shareOf(BigInt(payer.total), total),
       })),
-      topCategories: (lines ?? []).slice(0, MONTH_TOP_CATEGORIES),
-      otherCategories: Math.max(0, (lines ?? []).length - MONTH_TOP_CATEGORIES),
+      ownShare: entry.ownShare === undefined ? undefined : BigInt(entry.ownShare),
+      categories: lines,
+      topCategories: lines.slice(0, MONTH_TOP_CATEGORIES),
+      otherCategories: Math.max(0, lines.length - MONTH_TOP_CATEGORIES),
     };
   });
 

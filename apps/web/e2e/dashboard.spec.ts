@@ -116,7 +116,9 @@ for (const width of [360, 1280]) {
   }
 }
 
-test('the home sends exactly one figure request (FR-18, AC-37, NFR-05)', async ({ page }) => {
+test('the home sends one dashboard request and one for each of its two panels (FR-18, AC-37, NFR-05)', async ({
+  page,
+}) => {
   test.skip(!PRODUCTION_BUILD, 'next dev runs effects twice; run with E2E_PRODUCTION_BUILD=1');
   const { figures } = await signedIn(page);
   // Signing in lands on the home, whose own figure request may still be in flight: let them
@@ -130,7 +132,8 @@ test('the home sends exactly one figure request (FR-18, AC-37, NFR-05)', async (
   await page.waitForLoadState('networkidle');
 
   expect(figures.count('/dashboard')).toBe(1);
-  expect(figures.others()).toEqual([]);
+  // The month flow and the goals are their own panels, each with a single read.
+  expect(figures.others().toSorted()).toEqual(['/goals', '/reports/income-expenses']);
 });
 
 test.describe('navigation by width (NFR-02, AC-38, AC-39, AC-40)', () => {

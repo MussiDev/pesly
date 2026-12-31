@@ -31,6 +31,8 @@ export interface SignInInput {
   email: string;
   password: string;
   ip: string | undefined;
+  /** Kept on the session so the user can recognise the browser later. */
+  userAgent?: string | undefined;
 }
 
 /**
@@ -112,7 +114,7 @@ export class SignIn {
 
     // Unverified users get a session too: they need one to resend the verification email. The
     // credentials version comes from the same row as the hash that was verified (AC-10).
-    const session = await this.deps.startSession.execute(user);
+    const session = await this.deps.startSession.execute(user, input.userAgent);
     return { outcome: 'signed_in', user, session };
   }
 

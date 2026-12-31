@@ -31,6 +31,8 @@ export function toCategoriesView(
       key: row.categoryId ?? row.defaultKey ?? `row-${index}`,
       label: categoryRowLabel(row, locale, labels),
       amount: toAmount(row.amount),
+      categoryId: row.categoryId,
+      icon: DEFAULT_CATEGORIES.find((entry) => entry.key === row.defaultKey)?.icon,
       color: DEFAULT_CATEGORIES.find((entry) => entry.key === row.defaultKey)?.color,
     }))
     .sort((a, b) =>

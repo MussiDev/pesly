@@ -6,7 +6,7 @@ import { scaledRateStringSchema } from '../exchange-rates/exchange-rate';
 import { minorUnitsStringSchema } from '../money';
 import { movementTypeSchema } from '../movements/movement';
 import { DISPLAY_CURRENCY_VALUES } from '../profile/profile';
-import { addMonths } from '../reports/report-range';
+import { addMonths, monthsBetween } from '../reports/report-range';
 import { rateTypeSchema } from '../rate-types';
 import { frequencySchema } from '../recurring/recurring-payment';
 
@@ -18,12 +18,45 @@ export const DATA_EXPORT_DEFAULT_MONTHS: DataExportMonths = 3;
 export const DATA_EXPORT_FORMAT = 'pesly-export';
 export const DATA_EXPORT_VERSION = 1;
 
-export const dataExportQuerySchema = z.strictObject({
-  months: z
-    .enum(DATA_EXPORT_MONTHS.map(String) as ['1', '3', '6', '12'])
-    .default(String(DATA_EXPORT_DEFAULT_MONTHS) as '3')
-    .transform((value) => Number(value) as DataExportMonths),
-});
+/** Calendar months a chosen range may touch. */
+export const DATA_EXPORT_MAX_MONTHS = 24;
+
+export const DATA_EXPORT_SECTIONS = [
+  'accounts',
+  'categories',
+  'movements',
+  'creditCards',
+  'statements',
+  'installmentPurchases',
+  'groupExpenses',
+  'recurringPayments',
+  'budgets',
+  'goals',
+] as const;
+export type DataExportSection = (typeof DATA_EXPORT_SECTIONS)[number];
+
+export const DATA_EXPORT_FILE_FORMATS = ['json', 'csv', 'xlsx'] as const;
+export type DataExportFileFormat = (typeof DATA_EXPORT_FILE_FORMATS)[number];
+
+function isExportRange(from: string, to: string): boolean {
+  return from <= to && monthsBetween(from, to) <= DATA_EXPORT_MAX_MONTHS;
+}
+
+/** A period in whole months or, given both ends, exactly the days from `from` to `to`. */
+export const dataExportQuerySchema = z
+  .strictObject({
+    months: z
+      .enum(DATA_EXPORT_MONTHS.map(String) as ['1', '3', '6', '12'])
+      .default(String(DATA_EXPORT_DEFAULT_MONTHS) as '3')
+      .transform((value) => Number(value) as DataExportMonths),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine(
+    ({ from, to }) =>
+      from === undefined || to === undefined ? from === to : isExportRange(from, to),
+    { path: ['from'], message: 'must be a range of at most 24 months' },
+  );
 export type DataExportQuery = z.input<typeof dataExportQuerySchema>;
 
 const isoDate = z.iso.date();
@@ -136,6 +169,26 @@ export const exportedBudgetSchema = z.object({
   categoryIds: z.array(z.uuid()),
 });
 
+export const exportedGoalSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  currency: accountCurrencySchema,
+  targetAmount: minorUnitsStringSchema,
+  targetDate: isoDate.nullable(),
+  /** Set when the goal follows an account's balance instead of its own entries. */
+  linkedAccountId: z.uuid().nullable(),
+  plannedAmount: minorUnitsStringSchema.nullable(),
+  plannedDay: z.number().int().nullable(),
+  entries: z.array(
+    z.object({
+      kind: z.enum(['contribution', 'withdrawal']),
+      amount: minorUnitsStringSchema,
+      note: z.string().nullable(),
+      createdAt: isoInstant,
+    }),
+  ),
+});
+
 export const dataExportResponseSchema = z.object({
   format: z.literal(DATA_EXPORT_FORMAT),
   version: z.literal(DATA_EXPORT_VERSION),
@@ -144,7 +197,8 @@ export const dataExportResponseSchema = z.object({
   /** First day of the period and today, both in `timeZone`. */
   from: isoDate,
   to: isoDate,
-  months: z.number().int(),
+  /** Null when the period was given as two dates. */
+  months: z.number().int().nullable(),
   units: z.object({
     amounts: z.literal('minor units (cents) as integer strings'),
     rates: z.literal('ARS per USD scaled by 10,000 as integer strings'),
@@ -165,8 +219,46 @@ export const dataExportResponseSchema = z.object({
   groupExpenses: z.array(exportedGroupExpenseSchema),
   recurringPayments: z.array(exportedRecurringPaymentSchema),
   budgets: z.array(exportedBudgetSchema),
+  // Left out by an API older than this section.
+  goals: z.array(exportedGoalSchema).default([]),
 });
 export type DataExportResponse = z.infer<typeof dataExportResponseSchema>;
+
+/** `POST /data-export/recent`: what was just downloaded, never the file. */
+export const recordDataExportRequestSchema = z
+  .object({
+    from: isoDate,
+    to: isoDate,
+    sections: z
+      .array(z.enum(DATA_EXPORT_SECTIONS))
+      .min(1)
+      .refine((sections) => new Set(sections).size === sections.length, {
+        message: 'must not repeat a section',
+      }),
+    format: z.enum(DATA_EXPORT_FILE_FORMATS),
+  })
+  .refine(({ from, to }) => isExportRange(from, to), {
+    path: ['from'],
+    message: 'must be a range of at most 24 months',
+  });
+export type RecordDataExportRequest = z.infer<typeof recordDataExportRequestSchema>;
+
+export const recentDataExportSchema = z.object({
+  id: z.uuid(),
+  from: isoDate,
+  to: isoDate,
+  sections: z.array(z.enum(DATA_EXPORT_SECTIONS)),
+  format: z.enum(DATA_EXPORT_FILE_FORMATS),
+  createdAt: isoInstant,
+});
+export type RecentDataExport = z.infer<typeof recentDataExportSchema>;
+
+/** `GET /data-export/recent`: the newest first. */
+export const RECENT_DATA_EXPORTS_LIMIT = 10;
+export const recentDataExportsResponseSchema = z.object({
+  exports: z.array(recentDataExportSchema),
+});
+export type RecentDataExportsResponse = z.infer<typeof recentDataExportsResponseSchema>;
 
 /** `pesly-export-YYYY-MM-DD.json` (FR-06). */
 export function dataExportFileName(today: string): string {

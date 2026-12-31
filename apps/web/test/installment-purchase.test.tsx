@@ -567,7 +567,7 @@ describe('the installments on the card page', () => {
     );
 
     expect((await screen.findByRole('alert')).textContent).toBe(en.errors.network);
-    expect(screen.getByRole('listitem', { name: 'Heladera' })).toBeDefined();
+    expect(screen.getByRole('row', { name: 'Heladera' })).toBeDefined();
   });
 
   it('shows the not-found state when the purchase list answers 404 (sad path)', async () => {

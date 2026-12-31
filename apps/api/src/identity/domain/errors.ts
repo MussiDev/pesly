@@ -58,6 +58,20 @@ export class IdentityAlreadyLinked extends Error {
   }
 }
 
+/** A password change on an account that only signs in with Google. */
+export class PasswordNotSet extends AppError {
+  constructor() {
+    super('PASSWORD_NOT_SET');
+  }
+}
+
+/** The session to end is over, unknown or another user's. */
+export class SessionNotFound extends AppError {
+  constructor() {
+    super('NOT_FOUND');
+  }
+}
+
 /** A verification or reset token that is unknown, expired, already used or of another purpose. */
 export class TokenInvalid extends AppError {
   constructor() {

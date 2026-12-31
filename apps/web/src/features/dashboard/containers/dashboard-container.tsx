@@ -14,6 +14,8 @@ import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { buildQueueItems } from '../attention/attention-items';
 import { useQueueAttention } from '../attention/use-queue-attention';
 import { DashboardFrame, DashboardScreen } from '../components/dashboard-screen';
+import { FlowPanel, GoalPanel, ExchangePanel, RecentPanel } from './dashboard-extras';
+import { GroupNames } from './group-names';
 import { DashboardSkeleton } from '../components/dashboard-skeleton';
 import { toDashboardView } from '../contract/dashboard-adapter';
 import type { DashboardView } from '../dashboard-view';
@@ -32,7 +34,7 @@ type DashboardState =
 
 /**
  * Financial data lives in React state, the session memory and the person's own database on the device,
- * never in the service worker's cache. One request brings every figure of the screen (FR-18).
+ * never in the service worker's cache. Supplemental panels load only when they enter the viewport.
  */
 export function DashboardContainer() {
   const api = useApiClient();
@@ -136,7 +138,22 @@ export function DashboardContainer() {
           </div>
         </Alert>
       ) : null}
-      <DashboardScreen locale={locale} view={state.view} queue={queueItems} />
+      <DashboardScreen
+        locale={locale}
+        view={state.view}
+        queue={queueItems}
+        groupNames={state.savedAt === undefined ? <GroupNames /> : null}
+        additions={
+          state.savedAt !== undefined
+            ? {}
+            : {
+                goal: <GoalPanel view={state.view} locale={locale} />,
+                flow: <FlowPanel today={state.view.today} locale={locale} />,
+                recent: <RecentPanel locale={locale} />,
+                exchange: <ExchangePanel rate={state.view.rate} locale={locale} />,
+              }
+        }
+      />
     </>
   );
 }

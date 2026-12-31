@@ -122,6 +122,8 @@ afterAll(async () => {
 describe('0040_balance_adjustments migration', () => {
   it('keeps every existing account, movement and computed balance when applied on top of data', async () => {
     // 0043 to 0041 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
@@ -206,6 +208,8 @@ describe('0040_balance_adjustments migration', () => {
     await insertExpense(s, 10);
 
     // 0043 to 0041 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));

@@ -58,7 +58,8 @@ describe('ProfileForm', () => {
     expect(screen.getByLabelText<HTMLInputElement>(es.profile.account.displayName).value).toBe(
       'Ana',
     );
-    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    // The name and the phone; the email is never a field.
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
     expect(screen.getByText('ana@example.com').tagName).not.toBe('INPUT');
     expect(screen.getByText(es.profile.account.twoFactorOn)).toBeDefined();
   });
@@ -78,7 +79,12 @@ describe('ProfileForm', () => {
     await user.type(screen.getByLabelText(es.profile.account.displayName), ' Bea ');
     await user.click(screen.getByRole('button', { name: es.profile.account.submit }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ displayName: ' Bea ' });
+    expect(onSubmit).toHaveBeenCalledWith({
+      displayName: ' Bea ',
+      phone: '',
+      birthDate: '',
+      country: '',
+    });
   });
 
   it('shows a field error on the name, marks it invalid and moves focus to it (AC-03)', () => {

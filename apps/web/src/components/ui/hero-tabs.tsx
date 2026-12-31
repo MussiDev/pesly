@@ -14,13 +14,13 @@ interface HeroTabsProps<T extends string> {
   tabs: readonly HeroTab<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** The panel of the active tab, on the navy card. */
+  /** The panel of the active tab, on the lavender card. */
   children: ReactNode;
 }
 
 /**
- * The navy card with its tabs attached: the active one takes the card's colour and flows into it
- * with concave corners. The arrows, Home and End move between the tabs, as in any tab list.
+ * The lavender card with a segmented tab list at its top. The arrows, Home and End move between
+ * the tabs, as in any tab list.
  */
 export function HeroTabs<T extends string>({
   label,
@@ -53,13 +53,16 @@ export function HeroTabs<T extends string>({
   };
 
   return (
-    <div data-slot="hero-tabs" className="min-w-0">
+    <div
+      data-slot="hero-tabs"
+      className="grid min-w-0 gap-3 rounded-card bg-hero p-3 text-hero-foreground md:p-4"
+    >
       <div
         ref={list}
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex min-w-0"
+        className="flex min-w-0 gap-0.5 rounded-xl bg-hero-glow/45 p-1"
       >
         {tabs.map((tab, index) => {
           const selected = index === active;
@@ -77,11 +80,8 @@ export function HeroTabs<T extends string>({
                 onChange(tab.value);
               }}
               className={cn(
-                'relative min-h-11 min-w-0 flex-auto rounded-t-2xl px-2 text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                selected ? 'bg-hero-from text-hero-foreground' : 'text-muted-foreground',
-                // The first and last tabs meet the card's own edge: no corner to round there.
-                selected && index > 0 && 'hero-tab-left',
-                selected && index < tabs.length - 1 && 'hero-tab-right',
+                'min-h-11 min-w-0 flex-auto rounded-lg px-2 text-small font-medium text-hero-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                selected && 'bg-card text-card-foreground shadow-xs',
               )}
             >
               {tab.label}
@@ -93,11 +93,7 @@ export function HeroTabs<T extends string>({
         role="tabpanel"
         id={`${id}-panel`}
         aria-labelledby={`${id}-${value}`}
-        className={cn(
-          'min-w-0 rounded-card bg-hero-from px-5 pt-4 pb-5 text-hero-foreground',
-          active === 0 && 'rounded-tl-none',
-          active === tabs.length - 1 && 'rounded-tr-none',
-        )}
+        className="min-w-0 px-2 pb-1"
       >
         {children}
       </div>

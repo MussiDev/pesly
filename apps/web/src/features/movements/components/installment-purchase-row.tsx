@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Amount } from '@/components/ui/amount';
 import { CategoryVisual } from '@/features/categories/components/category-visual';
-import { ListRow } from '@/components/ui/list-row';
+import { LedgerRow } from '@/components/ui/ledger-row';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 
@@ -39,26 +39,16 @@ export function InstallmentPurchaseRow({
         href={`/cards/${purchase.cardId}#purchase-${purchase.id}`}
         className="rounded-xl transition-colors outline-none hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
       >
-        <ListRow
-          wrapDescription
-          className="py-2.5"
+        <LedgerRow
           leading={
             <CategoryVisual icon={categoryIcon ?? ''} color={categoryColor ?? ''} name={category} />
           }
           title={title}
-          description={
-            <span>
-              {purchase.note === null ? null : (
-                <>
-                  <span>{category}</span>
-                  <span aria-hidden="true"> · </span>
-                </>
-              )}
-              <span>{purchase.cardName}</span>
-              <span aria-hidden="true"> · </span>
-              <span>{t('installments', { count: purchase.installmentCount })}</span>
-            </span>
-          }
+          cells={[
+            purchase.note === null ? null : category,
+            purchase.cardName,
+            t('installments', { count: purchase.installmentCount }),
+          ]}
           trailing={
             <span className="flex items-center gap-1">
               <Amount
@@ -67,7 +57,7 @@ export function InstallmentPurchaseRow({
                 locale={locale}
                 kind="expense"
                 directionLabel={tTypes('expense')}
-                className="text-small font-bold"
+                className="text-small font-medium"
               />
               <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
             </span>

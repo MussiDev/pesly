@@ -9,15 +9,15 @@ export function BrandMark({ className }: { className?: string }) {
       viewBox="0 0 36 36"
       className={cn('size-9 shrink-0', className)}
     >
-      <rect width="36" height="36" rx="11" className="fill-primary" />
-      <rect x="10.5" y="9" width="4.5" height="18" rx="2.25" className="fill-primary-foreground" />
+      <rect width="36" height="36" rx="11" className="fill-brand" />
+      <rect x="10.5" y="9" width="4.5" height="18" rx="2.25" className="fill-brand-foreground" />
       <circle
         cx="19.5"
         cy="15.5"
         r="6.5"
         fill="none"
         strokeWidth="4.5"
-        className="stroke-primary-foreground"
+        className="stroke-brand-foreground"
       />
     </svg>
   );

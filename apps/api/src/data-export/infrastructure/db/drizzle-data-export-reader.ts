@@ -1,5 +1,5 @@
 import { isIanaTimeZone } from '@pesly/shared';
-import { and, asc, desc, eq, exists, gte, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
@@ -7,6 +7,7 @@ import type { DataExportReader } from '../../application/ports/data-export-reade
 import type {
   ExportBudget,
   ExportData,
+  ExportGoal,
   ExportGroupExpense,
   ExportInstallmentPurchase,
   ExportMovement,
@@ -20,6 +21,8 @@ import {
   categories,
   creditCardStatements,
   creditCards,
+  goalEntries,
+  goals,
   groupCategories,
   groupExpenseShares,
   groupExpenses,
@@ -63,6 +66,7 @@ export class DrizzleDataExportReader implements DataExportReader {
       groupRows,
       recurringRows,
       budgetRows,
+      goalRows,
     ] = await Promise.all([
       this.profile(scope),
       this.accounts(scope),
@@ -74,6 +78,7 @@ export class DrizzleDataExportReader implements DataExportReader {
       this.groupExpenses(scope, window),
       this.recurringPayments(scope),
       this.budgets(scope, window),
+      this.goals(scope),
     ]);
     return {
       profile,
@@ -86,6 +91,7 @@ export class DrizzleDataExportReader implements DataExportReader {
       groupExpenses: groupRows,
       recurringPayments: recurringRows,
       budgets: budgetRows,
+      goals: goalRows,
     };
   }
 
@@ -176,6 +182,7 @@ export class DrizzleDataExportReader implements DataExportReader {
         and(
           scopedTo(scope, { owner: movements.ownerId }),
           gte(movements.occurredAt, window.fromInstant),
+          window.untilInstant ? lt(movements.occurredAt, window.untilInstant) : undefined,
         ),
       )
       .orderBy(asc(movements.occurredAt), asc(movements.id));
@@ -213,6 +220,7 @@ export class DrizzleDataExportReader implements DataExportReader {
         and(
           scopedTo(scope, { owner: creditCardStatements.ownerId }),
           gte(creditCardStatements.period, window.firstPeriod),
+          window.lastPeriod ? lte(creditCardStatements.period, window.lastPeriod) : undefined,
         ),
       )
       .orderBy(asc(creditCardStatements.period), asc(creditCardStatements.cardId));
@@ -249,6 +257,7 @@ export class DrizzleDataExportReader implements DataExportReader {
                   eq(installments.purchaseId, installmentPurchases.id),
                   eq(installments.ownerId, installmentPurchases.ownerId),
                   gte(installments.period, window.firstPeriod),
+                  window.lastPeriod ? lte(installments.period, window.lastPeriod) : undefined,
                 ),
               ),
           ),
@@ -325,6 +334,7 @@ export class DrizzleDataExportReader implements DataExportReader {
         and(
           eq(groupMembers.userId, scope.userId),
           gte(groupExpenses.occurredAt, window.fromInstant),
+          window.untilInstant ? lt(groupExpenses.occurredAt, window.untilInstant) : undefined,
           or(
             sql`${groupExpenseShares.amount} > 0`,
             eq(groupExpenses.payerMemberId, groupMembers.id),
@@ -352,6 +362,43 @@ export class DrizzleDataExportReader implements DataExportReader {
       .from(recurringPayments)
       .where(scopedTo(scope, { owner: recurringPayments.ownerId }))
       .orderBy(asc(recurringPayments.createdAt), asc(recurringPayments.id));
+  }
+
+  private async goals(scope: AccessScope): Promise<ExportGoal[]> {
+    const [goalRows, entryRows] = await Promise.all([
+      this.db
+        .select({
+          id: goals.id,
+          name: goals.name,
+          currency: goals.currency,
+          targetAmount: goals.targetAmount,
+          targetDate: goals.targetDate,
+          linkedAccountId: goals.linkedAccountId,
+          plannedAmount: goals.plannedAmount,
+          plannedDay: goals.plannedDay,
+        })
+        .from(goals)
+        .where(scopedTo(scope, { owner: goals.ownerId }))
+        .orderBy(asc(goals.createdAt), asc(goals.id)),
+      this.db
+        .select({
+          goalId: goalEntries.goalId,
+          kind: goalEntries.kind,
+          amount: goalEntries.amount,
+          note: goalEntries.note,
+          createdAt: goalEntries.createdAt,
+        })
+        .from(goalEntries)
+        .where(scopedTo(scope, { owner: goalEntries.ownerId }))
+        .orderBy(asc(goalEntries.createdAt), asc(goalEntries.id)),
+    ]);
+    const byGoal = new Map<string, ExportGoal['entries']>();
+    for (const { goalId, ...entry } of entryRows) {
+      const list = byGoal.get(goalId) ?? [];
+      list.push(entry);
+      byGoal.set(goalId, list);
+    }
+    return goalRows.map((goal) => ({ ...goal, entries: byGoal.get(goal.id) ?? [] }));
   }
 
   private async budgets(scope: AccessScope, window: ExportWindow): Promise<ExportBudget[]> {

@@ -37,6 +37,9 @@ export class DrizzleStatementReminderSource implements StatementReminderSource {
         debitArsLinkedOn: creditCards.debitArsLinkedOn,
         debitUsdLinkedOn: creditCards.debitUsdLinkedOn,
         reminderDays: creditCards.reminderDays,
+        lastFour: creditCards.lastFour,
+        network: creditCards.network,
+        creditLimit: creditCards.creditLimit,
         createdAt: creditCards.createdAt,
       })
       .from(creditCards)

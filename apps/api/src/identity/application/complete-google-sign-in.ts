@@ -40,6 +40,7 @@ export interface CompleteGoogleSignInInput {
   params: Readonly<Record<string, string | readonly string[] | undefined>>;
   /** The binding cookie set by the start of this flow. */
   binding: string | undefined;
+  userAgent?: string | undefined;
 }
 
 export type GoogleSignInFailure =
@@ -102,6 +103,7 @@ export class CompleteGoogleSignIn {
   async execute({
     params,
     binding,
+    userAgent,
   }: CompleteGoogleSignInInput): Promise<CompleteGoogleSignInResult> {
     const fail = (
       reason: GoogleSignInFailure,
@@ -181,7 +183,7 @@ export class CompleteGoogleSignIn {
 
     // The user as read in the transaction: a password change committed after it makes this
     // session stale, never the other way round (AC-10).
-    const session = await this.deps.startSession.execute(account.user);
+    const session = await this.deps.startSession.execute(account.user, userAgent);
     return { outcome: 'signed_in', via: account.via, user: account.user, session };
   }
 

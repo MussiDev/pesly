@@ -537,7 +537,7 @@ describe('MovementList on the design system (FEAT-004 AC-17, AC-22)', () => {
       listItem('m3', 'income', '2026-10-02T01:00:00.000Z'),
     ]);
 
-    const days = screen.getAllByRole('heading', { level: 2 });
+    const days = screen.getAllByRole('heading', { level: 3 });
     expect(days.map((day) => day.textContent)).toEqual([
       dayHeading('2026-10-02T15:30:00.000Z'),
       dayHeading('2026-10-02T01:00:00.000Z'),
@@ -550,7 +550,7 @@ describe('MovementList on the design system (FEAT-004 AC-17, AC-22)', () => {
     list([listItem('m1', 'expense', '2026-10-02T15:30:00.000Z')]);
 
     const row = screen.getByRole('listitem');
-    expect(row.querySelector('[data-slot="list-row"]')).not.toBeNull();
+    expect(row.querySelector('[data-slot="ledger-row"]')).not.toBeNull();
     expect(within(row).getByText('Comida')).toBeDefined();
     expect(within(row).getByText('Caja')).toBeDefined();
     expect(within(row).getByText(/12:30/)).toBeDefined();

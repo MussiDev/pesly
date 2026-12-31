@@ -82,6 +82,7 @@ import {
   listTagsResponseSchema,
   movementResponseSchema,
   tagSuggestionsResponseSchema,
+  investmentsReturnResponseSchema,
   portfolioListResponseSchema,
   portfolioResponseSchema,
   passwordResetConfirmResponseSchema,
@@ -124,6 +125,7 @@ import {
   type ImportHoldingsResponse,
   type CreatePortfolioRequest,
   type HoldingResponse,
+  type InvestmentsReturnResponse,
   type PortfolioListResponse,
   type PortfolioResponse,
   type SetPriceRequest,
@@ -232,6 +234,16 @@ import {
   pushSubscriptionRequestSchema,
   pushSubscriptionResponseSchema,
   unsubscribeRequestSchema,
+  notificationPreferencesSchema,
+  type NotificationPreferences,
+  changePasswordRequestSchema,
+  deviceSessionsResponseSchema,
+  type ChangePasswordRequest,
+  type DeviceSessionsResponse,
+  recentDataExportsResponseSchema,
+  recordDataExportRequestSchema,
+  type RecentDataExportsResponse,
+  type RecordDataExportRequest,
   type PushConfigResponse,
   type PushSubscriptionRequest,
   type PushSubscriptionResponse,
@@ -260,6 +272,7 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Keys of the `errors` namespace in the i18n catalogs; the API only ever sends codes. */
 export type ApiErrorKey =
+  | 'passwordNotSet'
   | 'invalidCredentials'
   | 'passwordTooShort'
   | 'passwordBreached'
@@ -386,6 +399,7 @@ const MESSAGE_KEY_BY_CODE: Record<ApiFailureCode, ApiErrorKey> = {
   TOKEN_INVALID: 'tokenInvalid',
   RATE_LIMITED: 'retryLater',
   PASSWORD_CHECK_UNAVAILABLE: 'retryLater',
+  PASSWORD_NOT_SET: 'passwordNotSet',
   NETWORK: 'network',
   UNAUTHENTICATED: 'unauthenticated',
   EMAIL_NOT_VERIFIED: 'emailNotVerified',
@@ -587,9 +601,13 @@ export type ListMovementsParams = Partial<
     | 'to'
     | 'type'
     | 'tag'
+    | 'q'
     | 'hideAdjustments'
   >
 >;
+
+/** Whole months before the current one, or exactly the days between two dates. */
+export type DataExportPeriod = { months: DataExportMonths } | { from: string; to: string };
 
 /** Filters of the two flow reports; whatever is undefined is not sent. */
 export interface ReportFlowParams {
@@ -634,6 +652,7 @@ const LIST_MOVEMENTS_QUERY_KEYS = [
   'to',
   'type',
   'tag',
+  'q',
   'hideAdjustments',
 ] as const satisfies readonly (keyof ListMovementsParams)[];
 
@@ -671,6 +690,12 @@ export interface ApiClient {
   signIn(body: SignInRequest): Promise<ApiResult<SignInResponse>>;
   signOut(): Promise<ApiResult<undefined>>;
   getSession(): Promise<ApiResult<SessionResponse>>;
+  /** The browsers the account is open on, this one first. */
+  listDeviceSessions(): Promise<ApiResult<DeviceSessionsResponse>>;
+  endDeviceSession(id: string): Promise<ApiResult<undefined>>;
+  endOtherSessions(): Promise<ApiResult<undefined>>;
+  /** Answers with new session cookies: every other session of the user ends. */
+  changePassword(body: ChangePasswordRequest): Promise<ApiResult<undefined>>;
   requestPasswordReset(body: PasswordResetRequest): Promise<ApiResult<PasswordResetResponse>>;
   confirmPasswordReset(
     body: PasswordResetConfirmRequest,
@@ -724,7 +749,10 @@ export interface ApiClient {
   /** The home dashboard read; sent with no query (spec DISC-001-09c FR-18). */
   getDashboard(): Promise<ApiResult<DashboardResponse>>;
   /** FEAT-018: the user's data of the current month and `months` whole months before it. */
-  getDataExport(months: DataExportMonths): Promise<ApiResult<DataExportResponse>>;
+  getDataExport(period: DataExportPeriod): Promise<ApiResult<DataExportResponse>>;
+  /** What was exported lately: the choices, never the files. */
+  getRecentDataExports(): Promise<ApiResult<RecentDataExportsResponse>>;
+  recordDataExport(body: RecordDataExportRequest): Promise<ApiResult<RecentDataExportsResponse>>;
   /** Net worth series; with no query the API answers its default 12 months ending today. */
   getNetWorthSeries(query?: NetWorthParams): Promise<ApiResult<NetWorthResponse>>;
   /** Spending by category over a range; needs a connection. */
@@ -821,6 +849,7 @@ export interface ApiClient {
   /** The Google URL where a password-less user confirms the deletion. */
   startDeletionReauth(): Promise<ApiResult<StartDeletionReauthResponse>>;
   listPortfolios(): Promise<ApiResult<PortfolioListResponse>>;
+  getInvestmentsReturn(): Promise<ApiResult<InvestmentsReturnResponse>>;
   createPortfolio(body: CreatePortfolioRequest): Promise<ApiResult<PortfolioResponse>>;
   deletePortfolio(portfolioId: string): Promise<ApiResult<undefined>>;
   /** 201 when created, 200 when merged into an existing holding: see `merged`. */
@@ -862,7 +891,7 @@ export interface ApiClient {
   ): Promise<ApiResult<GroupExpenseResponse>>;
   listGroupExpenses(
     groupId: string,
-    query: Pick<ListGroupExpensesQuery, 'limit' | 'cursor' | 'categoryIds' | 'from' | 'to'>,
+    query: ListGroupExpensesQuery,
   ): Promise<ApiResult<GroupExpensePage>>;
   /** Sums per currency and category over the range; both bounds are required. */
   getGroupExpenseSummary(
@@ -998,6 +1027,10 @@ export interface ApiClient {
   /** Only the given fields are sent; an empty body is refused before any request. */
   updateBudget(id: string, body: UpdateBudgetRequest): Promise<ApiResult<BudgetResponse>>;
   deleteBudget(id: string): Promise<ApiResult<undefined>>;
+  getNotificationPreferences(): Promise<ApiResult<NotificationPreferences>>;
+  saveNotificationPreferences(
+    body: NotificationPreferences,
+  ): Promise<ApiResult<NotificationPreferences>>;
   getPushConfig(): Promise<ApiResult<PushConfigResponse>>;
   /** Only the endpoint and the two keys are sent; a body that fails the shared schema is refused before any request. */
   storePushSubscription(
@@ -1263,6 +1296,36 @@ export function createApiClient({
         response: sessionResponseSchema,
         refreshOnUnauthenticated: true,
       }),
+    listDeviceSessions: () =>
+      request({
+        method: 'GET',
+        path: '/auth/sessions',
+        response: deviceSessionsResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    endDeviceSession: (id) =>
+      request({
+        method: 'DELETE',
+        path: `/auth/sessions/${encodeURIComponent(id)}`,
+        response: null,
+        refreshOnUnauthenticated: true,
+      }),
+    endOtherSessions: () =>
+      request({
+        method: 'POST',
+        path: '/auth/sessions/end-others',
+        body: {},
+        response: null,
+        refreshOnUnauthenticated: true,
+      }),
+    changePassword: (body) =>
+      request({
+        method: 'POST',
+        path: '/auth/password/change',
+        body: changePasswordRequestSchema.parse(body),
+        response: null,
+        refreshOnUnauthenticated: true,
+      }),
     requestPasswordReset: (body) =>
       request({
         method: 'POST',
@@ -1482,11 +1545,30 @@ export function createApiClient({
         response: dashboardResponseSchema,
         refreshOnUnauthenticated: true,
       }),
-    getDataExport: (months) =>
+    getDataExport: (period) =>
       request({
         method: 'GET',
-        path: `/data-export?months=${String(months)}`,
+        path: `/data-export?${
+          'months' in period
+            ? `months=${String(period.months)}`
+            : new URLSearchParams({ from: period.from, to: period.to }).toString()
+        }`,
         response: dataExportResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    getRecentDataExports: () =>
+      request({
+        method: 'GET',
+        path: '/data-export/recent',
+        response: recentDataExportsResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    recordDataExport: (body) =>
+      request({
+        method: 'POST',
+        path: '/data-export/recent',
+        body: recordDataExportRequestSchema.parse(body),
+        response: recentDataExportsResponseSchema,
         refreshOnUnauthenticated: true,
       }),
     getNetWorthSeries: (query) =>
@@ -1848,6 +1930,13 @@ export function createApiClient({
         response: portfolioListResponseSchema,
         refreshOnUnauthenticated: true,
       }),
+    getInvestmentsReturn: () =>
+      request({
+        method: 'GET',
+        path: '/investments/return',
+        response: investmentsReturnResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
     createPortfolio: (body) =>
       request({
         method: 'POST',
@@ -2029,12 +2118,13 @@ export function createApiClient({
             })
           : Promise.resolve(failure('VALIDATION_FAILED')),
       ),
-    listGroupExpenses: (groupId, { limit, cursor, categoryIds, from, to }) =>
+    listGroupExpenses: (groupId, { limit, cursor, categoryIds, payerMemberId, from, to }) =>
       onGroup(groupId, (path) => {
         const query = new URLSearchParams();
         if (limit !== undefined) query.set('limit', String(limit));
         if (cursor !== undefined) query.set('cursor', cursor);
         if (categoryIds !== undefined) query.set('categoryIds', categoryIds.join(','));
+        if (payerMemberId !== undefined) query.set('payerMemberId', payerMemberId);
         if (from !== undefined) query.set('from', from);
         if (to !== undefined) query.set('to', to);
         if (!listGroupExpensesQuerySchema.safeParse(Object.fromEntries(query)).success) {
@@ -2048,11 +2138,12 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         });
       }),
-    getGroupExpenseSummary: (groupId, { from, to }) =>
+    getGroupExpenseSummary: (groupId, { from, to, payerMemberId }) =>
       onGroup(groupId, (path) => {
         const query = new URLSearchParams();
         query.set('from', from);
         query.set('to', to);
+        if (payerMemberId !== undefined) query.set('payerMemberId', payerMemberId);
         if (!groupExpenseSummaryQuerySchema.safeParse(Object.fromEntries(query)).success) {
           return Promise.resolve(failure('VALIDATION_FAILED'));
         }
@@ -2516,6 +2607,21 @@ export function createApiClient({
       onBudget(id, (path) =>
         request({ method: 'DELETE', path, response: null, refreshOnUnauthenticated: true }),
       ),
+    getNotificationPreferences: () =>
+      request({
+        method: 'GET',
+        path: '/push/preferences',
+        response: notificationPreferencesSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    saveNotificationPreferences: (body) =>
+      request({
+        method: 'PUT',
+        path: '/push/preferences',
+        body: notificationPreferencesSchema.parse(body),
+        response: notificationPreferencesSchema,
+        refreshOnUnauthenticated: true,
+      }),
     getPushConfig: () =>
       request({
         method: 'GET',

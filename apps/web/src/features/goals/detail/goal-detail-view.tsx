@@ -1,6 +1,7 @@
 'use client';
 
 import type { GoalEntryResponse, GoalResponse, RecordGoalEntryResponse } from '@pesly/shared';
+import { Target } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
@@ -10,6 +11,7 @@ import { GoalDeleteAction } from '../delete/goal-delete-action';
 import { GoalEntryActions } from '../entries/goal-entry-actions';
 import { toGoalView } from '../helpers/goal-view';
 import { GoalProgress } from '../list/goal-progress';
+import { GoalFacts } from './goal-facts';
 import { GoalEntriesList } from './goal-entries-list';
 
 interface GoalDetailViewProps {
@@ -36,9 +38,12 @@ export function GoalDetailView({
   onDeleted,
 }: GoalDetailViewProps) {
   const t = useTranslations('goals.detail');
+  const view = toGoalView(goal);
   return (
     <div className="grid gap-6">
       <PageHeader
+        variant="banner"
+        icon={<Target />}
         title={goal.name}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -51,18 +56,27 @@ export function GoalDetailView({
           </div>
         }
       />
-      <GoalProgress goal={toGoalView(goal)} />
-      <GoalEntryActions goal={goal} onRecorded={onRecorded} />
-      {entries === null ? null : (
-        <GoalEntriesList
-          entries={entries}
-          currency={goal.currency}
-          hasMore={hasMore}
-          loadingMore={loadingMore}
-          moreError={moreError}
-          onLoadMore={onLoadMore}
-        />
-      )}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 desk:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 gap-5 desk:order-2">
+          <div className="rounded-card bg-card p-4 md:p-5">
+            <GoalProgress goal={view} />
+          </div>
+          <GoalFacts goal={view} />
+        </div>
+        <div className="grid min-w-0 gap-5">
+          <GoalEntryActions goal={goal} onRecorded={onRecorded} />
+          {entries === null ? null : (
+            <GoalEntriesList
+              entries={entries}
+              currency={goal.currency}
+              hasMore={hasMore}
+              loadingMore={loadingMore}
+              moreError={moreError}
+              onLoadMore={onLoadMore}
+            />
+          )}
+        </div>
+      </div>
       <GoalDeleteAction goalId={goal.id} onDeleted={onDeleted} />
     </div>
   );

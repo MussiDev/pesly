@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PASSWORD, registerAndVerify, signIn, uniqueEmail } from './support/accounts';
 import { catalogs } from './support/catalogs';
+import { openSettingsTab } from './support/settings';
 import { accountRecord, resetAttemptLimits } from './support/database';
 import {
   reachGoogleReauthentication,
@@ -21,7 +22,7 @@ test.beforeEach(async () => {
 
 /** From the signed-in home: profile, then the link of the danger card. */
 async function openDeleteAccount(page: Page): Promise<void> {
-  await page.getByRole('link', { name: es.app.nav.settings }).click();
+  await openSettingsTab(page, es.app.nav.profile);
   await expect(page).toHaveURL(/\/es\/settings\/profile$/);
   await page.getByRole('link', { name: es.profile.deleteAccount.link }).click();
   await expect(page).toHaveURL(/\/es\/settings\/delete-account$/);
@@ -30,7 +31,7 @@ async function openDeleteAccount(page: Page): Promise<void> {
 
 /** Turns 2FA on from the security settings and returns the test authenticator for its secret. */
 async function enableTwoFactor(page: Page): Promise<TestAuthenticator> {
-  await page.getByRole('link', { name: es.app.nav.security }).click();
+  await openSettingsTab(page, es.app.nav.security);
   await expect(page).toHaveURL(/\/es\/settings\/security$/);
   await page.getByRole('button', { name: es.security.twoFactor.enable }).click();
   const setup = page

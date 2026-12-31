@@ -72,15 +72,16 @@ describe('GET /groups/:id/expenses/summary', () => {
     expect(ars).toMatchObject({ total: '3000', count: 3 });
     expect(ars?.categories).toEqual(
       [
-        { categoryId: a, total: '1500', count: 2 },
-        { categoryId: b, total: '1500', count: 1 },
+        { categoryId: a, total: '1500', count: 2, ownShare: '0' },
+        { categoryId: b, total: '1500', count: 1, ownShare: '0' },
       ].sort((x, y) => (x.categoryId < y.categoryId ? -1 : 1)),
     );
     expect(usd).toEqual({
       currency: 'USD',
       total: '7000',
       count: 1,
-      categories: [{ categoryId: c, total: '7000', count: 1 }],
+      ownShare: '0',
+      categories: [{ categoryId: c, total: '7000', count: 1, ownShare: '0' }],
       payers: [{ memberId: w.seedWorld.anaMember, total: '7000', count: 1 }],
     });
     expect(ars?.payers).toEqual([{ memberId: w.seedWorld.anaMember, total: '3000', count: 3 }]);
@@ -102,7 +103,7 @@ describe('GET /groups/:id/expenses/summary', () => {
     );
 
     expect(body.currencies[0]?.categories).toEqual([
-      { categoryId: archived, total: '40', count: 1 },
+      { categoryId: archived, total: '40', count: 1, ownShare: '0' },
     ]);
     expect(body.categories).toHaveLength(1);
     expect(body.categories[0]?.archivedAt).not.toBeNull();
@@ -133,6 +134,27 @@ describe('GET /groups/:id/expenses/summary', () => {
     expect(await read()).toMatchObject({ total: '150', count: 1 });
   });
 
+  it('narrows to what one member paid; an unknown one paid nothing', async () => {
+    const w = await world();
+    await seedExpenses(connection.pool, w.seedWorld, [
+      { currency: 'ARS', categoryId: w.categoryIds[0] ?? '', amount: 100n, occurredAt: INSIDE },
+    ]);
+    const read = async (payer: string) =>
+      groupExpenseSummaryResponseSchema.parse(
+        (
+          await call(
+            w.api.app,
+            'get',
+            summaryPath(w.groupId, `${QUERY}&payerMemberId=${payer}`),
+            w.ana.cookies,
+          )
+        ).body,
+      ).currencies;
+
+    expect(await read(w.seedWorld.anaMember)).toMatchObject([{ total: '100', count: 1 }]);
+    expect(await read(randomUUID())).toEqual([]);
+  });
+
   it('returns an empty currency list for a group without expenses in the range (AC-16)', async () => {
     const w = await world();
 
@@ -151,6 +173,7 @@ describe('GET /groups/:id/expenses/summary', () => {
     ['a missing from', `to=${encodeURIComponent(TO)}`],
     ['a missing to', `from=${encodeURIComponent(FROM)}`],
     ['an extra key', `${QUERY}&extra=1`],
+    ['a payer that is not an id', `${QUERY}&payerMemberId=nope`],
   ])('answers 400 to %s and never reads (AC-27)', async (_name, query) => {
     const w = await world();
     const spy = vi.spyOn(DrizzleGroupExpenseSummaryReader.prototype, 'summarize');

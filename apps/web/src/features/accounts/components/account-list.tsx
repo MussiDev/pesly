@@ -9,9 +9,15 @@ import {
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CreateLink } from '@/components/ui/create-link';
+import { DonutCentre, DonutChart } from '@/components/ui/donut-chart';
+import { Panel } from '@/components/ui/panel';
+import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { formatRingPercent, ringShares } from '@/lib/ring-shares';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
@@ -44,6 +50,8 @@ export interface AccountListProps {
   /** The dialog itself, built by the container; it is drawn inside the row of `settingBalanceId`. */
   balanceDialog: ReactNode;
   actionError: ErrorMessageKey | undefined;
+  /** How the balance moved; beside the active accounts on a wide screen, under them on a phone. */
+  history?: ReactNode;
   onToggleArchived: () => void;
   onToggleAvailable: (id: string, value: boolean) => void;
   onStartRename: (id: string) => void;
@@ -62,6 +70,45 @@ function RowList({ children }: { children: ReactNode }) {
     <ul className="grid divide-y divide-border/70 rounded-card bg-card px-4 shadow-xs">
       {children}
     </ul>
+  );
+}
+
+/** What each account is of the money in one currency; one account alone has nothing to compare. */
+function BalanceComposition({
+  currency,
+  accounts,
+}: {
+  currency: AccountCurrency;
+  accounts: readonly AccountResponse[];
+}) {
+  const t = useTranslations('fynix');
+  const money = useMoneyFormatter();
+  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
+  const balances = accounts.flatMap((account) => {
+    const amount = account.currency === currency ? (parseMinor(account.balance) ?? 0n) : 0n;
+    return amount > 0n ? [{ account, amount }] : [];
+  });
+  if (balances.length < 2) return null;
+  const parts = ringShares(
+    balances.map(({ account, amount }) => ({
+      key: account.id,
+      label: account.name,
+      amount,
+      href: `/movements?period=all&accountId=${account.id}`,
+    })),
+    t('other'),
+  );
+  const total = balances.reduce((sum, { amount }) => sum + amount, 0n);
+  return (
+    <Panel headingAs="h3" title={`${t('composition')} · ${currency}`}>
+      <DonutChart
+        label={t('composition')}
+        size="lg"
+        segments={parts.map((part) => ({ ...part, amount: money(part.amount, currency, locale) }))}
+        formatPercent={(share) => formatRingPercent(share, locale)}
+        centre={<DonutCentre label={t('total')} value={money(total, currency, locale)} />}
+      />
+    </Panel>
   );
 }
 
@@ -175,8 +222,10 @@ export function AccountList(props: AccountListProps) {
     settingBalanceId,
     balanceDialog,
     actionError,
+    history,
   } = props;
   const t = useTranslations('accounts');
+  const labels = useTranslations();
 
   function renderRow(account: AccountResponse) {
     return (
@@ -206,67 +255,101 @@ export function AccountList(props: AccountListProps) {
   const cards = showArchived ? [] : accounts.filter((account) => account.type === 'credit_card');
   const others = showArchived ? accounts : accounts.filter((a) => a.type !== 'credit_card');
   const showDebt = !showArchived && creditCardCount > 0 && props.cardsElsewhere !== true;
+  const charts = !showArchived && others.length > 0;
   const isEmpty = showArchived ? accounts.length === 0 : others.length === 0 && !showDebt;
 
   return (
     <section className="grid gap-4">
       {showArchived ? null : (
-        <AccountsHeadline availableTotals={availableTotals} netWorthTotals={netWorthTotals} />
-      )}
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-heading">
-          {showArchived ? t('list.archivedTitle') : t('list.activeTitle')}
-        </h2>
-        {isEmpty && !showArchived ? null : (
-          <CreateLink href="/accounts/new">{t('list.newAccount')}</CreateLink>
-        )}
-      </div>
-      <FormAlert error={actionError} />
-      {isEmpty ? (
-        showArchived ? (
-          <EmptyState headingAs="h3" title={t('list.emptyArchived')} />
-        ) : (
-          <EmptyState
-            headingAs="h3"
-            title={t('list.emptyTitle')}
-            description={t('list.empty')}
-            action={<CreateLink href="/accounts/new">{t('list.newAccount')}</CreateLink>}
-          />
-        )
-      ) : null}
-      {showArchived ? (
-        others.length === 0 ? null : (
-          <RowList>{others.map(renderRow)}</RowList>
-        )
-      ) : (
-        <>
-          {ACCOUNT_CURRENCIES.map((currency) => (
-            <AccountGroup
-              key={currency}
-              currency={currency}
-              accounts={others.filter((account) => account.currency === currency)}
-              renderRow={renderRow}
-            />
-          ))}
-        </>
-      )}
-      {showDebt ? (
-        <DebtSection
-          cards={cards}
-          debtTotals={debtTotals}
-          renderRow={renderRow}
-          includesInstallments={ACCOUNT_CURRENCIES.some((currency) => {
-            const listed = cards
-              .filter((card) => card.currency === currency)
-              .reduce((sum, card) => sum + (parseMinor(card.balance) ?? 0n), 0n);
-            const total = parseMinor(debtTotals[currency] ?? '0');
-            return total !== undefined && total !== listed;
-          })}
+        <AccountsHeadline
+          availableTotals={availableTotals}
+          netWorthTotals={netWorthTotals}
+          actions={
+            others.length === 0
+              ? null
+              : (['income', 'transfer', 'expense'] as const).map((type) => (
+                  <Link
+                    key={type}
+                    className={buttonVariants({
+                      variant: type === 'income' ? 'default' : 'outline',
+                    })}
+                    href={`/movements/new?type=${type}`}
+                  >
+                    {labels(`home.quickActions.${type}`)}
+                  </Link>
+                ))
+          }
         />
-      ) : null}
-      <Button variant="outline" disabled={pending} onClick={props.onToggleArchived}>
-        {showArchived ? t('list.showActive') : t('list.showArchived')}
-      </Button>
+      )}
+      <div className={cn('grid min-w-0 gap-4', charts && 'desk:grid-cols-2 desk:items-start')}>
+        <div className="grid min-w-0 gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-heading">
+              {showArchived ? t('list.archivedTitle') : t('list.activeTitle')}
+              {others.length === 0 ? null : (
+                <span className="text-muted-foreground">{` (${String(others.length)})`}</span>
+              )}
+            </h2>
+            {isEmpty && !showArchived ? null : (
+              <CreateLink href="/accounts/new">{t('list.newAccount')}</CreateLink>
+            )}
+          </div>
+          <FormAlert error={actionError} />
+          {isEmpty ? (
+            showArchived ? (
+              <EmptyState headingAs="h3" title={t('list.emptyArchived')} />
+            ) : (
+              <EmptyState
+                headingAs="h3"
+                title={t('list.emptyTitle')}
+                description={t('list.empty')}
+                action={<CreateLink href="/accounts/new">{t('list.newAccount')}</CreateLink>}
+              />
+            )
+          ) : null}
+          {showArchived ? (
+            others.length === 0 ? null : (
+              <RowList>{others.map(renderRow)}</RowList>
+            )
+          ) : (
+            <>
+              {ACCOUNT_CURRENCIES.map((currency) => (
+                <AccountGroup
+                  key={currency}
+                  currency={currency}
+                  accounts={others.filter((account) => account.currency === currency)}
+                  renderRow={renderRow}
+                />
+              ))}
+            </>
+          )}
+          {showDebt ? (
+            <DebtSection
+              cards={cards}
+              debtTotals={debtTotals}
+              renderRow={renderRow}
+              includesInstallments={ACCOUNT_CURRENCIES.some((currency) => {
+                const listed = cards
+                  .filter((card) => card.currency === currency)
+                  .reduce((sum, card) => sum + (parseMinor(card.balance) ?? 0n), 0n);
+                const total = parseMinor(debtTotals[currency] ?? '0');
+                return total !== undefined && total !== listed;
+              })}
+            />
+          ) : null}
+          <Button variant="outline" disabled={pending} onClick={props.onToggleArchived}>
+            {showArchived ? t('list.showActive') : t('list.showArchived')}
+          </Button>
+        </div>
+        {charts ? (
+          <div className="grid min-w-0 gap-4">
+            {ACCOUNT_CURRENCIES.map((currency) => (
+              <BalanceComposition key={currency} currency={currency} accounts={others} />
+            ))}
+            {history}
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

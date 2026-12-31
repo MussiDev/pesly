@@ -2,12 +2,14 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import type {
   CategoryDetailItem,
   CategoryDetailResponse,
   CategoryDetailSource,
 } from '@pesly/shared';
 import { buttonVariants } from '@/components/ui/button';
+import { Panel } from '@/components/ui/panel';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { categoryRowLabel } from '@/features/reports/category-names';
@@ -31,6 +33,8 @@ export interface CategorySpendingScreenProps {
   month: string;
   state: CategorySpendingState;
   onRetry: () => void;
+  /** The months before it; shown between the total and the movements. */
+  children?: ReactNode;
 }
 
 const SOURCES: readonly CategoryDetailSource[] = [
@@ -54,6 +58,7 @@ export function CategorySpendingScreen({
   month,
   state,
   onRetry,
+  children,
 }: CategorySpendingScreenProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('categorySpending');
@@ -126,17 +131,13 @@ export function CategorySpendingScreen({
             ) : null}
           </HeroCard>
 
-          <section aria-labelledby="category-spending-items" className="grid gap-2">
-            <h2
-              id="category-spending-items"
-              className="text-caption font-semibold tracking-wide text-muted-foreground uppercase"
-            >
-              {t('items')}
-            </h2>
+          {children}
+
+          <Panel title={t('items')}>
             {data.items.length === 0 ? (
               <p className="text-small text-muted-foreground">{t('empty')}</p>
             ) : (
-              <ul role="list" className="grid divide-y divide-border rounded-card bg-card">
+              <ul role="list" className="grid divide-y divide-border/70">
                 {data.items.map((item) => {
                   const subcategory =
                     item.category === null || item.category.id === data.categoryId
@@ -176,13 +177,13 @@ export function CategorySpendingScreen({
                   const content = (
                     <>
                       <span className="grid min-w-0 flex-1 gap-0.5">
-                        <span className="text-small font-semibold break-words">{name}</span>
+                        <span className="text-small font-medium break-words">{name}</span>
                         <span className="text-caption text-muted-foreground">
                           {detail.join(' · ')}
                         </span>
                       </span>
                       <span className="grid shrink-0 justify-items-end gap-0.5">
-                        <span className="text-small font-semibold text-expense tabular-nums">
+                        <span className="text-small font-medium tabular-nums">
                           {item.amount === null
                             ? t('noRate')
                             : formatMoney(BigInt(item.amount), currency, locale)}
@@ -195,7 +196,7 @@ export function CategorySpendingScreen({
                       </span>
                     </>
                   );
-                  const rowClass = 'flex min-h-14 items-center gap-3 px-4 py-3';
+                  const rowClass = 'flex min-h-14 items-center gap-3 rounded-lg px-1 py-3';
                   return (
                     <li key={item.key}>
                       {href === undefined ? (
@@ -220,7 +221,7 @@ export function CategorySpendingScreen({
                 })}
               </ul>
             )}
-          </section>
+          </Panel>
 
           <Link
             href={`/movements?type=expense&categoryId=${categoryId}&from=${range.from}&to=${range.to}`}
@@ -246,9 +247,7 @@ export function CategorySpendingScreen({
             >
               <ChevronLeft aria-hidden />
             </Link>
-            <p className="text-small font-semibold text-muted-foreground first-letter:uppercase">
-              {monthLabel}
-            </p>
+            <p className="text-small text-muted-foreground first-letter:uppercase">{monthLabel}</p>
             <Link
               href={monthHref(addMonth(month, 1))}
               aria-label={t('nextMonth')}

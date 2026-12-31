@@ -10,6 +10,8 @@ export const LANGUAGE_VALUES = ['es', 'en'] as const;
 export const signInRequestSchema = z.object({
   email: emailInputSchema,
   password: passwordSchema,
+  /** False on a shared computer: the session ends with the browser. Left out, it is kept. */
+  remember: z.boolean().optional(),
 });
 
 export type SignInRequest = z.infer<typeof signInRequestSchema>;

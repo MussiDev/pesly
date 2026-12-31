@@ -186,7 +186,9 @@ export function MovementForm({
       ? (initialValues?.amount ?? '')
       : formatMoney(lockedMinor, source.currency, locale === 'en' ? 'en' : 'es');
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
-  // The system keyboard is up while another field is typed in, so the keypad leaves the room to it.
+  // The system keyboard is up while another field is typed in, so the keypad leaves the room to it
+  // until an amount is touched again. Coming back on any other focus change would move the page
+  // under a finger already pressing a button, and that tap would do nothing.
   const [typingElsewhere, setTypingElsewhere] = useState(false);
   // A missing or old stored rate must be seen: the section stays open while it is the case.
   const rateNeedsAttention =
@@ -234,11 +236,8 @@ export function MovementForm({
   }
 
   function handleFocus(event: FocusEvent<HTMLFormElement>) {
-    setTypingElsewhere(isTextEntry(event.target));
-  }
-
-  function handleBlur(event: FocusEvent<HTMLFormElement>) {
-    if (event.relatedTarget === null) setTypingElsewhere(false);
+    if (isTextEntry(event.target)) setTypingElsewhere(true);
+    else if (isAmount(event.target)) setTypingElsewhere(false);
   }
 
   function handleSourceChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -270,304 +269,318 @@ export function MovementForm({
       <PageHeader title={t(mode === 'edit' ? 'edit.title' : 'new.title')} />
       <form
         ref={formRef}
-        className="grid min-w-0 gap-4"
+        className="grid min-w-0 gap-4 desk:grid-cols-2 desk:items-start desk:gap-5"
         noValidate
         onSubmit={handleSubmit}
         onFocus={handleFocus}
-        onBlur={handleBlur}
       >
-        {groupNotice}
-        <FormAlert error={errors.form} />
-        <RateLimitAlert rateLimit={errors.rateLimit} />
-        <div className={heroFieldCardClass}>
-          <TypePills value={type} disabled={mode === 'edit'} onChange={handleTypeChange} />
-          {locked ? (
-            <LockedValue
-              label={t('fields.amount')}
-              name="amount"
-              value={initialValues.amount}
-              text={lockedAmountText}
-              large
-            />
-          ) : (
-            <MovementField
-              label={type === 'exchange' ? t('fields.amountOut') : t('fields.amount')}
-              error={fieldErrors.amount}
-              tone="hero"
-            >
-              {(control) => (
-                <MoneyInput
-                  ref={amountRef}
-                  name="amount"
-                  defaultValue={initialValues?.amount}
-                  required
-                  keyboard={compact ? 'none' : 'default'}
-                  className={heroAmountClass}
-                  placeholder="0"
-                  onFocus={() => {
-                    activeAmountRef.current = 'amount';
-                  }}
-                  onChange={(event) => {
-                    setAmount(event.currentTarget.value);
-                    clearError('amount');
-                  }}
-                  {...control}
-                />
-              )}
-            </MovementField>
-          )}
-          {type === 'exchange' ? (
-            <>
+        {/* The columns are only for a wide screen: on a phone the action row must be a child of the
+            form itself, or it could not stay docked past the end of its own column. */}
+        <div className="contents min-w-0 gap-4 desk:col-span-2 desk:grid desk:empty:hidden">
+          {groupNotice}
+          <FormAlert error={errors.form} />
+          <RateLimitAlert rateLimit={errors.rateLimit} />
+        </div>
+        <div className="contents min-w-0 gap-4 desk:grid">
+          <div className={heroFieldCardClass}>
+            <TypePills value={type} disabled={mode === 'edit'} onChange={handleTypeChange} />
+            {locked ? (
+              <LockedValue
+                label={t('fields.amount')}
+                name="amount"
+                value={initialValues.amount}
+                text={lockedAmountText}
+                large
+              />
+            ) : (
               <MovementField
-                label={t('fields.amountIn')}
-                error={fieldErrors.destinationAmount}
+                label={type === 'exchange' ? t('fields.amountOut') : t('fields.amount')}
+                error={fieldErrors.amount}
                 tone="hero"
               >
                 {(control) => (
                   <MoneyInput
-                    ref={destinationAmountRef}
-                    name="destinationAmount"
-                    defaultValue={initialValues?.destinationAmount}
+                    ref={amountRef}
+                    name="amount"
+                    defaultValue={initialValues?.amount}
                     required
                     keyboard={compact ? 'none' : 'default'}
                     className={heroAmountClass}
                     placeholder="0"
                     onFocus={() => {
-                      activeAmountRef.current = 'destinationAmount';
+                      activeAmountRef.current = 'amount';
                     }}
                     onChange={(event) => {
-                      setDestinationAmount(event.currentTarget.value);
-                      clearError('destinationAmount');
+                      setAmount(event.currentTarget.value);
+                      clearError('amount');
                     }}
                     {...control}
                   />
                 )}
               </MovementField>
-              {previewRate === undefined ? null : (
-                <ImpliedRateLine
-                  preview={previewRate({
-                    accountId: sourceId,
-                    destinationAccountId: destinationId,
-                    amount,
-                    destinationAmount,
-                  })}
-                />
-              )}
-            </>
+            )}
+            {type === 'exchange' ? (
+              <>
+                <MovementField
+                  label={t('fields.amountIn')}
+                  error={fieldErrors.destinationAmount}
+                  tone="hero"
+                >
+                  {(control) => (
+                    <MoneyInput
+                      ref={destinationAmountRef}
+                      name="destinationAmount"
+                      defaultValue={initialValues?.destinationAmount}
+                      required
+                      keyboard={compact ? 'none' : 'default'}
+                      className={heroAmountClass}
+                      placeholder="0"
+                      onFocus={() => {
+                        activeAmountRef.current = 'destinationAmount';
+                      }}
+                      onChange={(event) => {
+                        setDestinationAmount(event.currentTarget.value);
+                        clearError('destinationAmount');
+                      }}
+                      {...control}
+                    />
+                  )}
+                </MovementField>
+                {previewRate === undefined ? null : (
+                  <ImpliedRateLine
+                    preview={previewRate({
+                      accountId: sourceId,
+                      destinationAccountId: destinationId,
+                      amount,
+                      destinationAmount,
+                    })}
+                  />
+                )}
+              </>
+            ) : null}
+          </div>
+          {categorized ? (
+            <div className="grid min-w-0 gap-2">
+              {/* Keyed by type so the picked category resets when the type changes. */}
+              <CategoryChips
+                key={type}
+                label={t('fields.category')}
+                categories={categories.filter((category) => category.kind === type)}
+                defaultValue={initialValues?.categoryId ?? ''}
+                onChange={() => {
+                  clearError('category');
+                }}
+                invalid={Boolean(fieldErrors.category)}
+                describedBy={fieldErrors.category ? `${categoryId}-message` : undefined}
+              />
+              {fieldErrors.category ? (
+                <p id={`${categoryId}-message`} className="text-small text-destructive">
+                  {tAll(fieldErrors.category)}
+                </p>
+              ) : null}
+            </div>
           ) : null}
         </div>
-        {categorized ? (
-          <div className="grid min-w-0 gap-2">
-            {/* Keyed by type so the picked category resets when the type changes. */}
-            <CategoryChips
-              key={type}
-              label={t('fields.category')}
-              categories={categories.filter((category) => category.kind === type)}
-              defaultValue={initialValues?.categoryId ?? ''}
-              onChange={() => {
-                clearError('category');
-              }}
-              invalid={Boolean(fieldErrors.category)}
-              describedBy={fieldErrors.category ? `${categoryId}-message` : undefined}
+        <div className="contents min-w-0 gap-4 desk:grid desk:rounded-card desk:bg-card desk:p-5">
+          {locked ? (
+            <LockedValue
+              label={t('fields.account')}
+              name="accountId"
+              value={initialValues.accountId}
+              text={source === undefined ? '' : `${source.name} (${source.currency})`}
             />
-            {fieldErrors.category ? (
-              <p id={`${categoryId}-message`} className="text-small text-destructive">
-                {tAll(fieldErrors.category)}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-        {locked ? (
-          <LockedValue
-            label={t('fields.account')}
-            name="accountId"
-            value={initialValues.accountId}
-            text={source === undefined ? '' : `${source.name} (${source.currency})`}
-          />
-        ) : (
-          <MovementField label={t('fields.account')} error={fieldErrors.account}>
-            {(control) => (
-              <AccountPicker
-                id={control.id}
-                caption={t(type === 'income' ? 'fields.accountInto' : 'fields.accountFrom')}
-                name="accountId"
-                picked={source}
-                defaultValue={startAccountId}
-                invalid={control['aria-invalid']}
-                describedBy={control['aria-describedby']}
-                onChange={handleSourceChange}
-              >
-                <option value="">{t('fields.accountPlaceholder')}</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {`${account.name} (${account.currency})`}
-                  </option>
-                ))}
-              </AccountPicker>
-            )}
-          </MovementField>
-        )}
-        {categorized ? null : (
-          <MovementField
-            label={t('fields.destinationAccount')}
-            hint={
-              showDestinationHint
-                ? t(
-                    type === 'transfer'
-                      ? 'fields.destinationHintTransfer'
-                      : 'fields.destinationHintExchange',
-                  )
-                : undefined
-            }
-            error={fieldErrors.destinationAccount}
-          >
-            {(control) => (
-              // Keyed by type and source so the picked destination resets when either changes.
-              <AccountPicker
-                key={`${type}:${sourceId}`}
-                id={control.id}
-                caption={t('fields.accountInto')}
-                name="destinationAccountId"
-                picked={destinations.find((account) => account.id === destinationId)}
-                placeholder={t('fields.destinationAccountPlaceholder')}
-                // The stored destination only fits the stored source; another source starts empty.
-                defaultValue={
-                  sourceId === initialValues?.accountId
-                    ? (initialValues.destinationAccountId ?? '')
-                    : ''
-                }
-                onChange={(event) => {
-                  setDestinationId(event.currentTarget.value);
-                  clearError('destinationAccount');
-                }}
-                invalid={control['aria-invalid']}
-                describedBy={control['aria-describedby']}
-              >
-                <option value="">{t('fields.destinationAccountPlaceholder')}</option>
-                {destinations.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {`${account.name} (${account.currency})`}
-                  </option>
-                ))}
-              </AccountPicker>
-            )}
-          </MovementField>
-        )}
-        {locked ? (
-          <LockedValue
-            label={t('fields.occurredAt')}
-            name="occurredAt"
-            value={initialValues.occurredAt}
-            text={formatWallClock(initialValues.occurredAt, locale)}
-          />
-        ) : (
-          <FoldRow
-            label={t('fields.when')}
-            value={whenText(occurredAt)}
-            forceOpen={Boolean(fieldErrors.occurredAt)}
-          >
-            <MovementField label={t('fields.occurredAt')} error={fieldErrors.occurredAt}>
+          ) : (
+            <MovementField label={t('fields.account')} error={fieldErrors.account}>
               {(control) => (
-                <>
-                  <DayShortcuts
-                    today={defaultOccurredAt}
-                    value={occurredAt}
-                    onPick={(next) => {
-                      setOccurredAt(next);
-                      clearError('occurredAt');
-                      if (occurredAtRef.current) occurredAtRef.current.value = next;
-                    }}
-                  />
+                <AccountPicker
+                  id={control.id}
+                  caption={t(type === 'income' ? 'fields.accountInto' : 'fields.accountFrom')}
+                  name="accountId"
+                  picked={source}
+                  defaultValue={startAccountId}
+                  invalid={control['aria-invalid']}
+                  describedBy={control['aria-describedby']}
+                  onChange={handleSourceChange}
+                >
+                  <option value="">{t('fields.accountPlaceholder')}</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {`${account.name} (${account.currency})`}
+                    </option>
+                  ))}
+                </AccountPicker>
+              )}
+            </MovementField>
+          )}
+          {categorized ? null : (
+            <MovementField
+              label={t('fields.destinationAccount')}
+              hint={
+                showDestinationHint
+                  ? t(
+                      type === 'transfer'
+                        ? 'fields.destinationHintTransfer'
+                        : 'fields.destinationHintExchange',
+                    )
+                  : undefined
+              }
+              error={fieldErrors.destinationAccount}
+            >
+              {(control) => (
+                // Keyed by type and source so the picked destination resets when either changes.
+                <AccountPicker
+                  key={`${type}:${sourceId}`}
+                  id={control.id}
+                  caption={t('fields.accountInto')}
+                  name="destinationAccountId"
+                  picked={destinations.find((account) => account.id === destinationId)}
+                  placeholder={t('fields.destinationAccountPlaceholder')}
+                  // The stored destination only fits the stored source; another source starts empty.
+                  defaultValue={
+                    sourceId === initialValues?.accountId
+                      ? (initialValues.destinationAccountId ?? '')
+                      : ''
+                  }
+                  onChange={(event) => {
+                    setDestinationId(event.currentTarget.value);
+                    clearError('destinationAccount');
+                  }}
+                  invalid={control['aria-invalid']}
+                  describedBy={control['aria-describedby']}
+                >
+                  <option value="">{t('fields.destinationAccountPlaceholder')}</option>
+                  {destinations.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {`${account.name} (${account.currency})`}
+                    </option>
+                  ))}
+                </AccountPicker>
+              )}
+            </MovementField>
+          )}
+          {locked ? (
+            <LockedValue
+              label={t('fields.occurredAt')}
+              name="occurredAt"
+              value={initialValues.occurredAt}
+              text={formatWallClock(initialValues.occurredAt, locale)}
+            />
+          ) : (
+            <FoldRow
+              label={t('fields.when')}
+              value={whenText(occurredAt)}
+              forceOpen={Boolean(fieldErrors.occurredAt)}
+            >
+              <MovementField label={t('fields.occurredAt')} error={fieldErrors.occurredAt}>
+                {(control) => (
+                  <>
+                    <DayShortcuts
+                      today={defaultOccurredAt}
+                      value={occurredAt}
+                      onPick={(next) => {
+                        setOccurredAt(next);
+                        clearError('occurredAt');
+                        if (occurredAtRef.current) occurredAtRef.current.value = next;
+                      }}
+                    />
+                    <Input
+                      ref={occurredAtRef}
+                      name="occurredAt"
+                      type="datetime-local"
+                      defaultValue={initialValues?.occurredAt ?? defaultOccurredAt}
+                      onChange={(event) => {
+                        setOccurredAt(event.currentTarget.value);
+                        clearError('occurredAt');
+                      }}
+                      required
+                      {...control}
+                    />
+                  </>
+                )}
+              </MovementField>
+            </FoldRow>
+          )}
+          {/* What most entries never need: folded away, and opened when it holds a value or an error. */}
+          <details
+            ref={detailsRef}
+            open={detailsOpen || rateNeedsAttention}
+            onToggle={(event) => {
+              setDetailsOpen(event.currentTarget.open);
+            }}
+            className="group min-w-0 rounded-xl border"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span className="grid gap-0.5">
+                {t('form.moreDetails')}
+                <span className="text-caption font-normal text-muted-foreground">
+                  {t(categorized ? 'form.moreDetailsHint' : 'form.moreDetailsHintNote')}
+                </span>
+              </span>
+              <ChevronDown
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="grid min-w-0 gap-4 px-3 pb-3">
+              {categorized ? (
+                <RateField
+                  defaultValue={initialValues?.rate ?? defaultRate}
+                  kept={mode === 'edit'}
+                  rateType={rateType}
+                  ageHours={rateAgeHours}
+                  error={fieldErrors.rate}
+                  onEdited={() => {
+                    setRateEdited(true);
+                    clearError('rate');
+                  }}
+                />
+              ) : null}
+              <MovementField label={t('fields.note')} error={fieldErrors.note}>
+                {(control) => (
                   <Input
-                    ref={occurredAtRef}
-                    name="occurredAt"
-                    type="datetime-local"
-                    defaultValue={initialValues?.occurredAt ?? defaultOccurredAt}
-                    onChange={(event) => {
-                      setOccurredAt(event.currentTarget.value);
-                      clearError('occurredAt');
+                    name="note"
+                    type="text"
+                    autoComplete="off"
+                    defaultValue={initialValues?.note}
+                    onChange={() => {
+                      clearError('note');
                     }}
-                    required
                     {...control}
                   />
-                </>
-              )}
-            </MovementField>
-          </FoldRow>
-        )}
-        {/* What most entries never need: folded away, and opened when it holds a value or an error. */}
-        <details
-          ref={detailsRef}
-          open={detailsOpen || rateNeedsAttention}
-          onToggle={(event) => {
-            setDetailsOpen(event.currentTarget.open);
-          }}
-          className="group min-w-0 rounded-xl border"
-        >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-            <span className="grid gap-0.5">
-              {t('form.moreDetails')}
-              <span className="text-caption font-normal text-muted-foreground">
-                {t(categorized ? 'form.moreDetailsHint' : 'form.moreDetailsHintNote')}
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
-            />
-          </summary>
-          <div className="grid min-w-0 gap-4 px-3 pb-3">
-            {categorized ? (
-              <RateField
-                defaultValue={initialValues?.rate ?? defaultRate}
-                kept={mode === 'edit'}
-                rateType={rateType}
-                ageHours={rateAgeHours}
-                error={fieldErrors.rate}
-                onEdited={() => {
-                  setRateEdited(true);
-                  clearError('rate');
-                }}
-              />
-            ) : null}
-            <MovementField label={t('fields.note')} error={fieldErrors.note}>
-              {(control) => (
-                <Input
-                  name="note"
-                  type="text"
-                  autoComplete="off"
-                  defaultValue={initialValues?.note}
-                  onChange={() => {
-                    clearError('note');
-                  }}
-                  {...control}
-                />
-              )}
-            </MovementField>
-            {categorized
-              ? renderTagField?.({
-                  value: tags,
-                  onChange: (next) => {
-                    setTags(next);
-                    clearError('tags');
-                  },
-                  error: fieldErrors.tags,
-                })
-              : null}
-          </div>
-        </details>
-        {/* The keys sit with the submit button, so both stay in reach on a phone without a scroll. */}
-        <FormActions className="grid">
-          {locked || typingElsewhere ? null : <NumericKeypad onKey={pressKey} />}
-          <Button type="submit" size="lg" disabled={pending} className="h-14 text-body font-bold">
-            {pending ? t('form.pending') : t(mode === 'edit' ? 'form.save' : 'form.submit')}
-          </Button>
-        </FormActions>
-        <Link href="/movements" className={buttonVariants({ variant: 'ghost' })}>
-          {t('form.back')}
-        </Link>
+                )}
+              </MovementField>
+              {categorized
+                ? renderTagField?.({
+                    value: tags,
+                    onChange: (next) => {
+                      setTags(next);
+                      clearError('tags');
+                    },
+                    error: fieldErrors.tags,
+                  })
+                : null}
+            </div>
+          </details>
+          {/* The keys sit with the submit button, so both stay in reach on a phone without a scroll. */}
+          <FormActions className="grid">
+            {locked || typingElsewhere ? null : <NumericKeypad onKey={pressKey} />}
+            <Button type="submit" size="lg" disabled={pending} className="h-14 text-body font-bold">
+              {pending ? t('form.pending') : t(mode === 'edit' ? 'form.save' : 'form.submit')}
+            </Button>
+          </FormActions>
+          <Link href="/movements" className={buttonVariants({ variant: 'ghost' })}>
+            {t('form.back')}
+          </Link>
+        </div>
       </form>
     </div>
+  );
+}
+
+function isAmount(element: Element): boolean {
+  return (
+    element instanceof HTMLInputElement &&
+    (element.name === 'amount' || element.name === 'destinationAmount')
   );
 }
 
@@ -575,7 +588,7 @@ export function MovementForm({
 function isTextEntry(element: Element): boolean {
   if (element instanceof HTMLTextAreaElement) return true;
   if (!(element instanceof HTMLInputElement)) return false;
-  if (element.name === 'amount' || element.name === 'destinationAmount') return false;
+  if (isAmount(element)) return false;
   return !['radio', 'checkbox', 'button', 'submit', 'hidden'].includes(element.type);
 }
 

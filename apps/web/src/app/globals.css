@@ -11,13 +11,14 @@
  * a light-grey canvas with white cards of large radius, and a navy-black canvas in dark. Contrast is
  * enforced by test/design-tokens-contrast.test.ts.
  */
+.light,
 :root {
   color-scheme: light;
   --radius: 0.75rem;
 
-  --background: oklch(0.975 0.006 250);
-  --foreground: oklch(0.21 0.03 265);
-  --surface: oklch(0.955 0.008 264);
+  --background: oklch(0.972 0.009 276);
+  --foreground: oklch(0.217 0.03 274);
+  --surface: oklch(0.949 0.012 275);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.03 265);
   --popover: oklch(1 0 0);
@@ -26,13 +27,13 @@
   --muted-foreground: oklch(0.48 0.03 262);
   --secondary: oklch(0.95 0.01 264);
   --secondary-foreground: oklch(0.27 0.04 265);
-  --accent: oklch(0.95 0.03 277);
-  --accent-foreground: oklch(0.45 0.2 277);
+  --accent: oklch(0.928 0.039 283);
+  --accent-foreground: oklch(0.405 0.16 280);
   --border: oklch(0.91 0.012 264);
   --input: oklch(0.62 0.02 264);
   --ring: oklch(0.55 0.2 277);
 
-  --primary: oklch(0.51 0.23 277);
+  --primary: oklch(0.286 0.087 277);
   --primary-foreground: oklch(0.99 0.003 277);
   --success: oklch(0.5 0.13 152);
   --success-foreground: oklch(0.985 0.004 270);
@@ -48,35 +49,48 @@
   /* A hairline border and a whisper of shadow: white cards that sit on the canvas, not float. */
   --elevation-1: 0 0 0 1px oklch(0.91 0.012 264), 0 1px 2px 0 oklch(0.21 0.03 265 / 0.05);
   --elevation-2: 0 12px 32px -8px oklch(0.2 0.05 265 / 0.22);
-  --elevation-hero: 0 16px 32px -16px oklch(0.31 0.095 265 / 0.55);
 
-  /* The balance card: a flat deep navy with light text, the one saturated surface per screen. */
-  --hero-from: oklch(0.27 0.065 255);
-  --hero-to: oklch(0.27 0.065 255);
-  --hero-glow: oklch(0.36 0.09 262);
-  /* A flat navy with one soft disc in the top corner, as a mark rather than a glow. */
+  /* The hero card: lavender waves with midnight text, the one saturated surface per screen. */
+  --hero-from: oklch(0.893 0.067 281);
+  --hero-to: oklch(0.79 0.102 281);
+  --hero-glow: oklch(0.971 0.025 278);
   --hero:
     radial-gradient(
-      circle at calc(100% + 1.5rem) -2.5rem,
-      var(--hero-glow) 0 6.5rem,
-      transparent 6.6rem
+      ellipse 47% 90% at 92% 121%,
+      transparent 73%,
+      color-mix(in oklch, var(--hero-glow) 40%, transparent) 74% 92%,
+      transparent 93%
     ),
-    linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  --hero-foreground: oklch(0.985 0.004 265);
-  --hero-muted: oklch(0.82 0.04 262);
-  /* The main action on the navy card. */
-  --hero-action: oklch(0.88 0.07 277);
+    radial-gradient(
+      ellipse 76% 102% at 17% 147%,
+      transparent 78%,
+      color-mix(in oklch, var(--hero-glow) 35%, transparent) 79% 97%,
+      transparent 98%
+    ),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
+  --hero-foreground: oklch(0.2 0.048 272);
+  --hero-muted: oklch(0.298 0.052 275);
+  /* The light tiles and the main action on the hero card. */
+  --hero-action: oklch(0.995 0.001 272);
   --hero-action-foreground: oklch(0.27 0.065 255);
+
+  /* The mark, and the face of a card: the same in both themes. */
+  --brand: oklch(0.573 0.224 288);
+  --brand-foreground: oklch(1 0 0);
+  --plastic-from: oklch(0.4 0.117 274);
+  --plastic-to: oklch(0.21 0.084 275);
+  --plastic-glow: oklch(0.54 0.115 278);
+  --plastic-foreground: oklch(1 0 0);
 
   /* The disc behind a logo: light in both themes so a brand colour is always legible on it. */
   --logo-surface: oklch(1 0 0);
 
   /* Donut segments, distinct in lightness as well as hue. */
-  --chart-1: oklch(0.51 0.23 277);
-  --chart-2: oklch(0.27 0.065 255);
-  --chart-3: oklch(0.62 0.09 240);
-  --chart-4: oklch(0.58 0.14 75);
-  --chart-5: oklch(0.55 0.13 160);
+  --chart-1: oklch(0.286 0.087 272);
+  --chart-2: oklch(0.6 0.142 278);
+  --chart-3: oklch(0.42 0.11 300);
+  --chart-4: oklch(0.63 0.09 235);
+  --chart-5: oklch(0.5 0.16 305);
 
   --category-red: oklch(0.55 0.21 25);
   --category-orange: oklch(0.58 0.18 50);
@@ -127,19 +141,24 @@
 
   --elevation-1: 0 0 0 1px oklch(0.3 0.025 262), 0 1px 2px 0 oklch(0 0 0 / 0.3);
   --elevation-2: 0 12px 32px -8px oklch(0 0 0 / 0.6);
-  --elevation-hero: 0 16px 32px -16px oklch(0 0 0 / 0.6);
 
   --hero-from: oklch(0.25 0.06 258);
   --hero-to: oklch(0.25 0.06 258);
   --hero-glow: oklch(0.33 0.08 262);
-  /* A flat navy with one soft disc in the top corner, as a mark rather than a glow. */
   --hero:
     radial-gradient(
-      circle at calc(100% + 1.5rem) -2.5rem,
-      var(--hero-glow) 0 6.5rem,
-      transparent 6.6rem
+      ellipse 47% 90% at 92% 121%,
+      transparent 73%,
+      color-mix(in oklch, var(--hero-glow) 40%, transparent) 74% 92%,
+      transparent 93%
     ),
-    linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+    radial-gradient(
+      ellipse 76% 102% at 17% 147%,
+      transparent 78%,
+      color-mix(in oklch, var(--hero-glow) 35%, transparent) 79% 97%,
+      transparent 98%
+    ),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
   --hero-foreground: oklch(0.985 0.004 265);
   --hero-muted: oklch(0.86 0.04 265);
   --hero-action: oklch(0.86 0.08 277);
@@ -148,10 +167,10 @@
   --logo-surface: oklch(0.96 0.005 265);
 
   --chart-1: oklch(0.72 0.15 277);
-  --chart-2: oklch(0.66 0.14 262);
-  --chart-3: oklch(0.86 0.05 250);
-  --chart-4: oklch(0.82 0.13 80);
-  --chart-5: oklch(0.76 0.13 160);
+  --chart-2: oklch(0.9 0.045 270);
+  --chart-3: oklch(0.58 0.16 290);
+  --chart-4: oklch(0.8 0.1 230);
+  --chart-5: oklch(0.62 0.16 320);
 
   --category-red: oklch(0.75 0.16 25);
   --category-orange: oklch(0.78 0.15 55);
@@ -178,6 +197,9 @@
   --breakpoint-desk: 64rem;
 
   --radius-card: 1rem;
+  --font-weight-bold: 580;
+  --font-weight-semibold: 540;
+  --font-weight-medium: 480;
   --radius-pill: 9999px;
 
   --font-sans:
@@ -185,19 +207,19 @@
     sans-serif;
   /* Headings and headline figures; `--font-bricolage` is set by next/font. */
   --font-display:
-    var(--font-bricolage), var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+    var(--font-plus-jakarta), var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 
   --text-display: 2rem;
   --text-display--line-height: 1.15;
   --text-display--letter-spacing: -0.025em;
-  --text-display--font-weight: 700;
+  --text-display--font-weight: 480;
   --text-title: 1.5rem;
   --text-title--line-height: 1.25;
   --text-title--letter-spacing: -0.02em;
-  --text-title--font-weight: 700;
+  --text-title--font-weight: 520;
   --text-heading: 1.125rem;
   --text-heading--line-height: 1.35;
-  --text-heading--font-weight: 600;
+  --text-heading--font-weight: 520;
   --text-body: 1rem;
   --text-body--line-height: 1.5;
   --text-small: 0.875rem;
@@ -259,6 +281,9 @@
   --color-hero-muted: var(--hero-muted);
   --color-hero-action: var(--hero-action);
   --color-hero-action-foreground: var(--hero-action-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-plastic-foreground: var(--plastic-foreground);
   --color-logo-surface: var(--logo-surface);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -339,13 +364,12 @@
 }
 
 /*
- * The balance card background and its lift; a gradient cannot be a colour utility. The solid colour
+ * The hero card background; a gradient cannot be a colour utility. The solid colour
  * under it is what shows if the gradient does not paint, and what a contrast check reads.
  */
 @utility bg-hero {
   background-color: var(--hero-from);
   background-image: var(--hero);
-  box-shadow: var(--elevation-hero);
 }
 
 /* Keeps fixed bottom bars clear of the home indicator on notched devices. */
@@ -358,30 +382,74 @@
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
 }
 
-/*
- * The active tab of the navy card: a quarter circle cut out at each side of its foot, so the tab
- * flows into the card instead of standing on it.
- */
-@utility hero-tab-left {
-  &::before {
-    content: '';
-    position: absolute;
-    right: 100%;
-    bottom: 0;
-    width: 0.875rem;
-    height: 0.875rem;
-    background: radial-gradient(circle at 0 0, transparent 0.8125rem, var(--hero-from) 0.875rem);
-  }
+/* The lavender waves over a light canvas: the public screens and a section with nothing in it. */
+@utility bg-waves {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(
+      ellipse 78% 70% at 15% 123%,
+      transparent 85%,
+      color-mix(in oklch, var(--hero-to) 32%, transparent) 85.4% 100%,
+      transparent 100.4%
+    ),
+    radial-gradient(
+      ellipse 80% 90% at 95% 140%,
+      color-mix(in oklch, var(--hero-to) 80%, transparent) 68%,
+      color-mix(in oklch, var(--hero-from) 70%, transparent) 68.4% 88%,
+      transparent 88.4%
+    ),
+    linear-gradient(160deg, var(--card) 25%, var(--accent));
+  background-repeat: no-repeat;
 }
 
-@utility hero-tab-right {
-  &::after {
-    content: '';
-    position: absolute;
-    left: 100%;
-    bottom: 0;
-    width: 0.875rem;
-    height: 0.875rem;
-    background: radial-gradient(circle at 100% 0, transparent 0.8125rem, var(--hero-from) 0.875rem);
-  }
+/* The same waves behind a whole public page, one screen tall. */
+@utility bg-scene {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(to bottom, transparent 60%, var(--scene-end, transparent) 98%),
+    radial-gradient(
+      ellipse 78% 70% at 15% 123%,
+      transparent 85%,
+      color-mix(in oklch, var(--hero-to) 40%, transparent) 85.4% 100%,
+      transparent 100.4%
+    ),
+    radial-gradient(
+      ellipse 80% 90% at 95% 140%,
+      var(--hero-to) 68%,
+      var(--hero-from) 68.4% 88%,
+      transparent 88.4%
+    ),
+    linear-gradient(160deg, var(--background) 25%, var(--accent));
+  background-size: 100% 100svh;
+  background-repeat: no-repeat;
+}
+
+/* On a page longer than the screen the waves fade out instead of ending in a straight line. */
+@utility scene-fades {
+  --scene-end: var(--background);
+}
+
+/* The face of a credit card, midnight blue in both themes. */
+@utility bg-plastic {
+  background-color: var(--plastic-from);
+  background-image:
+    radial-gradient(
+      ellipse 85% 88% at 115% 124%,
+      transparent 78%,
+      var(--plastic-glow) 79% 96%,
+      transparent 97%
+    ),
+    linear-gradient(150deg, var(--plastic-from), var(--plastic-to));
+}
+
+/* The arrow of a native select, drawn with two gradients so it follows the theme. */
+@utility select-chevron {
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--muted-foreground) 50%);
+  background-position:
+    right 1.125rem center,
+    right 0.8125rem center;
+  background-size: 0.3125rem 0.3125rem;
+  background-repeat: no-repeat;
 }

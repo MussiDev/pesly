@@ -13,27 +13,42 @@ import { SpendingCard } from './spending-card';
 import { ToPayCard } from './to-pay-card';
 
 export type SlotName =
-  'firstSteps' | 'hero' | 'quickActions' | 'toPay' | 'spending' | 'budgets' | 'groups' | 'insight';
+  | 'goal'
+  | 'flow'
+  | 'recent'
+  | 'exchange'
+  | 'firstSteps'
+  | 'hero'
+  | 'quickActions'
+  | 'toPay'
+  | 'spending'
+  | 'budgets'
+  | 'groups'
+  | 'insight';
 
 /** Each slot reserves the height of its card, so the skeleton and the loaded cards do not move. */
 export const SLOT_CLASS: Record<SlotName, string> = {
-  firstSteps: 'grid min-w-0 min-h-40',
-  hero: 'grid min-w-0 min-h-72',
-  quickActions: 'grid min-w-0 min-h-24',
-  toPay: 'grid min-w-0 min-h-40',
-  spending: 'grid min-w-0 min-h-56',
+  firstSteps: 'grid min-w-0 min-h-40 md:col-span-full',
+  hero: 'grid min-w-0 min-h-64 md:col-span-full xl:col-span-8',
+  quickActions: 'grid min-w-0 min-h-24 md:col-span-full',
+  goal: 'grid min-w-0 xl:col-span-4',
+  toPay: 'grid min-w-0 min-h-40 xl:col-span-5',
+  flow: 'grid min-w-0 md:col-span-full xl:col-span-7',
+  recent: 'grid min-w-0 xl:col-span-4',
+  spending: 'grid min-w-0 min-h-56 xl:col-span-4',
+  exchange: 'grid min-w-0 xl:col-span-4',
   // These only show when there is something to say, so the skeleton does not announce them.
-  budgets: 'grid min-w-0',
-  groups: 'grid min-w-0',
-  insight: 'grid min-w-0',
+  budgets: 'grid min-w-0 xl:col-span-6',
+  groups: 'grid min-w-0 xl:col-span-6',
+  insight: 'grid min-w-0 md:col-span-full',
 };
 
 // On a phone the three blocks stack in this order: the balance and what is due come first; what
 // explains the month comes after. On a wide screen the last block goes under the first one, so
 // neither column ends in a void.
-const MAIN_SLOTS: SlotName[] = ['firstSteps', 'hero', 'quickActions'];
-const SIDE_SLOTS: SlotName[] = ['toPay'];
-const DETAIL_SLOTS: SlotName[] = ['spending', 'budgets', 'groups', 'insight'];
+const MAIN_SLOTS: SlotName[] = ['firstSteps', 'hero', 'quickActions', 'goal'];
+const SIDE_SLOTS: SlotName[] = ['toPay', 'flow'];
+const DETAIL_SLOTS: SlotName[] = ['recent', 'spending', 'exchange', 'budgets', 'groups', 'insight'];
 
 /** The header and spacing every dashboard state shares, so no state moves the page around. */
 export function DashboardFrame({ children }: { children: ReactNode }) {
@@ -48,7 +63,7 @@ export function DashboardFrame({ children }: { children: ReactNode }) {
 }
 
 /**
- * One stack below `desk`, two columns from it. A slot that is absent from `slots` is not rendered;
+ * One stack on a phone, two columns from `md` and a twelve-column grid from `xl`. A slot that is absent from `slots` is not rendered;
  * the loaded screen and the skeleton fill the same slots, so both share this one layout.
  */
 export function DashboardLayout({ slots }: { slots: Partial<Record<SlotName, ReactNode>> }) {
@@ -65,12 +80,10 @@ export function DashboardLayout({ slots }: { slots: Partial<Record<SlotName, Rea
     });
 
   return (
-    <div className="grid min-w-0 items-start gap-6 desk:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] desk:grid-rows-[auto_1fr]">
-      <div className="grid min-w-0 gap-6">{column(MAIN_SLOTS)}</div>
-      <div className="grid min-w-0 gap-6 empty:hidden desk:col-start-2 desk:row-span-2 desk:row-start-1">
-        {column(SIDE_SLOTS)}
-      </div>
-      <div className="grid min-w-0 gap-6 empty:hidden desk:col-start-1">{column(DETAIL_SLOTS)}</div>
+    <div className="grid min-w-0 grid-flow-dense gap-4 md:grid-cols-2 xl:grid-cols-12">
+      {column(MAIN_SLOTS)}
+      {column(SIDE_SLOTS)}
+      {column(DETAIL_SLOTS)}
     </div>
   );
 }
@@ -85,9 +98,17 @@ export interface DashboardScreenProps {
   view: DashboardView;
   /** The changes of this device that need the person. */
   queue: QueueItem[];
+  additions?: Partial<Record<SlotName, ReactNode>>;
+  groupNames?: ReactNode;
 }
 
-export function DashboardScreen({ locale, view, queue }: DashboardScreenProps) {
+export function DashboardScreen({
+  locale,
+  view,
+  queue,
+  additions,
+  groupNames,
+}: DashboardScreenProps) {
   const toPay = (
     <ToPayCard
       locale={locale}
@@ -105,6 +126,7 @@ export function DashboardScreen({ locale, view, queue }: DashboardScreenProps) {
         toPay: view.toPay.length > 0 || queue.length > 0 ? toPay : null,
       }
     : {
+        ...additions,
         hero: <HomeHero locale={locale} view={view} />,
         toPay,
         spending: (
@@ -118,7 +140,9 @@ export function DashboardScreen({ locale, view, queue }: DashboardScreenProps) {
         // A budget or a debt that does not exist says nothing: those cards wait until there is one.
         budgets:
           view.budgets.length > 0 ? <BudgetsCard locale={locale} budgets={view.budgets} /> : null,
-        groups: hasGroupBalance(view) ? <GroupsCard locale={locale} groups={view.groups} /> : null,
+        groups: hasGroupBalance(view) ? (
+          <GroupsCard locale={locale} groups={view.groups} names={groupNames} />
+        ) : null,
         // The month's card already says each share: the sentence is for how it compares.
         insight:
           view.insight === null || view.insight.change === null ? null : (

@@ -1,4 +1,5 @@
 import {
+  notificationPreferencesSchema,
   pushConfigResponseSchema,
   pushSubscriptionRequestSchema,
   pushSubscriptionResponseSchema,
@@ -19,11 +20,13 @@ import { HttpError } from '../../../shared/http/error-handler';
 import { requireVerifiedEmail } from '../../../shared/http/require-verified-email';
 import { validate } from '../../../shared/http/validate';
 import type { Logger } from '../../../shared/logging/logger';
+import { ManageNotificationPreferences } from '../../application/manage-notification-preferences';
 import {
   RemovePushSubscription,
   StorePushSubscription,
 } from '../../application/manage-push-subscriptions';
 import { isOnCurveP256dh } from '../crypto/p256-point';
+import { DrizzleNotificationPreferencesRepository } from '../db/drizzle-notification-preferences-repository';
 import { DrizzlePushSubscriptionRepository } from '../db/drizzle-push-subscription-repository';
 
 export interface PushRoutesOptions {
@@ -50,6 +53,9 @@ export function createPushRoutes({ db, logger, publicKey }: PushRoutesOptions): 
   const repository = new DrizzlePushSubscriptionRepository(db);
   const storeSubscription = new StorePushSubscription(repository, isOnCurveP256dh);
   const removeSubscription = new RemovePushSubscription(repository);
+  const preferences = new ManageNotificationPreferences(
+    new DrizzleNotificationPreferencesRepository(db),
+  );
   const key = publicKey ?? null;
 
   return ({ requireSession }) => {
@@ -62,6 +68,27 @@ export function createPushRoutes({ db, logger, publicKey }: PushRoutesOptions): 
         await scopeOf(policy, auth, 'read');
         res.json(key ? { available: true, publicKey: key } : { available: false, publicKey: null });
       }),
+    );
+
+    router.get(
+      '/push/preferences',
+      validate({ response: notificationPreferencesSchema }, async (_input, { res, auth }) => {
+        const scope = await scopeOf(policy, auth, 'read');
+        res.json(await preferences.read(scope));
+      }),
+    );
+
+    router.put(
+      '/push/preferences',
+      validate(
+        { body: notificationPreferencesSchema, response: notificationPreferencesSchema },
+        async ({ body }, { res, auth, requestId }) => {
+          const scope = await scopeOf(policy, auth, 'write');
+          const saved = await preferences.replace(scope, body);
+          logger.info({ requestId, userId: scope.userId }, 'notification preferences saved');
+          res.json(saved);
+        },
+      ),
     );
 
     router.put(

@@ -563,6 +563,7 @@ export class InMemoryGroupExpenseRepository implements GroupExpenseRepository {
     const all = this.expenses
       .filter((e) => e.groupId === groupId)
       .filter((e) => query.categoryIds === undefined || query.categoryIds.includes(e.categoryId))
+      .filter((e) => query.payerMemberId === undefined || e.payerMemberId === query.payerMemberId)
       .filter((e) => query.from === undefined || e.occurredAt >= query.from)
       .filter((e) => query.to === undefined || e.occurredAt <= query.to)
       .sort(newestFirst)

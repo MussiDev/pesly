@@ -19,6 +19,7 @@ export type ShellState =
 export interface AuthenticatedShellProps {
   state: ShellState;
   /** The current path without the locale, e.g. `/settings/security`; marks its nav link. */
+  profileName?: string | undefined;
   currentPath?: string;
   signingOut: boolean;
   signOutError: ApiErrorKey | undefined;
@@ -32,12 +33,15 @@ export interface AuthenticatedShellProps {
   notices?: ReactNode;
   /** Connection and queue state for the top bar; without it the bar shows "up to date". */
   connection?: { online: boolean; pending: number };
+  /** Searches the movements from the top bar. */
+  onSearch?: (query: string) => void;
   children: ReactNode;
 }
 
 /** The frame of the authenticated area: session check progress, its failure, or the app. */
 export function AuthenticatedShell({
   state,
+  profileName,
   currentPath,
   signingOut,
   signOutError,
@@ -47,6 +51,7 @@ export function AuthenticatedShell({
   signOutConfirmation,
   notices,
   connection = { online: true, pending: 0 },
+  onSearch,
   children,
 }: AuthenticatedShellProps) {
   const t = useTranslations('app');
@@ -74,7 +79,12 @@ export function AuthenticatedShell({
       >
         {t('skipToContent')}
       </a>
-      <TopNav currentPath={currentPath} signingOut={signingOut} onSignOut={onSignOut} />
+      <TopNav
+        profileName={profileName}
+        currentPath={currentPath}
+        signingOut={signingOut}
+        onSignOut={onSignOut}
+      />
       {/* The pages bring their own <main>; this wrapper is only the skip link's target. The bottom
           padding keeps the last element clear of the floating bar below md; a task page has no bar. */}
       <div
@@ -103,10 +113,12 @@ export function AuthenticatedShell({
         ) : (
           <>
             <TopBar
+              profileName={profileName}
               online={connection.online}
               pending={connection.pending}
               currentPath={currentPath}
               notices={notices}
+              onSearch={onSearch}
             />
             {signOutError ? (
               <div className="px-4 pt-4">

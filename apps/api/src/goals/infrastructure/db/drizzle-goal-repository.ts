@@ -8,6 +8,7 @@ import type {
   GoalChanges,
   GoalRepository,
   NewGoal,
+  NewGoalEntry,
   RecordedEntry,
 } from '../../application/ports/goal-repository';
 import {
@@ -16,7 +17,7 @@ import {
   GoalProgressTooLarge,
   GoalWithdrawalExceedsProgress,
 } from '../../domain/errors';
-import { MAX_GOALS, type Goal, type GoalEntry, type GoalEntryKind } from '../../domain/goal';
+import { MAX_GOALS, type Goal, type GoalEntry } from '../../domain/goal';
 import { goalEntries, goals } from './schema';
 
 const ACCOUNT_OWNER_CONSTRAINT = 'goals_account_owner_fk';
@@ -30,13 +31,29 @@ const goalColumns = {
   currency: goals.currency,
   targetDate: goals.targetDate,
   accountId: goals.linkedAccountId,
+  plannedAmount: goals.plannedAmount,
+  plannedDay: goals.plannedDay,
   createdAt: goals.createdAt,
 };
+
+type GoalRow = Omit<Goal, 'plan'> & { plannedAmount: bigint | null; plannedDay: number | null };
+
+/** The table keeps both parts of a plan or neither. */
+function toGoal({ plannedAmount, plannedDay, ...goal }: GoalRow): Goal {
+  return {
+    ...goal,
+    plan:
+      plannedAmount === null || plannedDay === null
+        ? null
+        : { amount: plannedAmount, day: plannedDay },
+  };
+}
 
 const entryColumns = {
   id: goalEntries.id,
   kind: goalEntries.kind,
   amount: goalEntries.amount,
+  note: goalEntries.note,
   createdAt: goalEntries.createdAt,
 };
 
@@ -72,10 +89,12 @@ export class DrizzleGoalRepository implements GoalRepository {
             currency: data.currency,
             targetDate: data.targetDate,
             linkedAccountId: data.accountId,
+            plannedAmount: data.plan?.amount ?? null,
+            plannedDay: data.plan?.day ?? null,
           })
           .returning(goalColumns);
         if (!row) throw new Error('Inserting a goal returned no row');
-        return row;
+        return toGoal(row);
       });
     } catch (error) {
       // The composite key is the backstop of the use case's ownership check: a foreign account.
@@ -87,11 +106,12 @@ export class DrizzleGoalRepository implements GoalRepository {
   }
 
   async list(scope: AccessScope): Promise<Goal[]> {
-    return this.db
+    const rows = await this.db
       .select(goalColumns)
       .from(goals)
       .where(inScope(scope))
       .orderBy(asc(goals.createdAt), asc(goals.id));
+    return rows.map(toGoal);
   }
 
   async findById(scope: AccessScope, id: string): Promise<Goal | null> {
@@ -100,7 +120,7 @@ export class DrizzleGoalRepository implements GoalRepository {
       .from(goals)
       .where(scopedGoal(scope, id))
       .limit(1);
-    return row ?? null;
+    return row ? toGoal(row) : null;
   }
 
   async update(
@@ -114,11 +134,15 @@ export class DrizzleGoalRepository implements GoalRepository {
         ...(changes.name !== undefined && { name: changes.name }),
         ...(changes.targetAmount !== undefined && { targetAmount: changes.targetAmount }),
         ...(changes.targetDate !== undefined && { targetDate: changes.targetDate }),
+        ...(changes.plan !== undefined && {
+          plannedAmount: changes.plan?.amount ?? null,
+          plannedDay: changes.plan?.day ?? null,
+        }),
         updatedAt: sql`now()`,
       })
       .where(scopedGoal(scope, id))
       .returning(goalColumns);
-    return row ?? null;
+    return row ? toGoal(row) : null;
   }
 
   async delete(scope: AccessScope<'write'>, id: string): Promise<boolean> {
@@ -146,9 +170,7 @@ export class DrizzleGoalRepository implements GoalRepository {
   async recordEntry(
     scope: AccessScope<'write'>,
     goalId: string,
-    kind: GoalEntryKind,
-    amount: bigint,
-    id?: string,
+    { kind, amount, note = null, id }: NewGoalEntry,
   ): Promise<RecordedEntry | null> {
     const recorded = this.db.transaction(async (tx) => {
       // The row lock serializes every entry of this goal, so the sum below is the one that stays true.
@@ -176,7 +198,12 @@ export class DrizzleGoalRepository implements GoalRepository {
           .limit(1);
         if (stored) {
           const { goalId: storedGoalId, ...entry } = stored;
-          if (storedGoalId !== goalId || entry.kind !== kind || entry.amount !== amount) {
+          if (
+            storedGoalId !== goalId ||
+            entry.kind !== kind ||
+            entry.amount !== amount ||
+            entry.note !== note
+          ) {
             throw new AppError('REQUEST_ID_REUSED', 'This id already recorded another entry');
           }
           return { entry, progress: current, replayed: true as const };
@@ -194,6 +221,7 @@ export class DrizzleGoalRepository implements GoalRepository {
           ownerId: scope.userId,
           kind,
           amount,
+          note,
         })
         .returning(entryColumns);
       if (!entry) throw new Error('Inserting a goal entry returned no row');

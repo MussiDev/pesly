@@ -157,6 +157,8 @@ export const listGroupExpensesQuerySchema = z
     limit: pageLimitSchema,
     cursor: cursorSchema,
     categoryIds: categoryIdsParamSchema.optional(),
+    /** Only what this member paid. */
+    payerMemberId: z.uuid().optional(),
     from: occurredAtSchema.optional(),
     to: occurredAtSchema.optional(),
   })

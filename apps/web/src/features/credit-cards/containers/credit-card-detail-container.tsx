@@ -7,15 +7,17 @@ import {
   type InstallmentPurchaseResponse,
   type StatementResponse,
 } from '@pesly/shared';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { FoldSection } from '@/components/ui/fold-section';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Panel } from '@/components/ui/panel';
 import { parseMinor } from '@/features/accounts/totals';
 import { loadAll } from '@/features/movements/use-movement-form-data';
 import { Link, useRouter } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
 import type { ApiFailure } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { onSyncFinished } from '@/lib/sync/sync-events';
@@ -28,13 +30,17 @@ import {
   CreditCardsLoadStateView,
   type CreditCardsLoadState,
 } from '../components/credit-cards-load-state';
+import { CardLimit } from '../components/card-limit';
+import { CardPlasticForm } from '../components/card-plastic-form';
 import { CardSummary } from '../components/card-summary';
 import { DebitAccountsForm } from '../components/debit-accounts-form';
 import { InstallmentPurchaseList } from '../components/installment-purchase-list';
 import type { StatementDatesValues } from '../components/statement-dates-form';
 import { StatementList } from '../components/statement-list';
 import type { UndoTarget } from '../components/undo-payment';
+import { CardActivityContainer } from './card-activity-container';
 import { RestartCardContainer } from './restart-card-container';
+import { buildPlastic, type CardPlasticErrors, type CardPlasticValues } from '../card-plastic';
 import { buildCardUpdate, parseReminderDays } from '../card-reminder-request';
 import { parseDay } from '../credit-card-form-errors';
 import { buildDebitAccountsRequest, debitCandidates } from '../debit-accounts-request';
@@ -75,6 +81,7 @@ export function CreditCardDetailContainer({
   const api = useApiClient();
   const router = useRouter();
   const t = useTranslations();
+  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [request, setRequest] = useState(0);
   const [pending, setPending] = useState(false);
@@ -93,6 +100,8 @@ export function CreditCardDetailContainer({
   const [undoTarget, setUndoTarget] = useState<UndoTarget | undefined>();
   const [undoResult, setUndoResult] = useState<'done' | 'alreadyUndone' | undefined>();
   const [restarted, setRestarted] = useState(false);
+  const [plasticErrors, setPlasticErrors] = useState<CardPlasticErrors>({});
+  const [plasticSaved, setPlasticSaved] = useState(false);
   const [debitError, setDebitError] = useState<string | undefined>();
 
   /**
@@ -286,6 +295,24 @@ export function CreditCardDetailContainer({
     }
   }
 
+  async function savePlastic(values: CardPlasticValues) {
+    setPlasticSaved(false);
+    const { body, errors } = buildPlastic(values, locale);
+    setPlasticErrors(errors ?? {});
+    if (body === undefined) return;
+    setPending(true);
+    setNotice(undefined);
+    const result = await api.updateCreditCardDays(cardId, body);
+    setPending(false);
+    if (result.ok) {
+      const card = result.data;
+      setPlasticSaved(true);
+      setState((current) => (current.kind === 'ready' ? { ...current, card } : current));
+    } else if (!handleShared(result)) {
+      setNotice(`errors.${result.messageKey}`);
+    }
+  }
+
   async function saveDebitAccounts(values: { ars: string; usd: string }) {
     setPending(true);
     setDebitError(undefined);
@@ -339,6 +366,7 @@ export function CreditCardDetailContainer({
   }
 
   const { card, accounts } = state;
+  const debt = totalDebtOf(card, accounts, state.pendingInstallments);
   const debitNames = [card.debitArsAccountId, card.debitUsdAccountId].flatMap(
     (id) => accounts.find((account) => account.id === id)?.name ?? [],
   );
@@ -393,11 +421,18 @@ export function CreditCardDetailContainer({
         </Alert>
       ) : null}
       <CardSummary
-        cardName={state.card.name}
+        card={state.card}
         statements={state.statements}
         pendingDebt={state.pendingDebt}
-        totalDebt={totalDebtOf(state.card, state.accounts, state.pendingInstallments)}
+        totalDebt={debt}
       />
+      <div className="grid items-start gap-4 desk:grid-cols-2">
+        <CardLimit
+          creditLimit={state.card.creditLimit}
+          debt={debt?.ARS ?? BigInt(state.pendingDebt.ARS)}
+        />
+        <CardActivityContainer card={state.card} purchases={state.purchases} />
+      </div>
       <section className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-heading">{t('creditCards.detail.statements')}</h2>
@@ -451,8 +486,7 @@ export function CreditCardDetailContainer({
           }}
         />
       </section>
-      <section className="grid gap-3">
-        <h2 className="text-heading">{t('creditCards.installments.heading')}</h2>
+      <Panel title={t('creditCards.installments.heading')}>
         <InstallmentPurchaseList
           purchases={state.purchases}
           pendingDebt={state.pendingDebt}
@@ -466,7 +500,7 @@ export function CreditCardDetailContainer({
             void removePurchase(id);
           }}
         />
-      </section>
+      </Panel>
       <FoldSection
         title={t('creditCards.detail.debitTitle')}
         hint={
@@ -491,6 +525,15 @@ export function CreditCardDetailContainer({
         title={t('creditCards.detail.settings')}
         hint={t('creditCards.detail.settingsHint')}
       >
+        <CardPlasticForm
+          card={state.card}
+          pending={pending}
+          errors={plasticErrors}
+          saved={plasticSaved}
+          onSave={(values) => {
+            void savePlastic(values);
+          }}
+        />
         <CardDaysForm
           key={`${String(state.card.closingDay)}-${String(state.card.dueDay)}-${String(state.card.reminderDays)}`}
           card={state.card}

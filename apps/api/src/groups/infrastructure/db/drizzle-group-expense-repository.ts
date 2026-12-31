@@ -560,6 +560,9 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
           query.categoryIds === undefined
             ? undefined
             : inArray(groupExpenses.categoryId, [...query.categoryIds]),
+          query.payerMemberId === undefined
+            ? undefined
+            : eq(groupExpenses.payerMemberId, query.payerMemberId),
           query.from === undefined ? undefined : gte(groupExpenses.occurredAt, query.from),
           query.to === undefined ? undefined : lte(groupExpenses.occurredAt, query.to),
           afterCursor(cursor),

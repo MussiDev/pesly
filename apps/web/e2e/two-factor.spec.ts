@@ -4,6 +4,7 @@ import { catalogs, emailCatalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { signInWithGoogle, uniqueSubject } from './support/fake-google';
 import { emailLink, waitForSubject } from './support/mailpit';
+import { openSettingsTab } from './support/settings';
 import { TestAuthenticator, wrongCode } from './support/totp';
 import { resetNewUserDefaults } from './support/onboarding';
 
@@ -67,7 +68,7 @@ async function submitRecoveryCode(page: Page, code: string): Promise<void> {
 }
 
 async function openSecuritySettings(page: Page): Promise<void> {
-  await page.getByRole('link', { name: es.app.nav.security }).click();
+  await openSettingsTab(page, es.app.nav.security);
   await expect(page).toHaveURL(/\/es\/settings\/security$/);
   await expect(page.getByRole('heading', { level: 1, name: es.security.title })).toBeVisible();
 }

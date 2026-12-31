@@ -1,4 +1,4 @@
-import { LINKED_ACCOUNT_SUFFIXES, type StatementStatus } from '@pesly/shared';
+import { LINKED_ACCOUNT_SUFFIXES, type CardNetwork, type StatementStatus } from '@pesly/shared';
 import type { StatementInstallmentView } from './installment';
 import type { StatementTotals } from './statement-assignment';
 import type { AppliedPaymentView, StatementPaymentView } from './statement-payment';
@@ -9,7 +9,15 @@ export interface DebitLink {
   linkedOn: string;
 }
 
-export interface CreditCard {
+/** What the owner wrote down from the card; each one can be missing. */
+export interface CardPlastic {
+  lastFour: string | null;
+  network: CardNetwork | null;
+  /** The limit in pesos, in minor units. */
+  creditLimit: bigint | null;
+}
+
+export interface CreditCard extends CardPlastic {
   id: string;
   name: string;
   closingDay: number;

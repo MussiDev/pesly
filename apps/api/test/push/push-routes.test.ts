@@ -1,5 +1,5 @@
 import { createECDH, randomBytes, randomUUID } from 'node:crypto';
-import { pushConfigResponseSchema } from '@pesly/shared';
+import { DEFAULT_NOTIFICATION_PREFERENCES, pushConfigResponseSchema } from '@pesly/shared';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -391,5 +391,51 @@ describe('logging (NFR-07)', () => {
       expect(everything).not.toContain(secret);
     }
     expect(s.lines.some((line) => line.includes(bodyOf(ok).id))).toBe(true);
+  });
+});
+
+describe('/push/preferences', () => {
+  const PATH = '/push/preferences';
+
+  it('answers everything on, at any hour, until the user chooses; then what they chose', async () => {
+    const s = await setup();
+    const chosen = {
+      recurring: false,
+      cards: true,
+      groups: false,
+      activeHours: { from: 540, to: 1320 },
+    };
+
+    const before = await call(s.app, 'get', PATH, s.ana.cookies);
+    const saved = await call(s.app, 'put', PATH, s.ana.cookies, chosen);
+    const cleared = await call(s.app, 'put', PATH, s.ana.cookies, { ...chosen, activeHours: null });
+
+    expect(before.body).toEqual(DEFAULT_NOTIFICATION_PREFERENCES);
+    expect(saved.status).toBe(200);
+    expect(saved.body).toEqual(chosen);
+    expect(cleared.body).toEqual({ ...chosen, activeHours: null });
+    expect((await call(s.app, 'get', PATH, s.ana.cookies)).body).toEqual(cleared.body);
+    // Another user's choice is untouched.
+    expect((await call(s.app, 'get', PATH, s.bob.cookies)).body).toEqual(
+      DEFAULT_NOTIFICATION_PREFERENCES,
+    );
+  });
+
+  it.each([
+    { ...DEFAULT_NOTIFICATION_PREFERENCES, cards: 'yes' },
+    { recurring: true, cards: true, groups: true },
+    { ...DEFAULT_NOTIFICATION_PREFERENCES, activeHours: { from: 540, to: 540 } },
+    { ...DEFAULT_NOTIFICATION_PREFERENCES, activeHours: { from: 540, to: 570 } },
+    { ...DEFAULT_NOTIFICATION_PREFERENCES, activeHours: { from: -1, to: 600 } },
+    { ...DEFAULT_NOTIFICATION_PREFERENCES, activeHours: { from: 0, to: 1440 } },
+  ])('answers 400 for %j (sad path)', async (body) => {
+    const s = await setup();
+    expect((await call(s.app, 'put', PATH, s.ana.cookies, body)).status).toBe(400);
+  });
+
+  it('answers 401 without a session and 403 with an unverified email (sad path)', async () => {
+    const s = await setup();
+    expect((await call(s.app, 'get', PATH, undefined)).status).toBe(401);
+    expect((await call(s.app, 'get', PATH, s.eve.cookies)).status).toBe(403);
   });
 });

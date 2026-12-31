@@ -115,6 +115,8 @@ describe('0041_group_notices migration', () => {
     const script = await fileOf(`rollback/${TAG}.down.sql`);
 
     // 0043 and 0042 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(script);
@@ -131,7 +133,7 @@ describe('0041_group_notices migration', () => {
     expect(column.rowCount).toBe(0);
     expect(await constraintNames()).toContain('notices_kind_payment_due_unique');
     expect(await constraintNames()).not.toContain('notices_owner_kind_payment_due_unique');
-    expect(await appliedMigrations()).toBe(countBefore - 3);
+    expect(await appliedMigrations()).toBe(countBefore - 5);
 
     await runMigrations(throwawayUrl);
 

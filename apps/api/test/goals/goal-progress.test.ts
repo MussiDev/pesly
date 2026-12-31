@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { MAX_GOAL_PROGRESS, assertGoalAmount } from '../../src/goals/domain/goal';
 import {
   goalStatus,
+  goalTotals,
   monthlyAmountNeeded,
   monthsLeft,
+  nextPlannedDay,
   percentageOf,
 } from '../../src/goals/domain/goal-progress';
 
@@ -17,6 +19,19 @@ describe('goal amount cap', () => {
     expect(() => {
       assertGoalAmount(MOVEMENT_AMOUNT_MAX_MINOR_UNITS + 1n, 'body.amount');
     }).toThrow();
+  });
+});
+
+describe('nextPlannedDay', () => {
+  it.each([
+    [15, '2026-10-15', '2026-10-15'],
+    [16, '2026-10-15', '2026-10-16'],
+    [5, '2026-10-15', '2026-11-05'],
+    [31, '2027-02-10', '2027-02-28'],
+    [1, '2026-12-31', '2027-01-01'],
+    [31, '2026-12-31', '2026-12-31'],
+  ])('of day %i from %s is %s', (day, today, expected) => {
+    expect(nextPlannedDay(day, today)).toBe(expected);
   });
 });
 
@@ -99,5 +114,43 @@ describe('monthlyAmountNeeded', () => {
 
   it('treats a negative progress as the full remaining distance', () => {
     expect(monthlyAmountNeeded(3000n, -3000n, '2026-12-31', '2026-10-15')).toBe(2000n);
+  });
+});
+
+describe('goalTotals', () => {
+  const goal = (over: Partial<Parameters<typeof goalTotals>[0][number]>) => ({
+    id: 'a',
+    accountId: null,
+    currency: 'ARS' as const,
+    targetAmount: 1000n,
+    progress: 0n,
+    ...over,
+  });
+
+  it('adds the goals of each currency, each up to its own target', () => {
+    expect(
+      goalTotals([
+        goal({ id: 'a', progress: 5000n }),
+        goal({ id: 'b', progress: 250n }),
+        goal({ id: 'c', progress: -300n }),
+        goal({ id: 'd', currency: 'USD', targetAmount: 300n, progress: 100n }),
+      ]),
+    ).toEqual([
+      { currency: 'ARS', targetAmount: 3000n, saved: 1250n, percentage: 41n },
+      { currency: 'USD', targetAmount: 300n, saved: 100n, percentage: 33n },
+    ]);
+  });
+
+  it('counts the balance of an account once when two goals follow it', () => {
+    expect(
+      goalTotals([
+        goal({ id: 'a', accountId: 'x', progress: 1500n }),
+        goal({ id: 'b', accountId: 'x', progress: 1500n }),
+      ]),
+    ).toEqual([{ currency: 'ARS', targetAmount: 2000n, saved: 1500n, percentage: 75n }]);
+  });
+
+  it('has nothing to add without goals', () => {
+    expect(goalTotals([])).toEqual([]);
   });
 });

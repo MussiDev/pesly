@@ -12,7 +12,12 @@ export interface ExportWindow {
   fromInstant: Date;
   /** The statement period one month before `from`: its due date can fall in the window. */
   firstPeriod: string;
-  months: DataExportMonths;
+  /** The instant the day after `to` starts; null when the period runs until now. */
+  untilInstant: Date | null;
+  /** The last statement period of a range that ends before now; null when it runs until now. */
+  lastPeriod: string | null;
+  /** Null for a range given as two dates. */
+  months: DataExportMonths | null;
   timeZone: string;
 }
 
@@ -125,6 +130,23 @@ export interface ExportBudget {
   categoryIds: string[];
 }
 
+export interface ExportGoal {
+  id: string;
+  name: string;
+  currency: Currency;
+  targetAmount: bigint;
+  targetDate: string | null;
+  linkedAccountId: string | null;
+  plannedAmount: bigint | null;
+  plannedDay: number | null;
+  entries: {
+    kind: 'contribution' | 'withdrawal';
+    amount: bigint;
+    note: string | null;
+    createdAt: Date;
+  }[];
+}
+
 /** Everything one export holds besides its metadata, read for one user only (NFR-01). */
 export interface ExportData {
   profile: ExportProfile;
@@ -137,4 +159,5 @@ export interface ExportData {
   groupExpenses: ExportGroupExpense[];
   recurringPayments: ExportRecurringPayment[];
   budgets: ExportBudget[];
+  goals: ExportGoal[];
 }

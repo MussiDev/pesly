@@ -7,6 +7,7 @@ import { BudgetsCard } from '../src/features/dashboard/components/budgets-card';
 import { GroupsCard } from '../src/features/dashboard/components/groups-card';
 import { SpendingCard } from '../src/features/dashboard/components/spending-card';
 import { ToPayCard } from '../src/features/dashboard/components/to-pay-card';
+import { GroupNames } from '../src/features/dashboard/containers/group-names';
 import type {
   BudgetView,
   CategoryView,
@@ -15,7 +16,7 @@ import type {
   MonthView,
 } from '../src/features/dashboard/dashboard-view';
 import { dashboardView } from './support/dashboard-view';
-import { CATALOGS, renderApp } from './support/render-app';
+import { CATALOGS, renderApp, stubApi } from './support/render-app';
 
 const { es, en } = CATALOGS;
 
@@ -101,6 +102,8 @@ describe('SpendingCard', () => {
   it('shows the three that took the most and links to the report for the rest', () => {
     spending(['a', 'b', 'c', 'd'].map((key) => ({ ...FOOD, key, label: key })));
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    // The ring draws them all.
+    expect(document.querySelectorAll('[data-segment]')).toHaveLength(4);
     expect(
       screen.getByRole('link', { name: en.dashboard.spending.viewReport }).getAttribute('href'),
     ).toBe('/en/reports/categories');
@@ -113,6 +116,13 @@ describe('SpendingCard', () => {
     expect(link.getAttribute('href')).toBe(`/en${href}`);
     expect(link.className).toContain('min-h-11');
     expect(screen.queryByRole('link', { name: /Transport/ })).toBeNull();
+  });
+
+  it('never draws more parts than there are colours: the smallest share one', () => {
+    spending(
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((key) => ({ ...FOOD, key, label: key, share: 14 })),
+    );
+    expect(document.querySelectorAll('[data-segment]')).toHaveLength(5);
   });
 
   it('shows the no-spending message and no list for an empty list (AC-16)', () => {
@@ -318,6 +328,33 @@ describe('GroupsCard', () => {
     expect(screen.getByRole('link', { name: en.dashboard.groups.open }).getAttribute('href')).toBe(
       '/en/groups',
     );
+  });
+
+  it('names the first three groups with their members', async () => {
+    const { calls } = stubApi({
+      'GET /groups': {
+        status: 200,
+        body: ['Trip', 'Flat', 'Club', 'Office'].map((name, index) => ({
+          id: `g${String(index)}`,
+          name,
+          defaultRateType: 'blue',
+          role: 'member',
+          memberCount: 3,
+          createdAt: '2026-10-01T12:00:00.000Z',
+        })),
+      },
+    });
+    renderApp(<GroupNames />, { locale: 'en' });
+    fireEvent.click(screen.getByRole('button', { name: en.fynix.load }));
+
+    const links = await screen.findAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/en/groups/g0',
+      '/en/groups/g1',
+      '/en/groups/g2',
+    ]);
+    expect(links[0]?.textContent).toContain('Trip');
+    expect(calls).toHaveLength(1);
   });
 
   it('renders Spanish labels and separators (AC-47)', () => {

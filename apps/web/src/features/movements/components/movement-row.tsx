@@ -7,7 +7,7 @@ import { useId, useState } from 'react';
 import { Amount } from '@/components/ui/amount';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { ListRow } from '@/components/ui/list-row';
+import { LedgerRow } from '@/components/ui/ledger-row';
 import { MovementAvatar } from './movement-avatar';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -220,9 +220,7 @@ export function MovementRow({
   const open = expanded || actions?.confirmingDelete === true;
 
   const summary = (
-    <ListRow
-      wrapDescription
-      className="py-2.5"
+    <LedgerRow
       leading={
         <MovementAvatar
           type={movement.type}
@@ -233,14 +231,9 @@ export function MovementRow({
         />
       }
       title={title}
-      description={
-        <span>
-          {below === null ? null : (
-            <>
-              <span>{below}</span>
-              <span aria-hidden="true"> · </span>
-            </>
-          )}
+      cells={[
+        below,
+        <>
           <span>{accountName ?? t('unknownAccount')}</span>
           {moving ? (
             <>
@@ -248,12 +241,11 @@ export function MovementRow({
               <span>{destinationAccountName ?? t('unknownAccount')}</span>
             </>
           ) : null}
-          <span aria-hidden="true"> · </span>
-          <time dateTime={movement.occurredAt}>
-            {dateFormat('time', locale, timeZone).format(new Date(movement.occurredAt))}
-          </time>
-        </span>
-      }
+        </>,
+        <time dateTime={movement.occurredAt}>
+          {dateFormat('time', locale, timeZone).format(new Date(movement.occurredAt))}
+        </time>,
+      ]}
       trailing={
         amount.success ? (
           <span className="grid justify-items-end">
@@ -274,10 +266,10 @@ export function MovementRow({
                     : 'neutral'
               }
               directionLabel={tTypes(movement.type)}
-              className="text-small font-bold"
+              className="text-small font-medium"
             />
             {incoming?.success ? (
-              <span className="text-small font-semibold whitespace-nowrap tabular-nums text-income">
+              <span className="text-small whitespace-nowrap tabular-nums text-income">
                 {`+${formatMoney(BigInt(incoming.data), destinationCurrency ?? UNKNOWN_CURRENCY, locale)}`}
               </span>
             ) : null}

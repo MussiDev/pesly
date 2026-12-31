@@ -61,7 +61,8 @@
       "myMoney": "My money",
       "share": "Share",
       "organize": "Organize",
-      "understand": "Understand"
+      "understand": "Understand",
+      "settingsGeneral": "General"
     },
     "topBar": {
       "upToDate": "Up to date",
@@ -105,7 +106,25 @@
     },
     "more": {
       "title": "More",
-      "description": "Groups, budgets, goals, reports and your account."
+      "description": "Quick access to every tool to manage your money.",
+      "hints": {
+        "addMovement": "Record an expense, income or a transfer",
+        "myMoney": "Accounts, cards and balances",
+        "groups": "Share expenses with other people",
+        "budgets": "Set limits by category",
+        "goals": "Set targets and save",
+        "recurring": "Scheduled payments",
+        "investments": "Follow your portfolios and holdings",
+        "reports": "Look into your income, expenses and trends",
+        "categories": "Manage the categories of your movements",
+        "notices": "Due dates, alerts and news from your groups",
+        "settings": "Theme, language and currency",
+        "profile": "Your personal details",
+        "security": "Password, two-step verification and sessions",
+        "notificationSettings": "What we tell you about, and where",
+        "dataExport": "Download your data as a file"
+      },
+      "start": "Your money"
     },
     "addSheet": {
       "title": "What happened?",
@@ -193,7 +212,8 @@
       "pending": "Signing in…",
       "forgotPassword": "Forgot your password?",
       "noAccount": "Don't have an account?",
-      "registerLink": "Create an account"
+      "registerLink": "Create an account",
+      "remember": "Remember me"
     },
     "forgotPassword": {
       "title": "Reset your password",
@@ -379,7 +399,11 @@
         "netWorth": "Net worth"
       }
     },
-    "hiddenAmount": "Hidden amount"
+    "hiddenAmount": "Hidden amount",
+    "password": {
+      "show": "Show what you typed",
+      "hide": "Hide what you typed"
+    }
   },
   "errors": {
     "invalidCredentials": "Invalid email or password",
@@ -473,7 +497,11 @@
     "offlineNoCopy": "Open this screen once while you are online so it can work without a connection.",
     "offlineSaveFailed": "We could not save this movement on your device. Check that it has free space and try again.",
     "totpCodeFormat": "Enter the 6 digits of the code.",
-    "secondFactorCodeFormat": "Enter a 6-digit code or a recovery code."
+    "secondFactorCodeFormat": "Enter a 6-digit code or a recovery code.",
+    "passwordNotSet": "Your account has no password yet. Create one with the link we email you.",
+    "passwordSame": "The new password must differ from the current one.",
+    "passwordMismatch": "The passwords do not match.",
+    "currentPasswordWrong": "The current password is not right."
   },
   "accounts": {
     "title": "Accounts",
@@ -736,7 +764,9 @@
       "payStatementFor": "I paid the statement of {name}",
       "totalDebt": "Total debt",
       "inCredit": "In credit",
-      "nextStatement": "Next statement {amount} · due {date}"
+      "next": "Next statement",
+      "due": "Due {date}",
+      "activityOf": "Limit and activity of"
     },
     "form": {
       "title": "New credit card",
@@ -755,7 +785,9 @@
     "errors": {
       "dayInvalid": "Enter a day from 1 to 31.",
       "reminderDaysInvalid": "Enter a whole number of days from 0 to 30.",
-      "nameTaken": "One of the accounts this card needs already exists. Choose another name."
+      "nameTaken": "One of the accounts this card needs already exists. Choose another name.",
+      "lastFourInvalid": "Enter exactly 4 digits.",
+      "creditLimitInvalid": "Enter a limit above zero, with up to two decimals."
     },
     "detail": {
       "back": "All cards",
@@ -835,7 +867,8 @@
       "debitOff": "Off. Choose an account and it is debited on its own on the due date",
       "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\".",
       "totalDebt": "Total debt",
-      "nextStatement": "Next statement · due {date}"
+      "nextStatement": "Next statement · due {date}",
+      "creditCard": "Credit card"
     },
     "installments": {
       "title": "Add purchase",
@@ -864,7 +897,6 @@
       "pendingDebtLabel": "Pending debt: {amount}",
       "empty": "No installment purchases on this card.",
       "purchaseOn": "Purchase on {date}",
-      "summary": "{count} installments · total {total}",
       "openCount": "{count, plural, one {# installment pending} other {# installments pending}}",
       "delete": "Delete",
       "confirmDelete": "Confirm delete",
@@ -884,7 +916,16 @@
         "closedBadge": "Closed",
         "closingDayNote": "The first payment goes to the statement that closes on {date}. A purchase made on a statement's closing day belongs to that statement; one made after it goes to the next.",
         "closedWarning": "The statement for this purchase date is already closed, so the first payment will fall in a statement that has been issued."
-      }
+      },
+      "columns": {
+        "purchase": "Purchase",
+        "date": "Date",
+        "count": "Installments",
+        "monthly": "Monthly",
+        "total": "Total",
+        "actions": "Actions"
+      },
+      "progress": "{number} of {count}"
     },
     "payments": {
       "title": "Pay a statement",
@@ -929,6 +970,60 @@
       "pending": "Deleting…",
       "cancel": "Cancel",
       "done": "Done. The card is empty from the month you chose."
+    },
+    "plastic": {
+      "title": "Card details",
+      "network": "Network (optional)",
+      "noNetwork": "Not set",
+      "networks": {
+        "visa": "Visa",
+        "mastercard": "Mastercard",
+        "amex": "American Express",
+        "cabal": "Cabal",
+        "naranja": "Naranja",
+        "other": "Other"
+      },
+      "lastFour": "Last 4 digits (optional)",
+      "lastFourHint": "Only to tell it apart. Never type the whole number.",
+      "limit": "Limit in pesos (optional)",
+      "limitHint": "With the limit you see how much is left.",
+      "masked": "•••• {digits}",
+      "save": "Save details",
+      "saved": "Details saved"
+    },
+    "limit": {
+      "title": "Limit and available",
+      "description": "In pesos, installments to come included.",
+      "total": "Total limit",
+      "used": "Used",
+      "available": "Available",
+      "percent": "{percent}% used",
+      "over": "You are over the limit you set.",
+      "missing": "Set the limit in the card settings to see how much is left."
+    },
+    "spending": {
+      "title": "Card spending",
+      "period": "Period",
+      "currency": "Currency",
+      "periods": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "lastThree": "Last 3 months"
+      },
+      "total": "Total",
+      "other": "Other",
+      "noCategory": "No category",
+      "empty": "No purchases in this period."
+    },
+    "recent": {
+      "title": "Recent purchases",
+      "all": "See all",
+      "purchase": "Purchase",
+      "date": "Date",
+      "amount": "Amount",
+      "untitled": "Purchase",
+      "installments": "In {count} installments",
+      "empty": "No purchases with this card yet."
     }
   },
   "movements": {
@@ -1000,7 +1095,28 @@
       "cardRefund": "Card refund",
       "lowersSpent": "Lowers what you spent",
       "onlyShare": "The total counts only your share",
-      "notInTotal": "Not in the total with this filter"
+      "notInTotal": "Not in the total with this filter",
+      "heading": "Movements ({count})",
+      "export": "Export",
+      "exporting": "Exporting…",
+      "exportFile": "pesly-movements",
+      "columns": {
+        "description": "Description",
+        "time": "Time"
+      },
+      "exportColumns": {
+        "date": "Date",
+        "type": "Type",
+        "description": "Description",
+        "category": "Category",
+        "account": "Account",
+        "amount": "Amount",
+        "currency": "Currency",
+        "destinationAccount": "Destination account",
+        "destinationAmount": "Destination amount",
+        "destinationCurrency": "Destination currency",
+        "tags": "Tags"
+      }
     },
     "filters": {
       "title": "Filters",
@@ -1335,7 +1451,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Choose whether this device alerts you when a notice arrives.",
+    "subtitle": "Choose what we alert you about on your devices, and when.",
     "card": {
       "title": "Push notifications on this device",
       "description": "We send a short alert, without amounts or account names. Each device is turned on or off on its own."
@@ -1373,19 +1489,57 @@
       "enable": "We could not turn on notifications. Try again.",
       "disable": "We could not turn off notifications. They are still on. Try again.",
       "sync": "We could not update this device. Notifications are still on. Try again."
+    },
+    "preferences": {
+      "title": "What we alert you about",
+      "description": "Applies to all your devices. Notices are always kept in the app.",
+      "kinds": {
+        "recurring": {
+          "title": "Recurring payments",
+          "description": "Reminders, and payments that were recorded or left pending."
+        },
+        "cards": {
+          "title": "Card due dates",
+          "description": "When a statement is about to be due."
+        },
+        "groups": {
+          "title": "Groups",
+          "description": "New expenses and payments in your groups."
+        }
+      },
+      "budgets": "Budget alerts only appear inside the app.",
+      "saving": "Saving…",
+      "saved": "Changes saved.",
+      "failed": "We could not save the change. Try again."
+    },
+    "hours": {
+      "title": "Alert hours",
+      "description": "Outside these hours we hold the alerts and send them when the next ones start.",
+      "toggle": "Limit the hours",
+      "from": "From",
+      "to": "To",
+      "submit": "Save hours",
+      "invalid": "Leave at least one hour between the start and the end.",
+      "zone": "In your profile's time zone."
     }
   },
   "dataExport": {
     "title": "Export data",
-    "subtitle": "Download your data of the last months in one file to analyse it outside Pesly.",
+    "subtitle": "Download your data in a file to analyse it outside Pesly.",
     "card": {
       "title": "Your data",
-      "description": "A JSON file with your accounts, categories, movements with tags, cards, statements, installments, your share of group expenses, recurring payments and budgets."
+      "description": "Choose the period, the data and the file format.",
+      "json": "JSON is meant for other tools to process; amounts are in cents."
     },
     "period": {
       "label": "Period",
       "hint": "The current month and the whole months before it.",
-      "option": "{count, plural, one {# month} other {# months}}"
+      "option": "{count, plural, one {# month} other {# months}}",
+      "custom": "Choose dates",
+      "from": "From",
+      "to": "To",
+      "invalid": "Choose a range of up to {max} months that does not start after today.",
+      "customHint": "Up to {max} months."
     },
     "actions": {
       "download": "Download",
@@ -1396,11 +1550,31 @@
     "errors": {
       "failed": "We could not prepare the file. Try again."
     },
-    "privacy": "The file holds amounts, notes and names: share it only with whom you choose."
+    "privacy": "The file holds amounts, notes and names: share it only with whom you choose.",
+    "sections": {
+      "all": "Select all",
+      "none": "Clear all"
+    },
+    "preview": {
+      "title": "Preview",
+      "description": "Income and expenses of the period, in {currency}.",
+      "clamped": "We show the last {count} months of the period.",
+      "empty": "There is no income or spending in this period.",
+      "unavailable": "Choose a valid period to see the preview."
+    },
+    "recent": {
+      "title": "Recent exports",
+      "description": "We keep what you chose, not the file: downloading again uses your current data.",
+      "empty": "You have not exported anything yet.",
+      "range": "{from} to {to}",
+      "detail": "{format} · {count, plural, one {# section} other {# sections}} · {date}",
+      "again": "Download again",
+      "againOf": "Download again: {range}, {format}"
+    }
   },
   "security": {
     "title": "Security",
-    "subtitle": "Protect your account with a second step when you sign in.",
+    "subtitle": "Your password, two-step verification and the devices you are signed in on.",
     "enabledNotice": "You turned on two-step verification. We signed you out of your other sessions.",
     "disabledNotice": "You turned off two-step verification. We signed you out of your other sessions.",
     "twoFactor": {
@@ -1443,6 +1617,38 @@
       "submit": "Turn off",
       "pending": "Turning off…",
       "cancel": "Cancel"
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Saving it signs you out on your other devices.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Repeat the new password",
+      "checks": "Requirements",
+      "length": "At least 10 characters",
+      "different": "Different from the current one",
+      "match": "Both match",
+      "met": "met",
+      "unmet": "not met",
+      "submit": "Update password",
+      "pending": "Updating…",
+      "done": "We updated your password and closed your other sessions.",
+      "googleOnly": "You sign in with Google and your account has no password. You can create one with a link we send to your email.",
+      "create": "Create a password"
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "description": "The browsers where your account is open.",
+      "device": "{browser} on {system}",
+      "unknown": "Unidentified browser",
+      "current": "This device",
+      "lastUsed": "Last used: {date}",
+      "signedIn": "Signed in: {date}",
+      "end": "Close",
+      "endOf": "Close the session on {device}",
+      "endOthers": "Close the other sessions",
+      "ended": "Session closed.",
+      "othersEnded": "We closed your other sessions."
     }
   },
   "profile": {
@@ -1459,7 +1665,12 @@
       "twoFactorOn": "On",
       "twoFactorOff": "Off",
       "submit": "Save profile",
-      "pending": "Saving…"
+      "pending": "Saving…",
+      "phone": "Phone",
+      "phoneHint": "Optional, with country code: +54 9 11 1234 5678.",
+      "birthDate": "Birth date",
+      "country": "Country",
+      "noCountry": "Not set"
     },
     "preferences": {
       "title": "Preferences",
@@ -1498,8 +1709,12 @@
     "errors": {
       "displayNameRequired": "Enter a display name.",
       "displayNameTooLong": "The display name can be at most 50 characters long.",
-      "timeZoneInvalid": "Choose a time zone from the list."
-    }
+      "timeZoneInvalid": "Choose a time zone from the list.",
+      "phoneInvalid": "Enter the phone with its country code, for example +5491112345678.",
+      "birthDateInvalid": "Enter a valid birth date.",
+      "countryInvalid": "Choose a country from the list."
+    },
+    "edit": "Edit profile"
   },
   "deleteUser": {
     "title": "Delete account",
@@ -1542,7 +1757,8 @@
       "addHoldingFor": "Add holding to {name}",
       "delete": "Delete portfolio",
       "deleteFor": "Delete portfolio {name}",
-      "compositionLabel": "Composition by instrument type in {currency}"
+      "compositionLabel": "Composition by instrument type in {currency}",
+      "composition": "Composition"
     },
     "holding": {
       "quantity": "Quantity: {quantity}",
@@ -1710,7 +1926,29 @@
     },
     "hero": {
       "label": "Total of your investments",
-      "total": "You have invested"
+      "total": "You have invested",
+      "facts": "Facts about your investments",
+      "largestLabel": "Largest holding",
+      "largest": "{ticker} · {percent}"
+    },
+    "return": {
+      "title": "Return over the last {days} days",
+      "period": "From {from} to {to}",
+      "currency": {
+        "ARS": "In pesos",
+        "USD": "In dollars"
+      },
+      "priceChange": "Price change",
+      "contributions": "What you added",
+      "withdrawals": "What you withdrew",
+      "explanation": "The percentage measures prices only: what you added or withdrew is not a gain or a loss.",
+      "notEnough": "Not enough history yet",
+      "reasons": {
+        "insufficient_history": "{days} days of stored prices are needed and there are {recorded}.",
+        "incomplete_history": "A day of the period was not stored, so the price change cannot be told apart.",
+        "missing_price": "A holding had no price during the period. Set its price and keep it up to date.",
+        "stale_price": "A price in the period was more than 7 days old. Update your prices to see the return."
+      }
     }
   },
   "notices": {
@@ -2073,7 +2311,14 @@
         "title": "No expenses yet",
         "description": "Add the first expense to start splitting it with the group."
       },
-      "paidByYou": "You paid"
+      "paidByYou": "You paid",
+      "columns": {
+        "description": "Description",
+        "category": "Category",
+        "payer": "Who paid",
+        "date": "Date",
+        "amount": "Amount"
+      }
     },
     "categoryViews": {
       "list": {
@@ -2088,7 +2333,8 @@
         },
         "filteredTotal": {
           "label": "Total of the selected categories"
-        }
+        },
+        "totals": "Totals of the month"
       },
       "detail": {
         "label": "Category"
@@ -2122,6 +2368,12 @@
       },
       "page": {
         "filters": "Month and category filters"
+      },
+      "tiles": {
+        "label": "Summary of the month",
+        "total": "Total spent",
+        "ownShare": "Your part",
+        "balance": "Your balance today"
       }
     },
     "list": {
@@ -2154,7 +2406,9 @@
         "label": "Your balance in the groups",
         "owed": "You are owed",
         "owes": "You owe"
-      }
+      },
+      "filterLabel": "Show",
+      "noneMatch": "No group matches what you chose."
     },
     "join": {
       "backToGroups": "Back to groups",
@@ -2420,6 +2674,18 @@
       "settings": {
         "title": "Group settings",
         "hint": "Exchange rate and leaving the group"
+      },
+      "spending": {
+        "title": "Group summary",
+        "total": "Total",
+        "totalIn": "Total in {currency}",
+        "ownShare": "Your part",
+        "ownShareIn": "Your part in {currency}",
+        "balanceToday": "Your balance today",
+        "byCategory": "Spending by category",
+        "byCategoryIn": "Spending by category in {currency}",
+        "other": "Other",
+        "seeExpenses": "See the expenses"
       }
     }
   },
@@ -2561,6 +2827,13 @@
       "label": "Total of your recurring payments",
       "total": "To pay in the next 30 days",
       "toConfirm": "To confirm"
+    },
+    "facts": {
+      "label": "Facts about your recurring payments",
+      "active": "Active",
+      "paused": "Paused",
+      "year": "Next 12 months",
+      "incomplete": "A payment from an archived account is missing."
     }
   },
   "groupConflict": {
@@ -2606,6 +2879,16 @@
         "saved": "You have saved",
         "reached": "Goals reached",
         "reachedOf": "{reached} of {total}"
+      },
+      "total": {
+        "title": "Total progress",
+        "saved": "{saved} of {target}",
+        "percent": "{percent, number, ::percent}"
+      },
+      "next": {
+        "title": "Next contributions",
+        "description": "Reminders of your plan: no contribution is recorded on its own.",
+        "empty": "No goal has a monthly plan. You can add one when you edit it."
       }
     },
     "card": {
@@ -2615,7 +2898,8 @@
       "reached": "Goal reached",
       "overdue": "Target date passed",
       "targetDate": "Target date: {date}",
-      "linkedToAccount": "Linked to {account}"
+      "linkedToAccount": "Linked to {account}",
+      "plan": "{amount} on day {day}"
     },
     "detail": {
       "title": "Goal",
@@ -2635,6 +2919,16 @@
         "title": "Goal not found",
         "description": "This goal does not exist or was deleted.",
         "back": "Back to goals"
+      },
+      "facts": {
+        "title": "Goal summary",
+        "target": "Target",
+        "saved": "Saved",
+        "left": "Left",
+        "targetDate": "Target date",
+        "plan": "Monthly plan",
+        "next": "Next contribution",
+        "none": "Not set"
       }
     },
     "form": {
@@ -2654,11 +2948,16 @@
         "nameTooLong": "The name is too long.",
         "amountInvalid": "Enter an amount greater than zero.",
         "dateInvalid": "Enter a valid date.",
-        "accountRequired": "Choose an account to link."
+        "accountRequired": "Choose an account to link.",
+        "planDayInvalid": "Enter a valid day of the month."
       },
       "submit": "Save goal",
       "cancel": "Cancel",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "plan": "Monthly plan (optional)",
+      "planHint": "How much you mean to put in each month, and on which day. It is a reminder: it moves no money.",
+      "planAmount": "Monthly contribution",
+      "planDay": "Day of the month"
     },
     "entries": {
       "contributionTitle": "Add a contribution",
@@ -2668,8 +2967,10 @@
       "submitWithdrawal": "Withdraw",
       "recorded": "Entry recorded.",
       "errors": {
-        "amountInvalid": "Enter an amount greater than zero."
-      }
+        "amountInvalid": "Enter an amount greater than zero.",
+        "noteInvalid": "The description is too long or has characters that are not allowed."
+      },
+      "note": "Description (optional)"
     },
     "delete": {
       "title": "Delete this goal?",
@@ -2702,6 +3003,13 @@
         "onTrack": "None over",
         "over": "{count, plural, one {# over} other {# over}}",
         "total": "Budgets this month"
+      },
+      "summary": {
+        "title": "Summary of the month",
+        "all": "Budgets",
+        "within": "Within the limit",
+        "near": "Near the limit",
+        "over": "Over the limit"
       }
     },
     "card": {
@@ -2726,6 +3034,29 @@
         "title": "Budget not found",
         "description": "This budget does not exist or was deleted.",
         "back": "Back to budgets"
+      },
+      "facts": {
+        "title": "Summary",
+        "spent": "Spent",
+        "available": "Budget",
+        "used": "Used",
+        "percent": "{percent, number, ::percent}",
+        "days": "Days in the month",
+        "average": "Daily average",
+        "standing": {
+          "within": {
+            "title": "You are on track",
+            "text": "{amount} is still unspent."
+          },
+          "near": {
+            "title": "You are near the limit",
+            "text": "You have {amount} left. You can adjust the budget if you need to."
+          },
+          "over": {
+            "title": "You went over the budget",
+            "text": "You spent {amount} more than planned."
+          }
+        }
       }
     },
     "form": {
@@ -2892,7 +3223,8 @@
       "recordLabel": "I paid it: {name}",
       "confirm": "Confirm",
       "confirmLabel": "Confirm {name}",
-      "showAll": "See all {count} payments"
+      "showAll": "See all {count} payments",
+      "seeAll": "See recurring payments"
     },
     "spending": {
       "title": "This month you spent",
@@ -2984,16 +3316,11 @@
       "underOne": "<1%",
       "chartName": "Expenses by category chart",
       "chartSummary": "From {from} to {to}, total expenses {total}.",
-      "listName": "Expenses by category"
+      "listName": "Expenses by category",
+      "distribution": "Share by category",
+      "detail": "Spending in detail"
     },
     "incomeExpenses": {
-      "axisUnit": {
-        "thousands": "In thousands",
-        "millions": "In millions",
-        "billions": "In billions",
-        "trillions": "In trillions",
-        "quadrillions": "In quadrillions"
-      },
       "quietMonths": "{count, plural, one {# month without movements is not shown.} other {# months without movements are not shown.}}",
       "chartTitle": "Income and expenses by month",
       "savingsNone": "No income",
@@ -3005,7 +3332,9 @@
       "net": "Result",
       "chartName": "Income against expenses by month chart",
       "chartSummary": "From {from} to {to}, {months, plural, one {# month} other {# months}}.",
-      "listName": "Month by month"
+      "listName": "Month by month",
+      "monthDescription": "{month}: income {income}, expenses {expenses}",
+      "column": "{month}: income {income}, expenses {expenses}"
     },
     "netWorth": {
       "noRateOnce": "Months without a stored exchange rate show pesos and dollars apart, with no total.",
@@ -3024,9 +3353,25 @@
       "chartSummary": "From {from} to {to}, {points, plural, one {# point} other {# points}}.",
       "listName": "Net worth by date",
       "selectedPoint": "Selected point: {date}",
-      "announce": "{date}, {value}"
+      "announce": "{date}, {value}",
+      "evolution": "Net worth over time",
+      "composition": "Composition by currency",
+      "share": "{percent}%"
     },
-    "unconvertedRefunds": "{count, plural, one {# refund in another currency has no rate and is not subtracted.} other {# refunds in another currency have no rate and are not subtracted.}}"
+    "unconvertedRefunds": "{count, plural, one {# refund in another currency has no rate and is not subtracted.} other {# refunds in another currency have no rate and are not subtracted.}}",
+    "history": {
+      "accounts": "Balance history",
+      "accountsDescription": "Accounts minus cards, at the end of each month.",
+      "investments": "Value history",
+      "investmentsDescription": "What your portfolios were worth at the end of each month.",
+      "currency": "Currency",
+      "range": "Period",
+      "months": "Last {count} months",
+      "change": "{amount} this month ({percent})",
+      "point": "{date}: {value}",
+      "investmentsEmpty": "The value of your portfolios is stored once a day. The chart appears with the first close."
+    },
+    "description": "Your income, your spending and how your net worth changes."
   },
   "categorySpending": {
     "title": "Category spending",
@@ -3078,7 +3423,9 @@
       "shared": "Groceries",
       "sharedDetail": "Home · your share of {amount}",
       "foreign": "Headphones",
-      "foreignDetail": "Saved rate: {rate} per dollar"
+      "foreignDetail": "Saved rate: {rate} per dollar",
+      "spending": "Monthly spending",
+      "budget": "Budget"
     },
     "installments": {
       "title": "Know which installment falls due each month",
@@ -3109,6 +3456,147 @@
       "title": "No signal at the checkout?",
       "body": "Record the movement on your account anyway: it stays on the device and is sent when the connection returns."
     },
-    "closing": "Start with your next purchase."
+    "closing": "Start with your next purchase.",
+    "sections": {
+      "label": "Sections",
+      "product": "Product",
+      "security": "Security",
+      "help": "Help"
+    },
+    "highlights": {
+      "label": "What you can do",
+      "expenses": "Expense tracking",
+      "shared": "Shared expenses",
+      "currencies": "Dollars and pesos"
+    },
+    "security": {
+      "title": "Your money is your business",
+      "twoFactor": {
+        "title": "Two-step verification",
+        "body": "Add a code from your authenticator app when you sign in."
+      },
+      "sessions": {
+        "title": "Your devices in sight",
+        "body": "See where your account is open and end any session you do not recognize."
+      },
+      "noBank": {
+        "title": "No bank passwords",
+        "body": "We never ask for bank or broker usernames or passwords."
+      },
+      "discreet": {
+        "title": "Discreet alerts",
+        "body": "Notifications never show amounts or account names."
+      }
+    },
+    "help": {
+      "title": "Frequently asked questions",
+      "bank": {
+        "question": "Do I have to connect my bank?",
+        "answer": "No. You record your transactions yourself, and Pesly does not connect to banks or wallets."
+      },
+      "rate": {
+        "question": "Which exchange rate are my dollars converted at?",
+        "answer": "The one you choose in your profile. You can type another one on each transaction, and it is saved with it."
+      },
+      "privacy": {
+        "question": "Who sees what I record?",
+        "answer": "Only you. In a group, its members see the expenses and payments of that group, not your accounts."
+      },
+      "data": {
+        "question": "Can I take my data with me?",
+        "answer": "Yes. Download it as JSON, CSV or Excel whenever you want, and you can delete your account with everything in it."
+      }
+    }
+  },
+  "fynix": {
+    "search": "Search movements",
+    "query": "Description, merchant or category",
+    "submit": "Search",
+    "personal": "Personal account",
+    "open": "Open profile",
+    "flow": "Cash flow",
+    "recent": "Recent movements",
+    "exchange": "Currency exchange",
+    "reverse": "Swap currencies",
+    "empty": "No data for this period",
+    "months": "Last {count} months",
+    "all": "View all",
+    "progress": "Overall progress",
+    "composition": "Balance composition",
+    "exportCsv": "Export CSV",
+    "summary": "Weekly summary",
+    "due": "To pay",
+    "after": "After payments",
+    "amount": "Amount",
+    "failed": "Unable to load data.",
+    "partial": "Some amounts have no exchange rate.",
+    "calendar": "Payment calendar",
+    "previous": "Previous month",
+    "next": "Next month",
+    "monthTotal": "Scheduled monthly total",
+    "budgetSplit": "Spending by budget",
+    "budgetHint": "Budgets may share expenses.",
+    "format": "Format",
+    "selection": "Data to export",
+    "choose": "Choose at least one section.",
+    "statements": "Statements",
+    "installmentPurchases": "Installment purchases",
+    "groupExpenses": "Group expenses",
+    "minor": "Amounts are exported in cents.",
+    "load": "Load data",
+    "quote": "1 USD = {rate} ARS",
+    "general": "General",
+    "settings": "App preferences",
+    "payer": "Paid by",
+    "everyone": "All members",
+    "groupsAll": "All groups",
+    "pending": "Outstanding balances",
+    "settled": "Settled",
+    "categories": "Spending by category",
+    "compare": "Monthly change",
+    "count": "Transactions",
+    "trend": "Spending history",
+    "report": "View detailed report",
+    "overview": "Period summary",
+    "annualChange": "Change over period",
+    "scheduled": "Required monthly contributions",
+    "daily": "Daily spending",
+    "unreconciled": "The available breakdown does not match the total. Check the currency or included categories.",
+    "reportedGain": "Gain of the holdings with a cost",
+    "assets": "Holdings",
+    "pct": "Monthly spending share",
+    "allTime": "Since period start",
+    "versus": "Spending change since previous period",
+    "spendingTotal": "Spending breakdown",
+    "credit": "Credit card purchases",
+    "other": "Other",
+    "total": "Total",
+    "month": "Month",
+    "monthSpending": "Total spent this month",
+    "concept": "Description",
+    "uncategorized": "No category",
+    "date": "Date",
+    "categoriesOfMonth": "Spending of the month by category",
+    "noPayments": "No payments this month"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "How Pesly looks and the currency it shows totals in.",
+    "theme": "Theme",
+    "themeDescription": "Choose how Pesly looks on this device.",
+    "themeHints": {
+      "light": "Light background, brighter.",
+      "dark": "Dark background, best in low light.",
+      "system": "Follows the choice of your device."
+    },
+    "other": "Other preferences",
+    "otherDescription": "Saved as soon as you change them.",
+    "currency": "Main currency",
+    "currencies": {
+      "ARS": "ARS (Argentine peso)",
+      "USD": "USD (US dollar)"
+    },
+    "saving": "Saving…",
+    "saved": "Changes saved."
   }
 }

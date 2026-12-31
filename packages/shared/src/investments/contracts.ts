@@ -136,6 +136,41 @@ export const portfolioListResponseSchema = z.object({
 
 export type PortfolioListResponse = z.infer<typeof portfolioListResponseSchema>;
 
+const returnFigures = {
+  currency: valuationCurrencySchema,
+  /** Days of stored history of the currency, up to the window. */
+  recordedDays: z.number().int().nonnegative(),
+};
+
+/** The return of a currency in the period, or why there is none: never a made-up figure. */
+export const currencyReturnSchema = z.discriminatedUnion('status', [
+  z.object({
+    ...returnFigures,
+    status: z.literal('available'),
+    /** Time-weighted, signed basis points. */
+    basisPoints: signedIntegerString,
+    startValue: unsignedIntegerString,
+    endValue: unsignedIntegerString,
+    priceChange: signedIntegerString,
+    contributions: unsignedIntegerString,
+    withdrawals: unsignedIntegerString,
+  }),
+  z.object({
+    ...returnFigures,
+    status: z.enum(['insufficient_history', 'incomplete_history', 'missing_price', 'stale_price']),
+  }),
+]);
+
+export type CurrencyReturnResponse = z.infer<typeof currencyReturnSchema>;
+
+export const investmentsReturnResponseSchema = z.object({
+  windowDays: z.number().int().positive(),
+  period: z.object({ from: z.iso.date(), to: z.iso.date() }).nullable(),
+  currencies: z.array(currencyReturnSchema),
+});
+
+export type InvestmentsReturnResponse = z.infer<typeof investmentsReturnResponseSchema>;
+
 export const addHoldingResponseSchema = z.object({
   holding: holdingResponseSchema,
   merged: z.boolean(),

@@ -1,3 +1,4 @@
+import { matchingCategoryIds } from './search-categories';
 import { and, eq, gte, lt, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { MovementFilters } from '../../domain/movement';
 import type { AccessScope } from '../../../shared/access';
@@ -13,6 +14,11 @@ import { movementTags, tags } from './tags-schema';
  */
 export function movementConditions(scope: AccessScope, filters: MovementFilters): SQL {
   const conditions: SQL[] = [scopedTo(scope, { owner: movements.ownerId })];
+  if (filters.q !== undefined) {
+    // Literal substrings: search text is never a LIKE pattern.
+    conditions.push(sql`(strpos(lower(${movements.note}),lower(${filters.q})) > 0 or
+      ${movements.categoryId} in (${matchingCategoryIds(scope, filters.q)}))`);
+  }
   if (filters.accountId !== undefined) {
     // A transfer or exchange INTO the account belongs to its history as much as one out of it.
     conditions.push(

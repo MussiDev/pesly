@@ -19,6 +19,9 @@ export class UpdateProfile {
     if (input.displayCurrency !== undefined) changes.displayCurrency = input.displayCurrency;
     if (input.timeZone !== undefined) changes.timeZone = input.timeZone;
     if (input.language !== undefined) changes.language = input.language;
+    if (input.phone !== undefined) changes.phone = input.phone;
+    if (input.birthDate !== undefined) changes.birthDate = input.birthDate;
+    if (input.country !== undefined) changes.country = input.country;
 
     // The request schema requires a changeable field, but an empty `UPDATE … SET` is invalid SQL.
     const profile =

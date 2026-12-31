@@ -89,6 +89,7 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
   const [storageWarningDismissed, setStorageWarningDismissed] = useState(readWarningDismissed);
   // Who the API confirmed in this visit. The queue is only sent for this user, never for whoever the
   // pointer names, so one user's movements cannot leave under another user's session.
+  const [profileName, setProfileName] = useState<string>();
   const [confirmedUser, setConfirmedUser] = useState<string | undefined>();
   const { signingOut, signOutError, confirming, requestSignOut, confirmSignOut, cancelSignOut } =
     useSignOut();
@@ -169,6 +170,7 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
         const pending = invitationPage === null ? readPendingInvitation() : null;
         if (pending !== null) router.replace(`/groups/${pending.kind}`);
         setConfirmedUser(result.data.user.id);
+        setProfileName(result.data.user.displayName ?? result.data.user.email.split('@')[0]);
         setState({ kind: 'ready' });
       }
     });
@@ -249,6 +251,7 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
   return (
     <AuthenticatedShell
       state={state}
+      profileName={profileName}
       currentPath={pathname ?? undefined}
       signingOut={signingOut}
       signOutError={signOutError}
@@ -258,6 +261,9 @@ export function AuthenticatedShellContainer({ children }: { children: ReactNode 
       }}
       onSignOut={() => {
         void requestSignOut();
+      }}
+      onSearch={(query) => {
+        router.push(`/movements?period=all&q=${encodeURIComponent(query)}`);
       }}
       signOutConfirmation={
         confirming !== undefined ? (

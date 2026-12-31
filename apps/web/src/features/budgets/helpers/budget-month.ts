@@ -1,4 +1,4 @@
-import { budgetSpendingMonthSchema } from '@pesly/shared';
+import { budgetSpendingMonthSchema, daysInMonth } from '@pesly/shared';
 
 /** The API's lower bound for a spending month. */
 const FLOOR_YEAR = 1971;
@@ -16,6 +16,12 @@ export function isValidMonth(text: string): boolean {
 function parts(month: string): { year: number; monthNumber: number } {
   const [year = '', monthNumber = ''] = month.split('-');
   return { year: Number.parseInt(year, 10), monthNumber: Number.parseInt(monthNumber, 10) };
+}
+
+/** 28 to 31. */
+export function daysOfBudgetMonth(month: string): number {
+  const { year, monthNumber } = parts(month);
+  return daysInMonth(year, monthNumber);
 }
 
 function format(year: number, monthNumber: number): string {

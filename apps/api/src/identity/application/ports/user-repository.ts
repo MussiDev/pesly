@@ -3,6 +3,7 @@ import type { DisplayCurrency, Language } from '../../domain/account-defaults';
 import type { Email } from '../../domain/email';
 
 export interface User {
+  displayName?: string | null;
   id: string;
   /** Always lower-cased. */
   email: string;

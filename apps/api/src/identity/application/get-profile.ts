@@ -16,6 +16,9 @@ export function profileView(profile: Profile, twoFactorEnabled: boolean): Profil
   return {
     displayName: profile.displayName,
     email: profile.email,
+    phone: profile.phone,
+    birthDate: profile.birthDate,
+    country: profile.country,
     twoFactorEnabled,
     deletionReauth: profile.hasPassword ? 'password' : 'google',
     preferences: {

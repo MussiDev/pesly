@@ -12,10 +12,12 @@ export function presentGroupExpenseSummary(
       currency: entry.currency,
       total: entry.total.toString(),
       count: entry.count,
+      ownShare: entry.ownShare.toString(),
       categories: entry.categories.map((line) => ({
         categoryId: line.categoryId,
         total: line.total.toString(),
         count: line.count,
+        ownShare: line.ownShare.toString(),
       })),
       payers: entry.payers.map((payer) => ({
         memberId: payer.memberId,

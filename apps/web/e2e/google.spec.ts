@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { catalogs } from './support/catalogs';
+import { openSettingsTab } from './support/settings';
 import { accountRecord, resetAttemptLimits } from './support/database';
 import { emailLink } from './support/mailpit';
 import {
@@ -136,7 +137,7 @@ test('a Google sign-up shows the name from the Google profile on the profile scr
   await signInWithGoogle(page, identity);
 
   await expectNewAccountThenHome(page);
-  await page.getByRole('link', { name: es.app.nav.settings }).click();
+  await openSettingsTab(page, es.app.nav.profile);
   await expect(page).toHaveURL(/\/es\/settings\/profile$/);
   await expect(page.getByLabel(es.profile.account.displayName, { exact: true })).toHaveValue(
     'Lucía Gómez',

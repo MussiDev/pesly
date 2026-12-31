@@ -73,7 +73,7 @@ import type {
   StatementTotals,
 } from '../../src/credit-cards/domain/statement-assignment';
 import type {
-  CardSettings,
+  CardChanges,
   CreateCreditCardData,
   CreditCardRepository,
   StatementDates,
@@ -142,6 +142,9 @@ export class InMemoryCreditCards implements CreditCardRepository {
       closingDay: data.closingDay,
       dueDay: data.dueDay,
       reminderDays: data.reminderDays,
+      lastFour: data.lastFour ?? null,
+      network: data.network ?? null,
+      creditLimit: data.creditLimit ?? null,
       arsAccountId: randomUUID(),
       usdAccountId: randomUUID(),
       debitAccounts: { ARS: null, USD: null },
@@ -208,7 +211,7 @@ export class InMemoryCreditCards implements CreditCardRepository {
   updateDays(
     scope: AccessScope<'write'>,
     cardId: string,
-    settings: CardSettings,
+    settings: CardChanges,
     statements: readonly Statement[],
   ): Promise<CreditCard | null> {
     const row = this.cards.get(cardId);

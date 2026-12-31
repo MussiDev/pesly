@@ -1,6 +1,6 @@
 import { MemberAvatar } from './member-avatar';
 
-/** The group's name with its colour and, below, who is in it. */
+/** The group's name with its colour and, below, who is in it; it sits on the lavender card. */
 export function GroupHeading({
   id,
   name,
@@ -16,7 +16,7 @@ export function GroupHeading({
       <MemberAvatar id={id} name={name} size="lg" />
       <div className="grid grid-cols-1 min-w-0 gap-0.5">
         <h1 className="text-title break-words">{name}</h1>
-        <p className="truncate text-small text-muted-foreground">{members.join(', ')}</p>
+        <p className="truncate text-small text-hero-muted">{members.join(', ')}</p>
       </div>
     </header>
   );

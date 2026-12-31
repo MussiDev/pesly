@@ -1,4 +1,14 @@
-import type { HoldingResponse, PortfolioResponse } from '@pesly/shared';
+import type {
+  CurrencyReturnResponse,
+  HoldingResponse,
+  InvestmentsReturnResponse,
+  PortfolioResponse,
+} from '@pesly/shared';
+import {
+  RETURN_WINDOW_DAYS,
+  type CurrencyReturn,
+  type InvestmentsReturn,
+} from '../../application/get-investments-return';
 import type { HoldingView, PortfolioView } from '../../application/portfolio-view';
 
 /** The only place the bigint read model becomes decimal strings: JSON never carries a float. */
@@ -39,5 +49,32 @@ export function serializePortfolio(view: PortfolioView): PortfolioResponse {
     })),
     holdingsWithoutPrice: view.holdingsWithoutPrice,
     holdings: view.holdings.map(serializeHolding),
+  };
+}
+
+function serializeCurrencyReturn({
+  currency,
+  recordedDays,
+  result,
+}: CurrencyReturn): CurrencyReturnResponse {
+  if (!result.available) return { currency, recordedDays, status: result.reason };
+  return {
+    currency,
+    recordedDays,
+    status: 'available',
+    basisPoints: result.basisPoints.toString(),
+    startValue: result.startValue.toString(),
+    endValue: result.endValue.toString(),
+    priceChange: result.priceChange.toString(),
+    contributions: result.contributions.toString(),
+    withdrawals: result.withdrawals.toString(),
+  };
+}
+
+export function serializeInvestmentsReturn(view: InvestmentsReturn): InvestmentsReturnResponse {
+  return {
+    windowDays: RETURN_WINDOW_DAYS,
+    period: view.period,
+    currencies: view.currencies.map(serializeCurrencyReturn),
   };
 }

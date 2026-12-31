@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
 import { catalogs } from './support/catalogs';
+import { openSettingsTab } from './support/settings';
 import { resetAttemptLimits } from './support/database';
 import { chooseSegmentValue } from './support/segmented';
 
@@ -24,7 +25,7 @@ test('a verified user edits the name and preferences, signs out and in, and sees
   await signIn(page, email);
   await expect(page).toHaveURL(/\/es$/);
 
-  await page.getByRole('link', { name: es.app.nav.settings }).click();
+  await openSettingsTab(page, es.app.nav.profile);
   await expect(page).toHaveURL(/\/es\/settings\/profile$/);
   await expect(page.getByRole('heading', { level: 1, name: es.profile.title })).toBeVisible();
   await expect(page.getByRole('link', { name: es.app.nav.settings })).toHaveAttribute(
@@ -71,7 +72,7 @@ test('a visitor registers with a display name, verifies, signs in and sees the n
   await signIn(page, email);
   await expect(page).toHaveURL(/\/es$/);
 
-  await page.getByRole('link', { name: es.app.nav.settings }).click();
+  await openSettingsTab(page, es.app.nav.profile);
 
   await expect(page).toHaveURL(/\/es\/settings\/profile$/);
   await expect(page.getByLabel(es.profile.account.displayName, { exact: true })).toHaveValue(

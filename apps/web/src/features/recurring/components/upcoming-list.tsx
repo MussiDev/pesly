@@ -107,10 +107,7 @@ export function UpcomingList({
         <>
           {toConfirm.length === 0 ? null : (
             <section aria-labelledby="recurring-to-confirm" className="grid gap-1.5">
-              <h2
-                id="recurring-to-confirm"
-                className="px-1 text-small font-semibold text-muted-foreground"
-              >
+              <h2 id="recurring-to-confirm" className="text-heading">
                 {t('sections.toConfirm')}
               </h2>
               {list(toConfirm, t('list.toConfirmLabel'))}
@@ -118,10 +115,7 @@ export function UpcomingList({
           )}
           {scheduled.length === 0 ? null : (
             <section aria-labelledby="recurring-scheduled" className="grid gap-1.5">
-              <h2
-                id="recurring-scheduled"
-                className="px-1 text-small font-semibold text-muted-foreground"
-              >
+              <h2 id="recurring-scheduled" className="text-heading">
                 {t('sections.upcoming')}
               </h2>
               {list(scheduled, t('list.upcomingLabel'))}

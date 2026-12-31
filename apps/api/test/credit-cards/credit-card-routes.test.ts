@@ -164,6 +164,46 @@ describe('POST /credit-cards and GET /credit-cards', () => {
     expect(s.lines.join('\n')).not.toContain('Visa');
   });
 
+  it('keeps what the owner writes down from the card, changes one value at a time and clears it', async () => {
+    const s = await setup();
+    const plain = await createVisa(s.app, s.ana);
+    expect(plain).toMatchObject({ lastFour: null, network: null, creditLimit: null });
+    const card = await createVisa(s.app, s.ana, {
+      name: 'Amex',
+      closingDay: 24,
+      dueDay: 5,
+      lastFour: '4821',
+      network: 'amex',
+      creditLimit: '200000000',
+    });
+    expect(card).toMatchObject({ lastFour: '4821', network: 'amex', creditLimit: '200000000' });
+
+    const path = `/credit-cards/${card.id}`;
+    const before = await statementsOf(s.app, s.ana, card.id);
+    const changed = await call(s.app, 'patch', path, s.ana, { creditLimit: '300000000' });
+    expect(changed.body).toMatchObject({ lastFour: '4821', creditLimit: '300000000' });
+    const cleared = await call(s.app, 'patch', path, s.ana, { lastFour: null, creditLimit: null });
+    expect(cleared.body).toMatchObject({ lastFour: null, network: 'amex', creditLimit: null });
+    expect(await statementsOf(s.app, s.ana, card.id)).toEqual(before);
+    // The log says that the card changed, never with what.
+    expect(s.lines.join('\n')).not.toMatch(/4821|300000000/);
+  });
+
+  it.each([
+    { lastFour: '123' },
+    { lastFour: '4111111111111111' },
+    { network: 'diners' },
+    { creditLimit: '0' },
+    { creditLimit: '12.5' },
+    { creditLimit: 100 },
+  ])('answers 400 for %j and stores nothing (invalid input)', async (body) => {
+    const s = await setup();
+    const card = await createVisa(s.app, s.ana);
+    const path = `/credit-cards/${card.id}`;
+    expect((await call(s.app, 'patch', path, s.ana, body)).status).toBe(400);
+    expect((await call(s.app, 'get', path, s.ana)).body).toEqual(card);
+  });
+
   it('defaults the reminder days to 3 and stores the ones sent (FR-02)', async () => {
     const s = await setup();
     const defaulted = await createVisa(s.app, s.ana);

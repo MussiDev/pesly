@@ -11,6 +11,9 @@ const PROFILE_COLUMNS = {
   userId: users.id,
   email: users.email,
   displayName: users.displayName,
+  phone: users.phone,
+  birthDate: users.birthDate,
+  country: users.country,
   // Only whether a hash exists: the hash never leaves the repository.
   hasPassword: sql<boolean>`${users.passwordHash} is not null`,
   defaultRateType: users.defaultRateType,

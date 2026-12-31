@@ -9,6 +9,17 @@ export interface Session {
   replacedBy: string | null;
   /** The user's credentials version this session was created under; see `User`. */
   credentialsVersion: number;
+  /** What the browser called itself at sign-in; null for sessions older than this field. */
+  userAgent?: string | null;
+}
+
+/** A browser the user is signed in on: the live session of one family. */
+export interface LiveFamily {
+  familyId: string;
+  userAgent: string | null;
+  /** When the family's first session was created. */
+  signedInAt: Date;
+  lastUsedAt: Date;
 }
 
 export interface NewSession {
@@ -20,6 +31,8 @@ export interface NewSession {
   lastUsedAt: Date;
   /** Sign-in: the user's, read with the password hash. Refresh: the replaced session's. */
   credentialsVersion: number;
+  /** Already cut to its maximum length. Refresh: the replaced session's. */
+  userAgent?: string | null;
 }
 
 export interface SessionRepository {
@@ -39,4 +52,9 @@ export interface SessionRepository {
   revokeAllForUser(userId: string, at: Date): Promise<void>;
   /** True while some session of the family is unrevoked and within the idle limit at `now`. */
   isFamilyLive(familyId: string, now: Date): Promise<boolean>;
+  /** Families still usable at `now` under `credentialsVersion`, the latest used first. */
+  listLiveFamilies(userId: string, credentialsVersion: number, now: Date): Promise<LiveFamily[]>;
+  /** Resolves false, changing nothing, when the user has no unrevoked session in that family. */
+  revokeFamilyOfUser(userId: string, familyId: string, at: Date): Promise<boolean>;
+  revokeOtherFamilies(userId: string, keepFamilyId: string, at: Date): Promise<void>;
 }

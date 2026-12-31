@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
+import { CategoryTrend } from './category-analytics';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
@@ -59,6 +60,8 @@ export function CategorySpendingContainer() {
       onRetry={() => {
         setAttempt((value) => value + 1);
       }}
-    />
+    >
+      {valid ? <CategoryTrend id={id} month={month} /> : null}
+    </CategorySpendingScreen>
   );
 }

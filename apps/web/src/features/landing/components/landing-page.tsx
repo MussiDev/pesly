@@ -2,11 +2,13 @@ import { formatMoney } from '@pesly/shared';
 import { CreditCard, DollarSign, Users, WifiOff, type LucideIcon } from 'lucide-react';
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { BrandMark } from '@/components/ui/brand-mark';
 import { buttonVariants } from '@/components/ui/button';
+import { ProgressRing } from '@/components/ui/progress-ring';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
+import { HelpSection, SecuritySection } from './landing-sections';
+import { PublicHeader } from './public-header';
 
 /** Fictitious figures, in whole pesos and dollars, for the product samples. */
 const SAMPLE = {
@@ -18,7 +20,11 @@ const SAMPLE = {
   dollars: 60,
   rate: 1_450,
   converted: 87_000,
+  budget: 72,
 } as const;
+
+/** Heights of the sample's columns, in percent of the tallest. */
+const SAMPLE_COLUMNS = [45, 60, 40, 55, 75, 65, 100] as const;
 
 /** Each language names itself, whatever the page's language is. */
 const LANGUAGE_NAMES = { es: 'Español', en: 'English' } as const;
@@ -40,18 +46,14 @@ export function LandingPage() {
   const locale = useLocale();
 
   return (
-    <div data-slot="landing" className="flex min-h-dvh flex-col">
+    <div data-slot="landing" className="flex min-h-dvh flex-col scene-fades bg-scene">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:m-2 focus:rounded-lg focus:bg-card focus:p-3"
       >
         {app('skipToContent')}
       </a>
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-8">
-        <p className="flex items-center gap-2 text-heading">
-          <BrandMark />
-          {app('brand')}
-        </p>
+      <PublicHeader onLanding>
         <nav aria-label={t('nav')} className="flex items-center gap-2">
           <Link href="/sign-in" className={buttonVariants({ variant: 'ghost' })}>
             {t('signIn')}
@@ -60,10 +62,10 @@ export function LandingPage() {
             {t('createAccount')}
           </Link>
         </nav>
-      </header>
+      </PublicHeader>
 
       <main id="content" className="flex flex-col gap-16 pb-16 md:gap-24">
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pt-4 md:px-8 lg:grid-cols-[1.15fr_1fr] lg:pt-12">
+        <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 pt-4 md:px-8 md:min-h-144 lg:grid-cols-[1.15fr_1fr] lg:pt-12">
           <div className="grid justify-items-start gap-5">
             <p className="border-l-4 border-primary pl-3 text-small font-semibold text-muted-foreground">
               {t('hero.eyebrow')}
@@ -71,31 +73,36 @@ export function LandingPage() {
             <h1 className="text-display text-balance sm:text-5xl lg:text-6xl">{t('hero.title')}</h1>
             <p className="max-w-xl text-body text-muted-foreground">{t('hero.lead')}</p>
             <Actions />
+            <Highlights />
           </div>
           <Ledger />
         </section>
 
-        <Feature
-          icon={CreditCard}
-          title={t('installments.title')}
-          body={t('installments.body')}
-          sample={<InstallmentSample />}
-        />
-        <Feature
-          icon={Users}
-          title={t('shared.title')}
-          body={t('shared.body')}
-          note={t('shared.note')}
-          sample={<SharedSample />}
-          flipped
-        />
-        <Feature
-          icon={DollarSign}
-          title={t('currencies.title')}
-          body={t('currencies.body')}
-          note={t('currencies.note')}
-          sample={<RateSample />}
-        />
+        <div id="product" className="grid scroll-mt-4 gap-16 md:gap-24">
+          <Feature
+            icon={CreditCard}
+            title={t('installments.title')}
+            body={t('installments.body')}
+            sample={<InstallmentSample />}
+          />
+          <Feature
+            icon={Users}
+            title={t('shared.title')}
+            body={t('shared.body')}
+            note={t('shared.note')}
+            sample={<SharedSample />}
+            flipped
+          />
+          <Feature
+            icon={DollarSign}
+            title={t('currencies.title')}
+            body={t('currencies.body')}
+            note={t('currencies.note')}
+            sample={<RateSample />}
+          />
+        </div>
+
+        <SecuritySection />
 
         <section className="mx-auto flex w-full max-w-6xl gap-4 px-4 md:px-8">
           <WifiOff aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
@@ -104,6 +111,8 @@ export function LandingPage() {
             <p className="max-w-2xl text-muted-foreground">{t('offline.body')}</p>
           </div>
         </section>
+
+        <HelpSection />
 
         <section className="mx-auto w-full max-w-6xl px-4 md:px-8">
           <div className="grid justify-items-start gap-5 rounded-card bg-hero px-6 py-10 text-hero-foreground md:px-10">
@@ -161,6 +170,26 @@ function Actions() {
   );
 }
 
+const HIGHLIGHTS = [
+  { key: 'expenses', icon: CreditCard },
+  { key: 'shared', icon: Users },
+  { key: 'currencies', icon: DollarSign },
+] as const;
+
+function Highlights() {
+  const t = useTranslations('landing.highlights');
+  return (
+    <ul aria-label={t('label')} className="mt-4 flex w-full flex-wrap gap-x-8 gap-y-3">
+      {HIGHLIGHTS.map(({ key, icon: Icon }) => (
+        <li key={key} className="flex items-center gap-2 text-small">
+          <Icon aria-hidden className="size-5 text-primary" />
+          {t(key)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SampleBadge({ className }: { className?: string }) {
   const t = useTranslations('landing.sample');
   return (
@@ -173,6 +202,7 @@ function SampleBadge({ className }: { className?: string }) {
 /** The signature of the page: the three kinds of entry, one under the other in the same record. */
 function Ledger() {
   const t = useTranslations('landing.sample');
+  const format = useFormatter();
   const money = useMoney();
   const rows = [
     {
@@ -200,12 +230,36 @@ function Ledger() {
   ];
 
   return (
-    <figure className="overflow-hidden rounded-card bg-card shadow-md">
+    <figure className="overflow-hidden rounded-card border-8 border-card/70 bg-card shadow-md lg:-rotate-3">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2 bg-hero px-5 py-5 text-hero-foreground">
         <span className="font-display text-title">{t('title')}</span>
         <SampleBadge className="text-hero-muted" />
       </figcaption>
-      <ul className="divide-y">
+      <div className="grid grid-cols-[1.6fr_1fr] gap-3 p-3">
+        <div className="grid content-between gap-3 rounded-lg bg-surface p-3">
+          <p className="text-small">{t('spending')}</p>
+          <div aria-hidden className="flex h-20 items-end gap-2">
+            {SAMPLE_COLUMNS.map((height, index) => (
+              <span
+                key={index}
+                className="flex-1 rounded-t-md bg-chart-1"
+                style={{ height: `${String(height)}%` }}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="grid content-between justify-items-center gap-3 rounded-lg bg-surface p-3">
+          <p className="justify-self-start text-small">{t('budget')}</p>
+          <div className="w-20">
+            <ProgressRing percent={SAMPLE.budget}>
+              <span className="text-small">
+                {format.number(SAMPLE.budget / 100, { style: 'percent' })}
+              </span>
+            </ProgressRing>
+          </div>
+        </div>
+      </div>
+      <ul className="divide-y border-t">
         {rows.map((row) => (
           <li key={row.name} className="flex items-center gap-3 px-5 py-4">
             <row.icon aria-hidden className={cn('size-5 shrink-0', row.tone)} />

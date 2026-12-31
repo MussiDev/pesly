@@ -150,7 +150,7 @@ test('a budget counts a card purchase in the month of the purchase (P-08)', asyn
   // The detail screen carries the same figure and the same note.
   await page.getByRole('listitem', { name: 'Tarjeta' }).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tarjeta' })).toBeVisible();
-  await expect(page.getByText(ars(3000000n))).toBeVisible();
+  await expect(page.getByText(`${ars(3000000n)} de ${ars(10000000n)}`)).toBeVisible();
   await expect(page.getByText(note)).toBeVisible();
 });
 
@@ -171,5 +171,5 @@ test('the movement list shows an installment purchase the total counts (P-08)', 
 
   await row.click();
   await expect(page).toHaveURL(new RegExp(`/es/cards/${cardId}#purchase-`));
-  await expect(page.locator('li[aria-current="true"]')).toContainText(ars(12000000n));
+  await expect(page.locator('[role="row"][aria-current="true"]')).toContainText(ars(12000000n));
 });

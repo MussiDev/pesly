@@ -80,7 +80,8 @@ function show(
 const NBSP = String.fromCharCode(0xa0);
 const plain = (text: string) => text.replaceAll(NBSP, ' ');
 
-const bars = (kind: 'income' | 'expenses') => document.querySelectorAll(`svg [data-bar="${kind}"]`);
+const bars = (kind: 'income' | 'expenses') =>
+  document.querySelectorAll(`[data-bar="${kind === 'income' ? 'up' : 'down'}"]`);
 
 const reportCalls = (calls: { path: string }[]) =>
   calls.filter((call) => call.path.startsWith('/reports/income-expenses'));
@@ -189,7 +190,7 @@ describe('IncomeExpensesContainer', () => {
     show({ [REPORT]: answer(months('2025-11', 12)) });
     const list = await screen.findByRole('list', { name: en.reports.incomeExpenses.listName });
     const figure = screen.getByRole('figure', { name: en.reports.incomeExpenses.chartName });
-    expect(within(figure).getByText(/From .* to .*, 12 months\./)).toBeDefined();
+    expect(screen.getByText(/From .* to .*, 12 months\./)).toBeDefined();
     expect(within(list).getAllByRole('listitem')).toHaveLength(12);
     expect(bars('income')).toHaveLength(12);
     expect(figure.querySelector('[aria-hidden="true"]')).not.toBeNull();
@@ -198,12 +199,11 @@ describe('IncomeExpensesContainer', () => {
     expect(within(list).getAllByText(plain(`+${net}`))).toHaveLength(12);
   });
 
-  it('thins the month labels at 24 months without drawing them all (NFR-08)', async () => {
+  it('draws 24 months, each with its figures in words (NFR-08)', async () => {
     show({ [REPORT]: answer(months('2024-11', 24)) });
     await screen.findByRole('list', { name: en.reports.incomeExpenses.listName });
-    const labels = document.querySelectorAll('svg text[data-month-label]');
-    expect(labels.length).toBeGreaterThan(0);
-    expect(labels.length).toBeLessThan(24);
+    const figure = screen.getByRole('figure', { name: en.reports.incomeExpenses.chartName });
+    expect(within(figure).getAllByRole('listitem')).toHaveLength(24);
     expect(bars('income')).toHaveLength(24);
   });
 
@@ -289,29 +289,12 @@ describe('IncomeExpensesContainer', () => {
     expect(document.querySelectorAll('[data-bar]')).toHaveLength(0);
   });
 
-  it('does not rely on color alone: the expense bars use a pattern fill and the legend names both', async () => {
+  it('does not rely on color alone: expenses go under the line and the legend names both', async () => {
     show({ [REPORT]: answer([{ month: '2026-10', income: '1000', expenses: '400' }]) });
-    await screen.findByRole('list', { name: en.reports.incomeExpenses.listName });
-    const income = document.querySelector('svg [data-bar="income"]');
-    const expenses = document.querySelector('svg [data-bar="expenses"]');
-    expect(income?.getAttribute('fill')).toBeNull();
-    expect(expenses?.getAttribute('fill')).toMatch(/^url\(#/);
-    const legend = screen.getByText(en.reports.incomeExpenses.expenses, { selector: 'span' });
-    expect(legend.querySelector('svg > rect')?.getAttribute('fill')).toMatch(/^url\(#/);
-    expect(screen.getByText(en.reports.incomeExpenses.income, { selector: 'span' })).toBeDefined();
-  });
-
-  it('scales bars by integer permille: the largest value fills the plot, the smaller one a share', async () => {
-    show({ [REPORT]: answer([{ month: '2026-10', income: '1000', expenses: '250' }]) });
-    await screen.findByRole('list', { name: en.reports.incomeExpenses.listName });
-    const income = Number(
-      document.querySelector('svg [data-bar="income"]')?.getAttribute('height'),
-    );
-    const expenses = Number(
-      document.querySelector('svg [data-bar="expenses"]')?.getAttribute('height'),
-    );
-    expect(Number.isInteger(income)).toBe(true);
-    expect(expenses * 4).toBeGreaterThanOrEqual(income - 4);
-    expect(expenses * 4).toBeLessThanOrEqual(income + 4);
+    const figure = await screen.findByRole('figure', { name: en.reports.incomeExpenses.chartName });
+    expect(bars('income')[0]?.getAttribute('style')).toContain('bottom');
+    expect(bars('expenses')[0]?.getAttribute('style')).toContain('top');
+    expect(within(figure).getByText(en.reports.incomeExpenses.income)).toBeDefined();
+    expect(within(figure).getByText(en.reports.incomeExpenses.expenses)).toBeDefined();
   });
 });

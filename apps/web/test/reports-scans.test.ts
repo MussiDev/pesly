@@ -30,6 +30,8 @@ const RUNTIME_DEPENDENCIES = {
   'tailwind-merge': '^3.7.0',
   'tesseract.js': '7.0.0',
   'tesseract.js-core': '7.0.0',
+  // Writes the movement and report files people download as a spreadsheet.
+  'write-excel-file': '4.1.1',
   zod: '^4.6.6',
 };
 
@@ -45,7 +47,6 @@ const DEV_DEPENDENCIES = {
   'fake-indexeddb': '^6.2.5',
   'happy-dom': '^20.14.5',
   tailwindcss: '^4.3.3',
-  'write-excel-file': '4.1.1',
 };
 
 const USER_FACING_ATTRIBUTES = new Set(['aria-label', 'placeholder', 'title', 'alt', 'label']);

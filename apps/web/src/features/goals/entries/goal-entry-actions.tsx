@@ -18,6 +18,7 @@ export interface GoalEntryActionsProps {
 interface FormState {
   pending: boolean;
   fieldError?: string;
+  noteError?: string;
   failure?: string;
   recorded: boolean;
   /** Bumped on success so the form remounts and the amount clears. */
@@ -45,13 +46,14 @@ export function GoalEntryActions({ goal, onRecorded }: GoalEntryActionsProps) {
     setStates((current) => ({ ...current, [kind]: change(current[kind]) }));
   }
 
-  async function submit(kind: GoalEntryKind, text: string) {
+  async function submit(kind: GoalEntryKind, text: string, note: string) {
     if (locked.current) return;
-    const built = buildEntry(kind, text, locale);
-    if (built.error !== undefined) {
+    const built = buildEntry(kind, text, locale, note);
+    if (built.request === undefined) {
       patch(kind, (state) => ({
         ...state,
         fieldError: built.error,
+        noteError: built.noteError,
         failure: undefined,
         recorded: false,
       }));
@@ -62,6 +64,7 @@ export function GoalEntryActions({ goal, onRecorded }: GoalEntryActionsProps) {
       ...state,
       pending: true,
       fieldError: undefined,
+      noteError: undefined,
       failure: undefined,
       recorded: false,
     }));
@@ -93,7 +96,7 @@ export function GoalEntryActions({ goal, onRecorded }: GoalEntryActionsProps) {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-6 rounded-card bg-card p-4 md:grid-cols-2 md:p-5">
       {KINDS.map((kind) => (
         <GoalEntryForm
           key={`${kind}-${states[kind].generation}`}
@@ -101,9 +104,10 @@ export function GoalEntryActions({ goal, onRecorded }: GoalEntryActionsProps) {
           pending={states[kind].pending}
           fieldError={states[kind].fieldError}
           failure={states[kind].failure}
+          noteError={states[kind].noteError}
           recorded={states[kind].recorded}
-          onSubmit={(text) => {
-            void submit(kind, text);
+          onSubmit={(text, note) => {
+            void submit(kind, text, note);
           }}
         />
       ))}

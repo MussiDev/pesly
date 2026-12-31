@@ -1,16 +1,23 @@
+import { ChartColumn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
+import { PageMain } from '@/components/ui/page-main';
 import { ReportTabsBar } from '@/features/reports/components/report-tabs';
 
 export default function ReportsLayout({ children }: { children: ReactNode }) {
   const t = useTranslations('reports');
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4 md:p-8">
-      <PageHeader title={t('title')} />
+    <PageMain>
+      <PageHeader
+        variant="banner"
+        icon={<ChartColumn />}
+        title={t('title')}
+        description={t('description')}
+      />
       <ReportTabsBar />
       {children}
-    </main>
+    </PageMain>
   );
 }

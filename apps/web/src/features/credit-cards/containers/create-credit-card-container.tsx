@@ -7,12 +7,15 @@ import {
   type AccountResponse,
   type CreateCreditCardRequest,
 } from '@pesly/shared';
+import { useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { nameErrorMessage } from '@/features/accounts/account-form-errors';
 import { loadAll } from '@/features/movements/use-movement-form-data';
 import { useRouter } from '@/i18n/navigation';
+import type { Locale } from '@/i18n/routing';
 import { useApiClient } from '@/lib/api-client-provider';
 import { CreditCardForm, type CreditCardFormValues } from '../components/credit-card-form';
+import { buildPlastic } from '../card-plastic';
 import { parseReminderDays } from '../card-reminder-request';
 import { buildDebitAccountsRequest, debitCandidates } from '../debit-accounts-request';
 import { parseDay, type CardFormErrors } from '../credit-card-form-errors';
@@ -25,9 +28,10 @@ type FieldErrors = NonNullable<CardFormErrors['fields']>;
 /** The request to send, or why there is none, field by field. */
 function validate(
   values: CreditCardFormValues,
+  locale: Locale,
 ):
-  | { request: CreateCreditCardRequest; fields?: undefined }
-  | { request?: undefined; fields: FieldErrors } {
+  | { request: CreateCreditCardRequest; errors?: undefined }
+  | { request?: undefined; errors: CardFormErrors } {
   const fields: FieldErrors = {};
   const name = cardNameSchema.safeParse(values.name);
   if (!name.success) fields.name = nameErrorMessage(values.name, CARD_NAME_MAX_LENGTH);
@@ -41,15 +45,40 @@ function validate(
       ? CARD_REMINDER_DAYS_DEFAULT
       : parseReminderDays(values.reminderDays);
   if (reminderDays === null) fields.reminderDays = 'creditCards.errors.reminderDaysInvalid';
-  if (!name.success || closingDay === null || dueDay === null || reminderDays === null) {
-    return { fields };
+  const plastic = buildPlastic(values.plastic, locale);
+  if (
+    !name.success ||
+    closingDay === null ||
+    dueDay === null ||
+    reminderDays === null ||
+    plastic.errors !== undefined
+  ) {
+    return {
+      errors: {
+        ...(Object.keys(fields).length > 0 ? { fields } : {}),
+        ...(plastic.errors === undefined ? {} : { plastic: plastic.errors }),
+      },
+    };
   }
-  return { request: { name: name.data, closingDay, dueDay, reminderDays } };
+  // An empty optional field is not sent: a new card has nothing to clear.
+  const { lastFour, network, creditLimit } = plastic.body;
+  return {
+    request: {
+      name: name.data,
+      closingDay,
+      dueDay,
+      reminderDays,
+      ...(lastFour === null ? {} : { lastFour }),
+      ...(network === null ? {} : { network }),
+      ...(creditLimit === null ? {} : { creditLimit }),
+    },
+  };
 }
 
 export function CreateCreditCardContainer() {
   const api = useApiClient();
   const router = useRouter();
+  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<CardFormErrors>({});
   const [accounts, setAccounts] = useState<AccountResponse[]>([]);
@@ -74,9 +103,9 @@ export function CreateCreditCardContainer() {
     }));
 
   async function create(values: CreditCardFormValues) {
-    const { request, fields } = validate(values);
+    const { request, errors: found } = validate(values, locale);
     if (request === undefined) {
-      setErrors({ fields });
+      setErrors(found);
       return;
     }
     setPending(true);

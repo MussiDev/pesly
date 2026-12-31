@@ -52,6 +52,10 @@ describe.each(['es', 'en'] as const)('landing page (%s)', (locale) => {
 
     const targets = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     for (const href of targets) {
+      if (href !== null && /^#(product|security|help)$/.test(href)) {
+        expect(container.querySelector(href)).not.toBeNull();
+        continue;
+      }
       expect(['#content', '/es', '/en', `/${locale}/sign-in`, `/${locale}/register`]).toContain(
         href,
       );
@@ -81,6 +85,16 @@ describe.each(['es', 'en'] as const)('landing page (%s)', (locale) => {
     const row = rows[0]?.closest('li')?.textContent;
     expect(row).toContain(list('installments', { count: 6 }));
     expect(row).toContain(formatMoney(54_000_000n, 'ARS', locale));
+  });
+
+  it('answers the first questions and says how the account is protected', () => {
+    const { container } = renderApp(<LandingPage />, { locale });
+
+    expect(container.querySelectorAll('#help details')).toHaveLength(4);
+    expect(screen.getByText(copy.help.bank.question)).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: copy.security.title })).getAllByRole('listitem'),
+    ).toHaveLength(4);
   });
 
   it('labels the product samples as example data', () => {

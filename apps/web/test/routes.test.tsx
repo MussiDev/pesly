@@ -455,7 +455,10 @@ describe('routes', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: es.security.title })).toBeDefined();
     expect(await screen.findByText(es.security.twoFactor.off)).toBeDefined();
-    expect(withoutNotices(calls).map((call) => call.path)).toEqual(['/auth/session', '/auth/2fa']);
+    // The page also shows the password form (which depends on the profile) and the open sessions.
+    const paths = withoutNotices(calls).map((call) => call.path);
+    expect(paths[0]).toBe('/auth/session');
+    expect(paths.slice(1).sort()).toEqual(['/auth/2fa', '/auth/sessions', '/profile']);
   });
 
   it('the delete-account screen is only shown behind the session guard', async () => {

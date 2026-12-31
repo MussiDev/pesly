@@ -1,27 +1,32 @@
 import {
   GOAL_NAME_MAX_LENGTH,
   calendarDateSchema,
+  createGoalEntryRequestSchema,
   movementAmountSchema,
   parseAmountInput,
   type CreateGoalEntryRequest,
   type CreateGoalRequest,
   type GoalEntryKind,
+  type GoalPlan,
   type GoalResponse,
   type UpdateGoalRequest,
 } from '@pesly/shared';
 
-export type GoalFieldName = 'name' | 'targetAmount' | 'targetDate' | 'accountId';
+export type GoalFieldName =
+  'name' | 'targetAmount' | 'targetDate' | 'accountId' | 'planAmount' | 'planDay';
 
 export type GoalFieldMessage =
   | 'goals.form.errors.nameRequired'
   | 'goals.form.errors.nameTooLong'
   | 'goals.form.errors.amountInvalid'
   | 'goals.form.errors.dateInvalid'
-  | 'goals.form.errors.accountRequired';
+  | 'goals.form.errors.accountRequired'
+  | 'goals.form.errors.planDayInvalid';
 
 export type GoalFieldErrors = Partial<Record<GoalFieldName, GoalFieldMessage>>;
 
 export const ENTRY_AMOUNT_ERROR = 'goals.entries.errors.amountInvalid';
+export const ENTRY_NOTE_ERROR = 'goals.entries.errors.noteInvalid';
 
 /** Everything is text, as typed or selected; an empty date or account means none. */
 export interface GoalFormState {
@@ -32,6 +37,9 @@ export interface GoalFormState {
   accountId: string;
   /** The link checkbox is on; with no account chosen the form is invalid instead of unlinked. */
   linked?: boolean;
+  /** The monthly plan: both empty means none, one alone is invalid. */
+  planAmount?: string;
+  planDay?: string;
 }
 
 export type CreateGoalResult =
@@ -44,8 +52,9 @@ export type UpdateGoalResult =
   | { request?: undefined; errors?: undefined; unchanged: true };
 
 export type EntryResult =
-  | { request: CreateGoalEntryRequest; error?: undefined }
-  | { request?: undefined; error: typeof ENTRY_AMOUNT_ERROR };
+  | { request: CreateGoalEntryRequest; error?: undefined; noteError?: undefined }
+  | { request?: undefined; error: typeof ENTRY_AMOUNT_ERROR; noteError?: undefined }
+  | { request?: undefined; error?: undefined; noteError: typeof ENTRY_NOTE_ERROR };
 
 /** Minor units as the request string, or null when empty, not positive, malformed or too large. */
 function amountText(text: string, locale: string): string | null {
@@ -71,6 +80,8 @@ function dateError(date: string): GoalFieldMessage | null {
 interface CheckedFields {
   name: string;
   amount: string | null;
+  /** Null for no plan. */
+  plan: GoalPlan | null;
   errors: GoalFieldErrors;
 }
 
@@ -83,11 +94,21 @@ function checkFields(state: GoalFormState, locale: string): CheckedFields {
   if (amount === null) errors.targetAmount = 'goals.form.errors.amountInvalid';
   const dateMessage = dateError(state.targetDate);
   if (dateMessage !== null) errors.targetDate = dateMessage;
-  return { name, amount, errors };
+  return { name, amount, plan: checkPlan(state, locale, errors), errors };
+}
+
+function checkPlan(state: GoalFormState, locale: string, errors: GoalFieldErrors): GoalPlan | null {
+  const { planAmount = '', planDay = '' } = state;
+  if (planAmount.trim() === '' && planDay.trim() === '') return null;
+  const amount = amountText(planAmount, locale);
+  const day = /^\d{1,2}$/.test(planDay.trim()) ? Number.parseInt(planDay, 10) : 0;
+  if (amount === null) errors.planAmount = 'goals.form.errors.amountInvalid';
+  if (day < 1 || day > 31) errors.planDay = 'goals.form.errors.planDayInvalid';
+  return amount === null ? null : { amount, day };
 }
 
 export function buildCreateGoal(state: GoalFormState, locale: string): CreateGoalResult {
-  const { name, amount, errors } = checkFields(state, locale);
+  const { name, amount, plan, errors } = checkFields(state, locale);
   if (state.linked === true && state.accountId === '') {
     errors.accountId = 'goals.form.errors.accountRequired';
   }
@@ -96,8 +117,12 @@ export function buildCreateGoal(state: GoalFormState, locale: string): CreateGoa
   const request: CreateGoalRequest = { name, targetAmount: amount, currency: state.currency };
   if (state.targetDate !== '') request.targetDate = state.targetDate;
   if (state.accountId !== '') request.accountId = state.accountId;
+  if (plan !== null) request.plan = plan;
   return { request };
 }
+
+const samePlan = (plan: GoalPlan, other: GoalPlan | null) =>
+  other !== null && plan.day === other.day && BigInt(plan.amount) === BigInt(other.amount);
 
 /** Only changed values are sent; a cleared date goes as `null`. */
 export function buildUpdateGoal(
@@ -105,7 +130,7 @@ export function buildUpdateGoal(
   original: GoalResponse,
   locale: string,
 ): UpdateGoalResult {
-  const { name, amount, errors } = checkFields(state, locale);
+  const { name, amount, plan, errors } = checkFields(state, locale);
   if (amount === null || Object.keys(errors).length > 0) return { errors };
 
   const request: UpdateGoalRequest = {};
@@ -114,12 +139,22 @@ export function buildUpdateGoal(
   if (state.targetDate !== (original.targetDate ?? '')) {
     request.targetDate = state.targetDate === '' ? null : state.targetDate;
   }
+  const before = original.plan ?? null;
+  if (plan === null ? before !== null : !samePlan(plan, before)) request.plan = plan;
   if (Object.keys(request).length === 0) return { unchanged: true };
   return { request };
 }
 
-export function buildEntry(kind: GoalEntryKind, text: string, locale: string): EntryResult {
+export function buildEntry(
+  kind: GoalEntryKind,
+  text: string,
+  locale: string,
+  note = '',
+): EntryResult {
   const amount = amountText(text, locale);
   if (amount === null) return { error: ENTRY_AMOUNT_ERROR };
-  return { request: { kind, amount } };
+  if (note.trim() === '') return { request: { kind, amount } };
+  const checked = createGoalEntryRequestSchema.shape.note.safeParse(note);
+  if (!checked.success) return { noteError: ENTRY_NOTE_ERROR };
+  return { request: { kind, amount, note: checked.data } };
 }

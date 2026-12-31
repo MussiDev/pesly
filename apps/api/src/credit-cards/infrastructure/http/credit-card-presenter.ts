@@ -24,6 +24,9 @@ export function presentCreditCard(card: CreditCard): CreditCardResponse {
     debitArsAccountId: card.debitAccounts.ARS?.accountId ?? null,
     debitUsdAccountId: card.debitAccounts.USD?.accountId ?? null,
     reminderDays: card.reminderDays,
+    lastFour: card.lastFour,
+    network: card.network,
+    creditLimit: card.creditLimit?.toString() ?? null,
     createdAt: card.createdAt.toISOString(),
   };
 }

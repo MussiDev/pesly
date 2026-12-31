@@ -1,4 +1,5 @@
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
+import type { CardPlasticErrors } from './card-plastic';
 
 export type CardFieldName = 'name' | 'closingDay' | 'dueDay' | 'reminderDays';
 
@@ -14,6 +15,7 @@ export type CardFieldMessage =
 export interface CardFormErrors {
   form?: ErrorMessageKey;
   fields?: Partial<Record<CardFieldName, CardFieldMessage>>;
+  plastic?: CardPlasticErrors;
 }
 
 /** A whole day of the month from 1 to 31 typed in a numeric field, or `null`. */

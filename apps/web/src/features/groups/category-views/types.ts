@@ -20,6 +20,8 @@ export interface SummaryLine {
   display: CategoryDisplay;
   total: bigint;
   count: number;
+  /** The caller's own part; absent when the API does not send it. */
+  ownShare?: bigint | undefined;
   /** Integer basis points of the currency total, 0 to 10000 (D6). */
   shareBasisPoints: number;
 }
@@ -28,6 +30,8 @@ export interface SummaryCurrencyView {
   currency: AccountCurrency;
   total: bigint;
   count: number;
+  /** The caller's own part of the total; absent when the API does not send it. */
+  ownShare?: bigint | undefined;
   lines: SummaryLine[];
 }
 
@@ -39,6 +43,7 @@ export interface FilteredTotal {
   currency: AccountCurrency;
   total: bigint;
   count: number;
+  ownShare?: bigint | undefined;
 }
 
 export interface MonthOption {

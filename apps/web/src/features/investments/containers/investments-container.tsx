@@ -12,12 +12,13 @@ import {
   type UpdateHoldingRequest,
   type ValuationCurrency,
 } from '@pesly/shared';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { ApiFailure, ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
+import { ValueHistoryContainer } from '@/features/reports/value-history-container';
 import { BalanzParseError } from '../balanz-import/balanz-types';
 import { parseBalanzPdf } from '../balanz-import/parse-balanz-pdf';
 import { parseBalanzXlsx } from '../balanz-import/parse-balanz-xlsx';
@@ -35,6 +36,7 @@ import {
   type HoldingFormErrors,
   type InvestmentErrorKey,
 } from '../holding-form-errors';
+import { InvestmentsReturnContainer } from './investments-return-container';
 
 type ListState =
   | { kind: 'loading' }
@@ -61,6 +63,7 @@ function browserTimeZone(): string {
  * so every value shown (totals, gains, stale prices) is the server's, never computed here.
  */
 export function InvestmentsContainer() {
+  const tReports = useTranslations('reports.history');
   const api = useApiClient();
   const router = useRouter();
   // The routing config only allows these two locales, so the cast cannot lie.
@@ -423,6 +426,14 @@ export function InvestmentsContainer() {
       language={language}
       timeZone={timeZone ?? browserTimeZone()}
       pending={pending}
+      periodReturn={<InvestmentsReturnContainer />}
+      history={
+        <ValueHistoryContainer
+          part="investments"
+          title={tReports('investments')}
+          description={tReports('investmentsDescription')}
+        />
+      }
       openForm={openForm}
       createRevision={createRevision}
       notice={notice}

@@ -1,3 +1,4 @@
+import type { CardNetwork } from '@pesly/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -16,6 +17,9 @@ import {
 import { accounts, categories, users } from './foreign-relations';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/** 10^15 minor units: the same ceiling as a movement amount. */
+const AMOUNT_MAX_LITERAL = sql.raw('1000000000000000');
 
 export const creditCards = pgTable(
   'credit_cards',
@@ -37,11 +41,28 @@ export const creditCards = pgTable(
     debitUsdLinkedOn: date('debit_usd_linked_on', { mode: 'string' }),
     /** Days before a statement's due date to notify the owner (DISC-001-10f); 0 means the due day. */
     reminderDays: smallint('reminder_days').notNull().default(3),
+    /** What the owner wrote down from the card. Never the whole number: only its last four digits. */
+    lastFour: text('last_four'),
+    network: text('network').$type<CardNetwork>(),
+    /** The limit in pesos, in minor units. */
+    creditLimit: bigint('credit_limit', { mode: 'bigint' }),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (table) => [
     check('credit_cards_reminder_days_check', sql`${table.reminderDays} between 0 and 30`),
+    check(
+      'credit_cards_last_four_check',
+      sql`${table.lastFour} is null or ${table.lastFour} ~ '^[0-9]{4}$'`,
+    ),
+    check(
+      'credit_cards_network_check',
+      sql`${table.network} is null or ${table.network} in ('visa', 'mastercard', 'amex', 'cabal', 'naranja', 'other')`,
+    ),
+    check(
+      'credit_cards_credit_limit_check',
+      sql`${table.creditLimit} is null or ${table.creditLimit} between 1 and ${AMOUNT_MAX_LITERAL}`,
+    ),
     // Mirrors the request validation as defence in depth (user decision D3).
     check('credit_cards_name_length_check', sql`char_length(${table.name}) between 1 and 46`),
     check('credit_cards_closing_day_check', sql`${table.closingDay} between 1 and 31`),
@@ -132,9 +153,6 @@ export const creditCardStatements = pgTable(
     index('credit_card_statements_card_closing_idx').on(table.cardId, table.closingDate),
   ],
 );
-
-/** 10^15 minor units: the same ceiling as a movement amount. */
-const AMOUNT_MAX_LITERAL = sql.raw('1000000000000000');
 
 /**
  * An installment purchase on a card (DISC-001-10c). It is not a movement: only its installments

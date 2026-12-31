@@ -313,3 +313,50 @@ describe('guarded marks and purge', () => {
     expect(await deliveryRow(connection, pending.id)).toBeDefined();
   });
 });
+
+describe('what the owner chose', () => {
+  const choose = (userId: string, columns: string, values: string) =>
+    connection.pool.query(
+      `insert into notification_preferences (user_id, ${columns}) values ($1, ${values})`,
+      [userId],
+    );
+
+  it.each([
+    ['recurring', 'reminder'],
+    ['recurring', 'recorded'],
+    ['cards', 'card_statement_due'],
+  ])('skips a push of a kind turned off: %s, %s', async (column, kind) => {
+    const { userId, id } = await one({ kind });
+    await choose(userId, column, 'false');
+    const provider = new FakePushProvider();
+    await build(connection, provider).execute();
+    expect((await deliveryRow(connection, id))?.status).toBe('skipped');
+    expect(provider.sent).toHaveLength(0);
+  });
+
+  it('still sends the kinds left on', async () => {
+    const { userId, id } = await one({ kind: 'reminder' });
+    await choose(userId, 'cards, groups', 'false, false');
+    await build(connection, new FakePushProvider()).execute();
+    expect((await deliveryRow(connection, id))?.status).toBe('sent');
+  });
+
+  it('holds a push until the active hours start, without using an attempt, then sends it', async () => {
+    const { userId, id } = await one();
+    // NOW is 12:00 in Cordoba; the window opens at 18:00.
+    await choose(userId, 'active_from, active_to', '1080, 1320');
+    const provider = new FakePushProvider();
+    let now = NOW;
+    const run = build(connection, provider, { now: () => now });
+
+    await run.execute();
+    const held = await deliveryRow(connection, id);
+    now = at(6 * 3600);
+    await run.execute();
+
+    expect(held).toMatchObject({ status: 'pending', attempts: 0, lease_until: null });
+    expect(held?.next_attempt_at.toISOString()).toBe(at(6 * 3600).toISOString());
+    expect(provider.sent).toHaveLength(1);
+    expect((await deliveryRow(connection, id))?.status).toBe('sent');
+  });
+});

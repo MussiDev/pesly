@@ -15,8 +15,10 @@ import {
   nearestIndexByX,
   toSvgX,
   toSvgY,
+  valueTicks,
 } from './chart-geometry';
-import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { formatCompact, percentOf } from '@/lib/chart-scale';
+import { useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const PAGE = 3;
 
@@ -54,6 +56,8 @@ export function NetWorthAreaChart({
   const found = drawn.findIndex((point) => point.date === selectedDate);
   const current = clampIndex(found === -1 ? count - 1 : found, count);
   const currentPoint = drawn[current];
+  const ticks = valueTicks(drawn);
+  const hidden = useAmountsHidden();
 
   const describe = (index: number, key: 'tooltip' | 'announce') => {
     const point = drawn[clampIndex(index, count)];
@@ -132,83 +136,117 @@ export function NetWorthAreaChart({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="relative min-w-0">
-        <ChartFigure
-          name={t('chartName')}
-          summary={t('chartSummary', {
-            from: formatCalendarDate(from, locale),
-            to: formatCalendarDate(to, locale),
-            points: points.length,
-          })}
-        >
-          <svg
-            viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-            className="block h-auto w-full"
-            focusable="false"
-          >
-            {joined.map(({ key, line, area }) => (
-              <g key={key}>
-                <path data-chart-area d={area} className="fill-chart-2/15 stroke-none" />
-                <path
-                  data-chart-line
-                  d={line}
-                  fill="none"
-                  strokeWidth={3}
-                  strokeLinejoin="round"
-                  className="stroke-chart-2"
-                />
-              </g>
-            ))}
-            {coordinates.map(({ x, y }, index) => (
-              <circle
-                key={drawn[index]?.date ?? index}
-                cx={x}
-                cy={y}
-                r={index === current && selectedDate !== null ? 9 : 6}
-                className="fill-chart-2"
-              />
-            ))}
-          </svg>
-        </ChartFigure>
+      <div className="flex min-w-0 gap-2">
         <div
-          role="slider"
-          tabIndex={0}
-          aria-label={t('chartName')}
-          aria-orientation="horizontal"
-          aria-valuemin={0}
-          aria-valuemax={count - 1}
-          aria-valuenow={current}
-          aria-valuetext={describe(current, 'announce')}
-          className="absolute inset-0 min-h-11 touch-pan-y rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          onFocus={() => {
-            focused.current = true;
-            if (selectedDate === null) choose(count - 1, true);
-          }}
-          onBlur={() => {
-            focused.current = false;
-            onSelect(null);
-            setAnnouncement('');
-          }}
-          onKeyDown={onKeyDown}
-          onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
-            selectAt(event.clientX, event.currentTarget);
-          }}
-          onPointerLeave={() => {
-            if (!focused.current) onSelect(null);
-          }}
-          onClick={(event: MouseEvent<HTMLDivElement>) => {
-            selectAt(event.clientX, event.currentTarget);
-          }}
-        />
-        {selectedDate !== null && currentPoint !== undefined ? (
-          <div
-            data-testid="chart-tooltip"
-            className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-card border border-border bg-card px-3 py-1.5 text-small text-card-foreground shadow-sm"
-            style={{ left: `${clampAnchor(currentPoint.x) / 10}%` }}
+          aria-hidden="true"
+          className="relative w-12 shrink-0 text-caption text-muted-foreground"
+        >
+          {ticks.map(({ y, value }) => (
+            <span
+              key={y}
+              data-tick=""
+              className="absolute right-0 -translate-y-1/2 whitespace-nowrap"
+              style={{ top: percentOf(BigInt(toSvgY(y)), BigInt(VIEW_HEIGHT)) }}
+            >
+              {hidden ? '' : formatCompact(value, locale)}
+            </span>
+          ))}
+        </div>
+        <div className="relative min-w-0 flex-1">
+          <ChartFigure
+            name={t('chartName')}
+            summary={t('chartSummary', {
+              from: formatCalendarDate(from, locale),
+              to: formatCalendarDate(to, locale),
+              points: points.length,
+            })}
           >
-            {describe(current, 'tooltip')}
-          </div>
-        ) : null}
+            <svg
+              viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+              className="block h-auto w-full"
+              focusable="false"
+            >
+              {ticks.map(({ y }) => (
+                <line
+                  key={y}
+                  x1={0}
+                  x2={VIEW_WIDTH}
+                  y1={toSvgY(y)}
+                  y2={toSvgY(y)}
+                  className="stroke-border"
+                />
+              ))}
+              {joined.map(({ key, line, area }) => (
+                <g key={key}>
+                  <path data-chart-area d={area} className="fill-accent stroke-none" />
+                  <path
+                    data-chart-line
+                    d={line}
+                    fill="none"
+                    strokeWidth={3}
+                    strokeLinejoin="round"
+                    className="stroke-chart-1"
+                  />
+                </g>
+              ))}
+              {coordinates.map(({ x, y }, index) => (
+                <circle
+                  key={drawn[index]?.date ?? index}
+                  cx={x}
+                  cy={y}
+                  r={index === current && selectedDate !== null ? 9 : 6}
+                  className="fill-chart-1"
+                />
+              ))}
+            </svg>
+          </ChartFigure>
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label={t('chartName')}
+            aria-orientation="horizontal"
+            aria-valuemin={0}
+            aria-valuemax={count - 1}
+            aria-valuenow={current}
+            aria-valuetext={describe(current, 'announce')}
+            className="absolute inset-0 min-h-11 touch-pan-y rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onFocus={() => {
+              focused.current = true;
+              if (selectedDate === null) choose(count - 1, true);
+            }}
+            onBlur={() => {
+              focused.current = false;
+              onSelect(null);
+              setAnnouncement('');
+            }}
+            onKeyDown={onKeyDown}
+            onPointerMove={(event: PointerEvent<HTMLDivElement>) => {
+              selectAt(event.clientX, event.currentTarget);
+            }}
+            onPointerLeave={() => {
+              if (!focused.current) onSelect(null);
+            }}
+            onClick={(event: MouseEvent<HTMLDivElement>) => {
+              selectAt(event.clientX, event.currentTarget);
+            }}
+          />
+          {selectedDate !== null && currentPoint !== undefined ? (
+            <div
+              data-testid="chart-tooltip"
+              className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-card border border-border bg-card px-3 py-1.5 text-small text-card-foreground shadow-sm"
+              style={{ left: `${clampAnchor(currentPoint.x) / 10}%` }}
+            >
+              {describe(current, 'tooltip')}
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="flex justify-between pl-14 text-caption text-muted-foreground"
+      >
+        <span>{formatCalendarDate(drawn[0]?.date ?? from, locale)}</span>
+        <span>{formatCalendarDate(drawn.at(-1)?.date ?? to, locale)}</span>
       </div>
       <div data-testid="net-worth-announce" role="status" aria-live="polite" className="sr-only">
         {announcement}

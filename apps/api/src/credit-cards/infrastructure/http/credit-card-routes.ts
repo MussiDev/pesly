@@ -137,6 +137,17 @@ const toLineInput = ({ categoryId, matchId, ...line }: StatementImportLine) => (
   ...(matchId === undefined ? {} : { matchId }),
 });
 
+/** The limit crosses the wire as a string of minor units. */
+const withLimit = <T extends { creditLimit?: string | null | undefined }>({
+  creditLimit,
+  ...body
+}: T) => ({
+  ...body,
+  ...(creditLimit === undefined
+    ? {}
+    : { creditLimit: creditLimit === null ? null : BigInt(creditLimit) }),
+});
+
 /** `/credit-cards`: requireSession, requireVerifiedEmail, then scoped use cases. */
 export function createCreditCardRoutes({
   db,
@@ -214,7 +225,7 @@ export function createCreditCardRoutes({
         { body: createCreditCardRequestSchema, response: creditCardResponseSchema },
         async ({ body }, { res, auth, requestId }) => {
           const scope = await scopeOf(policy, auth, 'write');
-          const card = await createCard.execute(scope, body);
+          const card = await createCard.execute(scope, withLimit(body));
           audit('credit card created', requestId, auth, { cardId: card.id });
           res.status(201).json(presentCreditCard(card));
         },
@@ -271,7 +282,7 @@ export function createCreditCardRoutes({
         },
         async ({ params, body }, { res, auth, requestId }) => {
           const scope = await scopeOf(policy, auth, 'write');
-          const card = await updateDays.execute(scope, params.id, body);
+          const card = await updateDays.execute(scope, params.id, withLimit(body));
           audit('credit card days changed', requestId, auth, { cardId: card.id });
           res.json(presentCreditCard(card));
         },

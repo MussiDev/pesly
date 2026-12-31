@@ -25,6 +25,7 @@ export function buildSummaryView(
     let merged: SummaryLine | undefined;
     for (const line of entry.categories) {
       const total = BigInt(line.total);
+      const ownShare = line.ownShare === undefined ? undefined : BigInt(line.ownShare);
       if (known.has(line.categoryId)) {
         lines.push({
           key: line.categoryId,
@@ -32,6 +33,7 @@ export function buildSummaryView(
           display: resolveCategory(line.categoryId, response.categories, language),
           total,
           count: line.count,
+          ownShare,
           shareBasisPoints: shareOf(total, currencyTotal),
         });
       } else if (merged === undefined) {
@@ -66,7 +68,13 @@ export function buildSummaryView(
       if (byName !== 0) return byName;
       return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
     });
-    return { currency: entry.currency, total: currencyTotal, count: entry.count, lines };
+    return {
+      currency: entry.currency,
+      total: currencyTotal,
+      count: entry.count,
+      ownShare: entry.ownShare === undefined ? undefined : BigInt(entry.ownShare),
+      lines,
+    };
   });
 
   return { currencies };
@@ -82,14 +90,19 @@ export function filteredTotals(view: SummaryView, categoryIds: readonly string[]
   for (const entry of view.currencies) {
     let total = 0n;
     let count = 0;
+    let ownShare: bigint | undefined = 0n;
     let matched = false;
     for (const line of entry.lines) {
       if (!line.categoryIds.some((id) => selected.has(id))) continue;
       matched = true;
       total += line.total;
       count += line.count;
+      ownShare =
+        ownShare === undefined || line.ownShare === undefined
+          ? undefined
+          : ownShare + line.ownShare;
     }
-    if (matched) result.push({ currency: entry.currency, total, count });
+    if (matched) result.push({ currency: entry.currency, total, count, ownShare });
   }
   return result;
 }

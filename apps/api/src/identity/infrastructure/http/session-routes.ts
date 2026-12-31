@@ -4,6 +4,7 @@ import {
   sessionResponseSchema,
   signInRequestSchema,
   signInResponseSchema,
+  userAgentHeadersSchema,
 } from '@pesly/shared';
 import { Router, type RequestHandler } from 'express';
 import { validate } from '../../../shared/http/validate';
@@ -17,8 +18,11 @@ import { InvalidCredentials, Unauthenticated } from '../../domain/errors';
 import {
   ACCESS_TOKEN_COOKIE,
   clearSessionCookies,
+  clearSessionOnlyCookie,
+  isSessionOnly,
   REFRESH_TOKEN_COOKIE,
   setSessionCookies,
+  setSessionOnlyCookie,
   setSignInChallengeCookie,
 } from './session-cookies';
 import { signedInUser } from './signed-in-user';
@@ -52,14 +56,27 @@ export function createSessionRoutes({
   router.post(
     '/auth/sign-in',
     validate(
-      { body: signInRequestSchema, response: signInResponseSchema },
-      async ({ body }, { res, ip, requestId }) => {
-        const result = await signIn.execute({ ...body, ip });
+      {
+        body: signInRequestSchema,
+        headers: userAgentHeadersSchema,
+        response: signInResponseSchema,
+      },
+      async ({ body, headers }, { res, ip, requestId, cookies }) => {
+        const result = await signIn.execute({
+          email: body.email,
+          password: body.password,
+          ip,
+          userAgent: headers['user-agent'],
+        });
         if (result.outcome === 'invalid_credentials') {
           logger.info({ requestId, ip, userId: result.userId ?? undefined }, 'sign-in failed');
           // Same status and body for an unknown email and a wrong password (R-02).
           throw new InvalidCredentials();
         }
+        // Set before the second step too, which reads it from the cookie.
+        const sessionOnly = body.remember === false;
+        if (sessionOnly) setSessionOnlyCookie(res);
+        else if (isSessionOnly(cookies)) clearSessionOnlyCookie(res);
         if (result.outcome === 'second_factor_required') {
           logger.info({ requestId, ip, userId: result.user.id }, 'sign-in needs a second factor');
           setSignInChallengeCookie(res, result.challengeToken);
@@ -71,7 +88,7 @@ export function createSessionRoutes({
           { requestId, ip, userId: user.id, sessionId: session.sessionId },
           'sign-in succeeded',
         );
-        setSessionCookies(res, session);
+        setSessionCookies(res, session, { sessionOnly });
         res.status(200).json({ status: 'signed_in', user: signedInUser(user) });
       },
     ),
@@ -106,7 +123,7 @@ export function createSessionRoutes({
           },
           'session refreshed',
         );
-        setSessionCookies(res, result.session);
+        setSessionCookies(res, result.session, { sessionOnly: isSessionOnly(cookies) });
         res.status(200).json({ status: 'refreshed' });
       },
     ),
@@ -156,6 +173,7 @@ export function createSessionRoutes({
           emailVerified: user.emailVerifiedAt !== null,
           language: user.language,
           timeZone: user.timeZone,
+          ...(user.displayName ? { displayName: user.displayName } : {}),
         },
       });
     }),

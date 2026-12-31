@@ -245,3 +245,43 @@ export const portfolioValueSnapshots = pgTable(
     index('portfolio_value_snapshots_owner_date_idx').on(table.ownerId, table.snapshotDate),
   ],
 );
+
+/** The quantity and price of each holding at the end of an owner local day, for the period return. */
+export const holdingPriceSnapshots = pgTable(
+  'holding_price_snapshots',
+  {
+    /** No foreign key to `holdings`: what was held must outlive a holding that is removed. */
+    holdingId: uuid('holding_id').notNull(),
+    portfolioId: uuid('portfolio_id').notNull(),
+    ownerId: uuid('owner_id').notNull(),
+    /** The owner local date, `YYYY-MM-DD`. */
+    snapshotDate: date('snapshot_date', { mode: 'string' }).notNull(),
+    currency: text('currency', { enum: VALUATION_CURRENCIES }).notNull(),
+    /** Scaled by 10^8. */
+    quantity: bigint('quantity', { mode: 'bigint' }).notNull(),
+    /** Minor units; null with `priced_at` when the holding had no price, so the gap is known. */
+    unitPrice: bigint('unit_price', { mode: 'bigint' }),
+    pricedAt: timestamptz('priced_at'),
+    takenAt: timestamptz('taken_at').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'holding_price_snapshots_pkey',
+      columns: [table.holdingId, table.snapshotDate],
+    }),
+    // A snapshot can never carry another owner than its portfolio.
+    foreignKey({
+      name: 'holding_price_snapshots_portfolio_owner_fk',
+      columns: [table.portfolioId, table.ownerId],
+      foreignColumns: [portfolios.id, portfolios.ownerId],
+    }).onDelete('cascade'),
+    check('holding_price_snapshots_currency_check', oneOf(table.currency, VALUATION_CURRENCIES)),
+    check('holding_price_snapshots_quantity_check', between1And(table.quantity, QUANTITY_MAX)),
+    check(
+      'holding_price_snapshots_price_check',
+      sql`(${table.unitPrice} is null and ${table.pricedAt} is null) or (${table.unitPrice} is not null and ${table.pricedAt} is not null and ${between1And(table.unitPrice, UNIT_PRICE_MAX)})`,
+    ),
+    index('holding_price_snapshots_owner_date_idx').on(table.ownerId, table.snapshotDate),
+    index('holding_price_snapshots_portfolio_idx').on(table.portfolioId),
+  ],
+);

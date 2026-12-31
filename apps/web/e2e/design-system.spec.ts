@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
+import { openMovementFilters } from './support/more-details';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { expectReady, stubDashboard } from './support/dashboard';
@@ -96,10 +97,10 @@ test.describe('navigation by viewport (AC-07, AC-10, AC-11, AC-12)', () => {
     await expect(page.getByRole('navigation', { name: es.app.nav.label })).toHaveCount(1);
     const [box, ...others] = await visibleBoxes(page);
     expect(others).toHaveLength(0);
-    // The side menu is a 264 px column down the left edge, as tall as the viewport.
+    // The side menu is a 248 px column down the left edge, as tall as the viewport.
     expect(box?.x).toBe(0);
     expect(box?.y).toBe(0);
-    expect(box?.width).toBe(264);
+    expect(box?.width).toBe(248);
     expect(box?.height).toBe(DESKTOP.height);
   });
 });
@@ -163,7 +164,7 @@ test.describe('touch targets at 360 px (NFR-02)', () => {
     await signedIn(page);
     await page.goto('/es/movements');
     // The filters show on the empty list and on a populated one once loaded.
-    await page.locator('summary', { hasText: es.movements.filters.title }).click();
+    await openMovementFilters(page);
     await expect(
       page.getByRole('group', { name: es.movements.filters.type, exact: true }),
     ).toBeVisible();

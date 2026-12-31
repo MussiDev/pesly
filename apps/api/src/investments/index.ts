@@ -12,6 +12,7 @@ import {
   UpdateHolding,
   UseAutomaticPrice,
 } from './application/holding-use-cases';
+import { GetInvestmentsReturn } from './application/get-investments-return';
 import { ImportHoldings } from './application/import-holdings';
 import {
   CreatePortfolio,
@@ -20,6 +21,7 @@ import {
   ListPortfolios,
 } from './application/portfolio-use-cases';
 import type { Clock } from './application/ports';
+import { DrizzleHoldingHistoryReader } from './infrastructure/db/drizzle-holding-history-reader';
 import { DrizzleHoldingRepository } from './infrastructure/db/drizzle-holding-repository';
 import { DrizzleMarketPriceReader } from './infrastructure/db/drizzle-market-price-reader';
 import { DrizzleInvestmentsUnitOfWork } from './infrastructure/db/drizzle-unit-of-work';
@@ -67,6 +69,7 @@ export function createInvestmentsRoutes({
         listPortfolios: new ListPortfolios(portfolios, holdings, marketPrices, clock),
         getPortfolio: new GetPortfolio(portfolios, holdings, marketPrices, clock),
         deletePortfolio: new DeletePortfolio(portfolios),
+        getInvestmentsReturn: new GetInvestmentsReturn(new DrizzleHoldingHistoryReader(db), clock),
       }),
     );
     router.use(

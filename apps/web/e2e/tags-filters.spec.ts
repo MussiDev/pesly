@@ -5,7 +5,7 @@ import { catalogs } from './support/catalogs';
 import { movementIdsOf, movementsOf, resetAttemptLimits, tagsOf } from './support/database';
 import { chooseCategory, chooseMovementType } from './support/movement-type';
 import { chooseSegmentValue } from './support/segmented';
-import { fillWhen, openMoreDetails } from './support/more-details';
+import { fillWhen, openMoreDetails, openMovementFilters } from './support/more-details';
 
 const API_URL = 'http://localhost:4000';
 
@@ -161,7 +161,7 @@ test('saves tags, reuses a tag typed in another case, and filters the list by ta
   await expect(page.getByText('viaje', { exact: true })).toHaveCount(0);
 
   // The filters live in a folded panel.
-  await page.locator('summary', { hasText: t.filters.title }).click();
+  await openMovementFilters(page);
 
   // By tag: the case typed in the filter does not matter.
   await addTag(page, 'viaje');

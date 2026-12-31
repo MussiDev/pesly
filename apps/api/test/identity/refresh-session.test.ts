@@ -82,6 +82,9 @@ function buildRefresh(
       return Promise.resolve();
     },
     revokeAllForUser: unsupported,
+    listLiveFamilies: unsupported,
+    revokeFamilyOfUser: unsupported,
+    revokeOtherFamilies: unsupported,
     isFamilyLive: unsupported,
   };
 

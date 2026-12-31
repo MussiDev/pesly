@@ -1,10 +1,11 @@
+import type { CardNetwork } from '@pesly/shared';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
 import { violatedConstraint, violatedForeignKeyOnDelete } from '../../../shared/db/pg-errors';
 import type {
-  CardSettings,
+  CardChanges,
   CreateCreditCardData,
   CreditCardRepository,
   StatementDates,
@@ -32,6 +33,9 @@ const cardColumns = {
   debitArsLinkedOn: creditCards.debitArsLinkedOn,
   debitUsdLinkedOn: creditCards.debitUsdLinkedOn,
   reminderDays: creditCards.reminderDays,
+  lastFour: creditCards.lastFour,
+  network: creditCards.network,
+  creditLimit: creditCards.creditLimit,
   createdAt: creditCards.createdAt,
 };
 
@@ -47,6 +51,9 @@ type CardRow = {
   debitArsLinkedOn: string | null;
   debitUsdLinkedOn: string | null;
   reminderDays: number;
+  lastFour: string | null;
+  network: CardNetwork | null;
+  creditLimit: bigint | null;
   createdAt: Date;
 };
 
@@ -117,6 +124,9 @@ export class DrizzleCreditCardRepository implements CreditCardRepository {
             closingDay: data.closingDay,
             dueDay: data.dueDay,
             reminderDays: data.reminderDays,
+            lastFour: data.lastFour ?? null,
+            network: data.network ?? null,
+            creditLimit: data.creditLimit ?? null,
             arsAccountId: ars.id,
             usdAccountId: usd.id,
           })
@@ -192,7 +202,7 @@ export class DrizzleCreditCardRepository implements CreditCardRepository {
   updateDays(
     scope: AccessScope<'write'>,
     cardId: string,
-    settings: CardSettings,
+    settings: CardChanges,
     statements: readonly Statement[],
   ): Promise<CreditCard | null> {
     return this.db.transaction(async (tx) => {

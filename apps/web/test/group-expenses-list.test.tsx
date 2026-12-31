@@ -640,7 +640,7 @@ describe('GroupExpensesContainer category views (DISC-001-05j Block 7)', () => {
     openWith({ range: RANGE, categoryIds: [FOOD], onLoadedOptions });
     await screen.findByText('Expense 1');
     expect(calls).toHaveLength(3);
-    expect(onLoadedOptions).toHaveBeenCalledWith(options.categories);
+    expect(onLoadedOptions).toHaveBeenCalledWith(options.categories, options.selfMemberId);
   });
 
   it('requests only the first page again when the month or the category changes', async () => {

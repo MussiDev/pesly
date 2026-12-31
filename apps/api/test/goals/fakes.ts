@@ -9,6 +9,7 @@ import type {
   GoalChanges,
   GoalRepository,
   NewGoal,
+  NewGoalEntry,
   RecordedEntry,
 } from '../../src/goals/application/ports/goal-repository';
 import type { UserTimeZone } from '../../src/goals/application/ports/user-time-zone';
@@ -23,7 +24,6 @@ import {
   MAX_GOALS,
   type Goal,
   type GoalEntry,
-  type GoalEntryKind,
 } from '../../src/goals/domain/goal';
 import type { AccessScope } from '../../src/shared/access';
 
@@ -83,6 +83,7 @@ export class InMemoryGoalRepository implements GoalRepository {
       currency: data.currency,
       targetDate: data.targetDate,
       accountId: data.accountId,
+      plan: data.plan ?? null,
       createdAt: this.nextDate(),
     };
     this.rows.set(goal.id, { ownerId: scope.userId, goal, entries: [] });
@@ -115,6 +116,7 @@ export class InMemoryGoalRepository implements GoalRepository {
       ...(changes.name === undefined ? {} : { name: changes.name }),
       ...(changes.targetAmount === undefined ? {} : { targetAmount: changes.targetAmount }),
       ...(changes.targetDate === undefined ? {} : { targetDate: changes.targetDate }),
+      ...(changes.plan === undefined ? {} : { plan: changes.plan }),
     };
     return row.goal;
   }
@@ -140,9 +142,7 @@ export class InMemoryGoalRepository implements GoalRepository {
   async recordEntry(
     scope: AccessScope<'write'>,
     goalId: string,
-    kind: GoalEntryKind,
-    amount: bigint,
-    id: string = randomUUID(),
+    { kind, amount, note = null, id = randomUUID() }: NewGoalEntry,
   ): Promise<RecordedEntry | null> {
     await Promise.resolve();
     const row = this.visible(scope, goalId);
@@ -155,7 +155,7 @@ export class InMemoryGoalRepository implements GoalRepository {
     if (kind === 'contribution' && progress + amount > MAX_GOAL_PROGRESS) {
       throw new GoalProgressTooLarge();
     }
-    const entry: GoalEntry = { id, kind, amount, createdAt: this.nextDate() };
+    const entry: GoalEntry = { id, kind, amount, note, createdAt: this.nextDate() };
     row.entries.push(entry);
     return { entry, progress: kind === 'contribution' ? progress + amount : progress - amount };
   }

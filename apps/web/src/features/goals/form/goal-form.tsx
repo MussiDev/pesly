@@ -31,6 +31,8 @@ export interface GoalFormInitial {
   /** Already formatted for the locale. */
   targetAmount: string;
   targetDate: string;
+  planAmount?: string;
+  planDay?: string;
 }
 
 interface GoalFormProps {
@@ -82,6 +84,8 @@ export function GoalForm({
       targetDate,
       accountId: linked ? accountId : '',
       linked,
+      planAmount: readField(form, 'planAmount'),
+      planDay: readField(form, 'planDay'),
     });
   }
 
@@ -164,6 +168,29 @@ export function GoalForm({
             </div>
           )}
         </MovementField>
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 text-small font-medium">{t('plan')}</legend>
+          <p className="text-small text-muted-foreground">{t('planHint')}</p>
+          <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3">
+            <MovementField label={t('planAmount')} error={errors.fields?.planAmount}>
+              {(control) => (
+                <MoneyInput name="planAmount" defaultValue={initial?.planAmount} {...control} />
+              )}
+            </MovementField>
+            <MovementField label={t('planDay')} error={errors.fields?.planDay}>
+              {(control) => (
+                <Input
+                  name="planDay"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={2}
+                  defaultValue={initial?.planDay}
+                  {...control}
+                />
+              )}
+            </MovementField>
+          </div>
+        </fieldset>
         {mode === 'create' ? (
           <div className="grid gap-3">
             <div className="flex min-h-11 items-center gap-3">

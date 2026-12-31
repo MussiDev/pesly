@@ -191,7 +191,7 @@ describe('TopNav (AC-11, AC-12)', () => {
 
     const nav = navOf(container, 'top-nav');
     expect(nav.classList.contains('h-dvh')).toBe(true);
-    expect(nav.classList.contains('bg-card')).toBe(true);
+    expect(nav.classList.contains('w-62')).toBe(true);
   });
 
   it('stays beside the content, so it never covers a focused or scrolled-to element (AC-40)', () => {
@@ -202,7 +202,7 @@ describe('TopNav (AC-11, AC-12)', () => {
     expect(nav.classList.contains('fixed')).toBe(false);
   });
 
-  it('links to every destination of the design, settings and security as rows', () => {
+  it('links to every destination of the design, with one entry for the settings', () => {
     const { container } = renderTop({ locale: 'en' });
 
     const nav = within(navOf(container, 'top-nav'));
@@ -217,11 +217,9 @@ describe('TopNav (AC-11, AC-12)', () => {
       '/en/recurring',
     );
     expect(nav.getByRole('link', { name: en.app.nav.settings }).getAttribute('href')).toBe(
-      '/en/settings/profile',
+      '/en/settings',
     );
-    expect(nav.getByRole('link', { name: en.app.nav.security }).getAttribute('href')).toBe(
-      '/en/settings/security',
-    );
+    expect(nav.queryByRole('link', { name: en.app.nav.security })).toBeNull();
     for (const key of ['groups', 'budgets', 'goals'] as const) {
       expect(nav.getByRole('link', { name: en.app.nav[key] }).getAttribute('href')).toBe(
         `/en/${key}`,
@@ -301,9 +299,10 @@ describe('current destination (AC-14)', () => {
     ['/budgets', '/es/more', '/es/budgets'],
     ['/more', '/es/more', undefined],
     ['/categories', '/es/more', '/es/categories'],
-    ['/settings/profile', '/es/more', '/es/settings/profile'],
-    ['/settings/security', '/es/more', '/es/settings/security'],
-    ['/settings/notifications', '/es/more', '/es/settings/notifications'],
+    ['/settings', '/es/more', '/es/settings'],
+    ['/settings/profile', '/es/more', '/es/settings'],
+    ['/settings/security', '/es/more', '/es/settings'],
+    ['/settings/notifications', '/es/more', '/es/settings'],
   ])('on %s the bottom bar marks %s and the top nav %s, one link each', (path, bottom, top) => {
     const { container } = renderShellAt(path);
 
@@ -411,11 +410,13 @@ describe('MoreMenu (FR-07)', () => {
     return { ...result, onSignOut };
   }
 
-  it('lists groups first, then organizing, understanding, notices and settings', () => {
+  it('lists adding, the money and groups first, then organizing, understanding, notices and settings', () => {
     renderMore();
 
     const main = within(screen.getByRole('main'));
     expect(main.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/en/movements/new',
+      '/en/money',
       '/en/groups',
       '/en/budgets',
       '/en/goals',
@@ -424,6 +425,7 @@ describe('MoreMenu (FR-07)', () => {
       '/en/reports',
       '/en/categories',
       '/en/notices',
+      '/en/settings',
       '/en/settings/profile',
       '/en/settings/security',
       '/en/settings/notifications',
@@ -431,11 +433,11 @@ describe('MoreMenu (FR-07)', () => {
     ]);
   });
 
-  it('groups the destinations under share, organize, understand and account headings', () => {
+  it('groups the destinations under money, organize, understand and account headings', () => {
     renderMore();
 
     const sections = [
-      en.app.nav.share,
+      en.app.nav.money,
       en.app.nav.organize,
       en.app.nav.understand,
       en.app.nav.accountSection,
@@ -443,8 +445,10 @@ describe('MoreMenu (FR-07)', () => {
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(sections);
-    const share = within(screen.getByRole('region', { name: en.app.nav.share }));
-    expect(share.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    const money = within(screen.getByRole('region', { name: en.app.nav.money }));
+    expect(money.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/en/movements/new',
+      '/en/money',
       '/en/groups',
     ]);
     expect(screen.queryByRole('link', { name: en.app.nav.accounts })).toBeNull();
@@ -461,7 +465,7 @@ describe('MoreMenu (FR-07)', () => {
       '/en/categories',
     );
     expect(screen.getByRole('link', { name: en.app.nav.settings }).getAttribute('href')).toBe(
-      '/en/settings/profile',
+      '/en/settings',
     );
     expect(screen.getByRole('link', { name: en.app.nav.security }).getAttribute('href')).toBe(
       '/en/settings/security',

@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
-import { screen, waitFor } from '@testing-library/react';
+import { DATA_EXPORT_SECTIONS } from '@pesly/shared';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataExportSettings } from '../src/features/data-export/components/data-export-settings';
+import { ExportPreview } from '../src/features/data-export/components/export-preview';
+import { previewRange, requestedPeriod } from '../src/features/data-export/export-period';
 import { DataExportSettingsContainer } from '../src/features/data-export/containers/data-export-settings-container';
 import { SETTINGS_ITEMS } from '../src/features/shell/nav-items';
 import { downloadFile } from '../src/lib/download-file';
@@ -39,6 +42,7 @@ const EXPORT = {
   groupExpenses: [],
   recurringPayments: [],
   budgets: [],
+  goals: [],
 };
 
 let clicked: HTMLAnchorElement[] = [];
@@ -91,72 +95,94 @@ describe('settings menu', () => {
   });
 });
 
+function renderSettings(
+  props: Partial<Parameters<typeof DataExportSettings>[0]> = {},
+  options?: Parameters<typeof renderApp>[1],
+) {
+  const handlers = {
+    onPeriodChange: vi.fn(),
+    onFormatChange: vi.fn(),
+    onSectionsChange: vi.fn(),
+    onDownload: vi.fn(),
+  };
+  renderApp(
+    <DataExportSettings
+      period={{ kind: 'months', months: 3 }}
+      periodInvalid={false}
+      format="json"
+      sections={[...DATA_EXPORT_SECTIONS]}
+      status={{ kind: 'idle' }}
+      offline={false}
+      {...handlers}
+      {...props}
+    />,
+    options,
+  );
+  return handlers;
+}
+
 describe('DataExportSettings', () => {
-  it('offers 1, 3, 6 and 12 months with the given one checked (AC-01)', () => {
-    renderApp(
-      <DataExportSettings
-        months={3}
-        status={{ kind: 'idle' }}
-        offline={false}
-        onMonthsChange={vi.fn()}
-        onDownload={vi.fn()}
-      />,
-    );
-    const radios = screen.getAllByRole('radio');
-    expect(radios.map((radio) => radio.getAttribute('value'))).toEqual(['1', '3', '6', '12']);
+  it('offers 1, 3, 6 and 12 months and a range, with the given one checked (AC-01)', () => {
+    renderSettings();
+    const months = within(screen.getByRole('radiogroup', { name: t.period.label }));
+    expect(months.getAllByRole('radio').map((option) => option.getAttribute('value'))).toEqual([
+      '1',
+      '3',
+      '6',
+      '12',
+      'custom',
+    ]);
     expect(radio('3 meses').checked).toBe(true);
     expect(radio('1 mes').checked).toBe(false);
   });
 
-  it('reports the picked period', async () => {
-    const onMonthsChange = vi.fn();
-    renderApp(
-      <DataExportSettings
-        months={3}
-        status={{ kind: 'idle' }}
-        offline={false}
-        onMonthsChange={onMonthsChange}
-        onDownload={vi.fn()}
-      />,
+  it('reports the picked period, section and format', async () => {
+    const handlers = renderSettings();
+    await userEvent.click(radio('12 meses'));
+    await userEvent.click(screen.getByRole('checkbox', { name: es.app.nav.budgets }));
+    await userEvent.click(radio('CSV'));
+    await userEvent.click(button(t.sections.none));
+    expect(handlers.onPeriodChange).toHaveBeenCalledWith({ kind: 'months', months: 12 });
+    expect(handlers.onSectionsChange).toHaveBeenNthCalledWith(
+      1,
+      DATA_EXPORT_SECTIONS.filter((section) => section !== 'budgets'),
     );
-    await userEvent.click(screen.getByRole('radio', { name: '12 meses' }));
-    expect(onMonthsChange).toHaveBeenCalledWith(12);
+    expect(handlers.onSectionsChange).toHaveBeenNthCalledWith(2, []);
+    expect(handlers.onFormatChange).toHaveBeenCalledWith('csv');
   });
 
-  it('disables the button while preparing and offline', () => {
-    const { rerender } = renderApp(
-      <DataExportSettings
-        months={3}
-        status={{ kind: 'pending' }}
-        offline={false}
-        onMonthsChange={vi.fn()}
-        onDownload={vi.fn()}
-      />,
-    );
-    expect(button(t.actions.downloading).disabled).toBe(true);
+  it('disables the button while preparing, offline, without sections or with a wrong range', () => {
+    const states = [
+      { status: { kind: 'pending' } },
+      { offline: true },
+      { sections: [] },
+      {
+        period: { kind: 'custom', from: '2026-12-01', to: '2026-01-01' },
+        periodInvalid: true,
+      },
+    ] as const;
+    for (const state of states) {
+      renderSettings(state);
+      const name = 'status' in state ? t.actions.downloading : t.actions.download;
+      expect(button(name).disabled).toBe(true);
+      cleanup();
+    }
+  });
 
-    rerender(
-      <DataExportSettings
-        months={3}
-        status={{ kind: 'idle' }}
-        offline
-        onMonthsChange={vi.fn()}
-        onDownload={vi.fn()}
-      />,
-    );
-    expect(button(t.actions.download).disabled).toBe(true);
-    expect(screen.getByText(t.offline)).toBeTruthy();
+  it('says why a range is refused', () => {
+    renderSettings({
+      period: { kind: 'custom', from: '2026-12-01', to: '2026-01-01' },
+      periodInvalid: true,
+    });
+    expect(screen.getByRole('alert').textContent).toContain('24 meses');
   });
 
   it('shows the English copy', () => {
-    renderApp(
-      <DataExportSettings
-        months={1}
-        status={{ kind: 'done', fileName: 'pesly-export-2026-12-19.json' }}
-        offline={false}
-        onMonthsChange={vi.fn()}
-        onDownload={vi.fn()}
-      />,
+    renderSettings(
+      {
+        period: { kind: 'months', months: 1 },
+        status: { kind: 'done', fileName: 'pesly-export-2026-12-19.json' },
+      },
       { locale: 'en' },
     );
     expect(radio('1 month').checked).toBe(true);
@@ -165,37 +191,107 @@ describe('DataExportSettings', () => {
   });
 });
 
+const TAKEN = {
+  id: '11111111-1111-4111-8111-111111111111',
+  from: '2026-09-01',
+  to: '2026-12-19',
+  sections: ['movements', 'goals'],
+  format: 'json',
+  createdAt: '2026-12-19T15:00:00.000Z',
+};
+const RECORDED = { status: 201, body: { exports: [TAKEN] } };
+
 describe('DataExportSettingsContainer', () => {
-  it('downloads the 3-month export as pesly-export-<today>.json (AC-05)', async () => {
+  it('downloads the 3-month export as pesly-export-<today>.json and remembers it (AC-05)', async () => {
     setOnline(true);
-    const { calls } = stubApi({ 'GET /data-export?months=3': { status: 200, body: EXPORT } });
+    const { calls } = stubApi({
+      'GET /data-export?months=3': { status: 200, body: EXPORT },
+      'POST /data-export/recent': RECORDED,
+    });
     renderApp(<DataExportSettingsContainer />);
 
-    await userEvent.click(screen.getByRole('button', { name: t.actions.download }));
+    await userEvent.click(button(t.actions.download));
 
     expect(
       await screen.findByText('Listo: se descargó pesly-export-2026-12-19.json.'),
     ).toBeTruthy();
-    expect(calls.map((call) => call.path)).toEqual(['/data-export?months=3']);
     expect(clicked).toHaveLength(1);
     expect(clicked[0]?.download).toBe('pesly-export-2026-12-19.json');
     expect(blobs[0]?.type).toBe('application/json');
     expect(JSON.parse(await (blobs[0] as Blob).text())).toEqual(EXPORT);
+    expect(await screen.findByText(/JSON · 2 secciones/)).toBeTruthy();
+    expect(calls.map(({ path, body }) => ({ path, body }))).toEqual([
+      { path: '/data-export?months=3', body: undefined },
+      {
+        path: '/data-export/recent',
+        body: {
+          from: '2026-09-01',
+          to: '2026-12-19',
+          sections: [...DATA_EXPORT_SECTIONS],
+          format: 'json',
+        },
+      },
+    ]);
   });
 
-  it('asks for the picked period', async () => {
+  it('leaves the sections not chosen out of the file', async () => {
     setOnline(true);
-    const { calls } = stubApi({
-      'GET /data-export?months=6': { status: 200, body: { ...EXPORT, months: 6 } },
+    stubApi({
+      'GET /data-export?months=3': { status: 200, body: EXPORT },
+      'POST /data-export/recent': RECORDED,
     });
     renderApp(<DataExportSettingsContainer />);
 
-    await userEvent.click(screen.getByRole('radio', { name: '6 meses' }));
-    await userEvent.click(screen.getByRole('button', { name: t.actions.download }));
+    await userEvent.click(button(t.sections.none));
+    await userEvent.click(screen.getByRole('checkbox', { name: es.app.nav.movements }));
+    await userEvent.click(button(t.actions.download));
+    await screen.findByText(/se descargó/);
+
+    const file = JSON.parse(await (blobs[0] as Blob).text()) as object;
+    expect(file).toHaveProperty('movements');
+    expect(file).toHaveProperty('profile');
+    expect(file).not.toHaveProperty('accounts');
+    expect(file).not.toHaveProperty('goals');
+  });
+
+  it('asks for the picked months or the two dates', async () => {
+    setOnline(true);
+    const { calls } = stubApi({});
+    renderApp(<DataExportSettingsContainer />);
+
+    await userEvent.click(radio('6 meses'));
+    await userEvent.click(button(t.actions.download));
+    await screen.findByText(t.errors.failed);
+    await userEvent.click(radio(t.period.custom));
+    fireEvent.change(screen.getByLabelText(t.period.from), { target: { value: '2025-10-01' } });
+    expect(button(t.actions.download).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(t.period.to), { target: { value: '2025-10-31' } });
+    await userEvent.click(button(t.actions.download));
 
     await waitFor(() => {
-      expect(calls.map((call) => call.path)).toEqual(['/data-export?months=6']);
+      expect(calls.map((call) => call.path)).toEqual([
+        '/data-export?months=6',
+        '/data-export?from=2025-10-01&to=2025-10-31',
+      ]);
     });
+  });
+
+  it('makes a recent export again and previews the period', async () => {
+    setOnline(true);
+    const { calls } = stubApi({
+      'GET /data-export/recent': { status: 200, body: { exports: [TAKEN] } },
+      'GET /data-export?from=2026-09-01&to=2026-12-19': { status: 200, body: EXPORT },
+      'POST /data-export/recent': RECORDED,
+    });
+    renderApp(<DataExportSettingsContainer />);
+
+    // The preview first, the recent list second: both load when they come into view.
+    const loads = screen.getAllByRole('button', { name: es.fynix.load });
+    for (const load of loads) await userEvent.click(load);
+    await userEvent.click(await screen.findByRole('button', { name: /Descargar de nuevo/ }));
+
+    expect(await screen.findByText(/se descargó/)).toBeTruthy();
+    expect(calls.some((call) => call.path.startsWith('/reports/income-expenses?from='))).toBe(true);
   });
 
   it('shows an error and keeps the button enabled when the export fails (AC-06)', async () => {
@@ -203,7 +299,7 @@ describe('DataExportSettingsContainer', () => {
     stubApi({ 'GET /data-export?months=3': { status: 500, body: { code: 'INTERNAL' } } });
     renderApp(<DataExportSettingsContainer />);
 
-    await userEvent.click(screen.getByRole('button', { name: t.actions.download }));
+    await userEvent.click(button(t.actions.download));
 
     expect((await screen.findByRole('alert')).textContent).toContain(t.errors.failed);
     expect(button(t.actions.download).disabled).toBe(false);
@@ -218,7 +314,7 @@ describe('DataExportSettingsContainer', () => {
     });
     const { router } = renderApp(<DataExportSettingsContainer />);
 
-    await userEvent.click(screen.getByRole('button', { name: t.actions.download }));
+    await userEvent.click(button(t.actions.download));
 
     await waitFor(() => {
       expect(router.replace).toHaveBeenCalledWith('/es/sign-in');
@@ -230,6 +326,70 @@ describe('DataExportSettingsContainer', () => {
     renderApp(<DataExportSettingsContainer />);
     expect(button(t.actions.download).disabled).toBe(true);
     setOnline(true);
+  });
+});
+
+describe('ExportPreview', () => {
+  const report = {
+    currency: 'ARS' as const,
+    from: '2026-11-01',
+    to: '2026-12-19',
+    months: [
+      { month: '2026-11', income: '100000', expenses: '40000' },
+      { month: '2026-12', income: '0', expenses: '2500' },
+    ],
+    unconvertedShareCount: 0,
+    unconvertedInstallmentCount: 0,
+    unconvertedRefundCount: 0,
+  };
+
+  it('draws a column per month and says when it shows only the last ones', () => {
+    renderApp(<ExportPreview report={report} clamped />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('Mostramos los últimos 2 meses del período.')).toBeTruthy();
+  });
+
+  it('says so when nothing happened', () => {
+    renderApp(
+      <ExportPreview
+        report={{ ...report, months: [{ month: '2026-12', income: '0', expenses: '0' }] }}
+        clamped={false}
+      />,
+    );
+    expect(screen.getByText(t.preview.empty)).toBeTruthy();
+  });
+});
+
+describe('export periods', () => {
+  const TODAY = '2026-12-19';
+
+  it('refuses dates that are missing, crossed, future or too far apart (sad path)', () => {
+    for (const [from, to] of [
+      ['', ''],
+      ['2026-12-10', '2026-12-01'],
+      ['2026-12-20', '2026-12-31'],
+      ['2024-12-01', '2026-12-01'],
+    ] as const) {
+      expect(requestedPeriod({ kind: 'custom', from, to }, TODAY)).toBeNull();
+    }
+  });
+
+  it('previews at most the last twelve months', () => {
+    expect(previewRange({ months: 3 }, TODAY)).toEqual({
+      from: '2026-09-01',
+      to: TODAY,
+      clamped: false,
+    });
+    expect(previewRange({ months: 12 }, TODAY)).toEqual({
+      from: '2026-01-01',
+      to: TODAY,
+      clamped: true,
+    });
+    expect(previewRange({ from: '2026-12-05', to: '2026-12-31' }, TODAY)).toEqual({
+      from: '2026-12-05',
+      to: TODAY,
+      clamped: false,
+    });
   });
 });
 

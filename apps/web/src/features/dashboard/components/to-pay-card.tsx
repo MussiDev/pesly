@@ -1,10 +1,11 @@
 'use client';
 
-import { CloudOff } from 'lucide-react';
+import { CloudOff, CreditCard, Repeat } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { IconTile } from '@/components/ui/icon-tile';
 import { formatShortDate } from '@/features/credit-cards/format-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
@@ -66,6 +67,14 @@ export function ToPayCard({ locale, currency, today, dueSoon, items, queue }: To
             {t('toPay.showAll', { count: items.length })}
           </Button>
         ) : null}
+        {items.length === 0 ? null : (
+          <Link
+            href="/recurring"
+            className="inline-flex min-h-11 items-center justify-self-start text-small font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t('toPay.seeAll')}
+          </Link>
+        )}
         {queue.length === 0 ? null : (
           <ul className="grid min-w-0 gap-2">
             {queue.map((item) => (
@@ -98,26 +107,29 @@ function DueRow({ item, locale, today }: { item: DueItemView; locale: Locale; to
       : t('due', { date });
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+      <IconTile>{item.kind === 'statement' ? <CreditCard /> : <Repeat />}</IconTile>
       <Link
         href={item.href}
-        className="grid min-h-11 min-w-0 flex-1 basis-40 content-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="grid min-h-11 min-w-0 flex-1 basis-40 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="text-body font-medium wrap-anywhere">{name}</span>
-        <span className="text-small font-semibold wrap-anywhere tabular-nums">
+        <span className="text-small font-medium wrap-anywhere">{name}</span>
+        <span className="col-start-2 row-span-2 row-start-1 text-right text-small font-medium wrap-anywhere tabular-nums">
           {item.amounts
             .map(({ currency, value }) => formatMoney(value, currency, locale))
             .join(' + ')}
         </span>
         <span
           className={cn(
-            'text-caption',
+            'col-start-1 text-caption',
             item.overdue ? 'font-semibold text-destructive' : 'text-muted-foreground',
           )}
         >
           {when}
         </span>
         {item.fromAvailable ? null : (
-          <span className="text-caption text-muted-foreground">{t('notFromAvailable')}</span>
+          <span className="col-start-1 text-caption text-muted-foreground">
+            {t('notFromAvailable')}
+          </span>
         )}
       </Link>
       {item.action === 'automatic' ? (
