@@ -103,7 +103,7 @@ export function TopBar({
           <input
             name="q"
             type="search"
-            className="h-10 w-56 bg-transparent text-small outline-none placeholder:text-muted-foreground"
+            className="h-11 w-56 bg-transparent text-small outline-none placeholder:text-muted-foreground"
             aria-label={labels('search')}
             placeholder={labels('search')}
             maxLength={100}
@@ -135,7 +135,7 @@ export function TopBar({
       <Link
         href="/settings/profile"
         aria-label={labels('open')}
-        className="hidden rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-ring desk:block"
+        className="hidden size-11 items-center justify-center rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-ring desk:flex"
       >
         <InitialAvatar name={profileName} />
       </Link>
