@@ -50,6 +50,7 @@ export interface VerifySecondFactorInput {
   challengeToken: string | undefined;
   /** A TOTP code or a recovery code, as typed. */
   code: string;
+  userAgent?: string | undefined;
 }
 
 /** Why a challenge could not be used; for logs only, the answer is the same. */
@@ -90,6 +91,7 @@ export class VerifySecondFactor {
   async execute({
     challengeToken,
     code,
+    userAgent,
   }: VerifySecondFactorInput): Promise<VerifySecondFactorResult> {
     if (!challengeToken) {
       return { outcome: 'expired', reason: 'missing', userId: null, via: null };
@@ -135,10 +137,13 @@ export class VerifySecondFactor {
     try {
       // The version the first factor was checked with: a change committed since makes this
       // session stale on first use.
-      session = await this.deps.startSession.execute({
-        id: decided.user.id,
-        credentialsVersion: decided.challenge.credentialsVersion,
-      });
+      session = await this.deps.startSession.execute(
+        {
+          id: decided.user.id,
+          credentialsVersion: decided.challenge.credentialsVersion,
+        },
+        userAgent,
+      );
     } finally {
       // Only failed guesses keep their units.
       await this.refund(attempt);

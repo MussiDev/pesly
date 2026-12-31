@@ -42,6 +42,7 @@ export interface DisableTwoFactorInput {
   userId: string;
   /** A TOTP code or a recovery code, as typed. */
   code: string;
+  userAgent?: string | undefined;
 }
 
 export interface DisableTwoFactorResult {
@@ -57,7 +58,11 @@ export interface DisableTwoFactorResult {
 export class DisableTwoFactor {
   constructor(private readonly deps: DisableTwoFactorDependencies) {}
 
-  async execute({ userId, code }: DisableTwoFactorInput): Promise<DisableTwoFactorResult> {
+  async execute({
+    userId,
+    code,
+    userAgent,
+  }: DisableTwoFactorInput): Promise<DisableTwoFactorResult> {
     const settings = await this.deps.twoFactor.findByUserId(userId);
     if (!settings?.enabledAt) throw new TwoFactorNotEnabled();
     const user = await this.deps.users.findById(userId);
@@ -108,7 +113,7 @@ export class DisableTwoFactor {
 
     let session: SessionTokens | null = null;
     try {
-      session = await this.deps.startSession.execute({ id: userId, credentialsVersion });
+      session = await this.deps.startSession.execute({ id: userId, credentialsVersion }, userAgent);
     } catch (error) {
       this.deps.reportReissueFailure(error);
     }

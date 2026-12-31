@@ -1,4 +1,8 @@
-import { googleCallbackQuerySchema, googleStartQuerySchema } from '@pesly/shared';
+import {
+  googleCallbackQuerySchema,
+  googleStartQuerySchema,
+  userAgentHeadersSchema,
+} from '@pesly/shared';
 import { Router } from 'express';
 import { validate } from '../../../shared/http/validate';
 import type { Logger } from '../../../shared/logging/logger';
@@ -7,6 +11,8 @@ import { OAUTH_STATE_TTL_MS, type StartGoogleSignIn } from '../../application/st
 import { DEFAULT_LANGUAGE, type Language } from '../../domain/account-defaults';
 import { GOOGLE_CALLBACK_PATH } from '../security/google-oidc-identity-provider';
 import {
+  clearSessionOnlyCookie,
+  isSessionOnly,
   OAUTH_BINDING_COOKIE,
   OAUTH_BINDING_COOKIE_OPTIONS,
   setDeletionGrantCookie,
@@ -60,13 +66,14 @@ export function createGoogleRoutes({
   router.get(
     GOOGLE_CALLBACK_PATH,
     validate(
-      { query: googleCallbackQuerySchema },
-      async ({ query }, { res, cookies, ip, requestId }) => {
+      { query: googleCallbackQuerySchema, headers: userAgentHeadersSchema },
+      async ({ query, headers }, { res, cookies, ip, requestId }) => {
         // Single use whatever the outcome, an unexpected fault included: cleared before any work.
         res.clearCookie(OAUTH_BINDING_COOKIE, OAUTH_BINDING_COOKIE_OPTIONS);
         const result = await completeGoogleSignIn.execute({
           params: query,
           binding: cookies[OAUTH_BINDING_COOKIE],
+          userAgent: headers['user-agent'],
         });
         if (result.outcome === 'failed') {
           // Only a consumed delete_account state is sent back to the delete-account screen (A-11).
@@ -92,6 +99,8 @@ export function createGoogleRoutes({
           res.redirect(deletionScreen(result.language, 'ready'));
           return;
         }
+        // Google sign-in has no "remember me": a flag left by an earlier sign-in does not apply.
+        if (isSessionOnly(cookies)) clearSessionOnlyCookie(res);
         if (result.outcome === 'second_factor_required') {
           logger.info(
             { requestId, ip, userId: result.user.id, via: result.via },

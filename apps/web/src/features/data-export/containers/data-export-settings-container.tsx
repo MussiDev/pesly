@@ -25,7 +25,7 @@ export function DataExportSettingsContainer() {
 
   async function download() {
     setStatus({ kind: 'pending' });
-    const result = await api.getDataExport(months);
+    const result = await api.getDataExport({ months });
     if (!result.ok) {
       if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
       setStatus({ kind: 'failed' });

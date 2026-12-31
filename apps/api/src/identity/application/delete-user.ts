@@ -1,12 +1,5 @@
-import { Email } from '../domain/email';
-import {
-  InvalidCredentials,
-  RateLimited,
-  ReauthenticationRequired,
-  Unauthenticated,
-} from '../domain/errors';
-import { SIGN_IN_ACCOUNT_POLICY, SIGN_IN_IP_POLICY } from './attempt-policies';
-import { UNKNOWN_IP } from './client-ip';
+import { InvalidCredentials, ReauthenticationRequired, Unauthenticated } from '../domain/errors';
+import { checkAccountPassword } from './check-account-password';
 import type { AttemptLimiter } from './ports/attempt-limiter';
 import type { Clock } from './ports/clock';
 import type { DeletionGrantRepository } from './ports/deletion-grant-repository';
@@ -20,7 +13,6 @@ import type { TwoFactorRepository } from './ports/two-factor-repository';
 import type { ErasureGrant, UserDeletionRepository } from './ports/user-deletion-repository';
 import type { User, UserRepository } from './ports/user-repository';
 import { checkSecondFactor } from './require-second-factor';
-import { refundAttempt, reserveAttempt, type ReservedAttempt } from './second-factor-limits';
 
 /** The deletion grant lives 5 minutes (NFR-03). */
 export const DELETION_GRANT_TTL_MS = 5 * 60 * 1000;
@@ -85,7 +77,10 @@ export class DeleteUser {
     if (user.passwordHash === null) {
       grant = await this.checkGrant(user, sessionId, grantToken);
     } else {
-      await this.checkPassword(user.email, user.passwordHash, password, ip ?? UNKNOWN_IP);
+      // A missing password is not a guess, so nothing is reserved for it.
+      if (password === undefined) throw new InvalidCredentials();
+      const { email, passwordHash } = user;
+      await checkAccountPassword(this.deps, { email, passwordHash }, password, ip);
     }
     // A wrong code leaves the grant alone: it is only consumed by the deletion itself.
     if (settings?.enabledAt) await checkSecondFactor(this.deps, user, settings, secondFactorCode);
@@ -126,42 +121,5 @@ export class DeleteUser {
     );
     if (!live) throw new ReauthenticationRequired();
     return { tokenHash, sessionFamilyId: session.familyId, now };
-  }
-
-  /** Reserve-then-refund with the sign-in policies: only failed guesses keep their units. */
-  private async checkPassword(
-    email: string,
-    passwordHash: string,
-    password: string | undefined,
-    ip: string,
-  ): Promise<void> {
-    // Not a guess, so nothing is reserved.
-    if (password === undefined) throw new InvalidCredentials();
-
-    const limiter = this.deps.attemptLimiter;
-    const [account, address] = await Promise.all([
-      reserveAttempt(limiter, [SIGN_IN_ACCOUNT_POLICY], Email.parse(email).value),
-      reserveAttempt(limiter, [SIGN_IN_IP_POLICY], ip),
-    ]);
-    const attempt: ReservedAttempt = {
-      allowed: account.allowed && address.allowed,
-      reservations: [...account.reservations, ...address.reservations],
-    };
-    if (!attempt.allowed) {
-      // Refused before any Argon2id work: not a guess, so it does not count either.
-      await refundAttempt(limiter, attempt, this.deps.reportRefundFailure);
-      throw new RateLimited();
-    }
-
-    let matches: boolean;
-    try {
-      matches = await this.deps.passwordHasher.verify(passwordHash, password);
-    } catch (error) {
-      // A fault is not a failed guess either.
-      await refundAttempt(limiter, attempt, this.deps.reportRefundFailure);
-      throw error;
-    }
-    if (!matches) throw new InvalidCredentials();
-    await refundAttempt(limiter, attempt, this.deps.reportRefundFailure);
   }
 }

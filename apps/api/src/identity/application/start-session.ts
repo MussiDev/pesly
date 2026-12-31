@@ -29,13 +29,17 @@ export class StartSession {
    * if a password change commits meanwhile, the session is created stale and rejected on first
    * use (AC-10).
    */
-  async execute(user: Pick<User, 'id' | 'credentialsVersion'>): Promise<SessionTokens> {
+  async execute(
+    user: Pick<User, 'id' | 'credentialsVersion'>,
+    userAgent?: string,
+  ): Promise<SessionTokens> {
     const refreshToken = this.deps.tokenGenerator.generate();
     const session = await this.deps.sessions.create({
       userId: user.id,
       refreshTokenHash: this.deps.tokenGenerator.hash(refreshToken),
       lastUsedAt: this.deps.clock.now(),
       credentialsVersion: user.credentialsVersion,
+      userAgent: userAgent ?? null,
     });
     const accessToken = await this.deps.accessTokens.issue({
       userId: user.id,

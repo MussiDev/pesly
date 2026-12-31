@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, min, ne, type SQL } from 'drizzle-orm';
 import { SESSION_IDLE_LIMIT_MS } from '../../application/get-current-session';
 import { Unauthenticated } from '../../domain/errors';
 import type {
+  LiveFamily,
   NewSession,
   Session,
   SessionRepository,
@@ -94,5 +95,70 @@ export class DrizzleSessionRepository implements SessionRepository {
       )
       .limit(1);
     return live !== undefined;
+  }
+
+  async listLiveFamilies(
+    userId: string,
+    credentialsVersion: number,
+    now: Date,
+  ): Promise<LiveFamily[]> {
+    const idleSince = new Date(now.getTime() - SESSION_IDLE_LIMIT_MS);
+    const started = this.db
+      .select({
+        familyId: sessions.familyId,
+        signedInAt: min(sessions.createdAt).as('signed_in_at'),
+      })
+      .from(sessions)
+      .where(eq(sessions.userId, userId))
+      .groupBy(sessions.familyId)
+      .as('started');
+    const rows = await this.db
+      .select({
+        familyId: sessions.familyId,
+        userAgent: sessions.userAgent,
+        createdAt: sessions.createdAt,
+        signedInAt: started.signedInAt,
+        lastUsedAt: sessions.lastUsedAt,
+      })
+      .from(sessions)
+      .innerJoin(started, eq(started.familyId, sessions.familyId))
+      .where(
+        and(
+          eq(sessions.userId, userId),
+          eq(sessions.credentialsVersion, credentialsVersion),
+          isNull(sessions.revokedAt),
+          gt(sessions.lastUsedAt, idleSince),
+        ),
+      )
+      .orderBy(desc(sessions.lastUsedAt), sessions.familyId);
+    return rows.map(({ createdAt, signedInAt, ...row }) => ({
+      ...row,
+      signedInAt: signedInAt ?? createdAt,
+    }));
+  }
+
+  revokeFamilyOfUser(userId: string, familyId: string, at: Date): Promise<boolean> {
+    return this.revokeTwice(eq(sessions.userId, userId), eq(sessions.familyId, familyId), at);
+  }
+
+  async revokeOtherFamilies(userId: string, keepFamilyId: string, at: Date): Promise<void> {
+    await this.revokeTwice(eq(sessions.userId, userId), ne(sessions.familyId, keepFamilyId), at);
+  }
+
+  /**
+   * A rotation committing meanwhile leaves a successor the first statement cannot see: it only
+   * waited for the replaced row. The second statement sees it, so an ended session stays ended.
+   */
+  private async revokeTwice(ofUser: SQL, ofFamilies: SQL, at: Date): Promise<boolean> {
+    let ended = 0;
+    for (let pass = 0; pass < 2; pass += 1) {
+      const revoked = await this.db
+        .update(sessions)
+        .set({ revokedAt: at })
+        .where(and(ofUser, ofFamilies, isNull(sessions.revokedAt)))
+        .returning({ id: sessions.id });
+      ended += revoked.length;
+    }
+    return ended > 0;
   }
 }

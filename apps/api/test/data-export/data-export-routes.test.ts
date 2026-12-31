@@ -401,3 +401,108 @@ describe('GET /data-export', () => {
     expect(unverified.status).toBe(403);
   });
 });
+
+describe('a period given as two dates', () => {
+  it('holds only the days between them, and the goals with their entries', async () => {
+    const s = setup();
+    const ana = await s.addUser('ana');
+    const own = await seedOwnedData(ana.id, 'ana');
+    await expense(ana.id, own.bank, own.food, 100n, '2026-10-01T02:59:00Z');
+    const first = await expense(ana.id, own.bank, own.food, 200n, '2026-10-01T03:00:00Z');
+    const last = await expense(ana.id, own.bank, own.food, 300n, '2026-11-01T02:59:00Z');
+    await expense(ana.id, own.bank, own.food, 400n, '2026-11-01T03:00:00Z');
+    const goal = await insert(
+      "insert into goals (owner_id, name, target_amount, currency) values ($1, 'Trip', 90000, 'USD')",
+      [ana.id],
+    );
+    await insert(
+      "insert into goal_entries (goal_id, owner_id, kind, amount) values ($1, $2, 'contribution', 1500)",
+      [goal, ana.id],
+    );
+
+    const data = await exportOf(s.app, ana.cookies, '?from=2026-10-01&to=2026-10-31');
+
+    expect(data).toMatchObject({ from: '2026-10-01', to: '2026-10-31', months: null });
+    expect(data.movements.map((movement) => movement.id)).toEqual([first, last]);
+    expect(data.goals).toMatchObject([
+      { name: 'Trip', targetAmount: '90000', entries: [{ kind: 'contribution', amount: '1500' }] },
+    ]);
+  });
+
+  it('ends today when the end is later', async () => {
+    const s = setup();
+    const ana = await s.addUser('ana');
+    expect((await exportOf(s.app, ana.cookies, '?from=2026-12-01&to=2026-12-31')).to).toBe(
+      '2026-12-19',
+    );
+  });
+
+  it.each([
+    '?from=2026-10-01',
+    '?from=2026-10-31&to=2026-10-01',
+    '?from=2024-01-01&to=2026-10-01',
+    '?from=2026-12-25&to=2026-12-31',
+    '?from=nope&to=2026-10-01',
+  ])('answers 400 for %s (sad path)', async (query) => {
+    const s = setup();
+    const ana = await s.addUser('ana');
+    const response = await request(s.app)
+      .get(`/data-export${query}`)
+      .set('Cookie', cookieHeader(ana.cookies));
+    expect(response.status).toBe(400);
+  });
+});
+
+describe('/data-export/recent', () => {
+  const TAKEN = {
+    from: '2026-10-01',
+    to: '2026-10-31',
+    sections: ['movements', 'goals'],
+    format: 'csv',
+  };
+  type App = Parameters<typeof request>[0];
+  type Cookies = Parameters<typeof cookieHeader>[0];
+  const record = (app: App, cookies: Cookies, body: object) =>
+    request(app)
+      .post('/data-export/recent')
+      .set(trustedHeaders)
+      .set('Cookie', cookieHeader(cookies))
+      .send(body);
+  const recent = (app: App, cookies: Cookies) =>
+    request(app).get('/data-export/recent').set('Cookie', cookieHeader(cookies));
+
+  it('keeps the last ten of each user, the newest first', async () => {
+    const s = setup();
+    const ana = await s.addUser('ana');
+    const bob = await s.addUser('bob');
+    for (let day = 10; day < 22; day += 1) {
+      const response = await record(s.app, ana.cookies, { ...TAKEN, to: `2026-10-${String(day)}` });
+      expect(response.status).toBe(201);
+    }
+
+    const { exports } = (await recent(s.app, ana.cookies)).body as { exports: { to: string }[] };
+
+    expect(exports).toHaveLength(10);
+    expect(exports[0]).toMatchObject({ ...TAKEN, to: '2026-10-21' });
+    expect(exports.at(-1)?.to).toBe('2026-10-12');
+    expect((await recent(s.app, bob.cookies)).body).toEqual({ exports: [] });
+  });
+
+  it.each([
+    { sections: [] },
+    { sections: ['movements', 'movements'] },
+    { sections: ['passwords'] },
+    { format: 'pdf' },
+    { from: '2026-11-01' },
+  ])('answers 400 for %j (sad path)', async (change) => {
+    const s = setup();
+    const ana = await s.addUser('ana');
+    expect((await record(s.app, ana.cookies, { ...TAKEN, ...change })).status).toBe(400);
+  });
+
+  it('answers 401 without a session (sad path)', async () => {
+    const s = setup();
+    expect((await recent(s.app, {})).status).toBe(401);
+    expect((await record(s.app, {}, TAKEN)).status).toBe(401);
+  });
+});

@@ -14,6 +14,9 @@ const stored: Profile = {
   userId: USER_ID,
   email: 'ana@example.com',
   displayName: null,
+  phone: null,
+  birthDate: null,
+  country: null,
   hasPassword: true,
   defaultRateType: 'mep',
   displayCurrency: 'ARS',
@@ -54,6 +57,9 @@ describe('GetProfile', () => {
     expect(view).toEqual({
       displayName: null,
       email: 'ana@example.com',
+      phone: null,
+      birthDate: null,
+      country: null,
       twoFactorEnabled: true,
       deletionReauth: 'password',
       preferences: {
@@ -138,6 +144,9 @@ describe('UpdateProfile', () => {
     expect(view).toEqual({
       displayName: 'Ana',
       email: 'ana@example.com',
+      phone: null,
+      birthDate: null,
+      country: null,
       twoFactorEnabled: false,
       deletionReauth: 'password',
       preferences: {

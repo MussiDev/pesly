@@ -232,6 +232,16 @@ import {
   pushSubscriptionRequestSchema,
   pushSubscriptionResponseSchema,
   unsubscribeRequestSchema,
+  notificationPreferencesSchema,
+  type NotificationPreferences,
+  changePasswordRequestSchema,
+  deviceSessionsResponseSchema,
+  type ChangePasswordRequest,
+  type DeviceSessionsResponse,
+  recentDataExportsResponseSchema,
+  recordDataExportRequestSchema,
+  type RecentDataExportsResponse,
+  type RecordDataExportRequest,
   type PushConfigResponse,
   type PushSubscriptionRequest,
   type PushSubscriptionResponse,
@@ -260,6 +270,7 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Keys of the `errors` namespace in the i18n catalogs; the API only ever sends codes. */
 export type ApiErrorKey =
+  | 'passwordNotSet'
   | 'invalidCredentials'
   | 'passwordTooShort'
   | 'passwordBreached'
@@ -386,6 +397,7 @@ const MESSAGE_KEY_BY_CODE: Record<ApiFailureCode, ApiErrorKey> = {
   TOKEN_INVALID: 'tokenInvalid',
   RATE_LIMITED: 'retryLater',
   PASSWORD_CHECK_UNAVAILABLE: 'retryLater',
+  PASSWORD_NOT_SET: 'passwordNotSet',
   NETWORK: 'network',
   UNAUTHENTICATED: 'unauthenticated',
   EMAIL_NOT_VERIFIED: 'emailNotVerified',
@@ -592,6 +604,9 @@ export type ListMovementsParams = Partial<
   >
 >;
 
+/** Whole months before the current one, or exactly the days between two dates. */
+export type DataExportPeriod = { months: DataExportMonths } | { from: string; to: string };
+
 /** Filters of the two flow reports; whatever is undefined is not sent. */
 export interface ReportFlowParams {
   from?: string | undefined;
@@ -673,6 +688,12 @@ export interface ApiClient {
   signIn(body: SignInRequest): Promise<ApiResult<SignInResponse>>;
   signOut(): Promise<ApiResult<undefined>>;
   getSession(): Promise<ApiResult<SessionResponse>>;
+  /** The browsers the account is open on, this one first. */
+  listDeviceSessions(): Promise<ApiResult<DeviceSessionsResponse>>;
+  endDeviceSession(id: string): Promise<ApiResult<undefined>>;
+  endOtherSessions(): Promise<ApiResult<undefined>>;
+  /** Answers with new session cookies: every other session of the user ends. */
+  changePassword(body: ChangePasswordRequest): Promise<ApiResult<undefined>>;
   requestPasswordReset(body: PasswordResetRequest): Promise<ApiResult<PasswordResetResponse>>;
   confirmPasswordReset(
     body: PasswordResetConfirmRequest,
@@ -726,7 +747,10 @@ export interface ApiClient {
   /** The home dashboard read; sent with no query (spec DISC-001-09c FR-18). */
   getDashboard(): Promise<ApiResult<DashboardResponse>>;
   /** FEAT-018: the user's data of the current month and `months` whole months before it. */
-  getDataExport(months: DataExportMonths): Promise<ApiResult<DataExportResponse>>;
+  getDataExport(period: DataExportPeriod): Promise<ApiResult<DataExportResponse>>;
+  /** What was exported lately: the choices, never the files. */
+  getRecentDataExports(): Promise<ApiResult<RecentDataExportsResponse>>;
+  recordDataExport(body: RecordDataExportRequest): Promise<ApiResult<RecentDataExportsResponse>>;
   /** Net worth series; with no query the API answers its default 12 months ending today. */
   getNetWorthSeries(query?: NetWorthParams): Promise<ApiResult<NetWorthResponse>>;
   /** Spending by category over a range; needs a connection. */
@@ -1000,6 +1024,10 @@ export interface ApiClient {
   /** Only the given fields are sent; an empty body is refused before any request. */
   updateBudget(id: string, body: UpdateBudgetRequest): Promise<ApiResult<BudgetResponse>>;
   deleteBudget(id: string): Promise<ApiResult<undefined>>;
+  getNotificationPreferences(): Promise<ApiResult<NotificationPreferences>>;
+  saveNotificationPreferences(
+    body: NotificationPreferences,
+  ): Promise<ApiResult<NotificationPreferences>>;
   getPushConfig(): Promise<ApiResult<PushConfigResponse>>;
   /** Only the endpoint and the two keys are sent; a body that fails the shared schema is refused before any request. */
   storePushSubscription(
@@ -1265,6 +1293,36 @@ export function createApiClient({
         response: sessionResponseSchema,
         refreshOnUnauthenticated: true,
       }),
+    listDeviceSessions: () =>
+      request({
+        method: 'GET',
+        path: '/auth/sessions',
+        response: deviceSessionsResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    endDeviceSession: (id) =>
+      request({
+        method: 'DELETE',
+        path: `/auth/sessions/${encodeURIComponent(id)}`,
+        response: null,
+        refreshOnUnauthenticated: true,
+      }),
+    endOtherSessions: () =>
+      request({
+        method: 'POST',
+        path: '/auth/sessions/end-others',
+        body: {},
+        response: null,
+        refreshOnUnauthenticated: true,
+      }),
+    changePassword: (body) =>
+      request({
+        method: 'POST',
+        path: '/auth/password/change',
+        body: changePasswordRequestSchema.parse(body),
+        response: null,
+        refreshOnUnauthenticated: true,
+      }),
     requestPasswordReset: (body) =>
       request({
         method: 'POST',
@@ -1484,11 +1542,30 @@ export function createApiClient({
         response: dashboardResponseSchema,
         refreshOnUnauthenticated: true,
       }),
-    getDataExport: (months) =>
+    getDataExport: (period) =>
       request({
         method: 'GET',
-        path: `/data-export?months=${String(months)}`,
+        path: `/data-export?${
+          'months' in period
+            ? `months=${String(period.months)}`
+            : new URLSearchParams({ from: period.from, to: period.to }).toString()
+        }`,
         response: dataExportResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    getRecentDataExports: () =>
+      request({
+        method: 'GET',
+        path: '/data-export/recent',
+        response: recentDataExportsResponseSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    recordDataExport: (body) =>
+      request({
+        method: 'POST',
+        path: '/data-export/recent',
+        body: recordDataExportRequestSchema.parse(body),
+        response: recentDataExportsResponseSchema,
         refreshOnUnauthenticated: true,
       }),
     getNetWorthSeries: (query) =>
@@ -2520,6 +2597,21 @@ export function createApiClient({
       onBudget(id, (path) =>
         request({ method: 'DELETE', path, response: null, refreshOnUnauthenticated: true }),
       ),
+    getNotificationPreferences: () =>
+      request({
+        method: 'GET',
+        path: '/push/preferences',
+        response: notificationPreferencesSchema,
+        refreshOnUnauthenticated: true,
+      }),
+    saveNotificationPreferences: (body) =>
+      request({
+        method: 'PUT',
+        path: '/push/preferences',
+        body: notificationPreferencesSchema.parse(body),
+        response: notificationPreferencesSchema,
+        refreshOnUnauthenticated: true,
+      }),
     getPushConfig: () =>
       request({
         method: 'GET',

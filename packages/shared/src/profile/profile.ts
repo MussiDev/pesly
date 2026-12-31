@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { emailInputSchema } from '../auth/credentials';
 import { LANGUAGE_VALUES } from '../auth/sign-in';
+import { calendarDateSchema } from '../credit-cards/credit-card';
 import { rateTypeSchema } from '../rate-types';
+import { COUNTRY_CODES } from './countries';
 import { ianaTimeZoneSchema } from './time-zone';
 
 export const DISPLAY_NAME_MAX_CODE_POINTS = 50;
@@ -26,6 +28,21 @@ export const displayNameSchema = z
     { message: `must be between 1 and ${DISPLAY_NAME_MAX_CODE_POINTS} characters` },
   );
 
+/** International format: `+`, country code and number, digits only. */
+export const phoneSchema = z.string().regex(/^\+[1-9][0-9]{7,14}$/);
+
+const EARLIEST_BIRTH_DATE = '1900-01-01';
+
+/** A past calendar date; compared with the UTC day, which is never behind Argentina's. */
+export const birthDateSchema = calendarDateSchema.refine(
+  (value) => value >= EARLIEST_BIRTH_DATE && value <= new Date().toISOString().slice(0, 10),
+  { message: 'must be a past date' },
+);
+
+export const countrySchema = z
+  .string()
+  .refine((value) => COUNTRY_CODES.includes(value), { message: 'must be an ISO 3166-1 code' });
+
 export const updateProfileRequestSchema = z
   .object({
     displayName: displayNameSchema.optional(),
@@ -35,6 +52,10 @@ export const updateProfileRequestSchema = z
     displayCurrency: z.enum(DISPLAY_CURRENCY_VALUES).optional(),
     timeZone: ianaTimeZoneSchema.optional(),
     language: z.enum(LANGUAGE_VALUES).optional(),
+    // Optional personal details: null clears one.
+    phone: phoneSchema.nullable().optional(),
+    birthDate: birthDateSchema.nullable().optional(),
+    country: countrySchema.nullable().optional(),
   })
   .refine(
     (value) =>
@@ -42,7 +63,10 @@ export const updateProfileRequestSchema = z
       value.defaultRateType !== undefined ||
       value.displayCurrency !== undefined ||
       value.timeZone !== undefined ||
-      value.language !== undefined,
+      value.language !== undefined ||
+      value.phone !== undefined ||
+      value.birthDate !== undefined ||
+      value.country !== undefined,
     { message: 'at least one changeable field is required' },
   );
 
@@ -51,6 +75,10 @@ export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
 export const profileResponseSchema = z.object({
   displayName: z.string().nullable(),
   email: z.string(),
+  // Left out by an API older than these fields.
+  phone: z.string().nullish(),
+  birthDate: z.string().nullish(),
+  country: z.string().nullish(),
   twoFactorEnabled: z.boolean(),
   // How the account proves itself to delete: with a password, or by signing in again with Google.
   deletionReauth: z.enum(['password', 'google']),

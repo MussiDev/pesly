@@ -740,6 +740,28 @@ const REGISTRY: readonly RegisteredTable[] = [
     },
   },
   {
+    table: 'notification_preferences',
+    userColumn: 'user_id',
+    policy: 'cascade',
+    seed: async (context) => {
+      await query(context, 'insert into notification_preferences (user_id) values ($1)', [
+        context.userId,
+      ]);
+    },
+  },
+  {
+    table: 'data_exports',
+    userColumn: 'owner_id',
+    policy: 'cascade',
+    seed: async (context) => {
+      await query(
+        context,
+        "insert into data_exports (owner_id, from_date, to_date, sections, format) values ($1, '2026-10-01', '2026-10-31', '{accounts}', 'json')",
+        [context.userId],
+      );
+    },
+  },
+  {
     table: 'push_deliveries',
     userColumn: 'notice_id',
     rowsSql:

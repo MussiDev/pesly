@@ -212,7 +212,8 @@
       "pending": "Iniciando sesión…",
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "noAccount": "¿No tenés una cuenta?",
-      "registerLink": "Creá una cuenta"
+      "registerLink": "Creá una cuenta",
+      "remember": "Recordarme en este dispositivo"
     },
     "forgotPassword": {
       "title": "Restablecé tu contraseña",
@@ -398,7 +399,11 @@
         "netWorth": "Patrimonio"
       }
     },
-    "hiddenAmount": "Monto oculto"
+    "hiddenAmount": "Monto oculto",
+    "password": {
+      "show": "Mostrar contraseña",
+      "hide": "Ocultar contraseña"
+    }
   },
   "errors": {
     "invalidCredentials": "Email o contraseña incorrectos",
@@ -492,7 +497,11 @@
     "offlineNoCopy": "Abrí esta pantalla una vez con conexión para que pueda funcionar sin ella.",
     "offlineSaveFailed": "No pudimos guardar este movimiento en tu dispositivo. Revisá que tenga espacio libre y volvé a intentarlo.",
     "totpCodeFormat": "Ingresá los 6 dígitos del código.",
-    "secondFactorCodeFormat": "Ingresá un código de 6 dígitos o un código de recuperación."
+    "secondFactorCodeFormat": "Ingresá un código de 6 dígitos o un código de recuperación.",
+    "passwordNotSet": "Tu cuenta todavía no tiene contraseña. Creá una con el enlace que te enviamos por correo.",
+    "passwordSame": "La nueva contraseña tiene que ser distinta de la actual.",
+    "passwordMismatch": "Las contraseñas no coinciden.",
+    "currentPasswordWrong": "La contraseña actual no es correcta."
   },
   "accounts": {
     "title": "Cuentas",
@@ -1442,7 +1451,7 @@
   },
   "notifications": {
     "title": "Notificaciones",
-    "subtitle": "Elegí si este dispositivo te avisa cuando llega un aviso.",
+    "subtitle": "Elegí qué te avisamos en tus dispositivos y en qué horario.",
     "card": {
       "title": "Notificaciones push en este dispositivo",
       "description": "Enviamos una alerta breve, sin montos ni nombres de cuentas. Cada dispositivo se activa o desactiva por separado."
@@ -1480,19 +1489,57 @@
       "enable": "No pudimos activar las notificaciones. Intentá de nuevo.",
       "disable": "No pudimos desactivar las notificaciones. Siguen activadas. Intentá de nuevo.",
       "sync": "No pudimos actualizar este dispositivo. Las notificaciones siguen activadas. Intentá de nuevo."
+    },
+    "preferences": {
+      "title": "Qué te avisamos",
+      "description": "Vale para todos tus dispositivos. Los avisos siempre quedan guardados en la app.",
+      "kinds": {
+        "recurring": {
+          "title": "Pagos recurrentes",
+          "description": "Recordatorios y pagos que se registraron o quedaron pendientes."
+        },
+        "cards": {
+          "title": "Vencimientos de tarjetas",
+          "description": "Cuando se acerca el vencimiento de un resumen."
+        },
+        "groups": {
+          "title": "Grupos",
+          "description": "Gastos y pagos nuevos en tus grupos."
+        }
+      },
+      "budgets": "Las alertas de presupuestos aparecen solo dentro de la app.",
+      "saving": "Guardando…",
+      "saved": "Cambios guardados.",
+      "failed": "No pudimos guardar el cambio. Intentá de nuevo."
+    },
+    "hours": {
+      "title": "Horario de avisos",
+      "description": "Fuera de este horario guardamos los avisos y los enviamos cuando vuelve a empezar.",
+      "toggle": "Limitar el horario",
+      "from": "Desde",
+      "to": "Hasta",
+      "submit": "Guardar horario",
+      "invalid": "Dejá al menos una hora entre el inicio y el final.",
+      "zone": "En la zona horaria de tu perfil."
     }
   },
   "dataExport": {
     "title": "Exportar datos",
-    "subtitle": "Descargá tus datos de los últimos meses en un archivo para analizarlos fuera de Pesly.",
+    "subtitle": "Descargá tus datos en un archivo para analizarlos fuera de Pesly.",
     "card": {
       "title": "Tus datos",
-      "description": "Un archivo JSON con tus cuentas, categorías, movimientos con etiquetas, tarjetas, resúmenes, cuotas, tu parte de los gastos de grupo, pagos recurrentes y presupuestos."
+      "description": "Elegí el período, los datos y el formato del archivo.",
+      "json": "El JSON sirve para procesar los datos con otras herramientas; los importes van en centavos."
     },
     "period": {
       "label": "Período",
       "hint": "El mes en curso y los meses completos anteriores.",
-      "option": "{count, plural, one {# mes} other {# meses}}"
+      "option": "{count, plural, one {# mes} other {# meses}}",
+      "custom": "Elegir fechas",
+      "from": "Desde",
+      "to": "Hasta",
+      "invalid": "Elegí un rango de hasta {max} meses que no empiece después de hoy.",
+      "customHint": "Hasta {max} meses."
     },
     "actions": {
       "download": "Descargar",
@@ -1503,11 +1550,31 @@
     "errors": {
       "failed": "No pudimos preparar el archivo. Probá de nuevo."
     },
-    "privacy": "El archivo tiene montos, notas y nombres: compartilo solo con quien quieras."
+    "privacy": "El archivo tiene montos, notas y nombres: compartilo solo con quien quieras.",
+    "sections": {
+      "all": "Seleccionar todo",
+      "none": "Quitar todo"
+    },
+    "preview": {
+      "title": "Vista previa",
+      "description": "Ingresos y gastos del período, en {currency}.",
+      "clamped": "Mostramos los últimos {count} meses del período.",
+      "empty": "No hay ingresos ni gastos en este período.",
+      "unavailable": "Elegí un período válido para ver la vista previa."
+    },
+    "recent": {
+      "title": "Exportaciones recientes",
+      "description": "Guardamos lo que elegiste, no el archivo: al descargar de nuevo usamos tus datos actuales.",
+      "empty": "Todavía no exportaste nada.",
+      "range": "{from} a {to}",
+      "detail": "{format} · {count, plural, one {# sección} other {# secciones}} · {date}",
+      "again": "Descargar de nuevo",
+      "againOf": "Descargar de nuevo: {range}, {format}"
+    }
   },
   "security": {
     "title": "Seguridad",
-    "subtitle": "Protegé tu cuenta con un segundo paso al iniciar sesión.",
+    "subtitle": "Tu contraseña, la verificación en dos pasos y los dispositivos con tu sesión abierta.",
     "enabledNotice": "Activaste la verificación en dos pasos. Cerramos tus otras sesiones.",
     "disabledNotice": "Desactivaste la verificación en dos pasos. Cerramos tus otras sesiones.",
     "twoFactor": {
@@ -1550,6 +1617,38 @@
       "submit": "Desactivar",
       "pending": "Desactivando…",
       "cancel": "Cancelar"
+    },
+    "password": {
+      "title": "Cambiar contraseña",
+      "description": "Al guardarla cerramos tu sesión en los demás dispositivos.",
+      "current": "Contraseña actual",
+      "new": "Nueva contraseña",
+      "confirm": "Repetí la nueva contraseña",
+      "checks": "Requisitos",
+      "length": "Al menos 10 caracteres",
+      "different": "Distinta de la actual",
+      "match": "Las dos coinciden",
+      "met": "cumplido",
+      "unmet": "pendiente",
+      "submit": "Actualizar contraseña",
+      "pending": "Actualizando…",
+      "done": "Actualizamos tu contraseña y cerramos tus otras sesiones.",
+      "googleOnly": "Ingresás con Google y tu cuenta no tiene contraseña. Podés crear una con un enlace que enviamos a tu correo.",
+      "create": "Crear una contraseña"
+    },
+    "sessions": {
+      "title": "Sesiones activas",
+      "description": "Los navegadores donde tu cuenta está abierta.",
+      "device": "{browser} en {system}",
+      "unknown": "Navegador sin identificar",
+      "current": "Este dispositivo",
+      "lastUsed": "Último uso: {date}",
+      "signedIn": "Inicio: {date}",
+      "end": "Cerrar",
+      "endOf": "Cerrar la sesión de {device}",
+      "endOthers": "Cerrar las demás sesiones",
+      "ended": "Sesión cerrada.",
+      "othersEnded": "Cerramos tus demás sesiones."
     }
   },
   "profile": {
@@ -1566,7 +1665,12 @@
       "twoFactorOn": "Activada",
       "twoFactorOff": "Desactivada",
       "submit": "Guardar perfil",
-      "pending": "Guardando…"
+      "pending": "Guardando…",
+      "phone": "Teléfono",
+      "phoneHint": "Opcional, con código de país: +54 9 11 1234 5678.",
+      "birthDate": "Fecha de nacimiento",
+      "country": "País",
+      "noCountry": "Sin indicar"
     },
     "preferences": {
       "title": "Preferencias",
@@ -1605,8 +1709,13 @@
     "errors": {
       "displayNameRequired": "Ingresá un nombre para mostrar.",
       "displayNameTooLong": "El nombre para mostrar puede tener como máximo 50 caracteres.",
-      "timeZoneInvalid": "Elegí una zona horaria de la lista."
-    }
+      "timeZoneInvalid": "Elegí una zona horaria de la lista.",
+      "phoneInvalid": "Ingresá el teléfono con código de país, por ejemplo +5491112345678.",
+      "birthDateInvalid": "Ingresá una fecha de nacimiento válida.",
+      "countryInvalid": "Elegí un país de la lista."
+    },
+    "unnamed": "Sin nombre",
+    "edit": "Editar perfil"
   },
   "deleteUser": {
     "title": "Eliminar cuenta",

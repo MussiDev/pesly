@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { PUSH_MAX_ATTEMPTS as MAX_ATTEMPTS } from '@pesly/shared';
+import { isIanaTimeZone, PUSH_MAX_ATTEMPTS as MAX_ATTEMPTS, type NoticeKind } from '@pesly/shared';
 import type { Database } from '../../../shared/db/client';
 import type {
   DueDelivery,
@@ -8,13 +8,14 @@ import type {
 } from '../../application/ports/push-delivery-queue';
 
 export const LEASE_SECONDS = 120;
+const DEFAULT_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 const FINAL_STATUSES: readonly string[] = ['sent', 'failed', 'skipped'];
 
 interface ClaimedRow extends Record<string, unknown> {
   id: string;
   attempts: number;
   notice_id: string;
-  kind: string;
+  kind: NoticeKind;
   text: string;
   due_date: string;
   read_at: Date | null;
@@ -23,6 +24,12 @@ interface ClaimedRow extends Record<string, unknown> {
   group_id: string | null;
   payment_id: string;
   language: 'es' | 'en';
+  time_zone: string;
+  recurring: boolean;
+  cards: boolean;
+  groups: boolean;
+  active_from: number | null;
+  active_to: number | null;
   subscription_id: string;
   subscription_owner_id: string;
   endpoint: string;
@@ -63,12 +70,15 @@ export class DrizzlePushDeliveryQueue implements PushDeliveryQueue {
       select c.id, c.attempts, c.notice_id, n.kind, n.text, n.due_date::text as due_date,
              n.read_at, n.created_at as notice_created_at, n.owner_id as notice_owner_id, n.group_id,
              n.payment_id,
-             u.language,
+             u.language, u.time_zone,
+             coalesce(p.recurring, true) as recurring, coalesce(p.cards, true) as cards,
+             coalesce(p.groups, true) as groups, p.active_from, p.active_to,
              c.subscription_id, s.user_id as subscription_owner_id, s.endpoint, s.p256dh, s.auth
       from claimed c
       join notices n on n.id = c.notice_id
       join push_subscriptions s on s.id = c.subscription_id
       join users u on u.id = n.owner_id
+      left join notification_preferences p on p.user_id = n.owner_id
       order by c.next_attempt_at, c.id`);
 
     return result.rows.map((row) => ({
@@ -84,6 +94,17 @@ export class DrizzlePushDeliveryQueue implements PushDeliveryQueue {
       noticeGroupId: row.group_id,
       noticeSubjectId: row.payment_id,
       ownerLanguage: row.language,
+      // Registration can have stored a zone `Intl` does not list.
+      ownerTimeZone: isIanaTimeZone(row.time_zone) ? row.time_zone : DEFAULT_TIME_ZONE,
+      ownerPreferences: {
+        recurring: row.recurring,
+        cards: row.cards,
+        groups: row.groups,
+        activeHours:
+          row.active_from === null || row.active_to === null
+            ? null
+            : { from: row.active_from, to: row.active_to },
+      },
       subscriptionId: row.subscription_id,
       subscriptionOwnerId: row.subscription_owner_id,
       pushUrl: row.endpoint,
@@ -123,6 +144,15 @@ export class DrizzlePushDeliveryQueue implements PushDeliveryQueue {
       update push_deliveries
       set next_attempt_at = ${nextAttemptAt.toISOString()}::timestamptz, lease_until = null,
           updated_at = ${now.toISOString()}::timestamptz
+      where id = ${id}::uuid and status = 'pending'`);
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  async hold(id: string, until: Date, now: Date): Promise<boolean> {
+    const result = await this.db.execute(sql`
+      update push_deliveries
+      set next_attempt_at = ${until.toISOString()}::timestamptz, lease_until = null,
+          attempts = greatest(attempts - 1, 0), updated_at = ${now.toISOString()}::timestamptz
       where id = ${id}::uuid and status = 'pending'`);
     return (result.rowCount ?? 0) > 0;
   }

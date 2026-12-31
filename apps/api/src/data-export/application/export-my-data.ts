@@ -1,7 +1,6 @@
-import type { DataExportMonths } from '@pesly/shared';
 import type { AccessScope } from '../../shared/access';
 import type { ExportData, ExportWindow } from '../domain/export-data';
-import { exportWindow } from '../domain/export-window';
+import { windowOfPeriod, type ExportPeriod } from '../domain/export-window';
 import type { Clock } from './ports/clock';
 import type { DataExportReader } from './ports/data-export-reader';
 
@@ -18,10 +17,10 @@ export class ExportMyData {
     private readonly clock: Clock,
   ) {}
 
-  async execute(scope: AccessScope, months: DataExportMonths): Promise<ExportResult> {
+  async execute(scope: AccessScope, period: ExportPeriod): Promise<ExportResult> {
     const generatedAt = this.clock.now();
     const timeZone = await this.reader.timeZoneOf(scope);
-    const window = exportWindow(generatedAt, timeZone, months);
+    const window = windowOfPeriod(generatedAt, timeZone, period);
     const data = await this.reader.read(scope, window);
     return { generatedAt, window, data };
   }

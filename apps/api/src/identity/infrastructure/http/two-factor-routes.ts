@@ -7,6 +7,7 @@ import {
   twoFactorEnableResponseSchema,
   twoFactorSetupResponseSchema,
   twoFactorStatusResponseSchema,
+  userAgentHeadersSchema,
 } from '@pesly/shared';
 import { Router, type RequestHandler } from 'express';
 import { requireVerifiedEmail } from '../../../shared/http/require-verified-email';
@@ -25,6 +26,7 @@ import {
 } from '../../domain/errors';
 import {
   clearSignInChallengeCookie,
+  isSessionOnly,
   setSessionCookies,
   SIGN_IN_CHALLENGE_COOKIE,
 } from './session-cookies';
@@ -89,12 +91,16 @@ export function createTwoFactorRoutes({
     '/auth/2fa/enable',
     ...guards,
     validate(
-      { body: twoFactorEnableRequestSchema, response: twoFactorEnableResponseSchema },
-      async ({ body }, { res, auth, ip, requestId }) => {
+      {
+        body: twoFactorEnableRequestSchema,
+        headers: userAgentHeadersSchema,
+        response: twoFactorEnableResponseSchema,
+      },
+      async ({ body, headers }, { res, auth, ip, requestId, cookies }) => {
         if (!auth) throw new Unauthenticated();
         const context = { requestId, ip, userId: auth.userId, sessionId: auth.sessionId };
         const result = await enableTwoFactor
-          .execute({ userId: auth.userId, code: body.code })
+          .execute({ userId: auth.userId, code: body.code, userAgent: headers['user-agent'] })
           .catch((error: unknown) => {
             if (error instanceof TotpInvalid) logger.info(context, 'two-factor enable refused');
             throw error;
@@ -103,7 +109,7 @@ export function createTwoFactorRoutes({
         logger.info({ ...context, newSessionId: session?.sessionId ?? null }, 'two-factor enabled');
         res.setHeader('Cache-Control', 'no-store');
         // Without a new session the user signs in again; the codes are shown either way.
-        if (session) setSessionCookies(res, session);
+        if (session) setSessionCookies(res, session, { sessionOnly: isSessionOnly(cookies) });
         res.status(200).json({ recoveryCodes });
       },
     ),
@@ -113,12 +119,12 @@ export function createTwoFactorRoutes({
     '/auth/2fa/disable',
     ...guards,
     validate(
-      { body: twoFactorDisableRequestSchema },
-      async ({ body }, { res, auth, ip, requestId }) => {
+      { body: twoFactorDisableRequestSchema, headers: userAgentHeadersSchema },
+      async ({ body, headers }, { res, auth, ip, requestId, cookies }) => {
         if (!auth) throw new Unauthenticated();
         const context = { requestId, ip, userId: auth.userId, sessionId: auth.sessionId };
         const result = await disableTwoFactor
-          .execute({ userId: auth.userId, code: body.code })
+          .execute({ userId: auth.userId, code: body.code, userAgent: headers['user-agent'] })
           .catch((error: unknown) => {
             if (error instanceof TotpInvalid) logger.info(context, 'two-factor disable refused');
             throw error;
@@ -127,7 +133,9 @@ export function createTwoFactorRoutes({
           { ...context, newSessionId: result.session?.sessionId ?? null },
           'two-factor disabled',
         );
-        if (result.session) setSessionCookies(res, result.session);
+        if (result.session) {
+          setSessionCookies(res, result.session, { sessionOnly: isSessionOnly(cookies) });
+        }
         res.status(204).end();
       },
     ),
@@ -138,11 +146,16 @@ export function createTwoFactorRoutes({
   router.post(
     '/auth/2fa/verify',
     validate(
-      { body: secondFactorVerifyRequestSchema, response: secondFactorVerifyResponseSchema },
-      async ({ body }, { res, cookies, ip, requestId }) => {
+      {
+        body: secondFactorVerifyRequestSchema,
+        headers: userAgentHeadersSchema,
+        response: secondFactorVerifyResponseSchema,
+      },
+      async ({ body, headers }, { res, cookies, ip, requestId }) => {
         const result = await verifySecondFactor.execute({
           challengeToken: cookies[SIGN_IN_CHALLENGE_COOKIE],
           code: body.code,
+          userAgent: headers['user-agent'],
         });
         if (result.outcome === 'expired') {
           logger.info(
@@ -172,7 +185,7 @@ export function createTwoFactorRoutes({
           'sign-in succeeded with a second factor',
         );
         clearSignInChallengeCookie(res);
-        setSessionCookies(res, session);
+        setSessionCookies(res, session, { sessionOnly: isSessionOnly(cookies) });
         res.status(200).json({ status: 'signed_in', user: signedInUser(user) });
       },
     ),

@@ -212,7 +212,8 @@
       "pending": "Signing in…",
       "forgotPassword": "Forgot your password?",
       "noAccount": "Don't have an account?",
-      "registerLink": "Create an account"
+      "registerLink": "Create an account",
+      "remember": "Remember me on this device"
     },
     "forgotPassword": {
       "title": "Reset your password",
@@ -398,7 +399,11 @@
         "netWorth": "Net worth"
       }
     },
-    "hiddenAmount": "Hidden amount"
+    "hiddenAmount": "Hidden amount",
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    }
   },
   "errors": {
     "invalidCredentials": "Invalid email or password",
@@ -492,7 +497,11 @@
     "offlineNoCopy": "Open this screen once while you are online so it can work without a connection.",
     "offlineSaveFailed": "We could not save this movement on your device. Check that it has free space and try again.",
     "totpCodeFormat": "Enter the 6 digits of the code.",
-    "secondFactorCodeFormat": "Enter a 6-digit code or a recovery code."
+    "secondFactorCodeFormat": "Enter a 6-digit code or a recovery code.",
+    "passwordNotSet": "Your account has no password yet. Create one with the link we email you.",
+    "passwordSame": "The new password must differ from the current one.",
+    "passwordMismatch": "The passwords do not match.",
+    "currentPasswordWrong": "The current password is not right."
   },
   "accounts": {
     "title": "Accounts",
@@ -1442,7 +1451,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "subtitle": "Choose whether this device alerts you when a notice arrives.",
+    "subtitle": "Choose what we alert you about on your devices, and when.",
     "card": {
       "title": "Push notifications on this device",
       "description": "We send a short alert, without amounts or account names. Each device is turned on or off on its own."
@@ -1480,19 +1489,57 @@
       "enable": "We could not turn on notifications. Try again.",
       "disable": "We could not turn off notifications. They are still on. Try again.",
       "sync": "We could not update this device. Notifications are still on. Try again."
+    },
+    "preferences": {
+      "title": "What we alert you about",
+      "description": "Applies to all your devices. Notices are always kept in the app.",
+      "kinds": {
+        "recurring": {
+          "title": "Recurring payments",
+          "description": "Reminders, and payments that were recorded or left pending."
+        },
+        "cards": {
+          "title": "Card due dates",
+          "description": "When a statement is about to be due."
+        },
+        "groups": {
+          "title": "Groups",
+          "description": "New expenses and payments in your groups."
+        }
+      },
+      "budgets": "Budget alerts only appear inside the app.",
+      "saving": "Saving…",
+      "saved": "Changes saved.",
+      "failed": "We could not save the change. Try again."
+    },
+    "hours": {
+      "title": "Alert hours",
+      "description": "Outside these hours we hold the alerts and send them when the hours start again.",
+      "toggle": "Limit the hours",
+      "from": "From",
+      "to": "To",
+      "submit": "Save hours",
+      "invalid": "Leave at least one hour between the start and the end.",
+      "zone": "In your profile's time zone."
     }
   },
   "dataExport": {
     "title": "Export data",
-    "subtitle": "Download your data of the last months in one file to analyse it outside Pesly.",
+    "subtitle": "Download your data in a file to analyse it outside Pesly.",
     "card": {
       "title": "Your data",
-      "description": "A JSON file with your accounts, categories, movements with tags, cards, statements, installments, your share of group expenses, recurring payments and budgets."
+      "description": "Choose the period, the data and the file format.",
+      "json": "JSON is meant for other tools to process; amounts are in cents."
     },
     "period": {
       "label": "Period",
       "hint": "The current month and the whole months before it.",
-      "option": "{count, plural, one {# month} other {# months}}"
+      "option": "{count, plural, one {# month} other {# months}}",
+      "custom": "Choose dates",
+      "from": "From",
+      "to": "To",
+      "invalid": "Choose a range of up to {max} months that does not start after today.",
+      "customHint": "Up to {max} months."
     },
     "actions": {
       "download": "Download",
@@ -1503,11 +1550,31 @@
     "errors": {
       "failed": "We could not prepare the file. Try again."
     },
-    "privacy": "The file holds amounts, notes and names: share it only with whom you choose."
+    "privacy": "The file holds amounts, notes and names: share it only with whom you choose.",
+    "sections": {
+      "all": "Select all",
+      "none": "Clear all"
+    },
+    "preview": {
+      "title": "Preview",
+      "description": "Income and expenses of the period, in {currency}.",
+      "clamped": "We show the last {count} months of the period.",
+      "empty": "There is no income or spending in this period.",
+      "unavailable": "Choose a valid period to see the preview."
+    },
+    "recent": {
+      "title": "Recent exports",
+      "description": "We keep what you chose, not the file: downloading again uses your current data.",
+      "empty": "You have not exported anything yet.",
+      "range": "{from} to {to}",
+      "detail": "{format} · {count, plural, one {# section} other {# sections}} · {date}",
+      "again": "Download again",
+      "againOf": "Download again: {range}, {format}"
+    }
   },
   "security": {
     "title": "Security",
-    "subtitle": "Protect your account with a second step when you sign in.",
+    "subtitle": "Your password, two-step verification and the devices you are signed in on.",
     "enabledNotice": "You turned on two-step verification. We signed you out of your other sessions.",
     "disabledNotice": "You turned off two-step verification. We signed you out of your other sessions.",
     "twoFactor": {
@@ -1550,6 +1617,38 @@
       "submit": "Turn off",
       "pending": "Turning off…",
       "cancel": "Cancel"
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Saving it signs you out on your other devices.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Repeat the new password",
+      "checks": "Requirements",
+      "length": "At least 10 characters",
+      "different": "Different from the current one",
+      "match": "Both match",
+      "met": "met",
+      "unmet": "not met",
+      "submit": "Update password",
+      "pending": "Updating…",
+      "done": "We updated your password and closed your other sessions.",
+      "googleOnly": "You sign in with Google and your account has no password. You can create one with a link we send to your email.",
+      "create": "Create a password"
+    },
+    "sessions": {
+      "title": "Active sessions",
+      "description": "The browsers where your account is open.",
+      "device": "{browser} on {system}",
+      "unknown": "Unidentified browser",
+      "current": "This device",
+      "lastUsed": "Last used: {date}",
+      "signedIn": "Signed in: {date}",
+      "end": "Close",
+      "endOf": "Close the session on {device}",
+      "endOthers": "Close the other sessions",
+      "ended": "Session closed.",
+      "othersEnded": "We closed your other sessions."
     }
   },
   "profile": {
@@ -1566,7 +1665,12 @@
       "twoFactorOn": "On",
       "twoFactorOff": "Off",
       "submit": "Save profile",
-      "pending": "Saving…"
+      "pending": "Saving…",
+      "phone": "Phone",
+      "phoneHint": "Optional, with country code: +54 9 11 1234 5678.",
+      "birthDate": "Birth date",
+      "country": "Country",
+      "noCountry": "Not set"
     },
     "preferences": {
       "title": "Preferences",
@@ -1605,8 +1709,13 @@
     "errors": {
       "displayNameRequired": "Enter a display name.",
       "displayNameTooLong": "The display name can be at most 50 characters long.",
-      "timeZoneInvalid": "Choose a time zone from the list."
-    }
+      "timeZoneInvalid": "Choose a time zone from the list.",
+      "phoneInvalid": "Enter the phone with its country code, for example +5491112345678.",
+      "birthDateInvalid": "Enter a valid birth date.",
+      "countryInvalid": "Choose a country from the list."
+    },
+    "unnamed": "No name yet",
+    "edit": "Edit profile"
   },
   "deleteUser": {
     "title": "Delete account",

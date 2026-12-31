@@ -95,6 +95,9 @@ function buildSignIn(options: {
     revoke: () => Promise.resolve(),
     revokeFamily: () => Promise.resolve(),
     revokeAllForUser: () => Promise.resolve(),
+    listLiveFamilies: () => Promise.resolve([]),
+    revokeFamilyOfUser: () => Promise.resolve(false),
+    revokeOtherFamilies: () => Promise.resolve(),
     isFamilyLive: () => Promise.resolve(true),
   };
   const accessTokens: AccessTokenIssuer = {

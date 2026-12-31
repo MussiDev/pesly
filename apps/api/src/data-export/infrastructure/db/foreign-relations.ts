@@ -16,6 +16,7 @@ export {
   groupExpenses,
   groupMembers,
 } from '../../../groups/infrastructure/db/schema';
+export { goalEntries, goals } from '../../../goals/infrastructure/db/schema';
 export { recurringPayments } from '../../../recurring/infrastructure/db/schema';
 export {
   budgetVersionCategories,

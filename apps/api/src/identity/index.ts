@@ -2,11 +2,13 @@ import type { RequestHandler, Router } from 'express';
 import type { Env } from '../shared/config/env';
 import { createRequireSession } from '../shared/http/require-session';
 import type { Logger } from '../shared/logging/logger';
+import { ChangePassword } from './application/change-password';
 import { CompleteDeletionReauth } from './application/complete-deletion-reauth';
 import { CompleteGoogleSignIn } from './application/complete-google-sign-in';
 import { ConfirmPasswordReset } from './application/confirm-password-reset';
 import { CreateSignInChallenge } from './application/create-sign-in-challenge';
 import { DeleteUser } from './application/delete-user';
+import { DeviceSessions } from './application/device-sessions';
 import { DisableTwoFactor } from './application/disable-two-factor';
 import { EnableTwoFactor } from './application/enable-two-factor';
 import { GetCurrentSession } from './application/get-current-session';
@@ -74,6 +76,7 @@ import type { UserErasureStep } from './infrastructure/db/user-erasure-step';
 import type { EmailTransport } from './infrastructure/email/email-transport';
 import { EmailWorker } from './infrastructure/email/email-worker';
 import { OutboxEmailSender } from './infrastructure/email/outbox-email-sender';
+import { createAccountSecurityRoutes } from './infrastructure/http/account-security-routes';
 import { createGoogleRoutes } from './infrastructure/http/google-routes';
 import { createPasswordResetRoutes } from './infrastructure/http/password-reset-routes';
 import { createRegistrationRoutes } from './infrastructure/http/registration-routes';
@@ -422,6 +425,36 @@ export function createIdentityModule({
       }),
       signOutAll: new SignOutAll({ sessions: identity.sessions, clock: identity.clock }),
       getCurrentSession,
+      requireSession: routeSession,
+      logger: dependencies.logger,
+    }),
+    createAccountSecurityRoutes({
+      changePassword: new ChangePassword({
+        users: identity.users,
+        attemptLimiter: identity.attemptLimiter,
+        passwordHasher: identity.passwordHasher,
+        breachedPasswordChecker: breachedPasswordChecker ?? identity.breachedPasswordChecker,
+        unitOfWork: identity.unitOfWork,
+        startSession,
+        clock: identity.clock,
+        reportRefundFailure: (error) => {
+          dependencies.logger.warn(
+            { err: error },
+            'password change limit refund failed; the reserved units stay counted',
+          );
+        },
+        reportReissueFailure: (error) => {
+          dependencies.logger.error(
+            { err: error },
+            'session re-issue after a password change failed; the user must sign in again',
+          );
+        },
+      }),
+      deviceSessions: new DeviceSessions({
+        sessions: identity.sessions,
+        users: identity.users,
+        clock: identity.clock,
+      }),
       requireSession: routeSession,
       logger: dependencies.logger,
     }),

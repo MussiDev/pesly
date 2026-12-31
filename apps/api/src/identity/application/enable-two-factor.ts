@@ -38,6 +38,7 @@ export interface EnableTwoFactorDependencies {
 export interface EnableTwoFactorInput {
   userId: string;
   code: string;
+  userAgent?: string | undefined;
 }
 
 export interface EnableTwoFactorResult {
@@ -55,7 +56,7 @@ export interface EnableTwoFactorResult {
 export class EnableTwoFactor {
   constructor(private readonly deps: EnableTwoFactorDependencies) {}
 
-  async execute({ userId, code }: EnableTwoFactorInput): Promise<EnableTwoFactorResult> {
+  async execute({ userId, code, userAgent }: EnableTwoFactorInput): Promise<EnableTwoFactorResult> {
     const settings = await this.deps.twoFactor.findByUserId(userId);
     if (!settings) throw new TwoFactorSetupRequired();
     if (settings.enabledAt) throw new TwoFactorAlreadyEnabled();
@@ -106,7 +107,7 @@ export class EnableTwoFactor {
     // 2FA is on: the codes must reach the user even if the new session cannot be started.
     let session: SessionTokens | null = null;
     try {
-      session = await this.deps.startSession.execute({ id: userId, credentialsVersion });
+      session = await this.deps.startSession.execute({ id: userId, credentialsVersion }, userAgent);
     } catch (error) {
       this.deps.reportReissueFailure(error);
     }

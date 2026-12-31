@@ -72,7 +72,36 @@ export function clearDeletionGrantCookie<TBody>(res: ResponseFacade<TBody>): voi
   res.clearCookie(DELETION_GRANT_COOKIE, DELETION_GRANT_COOKIE_OPTIONS);
 }
 
-export function setSessionCookies<TBody>(res: ResponseFacade<TBody>, tokens: SessionTokens): void {
+/**
+ * Present while the user asked not to be remembered: session cookies then carry no Max-Age, so the
+ * browser drops them, and this one, when it closes. It holds no secret.
+ */
+export const SESSION_ONLY_COOKIE = '__Secure-argent_so';
+const SESSION_ONLY_COOKIE_OPTIONS: CookieOptions = { ...BASE_OPTIONS, path: '/auth' };
+
+export function setSessionOnlyCookie<TBody>(res: ResponseFacade<TBody>): void {
+  res.cookie(SESSION_ONLY_COOKIE, '1', SESSION_ONLY_COOKIE_OPTIONS);
+}
+
+export function clearSessionOnlyCookie<TBody>(res: ResponseFacade<TBody>): void {
+  res.clearCookie(SESSION_ONLY_COOKIE, SESSION_ONLY_COOKIE_OPTIONS);
+}
+
+export function isSessionOnly(cookies: Readonly<Record<string, string>>): boolean {
+  return cookies[SESSION_ONLY_COOKIE] !== undefined;
+}
+
+export function setSessionCookies<TBody>(
+  res: ResponseFacade<TBody>,
+  tokens: SessionTokens,
+  { sessionOnly = false }: { sessionOnly?: boolean } = {},
+): void {
+  if (sessionOnly) {
+    res
+      .cookie(ACCESS_TOKEN_COOKIE, tokens.accessToken, ACCESS_TOKEN_COOKIE_OPTIONS)
+      .cookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS);
+    return;
+  }
   res
     .cookie(ACCESS_TOKEN_COOKIE, tokens.accessToken, {
       ...ACCESS_TOKEN_COOKIE_OPTIONS,
