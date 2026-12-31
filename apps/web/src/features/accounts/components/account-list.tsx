@@ -9,6 +9,8 @@ import {
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, type ReactNode } from 'react';
+import { DistributionRing } from '@/components/ui/distribution-ring';
+import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CreateLink } from '@/components/ui/create-link';
@@ -177,6 +179,8 @@ export function AccountList(props: AccountListProps) {
     actionError,
   } = props;
   const t = useTranslations('accounts');
+  const labels = useTranslations();
+  const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
 
   function renderRow(account: AccountResponse) {
     return (
@@ -213,6 +217,56 @@ export function AccountList(props: AccountListProps) {
       {showArchived ? null : (
         <AccountsHeadline availableTotals={availableTotals} netWorthTotals={netWorthTotals} />
       )}
+      {!showArchived && others.length > 0 ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 rounded-card bg-card p-3 lg:col-span-2">
+            {(['income', 'transfer', 'expense'] as const).map((type) => (
+              <Link
+                key={type}
+                className="min-h-11 rounded-full bg-primary px-4 py-3 text-small text-primary-foreground"
+                href={'/movements/new?type=' + type}
+              >
+                {labels('home.quickActions.' + type)}
+              </Link>
+            ))}
+          </div>
+          {ACCOUNT_CURRENCIES.map((currency) => {
+            const balances = others.filter(
+              (a) => a.currency === currency && (parseMinor(a.balance) ?? 0n) > 0n,
+            );
+            return balances.length === 0 ? null : (
+              <div
+                key={currency}
+                className="grid grid-cols-[30%_1fr] items-center gap-4 rounded-card bg-card p-4"
+              >
+                <DistributionRing amounts={balances.map((a) => BigInt(a.balance))} />
+                <div className="grid gap-2">
+                  <h3>
+                    {labels('fynix.composition')} · {currency}
+                  </h3>
+                  {balances.map((a, i) => (
+                    <Link
+                      key={a.id}
+                      href={'/movements?accountId=' + a.id}
+                      className="flex flex-wrap items-center gap-2 text-small"
+                    >
+                      <span
+                        aria-hidden
+                        className="size-3 rounded-sm"
+                        style={{ background: 'var(--chart-' + String((i % 5) + 1) + ')' }}
+                      />
+                      {a.name}
+                      <span className="ml-auto">
+                        <MinorAmount value={a.balance} currency={a.currency} locale={locale} />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-heading">
           {showArchived ? t('list.archivedTitle') : t('list.activeTitle')}

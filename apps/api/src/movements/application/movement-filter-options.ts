@@ -6,6 +6,7 @@ import type { UserPreferences } from './ports/user-preferences';
 
 /** The filters of the movement list as the query gives them; `from` and `to` are local days. */
 export interface MovementFilterOptions {
+  q?: string;
   accountId?: string;
   categoryId?: string;
   type?: MovementType;
@@ -28,6 +29,7 @@ export async function toMovementFilters(
     throw new AppError('VALIDATION_FAILED', 'from is later than to');
   }
   const filters: MovementFilters = {
+    ...(options.q === undefined ? {} : { q: options.q }),
     ...(accountId === undefined ? {} : { accountId }),
     ...(categoryId === undefined ? {} : { categoryId }),
     ...(type === undefined ? {} : { type }),

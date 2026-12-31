@@ -1,5 +1,7 @@
 'use client';
 
+import { downloadFile } from '@/lib/download-file';
+import { csv } from '@/features/data-export/table';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/routing';
@@ -47,6 +49,7 @@ export function IncomeExpensesScreen({
 }: IncomeExpensesScreenProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports');
+  const labels = useTranslations('fynix');
   const format = useFormatter();
   const day = (value: string) =>
     format.dateTime(new Date(`${value}T00:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' });
@@ -96,6 +99,27 @@ export function IncomeExpensesScreen({
         return (
           <>
             <ReportPeriod from={view.from} to={view.to} currency={view.currency} />
+            <button
+              className="min-h-11 justify-self-end rounded-lg border bg-card px-3 text-small"
+              onClick={() => {
+                downloadFile(
+                  csv([
+                    ['month', 'currency', 'incomeMinor', 'expensesMinor', 'netMinor'],
+                    ...months.map((m) => [
+                      m.month,
+                      view.currency,
+                      String(m.income),
+                      String(m.expenses),
+                      String(m.net),
+                    ]),
+                  ]),
+                  'pesly-' + view.from + '-' + view.to + '.csv',
+                  'text/csv;charset=utf-8',
+                );
+              }}
+            >
+              {labels('exportCsv')}
+            </button>
             {notices}
             <HeroCard
               label={t('incomeExpenses.title')}

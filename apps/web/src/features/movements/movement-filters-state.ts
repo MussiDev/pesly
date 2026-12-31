@@ -3,6 +3,7 @@ import type { ListMovementsParams } from '@/lib/api-client';
 
 /** The filters of the movement list; an absent key means "no filter on it". */
 export interface MovementFilterValues {
+  q?: string | undefined;
   accountId?: string | undefined;
   categoryId?: string | undefined;
   type?: MovementType | undefined;
@@ -18,7 +19,16 @@ export const PERIOD_PARAM = 'period';
 export const ALL_PERIODS = 'all';
 
 /** The order the keys are written in the URL and in the list request. */
-const KEYS = ['accountId', 'categoryId', 'from', 'to', 'type', 'tag', 'hideAdjustments'] as const;
+const KEYS = [
+  'q',
+  'accountId',
+  'categoryId',
+  'from',
+  'to',
+  'type',
+  'tag',
+  'hideAdjustments',
+] as const;
 
 /** Only the part of `URLSearchParams` this file reads, so Next's read-only copy fits too. */
 interface ParamsReader {

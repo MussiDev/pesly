@@ -20,6 +20,7 @@ import { budgetFailureKey, isMonthInFuture } from '../helpers/budget-failure';
 import { isValidMonth } from '../helpers/budget-month';
 import { toBudgetView } from '../helpers/budget-view';
 import { coveredCategoryGroups } from './budget-categories';
+import { DailySpending } from './daily-spending';
 import { BudgetDetailView } from './budget-detail-view';
 import { BudgetNotFound } from './budget-not-found';
 
@@ -113,12 +114,19 @@ export function BudgetDetailContainer({ budgetId }: { budgetId: string }) {
   }
 
   return (
-    <BudgetDetailView
-      view={toBudgetView(state.spending)}
-      groups={groups}
-      onDeleted={() => {
-        router.push('/budgets');
-      }}
-    />
+    <>
+      <BudgetDetailView
+        view={toBudgetView(state.spending)}
+        groups={groups}
+        onDeleted={() => {
+          router.push('/budgets');
+        }}
+      />
+      <DailySpending
+        view={toBudgetView(state.spending)}
+        groups={groups}
+        selected={state.budget.categoryIds}
+      />
+    </>
   );
 }

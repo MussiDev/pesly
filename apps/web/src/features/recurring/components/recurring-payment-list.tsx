@@ -13,12 +13,19 @@ import type { RecurringLookups } from './recurring-lookups';
 import { HIDDEN_AMOUNT, useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
 
 interface RecurringPaymentListProps {
+  pending?: boolean;
+  onToggle?: (p: RecurringPaymentResponse) => void;
   payments: readonly RecurringPaymentResponse[];
   lookups: RecurringLookups;
 }
 
 /** Every recurring payment with its status and next date; each row opens the payment. */
-export function RecurringPaymentList({ payments, lookups }: RecurringPaymentListProps) {
+export function RecurringPaymentList({
+  payments,
+  lookups,
+  pending,
+  onToggle,
+}: RecurringPaymentListProps) {
   const formatMoney = useMoneyFormatter();
   const hidden = useAmountsHidden();
   const t = useTranslations('recurring');
@@ -38,10 +45,10 @@ export function RecurringPaymentList({ payments, lookups }: RecurringPaymentList
               : formatAmount(BigInt(payment.amount), locale)
             : formatMoney(BigInt(payment.amount), currency, locale);
         return (
-          <li key={payment.id} aria-label={payment.name}>
+          <li className="flex items-center gap-2" key={payment.id} aria-label={payment.name}>
             <Link
               href={`/recurring/${payment.id}`}
-              className="block rounded-md focus-visible:outline-2"
+              className="block min-w-0 flex-1 rounded-md focus-visible:outline-2"
             >
               <ListRow
                 wrapDescription
@@ -70,6 +77,29 @@ export function RecurringPaymentList({ payments, lookups }: RecurringPaymentList
                 }
               />
             </Link>
+            {onToggle ? (
+              <button
+                role="switch"
+                type="button"
+                className="flex h-11 w-12 shrink-0 items-center"
+                disabled={pending}
+                aria-checked={payment.status === 'active'}
+                onClick={() => {
+                  onToggle(payment);
+                }}
+                aria-label={payment.name}
+              >
+                <span
+                  className={
+                    payment.status === 'active'
+                      ? 'flex w-full justify-end rounded-full bg-primary p-1'
+                      : 'flex w-full rounded-full bg-muted-foreground p-1'
+                  }
+                >
+                  <span className="size-4 rounded-full bg-card" />
+                </span>
+              </button>
+            ) : null}
           </li>
         );
       })}

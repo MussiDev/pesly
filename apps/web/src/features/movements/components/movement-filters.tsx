@@ -37,6 +37,7 @@ export interface MovementFiltersProps {
   /** The from date is after the to date: the list is not reloaded until it is fixed. */
   rangeInvalid: boolean;
   /** Receives the whole next filter set. */
+  onPreview?: (text: string) => void;
   onChange: (next: MovementFilterValues) => void;
   onClear: () => void;
   /** Lets the container move focus here once a clear action removes the control that had it. */
@@ -104,6 +105,7 @@ export function MovementFilters({
   accounts,
   categories,
   rangeInvalid,
+  onPreview,
   onChange,
   onClear,
   firstControlRef,
@@ -112,6 +114,12 @@ export function MovementFilters({
   rangeShownElsewhere = false,
 }: MovementFiltersProps) {
   const t = useTranslations('movements');
+  const labels = useTranslations('fynix');
+  const [query, setQuery] = useState(filters.q ?? '');
+  useEffect(() => {
+    setQuery(filters.q ?? '');
+    onPreview?.('');
+  }, [filters.q, onPreview]);
   const id = useId();
   const rangeMessageId = `${id}-range`;
   // Until the person toggles the panel it follows the filters (open while one is set); after that it
@@ -187,11 +195,37 @@ export function MovementFilters({
     <form
       role="search"
       aria-label={t('filters.title')}
-      className="grid gap-3 text-card-foreground"
+      className="fynix-wave grid gap-3 rounded-card p-4"
       onSubmit={(event) => {
         event.preventDefault();
+        if (!disabled) {
+          onPreview?.('');
+          onChange(withValue(filters, 'q', query.trim()));
+        }
       }}
     >
+      <div className="flex gap-2">
+        <Input
+          disabled={disabled}
+          type="search"
+          maxLength={100}
+          aria-label={t('list.searchLabel')}
+          placeholder={labels('query')}
+          className="min-w-0 flex-1 bg-card text-card-foreground"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.currentTarget.value);
+            onPreview?.(event.currentTarget.value);
+          }}
+        />
+        <button
+          disabled={disabled}
+          className="rounded-lg bg-primary px-4 text-primary-foreground"
+          type="submit"
+        >
+          {labels('submit')}
+        </button>
+      </div>
       <fieldset disabled={disabled} className="m-0 grid min-w-0 gap-3 border-0 p-0">
         {/* The kind of movement is the filter people reach for: one tap, always in view. */}
         <div

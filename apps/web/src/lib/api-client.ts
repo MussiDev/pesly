@@ -587,6 +587,7 @@ export type ListMovementsParams = Partial<
     | 'to'
     | 'type'
     | 'tag'
+    | 'q'
     | 'hideAdjustments'
   >
 >;
@@ -634,6 +635,7 @@ const LIST_MOVEMENTS_QUERY_KEYS = [
   'to',
   'type',
   'tag',
+  'q',
   'hideAdjustments',
 ] as const satisfies readonly (keyof ListMovementsParams)[];
 

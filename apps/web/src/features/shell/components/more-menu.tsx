@@ -38,7 +38,7 @@ export function MoreMenu({
   const tNav = useTranslations('app.nav');
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4">
       <PageHeader title={t('more.title')} description={t('more.description')} />
       {MORE_SECTIONS.map((section) => (
         <section
@@ -52,11 +52,11 @@ export function MoreMenu({
           >
             {tNav(section.labelKey)}
           </h2>
-          <ul className="divide-y divide-border/70 overflow-hidden rounded-card bg-card px-4 py-1">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {section.items.map((item) => {
               const Icon = item.icon;
               return (
-                <li key={item.href}>
+                <li className="rounded-card bg-card px-4 py-3" key={item.href}>
                   <Link
                     href={item.href}
                     className={cn(

@@ -36,6 +36,7 @@ function useMoney() {
  */
 export function LandingPage() {
   const t = useTranslations('landing');
+  const labels = useTranslations('fynix');
   const app = useTranslations('app');
   const locale = useLocale();
 
@@ -53,6 +54,12 @@ export function LandingPage() {
           {app('brand')}
         </p>
         <nav aria-label={t('nav')} className="flex items-center gap-2">
+          <a
+            href="#product"
+            className="hidden min-h-11 items-center px-3 text-small hover:underline sm:inline-flex"
+          >
+            {labels('product')}
+          </a>
           <Link href="/sign-in" className={buttonVariants({ variant: 'ghost' })}>
             {t('signIn')}
           </Link>
@@ -75,27 +82,29 @@ export function LandingPage() {
           <Ledger />
         </section>
 
-        <Feature
-          icon={CreditCard}
-          title={t('installments.title')}
-          body={t('installments.body')}
-          sample={<InstallmentSample />}
-        />
-        <Feature
-          icon={Users}
-          title={t('shared.title')}
-          body={t('shared.body')}
-          note={t('shared.note')}
-          sample={<SharedSample />}
-          flipped
-        />
-        <Feature
-          icon={DollarSign}
-          title={t('currencies.title')}
-          body={t('currencies.body')}
-          note={t('currencies.note')}
-          sample={<RateSample />}
-        />
+        <div id="product" className="grid gap-16 md:gap-24">
+          <Feature
+            icon={CreditCard}
+            title={t('installments.title')}
+            body={t('installments.body')}
+            sample={<InstallmentSample />}
+          />
+          <Feature
+            icon={Users}
+            title={t('shared.title')}
+            body={t('shared.body')}
+            note={t('shared.note')}
+            sample={<SharedSample />}
+            flipped
+          />
+          <Feature
+            icon={DollarSign}
+            title={t('currencies.title')}
+            body={t('currencies.body')}
+            note={t('currencies.note')}
+            sample={<RateSample />}
+          />
+        </div>
 
         <section className="mx-auto flex w-full max-w-6xl gap-4 px-4 md:px-8">
           <WifiOff aria-hidden className="mt-1 size-6 shrink-0 text-primary" />

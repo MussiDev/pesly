@@ -52,6 +52,10 @@ describe.each(['es', 'en'] as const)('landing page (%s)', (locale) => {
 
     const targets = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     for (const href of targets) {
+      if (href === '#product') {
+        expect(container.querySelector('#product')).not.toBeNull();
+        continue;
+      }
       expect(['#content', '/es', '/en', `/${locale}/sign-in`, `/${locale}/register`]).toContain(
         href,
       );

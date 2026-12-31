@@ -1,7 +1,7 @@
 'use client';
 
 import { cardDebt, type CreditCardResponse, type NextStatementDue } from '@pesly/shared';
-import { ChevronRight, CreditCard } from 'lucide-react';
+import { ChevronRight, CreditCard, Wifi } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import { CreateLink } from '@/components/ui/create-link';
@@ -54,6 +54,7 @@ export function CreditCardList({
   pendingInstallments,
   nextDue,
 }: CreditCardListProps) {
+  const app = useTranslations('app');
   const t = useTranslations('creditCards');
   const locale = useLocale() === 'en' ? 'en' : 'es';
   const formatMoney = useMoneyFormatter();
@@ -71,13 +72,31 @@ export function CreditCardList({
 
   return (
     <section className="grid gap-3" aria-label={t('list.label')}>
-      <ul className="divide-y divide-border/70 rounded-card bg-card px-4">
+      <ul className="grid gap-4">
         {cards.map((card) => {
           const debts = debtsOf(card, balances, pendingInstallments);
           const next = nextDue?.get(card.id);
           return (
-            <li key={card.id} aria-label={card.name}>
-              <Link href={`/cards/${card.id}`} className="block rounded-md focus-visible:outline-2">
+            <li
+              key={card.id}
+              className="grid min-w-0 gap-3 rounded-card bg-card p-4 lg:grid-cols-[18rem_1fr]"
+              aria-label={card.name}
+            >
+              <Link
+                href={`/cards/${card.id}`}
+                className="rounded-md focus-visible:outline-2 lg:contents"
+              >
+                <span
+                  aria-hidden
+                  className="fynix-plastic grid aspect-[1.78] w-full max-w-80 content-between justify-self-center rounded-card p-5 lg:row-span-3"
+                >
+                  <span className="flex items-center justify-between">
+                    {app('brand')}
+                    <Wifi className="size-5 rotate-90" />
+                  </span>
+                  <CreditCard className="size-8" />
+                  <span className="truncate text-heading">{card.name}</span>
+                </span>
                 <ListRow
                   interactive
                   leading={

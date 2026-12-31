@@ -81,7 +81,26 @@ export function CreditCardsContainer({ balances, pendingInstallments }: CreditCa
   }, [api, router, request, online]);
 
   // Only where the figures show; offline the request fails and the rows keep the debt alone.
-  const showsFigures = balances !== undefined;
+  const [figures, setFigures] = useState<{
+    balances: Map<string, string>;
+    installments: Map<string, string>;
+  }>();
+  useEffect(() => {
+    if (balances !== undefined || !online || state.kind !== 'ready' || state.cards.length === 0)
+      return;
+    let active = true;
+    void api.listAccounts({ limit: 100 }).then((result) => {
+      if (active && result.ok)
+        setFigures({
+          balances: new Map(result.data.items.map((a) => [a.id, a.balance])),
+          installments: new Map(Object.entries(result.data.pendingInstallments ?? {})),
+        });
+    });
+    return () => {
+      active = false;
+    };
+  }, [api, online, balances, state]);
+  const showsFigures = balances !== undefined || figures !== undefined;
   const cards = state.kind === 'ready' && state.savedAt === undefined ? state.cards : undefined;
   useEffect(() => {
     if (!showsFigures || cards === undefined) return;
@@ -117,8 +136,8 @@ export function CreditCardsContainer({ balances, pendingInstallments }: CreditCa
   const list = (
     <CreditCardList
       cards={state.cards}
-      balances={balances}
-      pendingInstallments={pendingInstallments}
+      balances={balances ?? figures?.balances}
+      pendingInstallments={pendingInstallments ?? figures?.installments}
       nextDue={nextDue}
     />
   );

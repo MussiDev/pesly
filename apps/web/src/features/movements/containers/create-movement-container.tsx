@@ -7,7 +7,8 @@ import {
   type MovementResponse,
 } from '@pesly/shared';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { readExchangeDraft, clearExchangeDraft } from '../exchange-draft';
 import { AccountsLoadStateView } from '@/features/accounts/components/accounts-load-state';
 import { categoryLabel, compareCategories } from '@/features/categories/category-display';
 import { useRouter } from '@/i18n/navigation';
@@ -66,6 +67,10 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
   const [undone, setUndone] = useState(false);
   const [undoError, setUndoError] = useState<ErrorMessageKey | undefined>();
   // Bumped on every save: remounts the form so the next movement starts from a clean one.
+  const [draft] = useState(() => (initialType === 'exchange' ? readExchangeDraft() : undefined));
+  useEffect(() => {
+    clearExchangeDraft();
+  }, []);
   const [formKey, setFormKey] = useState(0);
 
   function announce(next: SavedMovement) {
@@ -251,6 +256,25 @@ export function CreateMovementContainer({ initialType }: CreateMovementContainer
       ) : null}
       <MovementForm
         key={formKey}
+        {...(draft && formKey === 0
+          ? {
+              initialValues: {
+                type: 'exchange',
+                amount: draft.amount,
+                destinationAmount: draft.destinationAmount,
+                accountId:
+                  openAccounts.find((a) => a.currency === draft.from && a.type !== 'credit_card')
+                    ?.id ?? '',
+                destinationAccountId:
+                  openAccounts.find((a) => a.currency !== draft.from && a.type !== 'credit_card')
+                    ?.id ?? '',
+                occurredAt: data.defaultOccurredAt,
+                rate: data.defaultRate,
+                categoryId: '',
+                note: '',
+              },
+            }
+          : {})}
         initialType={initialType}
         accounts={openAccounts}
         defaultAccountId={startingAccount(

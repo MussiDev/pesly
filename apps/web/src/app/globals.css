@@ -15,9 +15,9 @@
   color-scheme: light;
   --radius: 0.75rem;
 
-  --background: oklch(0.975 0.006 250);
-  --foreground: oklch(0.21 0.03 265);
-  --surface: oklch(0.955 0.008 264);
+  --background: oklch(0.972 0.009 276);
+  --foreground: oklch(0.217 0.03 274);
+  --surface: oklch(0.949 0.012 275);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.21 0.03 265);
   --popover: oklch(1 0 0);
@@ -26,13 +26,13 @@
   --muted-foreground: oklch(0.48 0.03 262);
   --secondary: oklch(0.95 0.01 264);
   --secondary-foreground: oklch(0.27 0.04 265);
-  --accent: oklch(0.95 0.03 277);
-  --accent-foreground: oklch(0.45 0.2 277);
+  --accent: oklch(0.928 0.039 283);
+  --accent-foreground: oklch(0.405 0.16 280);
   --border: oklch(0.91 0.012 264);
   --input: oklch(0.62 0.02 264);
   --ring: oklch(0.55 0.2 277);
 
-  --primary: oklch(0.51 0.23 277);
+  --primary: oklch(0.286 0.087 277);
   --primary-foreground: oklch(0.99 0.003 277);
   --success: oklch(0.5 0.13 152);
   --success-foreground: oklch(0.985 0.004 270);
@@ -51,32 +51,39 @@
   --elevation-hero: 0 16px 32px -16px oklch(0.31 0.095 265 / 0.55);
 
   /* The balance card: a flat deep navy with light text, the one saturated surface per screen. */
-  --hero-from: oklch(0.27 0.065 255);
-  --hero-to: oklch(0.27 0.065 255);
-  --hero-glow: oklch(0.36 0.09 262);
+  --hero-from: oklch(0.893 0.067 281);
+  --hero-to: oklch(0.79 0.102 281);
+  --hero-glow: oklch(0.971 0.025 278);
   /* A flat navy with one soft disc in the top corner, as a mark rather than a glow. */
   --hero:
     radial-gradient(
-      circle at calc(100% + 1.5rem) -2.5rem,
-      var(--hero-glow) 0 6.5rem,
-      transparent 6.6rem
+      ellipse 47% 90% at 92% 121%,
+      transparent 73%,
+      color-mix(in oklch, var(--hero-glow) 40%, transparent) 74% 92%,
+      transparent 93%
     ),
-    linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
-  --hero-foreground: oklch(0.985 0.004 265);
-  --hero-muted: oklch(0.82 0.04 262);
+    radial-gradient(
+      ellipse 76% 102% at 17% 147%,
+      transparent 78%,
+      color-mix(in oklch, var(--hero-glow) 35%, transparent) 79% 97%,
+      transparent 98%
+    ),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
+  --hero-foreground: oklch(0.2 0.048 272);
+  --hero-muted: oklch(0.298 0.052 275);
   /* The main action on the navy card. */
-  --hero-action: oklch(0.88 0.07 277);
+  --hero-action: oklch(0.995 0.001 272);
   --hero-action-foreground: oklch(0.27 0.065 255);
 
   /* The disc behind a logo: light in both themes so a brand colour is always legible on it. */
   --logo-surface: oklch(1 0 0);
 
   /* Donut segments, distinct in lightness as well as hue. */
-  --chart-1: oklch(0.51 0.23 277);
-  --chart-2: oklch(0.27 0.065 255);
-  --chart-3: oklch(0.62 0.09 240);
-  --chart-4: oklch(0.58 0.14 75);
-  --chart-5: oklch(0.55 0.13 160);
+  --chart-1: oklch(0.286 0.087 272);
+  --chart-2: oklch(0.6 0.142 278);
+  --chart-3: oklch(0.52 0.111 289);
+  --chart-4: oklch(0.59 0.074 257);
+  --chart-5: oklch(0.415 0.08 266);
 
   --category-red: oklch(0.55 0.21 25);
   --category-orange: oklch(0.58 0.18 50);
@@ -135,11 +142,18 @@
   /* A flat navy with one soft disc in the top corner, as a mark rather than a glow. */
   --hero:
     radial-gradient(
-      circle at calc(100% + 1.5rem) -2.5rem,
-      var(--hero-glow) 0 6.5rem,
-      transparent 6.6rem
+      ellipse 47% 90% at 92% 121%,
+      transparent 73%,
+      color-mix(in oklch, var(--hero-glow) 40%, transparent) 74% 92%,
+      transparent 93%
     ),
-    linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+    radial-gradient(
+      ellipse 76% 102% at 17% 147%,
+      transparent 78%,
+      color-mix(in oklch, var(--hero-glow) 35%, transparent) 79% 97%,
+      transparent 98%
+    ),
+    linear-gradient(150deg, var(--hero-from), var(--hero-to));
   --hero-foreground: oklch(0.985 0.004 265);
   --hero-muted: oklch(0.86 0.04 265);
   --hero-action: oklch(0.86 0.08 277);
@@ -178,6 +192,9 @@
   --breakpoint-desk: 64rem;
 
   --radius-card: 1rem;
+  --font-weight-bold: 580;
+  --font-weight-semibold: 540;
+  --font-weight-medium: 480;
   --radius-pill: 9999px;
 
   --font-sans:
@@ -185,19 +202,19 @@
     sans-serif;
   /* Headings and headline figures; `--font-bricolage` is set by next/font. */
   --font-display:
-    var(--font-bricolage), var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+    var(--font-plus-jakarta), var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 
   --text-display: 2rem;
   --text-display--line-height: 1.15;
   --text-display--letter-spacing: -0.025em;
-  --text-display--font-weight: 700;
+  --text-display--font-weight: 560;
   --text-title: 1.5rem;
   --text-title--line-height: 1.25;
   --text-title--letter-spacing: -0.02em;
-  --text-title--font-weight: 700;
+  --text-title--font-weight: 560;
   --text-heading: 1.125rem;
   --text-heading--line-height: 1.35;
-  --text-heading--font-weight: 600;
+  --text-heading--font-weight: 550;
   --text-body: 1rem;
   --text-body--line-height: 1.5;
   --text-small: 0.875rem;
@@ -383,5 +400,327 @@
     width: 0.875rem;
     height: 0.875rem;
     background: radial-gradient(circle at 100% 0, transparent 0.8125rem, var(--hero-from) 0.875rem);
+  }
+}
+
+@layer components {
+  .fynix-wave,
+  [data-slot='hero-tabs'],
+  #main-content main > [data-slot='page-header'] {
+    background: var(--hero);
+    color: var(--hero-foreground);
+    border-radius: var(--radius-card);
+  }
+  #main-content main > [data-slot='page-header'] {
+    padding: 1.5rem;
+    align-items: center;
+  }
+  #main-content main > [data-slot='page-header'] p {
+    color: var(--hero-muted);
+  }
+  .fynix-avatar {
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: 50%;
+    background: var(--hero);
+    color: var(--hero-foreground);
+  }
+  .fynix-avatar:not(.hidden) {
+    display: flex;
+  }
+  [data-slot='top-nav'] svg {
+    stroke-width: 1.6;
+  }
+  [data-slot='top-nav'] > div:empty {
+    min-height: 0;
+  }
+  [data-slot='top-nav'] > p {
+    padding-block: 0.5rem;
+  }
+  [data-slot='top-nav'] ul a:hover {
+    background: var(--card);
+  }
+  [data-slot='hero-tabs'] {
+    padding: 0.75rem;
+  }
+  [data-slot='hero-tabs'] [role='tablist'] {
+    padding: 0.1875rem;
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--hero-glow) 45%, transparent);
+  }
+  [data-slot='hero-tabs'] [role='tab']::before,
+  [data-slot='hero-tabs'] [role='tab']::after {
+    display: none;
+  }
+}
+[data-slot='hero-tabs'] [role='tabpanel'] {
+  background-color: transparent;
+  padding: 0.5rem 0.25rem 0.25rem;
+}
+[data-slot='hero-tabs'] [role='tab'] {
+  border-radius: var(--radius-md);
+  min-height: 2.5rem;
+  padding-inline: 0.25rem;
+  font-size: var(--text-caption);
+  color: var(--hero-foreground);
+}
+[data-slot='hero-tabs'] [aria-selected='true'] {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+[data-slot='hero-tabs'] ul a {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+[data-slot='hero-tabs'] ul li:first-child a {
+  background: var(--card);
+  color: var(--foreground);
+}
+[data-slot='top-nav'] a {
+  font-size: 0.9375rem;
+}
+[data-slot='top-nav'] > button {
+  height: 2.6rem;
+  flex-shrink: 0;
+}
+[data-slot='top-nav'] > [data-slot='top-nav-footer'] {
+  justify-content: space-between;
+}
+[data-slot='brand-mark'] > rect:first-child {
+  fill: oklch(0.573 0.224 288);
+}
+[data-slot='brand-mark'] > rect:nth-child(2) {
+  fill: white;
+}
+[data-slot='brand-mark'] > circle {
+  stroke: white;
+}
+@media (min-width: 64rem) {
+  #main-content:not([data-task]) main:not(.max-w-sm) {
+    max-width: 80rem;
+    padding: 0.75rem 1.5rem 2rem;
+    gap: 1rem;
+  }
+  [data-slot='top-bar'] {
+    padding: 1rem 1.5rem 0.25rem;
+  }
+  [data-slot='top-nav'] {
+    gap: clamp(0.25rem, 1.25vh, 0.875rem);
+  }
+  [data-slot='top-nav'] li a {
+    height: clamp(2rem, 4.6vh, 2.75rem);
+  }
+  [data-slot='hero-tabs'] ul a {
+    flex-direction: row;
+    min-height: 2.75rem;
+    border-radius: var(--radius-pill);
+  }
+  [data-slot='hero-tabs'] ul a svg {
+    width: 1rem;
+  }
+}
+@media (max-width: 40rem) {
+  #main-content main > [data-slot='page-header'] {
+    padding: 1rem;
+  }
+  [data-slot='top-bar'] {
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+  }
+}
+.fynix-auth,
+[data-slot='landing'] {
+  background:
+    radial-gradient(
+      ellipse 78% 70% at 15% 123%,
+      transparent 85%,
+      color-mix(in oklch, var(--hero-to) 40%, transparent) 85.4% 100%,
+      transparent 100.4%
+    ),
+    radial-gradient(
+      ellipse 80% 90% at 95% 140%,
+      var(--hero-to) 68%,
+      var(--hero-from) 68.4% 88%,
+      transparent 88.4%
+    ),
+    linear-gradient(160deg, var(--background) 25%, var(--accent));
+  background-size: 100% 100svh;
+  background-repeat: no-repeat;
+}
+[data-slot='landing'] #content > section:first-child {
+  min-height: calc(90svh - 4rem);
+  padding-bottom: 2rem;
+}
+[data-slot='landing'] #content > section:first-child figure {
+  transform: rotate(-3deg);
+  border: 0.625rem solid color-mix(in oklch, var(--card) 65%, transparent);
+  box-shadow: var(--elevation-2);
+}
+@media (max-width: 40rem) {
+  [data-slot='landing'] #content > section:first-child figure {
+    transform: none;
+  }
+}
+
+.fynix-grid [data-slot='card'] {
+  padding-block: 1rem;
+  gap: 0.75rem;
+}
+.fynix-grid [data-slot='card-content'],
+.fynix-grid [data-slot='card-header'] {
+  padding-inline: 1rem;
+}
+.fynix-grid [data-slot='card-title'] {
+  line-height: 1.35;
+}
+.fynix-grid [data-dashboard-slot='hero'] {
+  min-height: 0;
+}
+@media (min-width: 48rem) {
+  .fynix-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+  .fynix-grid > * {
+    grid-column: span 1;
+  }
+  .fynix-grid
+    > :is(
+      [data-dashboard-slot='firstSteps'],
+      [data-dashboard-slot='quickActions'],
+      [data-dashboard-slot='flow'],
+      [data-dashboard-slot='insight']
+    ) {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 80rem) {
+  .fynix-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .fynix-grid > * {
+    grid-column: span 4;
+  }
+  .fynix-grid > [data-dashboard-slot='hero'] {
+    grid-column: span 8;
+  }
+  .fynix-grid > [data-dashboard-slot='flow'] {
+    grid-column: 1/8;
+    grid-row: 2;
+  }
+  .fynix-grid > [data-dashboard-slot='toPay'] {
+    grid-column: span 5;
+  }
+  .fynix-grid > [data-dashboard-slot='budgets'],
+  .fynix-grid > [data-dashboard-slot='groups'] {
+    grid-column: span 6;
+  }
+  .fynix-grid:has([data-dashboard-slot='firstSteps']) > * {
+    grid-column: 1/-1;
+  }
+  [data-slot='hero-tabs'] [role='tabpanel'] > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  [data-slot='hero-tabs'] [role='tabpanel'] ul {
+    grid-column: 1/-1;
+  }
+  [data-slot='hero-tabs'] [data-slot='hero-second'] {
+    border: 0;
+    border-left: 1px solid var(--hero-muted);
+    padding: 1rem;
+    display: grid;
+  }
+  [data-slot='hero-second'] span:last-child {
+    font-size: var(--text-title);
+  }
+}
+
+.fynix-flow {
+  background: repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px 2.75rem);
+  background-size: 100% 11.01rem;
+  background-repeat: no-repeat;
+}
+@media (max-width: 32rem) {
+  .fynix-flow:has(li:nth-child(7)) li:nth-last-child(even) span:last-child {
+    visibility: hidden;
+  }
+}
+
+.fynix-plastic {
+  background:
+    radial-gradient(
+      ellipse 85% 88% at 115% 124%,
+      transparent 78%,
+      oklch(0.54 0.115 278) 79% 96%,
+      transparent 97%
+    ),
+    linear-gradient(150deg, oklch(0.4 0.117 274), oklch(0.21 0.084 275));
+  color: white;
+}
+a:focus-visible > .fynix-plastic {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+.fynix-due {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem;
+  align-items: center;
+}
+.fynix-due > span:nth-child(2) {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+.fynix-due > span:nth-child(3) {
+  grid-column: 1;
+}
+.fynix-grid [data-dashboard-slot='toPay'] li {
+  padding-block: 0.25rem;
+}
+.fynix-grid [data-dashboard-slot='toPay'] [data-slot='card-header'] {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.fynix-grid [data-dashboard-slot='toPay'] [data-slot='card-header'] p {
+  font-size: var(--text-caption);
+}
+.fynix-grid [data-dashboard-slot='toPay'] [data-slot='card-content'] {
+  gap: 0;
+}
+#main-content main:has(.bg-hero) > [data-slot='page-header'] {
+  background: none;
+  padding: 0;
+  color: var(--foreground);
+}
+#main-content main:has(.bg-hero) > [data-slot='page-header'] p {
+  color: var(--muted-foreground);
+}
+.bg-hero {
+  box-shadow: none;
+}
+@media (min-width: 64rem) {
+  .fynix-grid [data-dashboard-slot='toPay'] li {
+    padding-block: 0.125rem;
+  }
+  .fynix-due {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+  }
+  .fynix-due > span:nth-child(2) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .fynix-due > span:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .fynix-due > span:first-child {
+    font-size: var(--text-small);
   }
 }

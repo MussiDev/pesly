@@ -1,5 +1,7 @@
 'use client';
 
+import { csv } from '@/features/data-export/table';
+import { downloadFile } from '@/lib/download-file';
 import type { MovementResponse } from '@pesly/shared';
 import { Plus, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -54,6 +56,7 @@ export interface MovementListProps {
   onShowMore: () => void;
   /** The filter bar; it stays mounted while the rows below reload. */
   filterBar?: ReactNode;
+  preview?: string;
   /** The totals of the filtered movements, between the bar and the rows. */
   summary?: ReactNode;
   /** The month stepper; it heads the page, above the search. */
@@ -186,6 +189,7 @@ export function MovementList({
   rowActions,
   onShowMore,
   filterBar,
+  preview,
   summary,
   periodBar,
   filtersActive = false,
@@ -195,12 +199,13 @@ export function MovementList({
   onRetry,
 }: MovementListProps) {
   const formatMoney = useMoneyFormatter();
+  const labels = useTranslations('fynix');
   const t = useTranslations('movements.list');
   const tFilters = useTranslations('movements.filters');
   const locale = useLocale();
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLowerCase();
-  const shown = needle === '' ? items : items.filter((item) => matchesQuery(item, query));
+  const needle = (offlineNotice ? query : (preview ?? query)).trim().toLowerCase();
+  const shown = needle === '' ? items : items.filter((item) => matchesQuery(item, needle));
   const shownPurchases =
     needle === ''
       ? purchases
@@ -221,7 +226,7 @@ export function MovementList({
     <section className="grid gap-4">
       {periodBar}
       {summary}
-      {empty || loadState !== undefined ? null : (
+      {(!offlineNotice && filterBar !== undefined) || empty || loadState !== undefined ? null : (
         <label className="flex h-12 items-center gap-2.5 rounded-pill bg-card px-4 text-muted-foreground">
           <Search aria-hidden className="size-4.5 shrink-0" />
           <span className="sr-only">{t('searchLabel')}</span>
@@ -238,6 +243,40 @@ export function MovementList({
         </label>
       )}
       {filterBar}
+      {loadState === undefined && shown.length + shownPurchases.length > 0 ? (
+        <button
+          className="min-h-11 justify-self-end rounded-lg border bg-card px-4 text-small"
+          onClick={() => {
+            downloadFile(
+              csv([
+                ['date', 'type', 'note', 'account', 'category', 'amountMinor', 'currency'],
+                ...shown.map((item) => [
+                  item.movement.occurredAt,
+                  item.movement.type,
+                  item.movement.note ?? '',
+                  item.accountName ?? '',
+                  item.categoryName ?? '',
+                  item.movement.amount,
+                  item.currency ?? '',
+                ]),
+                ...shownPurchases.map(({ purchase, categoryName }) => [
+                  purchase.purchasedOn,
+                  'installment',
+                  purchase.note ?? '',
+                  purchase.cardName,
+                  categoryName ?? '',
+                  purchase.amount,
+                  purchase.currency,
+                ]),
+              ]),
+              'pesly.csv',
+              'text/csv;charset=utf-8',
+            );
+          }}
+        >
+          {labels('loaded')}
+        </button>
+      ) : null}
       {offlineNotice ? (
         <p role="status" className="text-small text-muted-foreground">
           {t('offlineNotice')}

@@ -12,6 +12,7 @@ import { useAccountOptions } from '../use-account-options';
 import { useReport, type ReportState } from '../use-report';
 import { useReportContext } from '../use-report-context';
 import { useReportFilters } from '../use-report-filters';
+import { PeriodOverview } from './period-overview';
 import { CategoriesScreen } from './categories-screen';
 
 /** Wires the address filters, the request and the account list to the presentational screen. */
@@ -57,19 +58,24 @@ export function CategoriesContainer() {
       }}
       onReload={clearEntityFilters}
       filters={
-        <ReportFilters
-          kind="categories"
-          filters={filters}
-          accounts={accounts}
-          today={today}
-          onChange={setFilters}
-          serverField={
-            state.status === 'badRange' && state.reason === 'server' ? state.field : undefined
-          }
-          renderTagField={({ value, onChange }) => (
-            <TagInputContainer value={value} onChange={onChange} />
-          )}
-        />
+        <>
+          <ReportFilters
+            kind="categories"
+            filters={filters}
+            accounts={accounts}
+            today={today}
+            onChange={setFilters}
+            serverField={
+              state.status === 'badRange' && state.reason === 'server' ? state.field : undefined
+            }
+            renderTagField={({ value, onChange }) => (
+              <TagInputContainer value={value} onChange={onChange} />
+            )}
+          />
+          {screenState.status === 'ready' ? (
+            <PeriodOverview filters={filters} view={screenState.data} />
+          ) : null}
+        </>
       }
     />
   );

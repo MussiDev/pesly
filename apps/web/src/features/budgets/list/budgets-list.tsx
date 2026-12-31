@@ -1,6 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { DistributionRing } from '@/components/ui/distribution-ring';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { CardPurchasesNote } from '@/components/card-purchases-note';
 import { CreateLink } from '@/components/ui/create-link';
@@ -56,12 +58,43 @@ export function BudgetsHero({
 
 /** The budgets of the month, or the empty state. */
 export function BudgetsList({ budgets }: { budgets: readonly BudgetView[] }) {
+  const t = useTranslations('fynix');
+  const locale = useLocale();
+  const money = useMoneyFormatter();
   if (budgets.length === 0) return <BudgetsEmptyState />;
   return (
-    <ul className="grid gap-3">
-      {budgets.map((budget) => (
-        <BudgetCard key={budget.id} budget={budget} />
-      ))}
-    </ul>
+    <>
+      <ul className="grid gap-3 lg:grid-cols-2">
+        {budgets.map((budget) => (
+          <BudgetCard key={budget.id} budget={budget} />
+        ))}
+      </ul>
+      {(['ARS', 'USD'] as const).map((c) => {
+        const rows = budgets.filter((b) => b.currency === c && b.spent > 0n);
+        return rows.length > 1 ? (
+          <section key={c} className="grid gap-4 rounded-card bg-card p-5">
+            <h2 className="text-heading">
+              {t('budgetSplit')} · {c}
+            </h2>
+            <div className="grid grid-cols-[30%_1fr] items-center gap-4">
+              <DistributionRing amounts={rows.map((b) => b.spent)} />
+              <ul className="grid gap-2">
+                {rows.map((b, i) => (
+                  <li className="flex flex-wrap items-center gap-2 text-small" key={b.id}>
+                    <span
+                      className="size-3 rounded-sm"
+                      style={{ background: 'var(--chart-' + String((i % 5) + 1) + ')' }}
+                    />
+                    {b.name}
+                    <span className="ml-auto">{money(b.spent, c, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="text-caption text-muted-foreground">{t('budgetHint')}</p>
+          </section>
+        ) : null;
+      })}
+    </>
   );
 }

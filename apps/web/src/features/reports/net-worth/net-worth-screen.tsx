@@ -44,6 +44,8 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
   const points = data.points.slice(-MAX_POINTS);
   const withTotal = points.filter((point) => point.total !== null);
   const latest = withTotal.at(-1);
+  const initial = withTotal[0];
+  const labels = useTranslations('fynix');
   const missingRate = points.some((point) => point.total === null);
   const selected = points.find((point) => point.date === selectedDate && point.total !== null);
 
@@ -62,6 +64,19 @@ function NetWorthReady({ locale, data }: { locale: Locale; data: NetWorthView })
           rows={[
             { label: t('ars'), values: [formatMoney(latest.ars, 'ARS', locale)] },
             { label: t('usd'), values: [formatMoney(latest.usd, 'USD', locale)] },
+            ...(initial &&
+            initial.total !== null &&
+            initial.total > 0n &&
+            initial !== latest &&
+            !initial.incomplete &&
+            !latest.incomplete
+              ? [
+                  {
+                    label: labels('annualChange'),
+                    values: [String(((latest.total - initial.total) * 100n) / initial.total) + '%'],
+                  },
+                ]
+              : []),
           ]}
         >
           {latest.incomplete ? (

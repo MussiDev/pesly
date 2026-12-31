@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, ChevronLeft, CloudUpload, WifiOff } from 'lucide-react';
+import { Bell, Search, UserRound, ChevronLeft, CloudUpload, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { HideAmountsButton } from '@/components/hide-amounts-button';
@@ -19,6 +19,7 @@ export interface TopBarProps {
   /** Changes kept on this device that wait to be sent. */
   pending: number;
   /** The current path without the locale; decides whether a back button shows. */
+  profileName?: string | undefined;
   currentPath?: string | undefined;
   /** The notices link with its unread badge; without it the bell stays a disabled placeholder. */
   notices?: ReactNode;
@@ -47,8 +48,9 @@ function BackLink({ parent, desk }: { parent: ParentRoute; desk: boolean }) {
 }
 
 /** The strip above every page: how in sync the device is, and the notifications entry point. */
-export function TopBar({ online, pending, currentPath, notices }: TopBarProps) {
+export function TopBar({ profileName, online, pending, currentPath, notices }: TopBarProps) {
   const t = useTranslations('app.topBar');
+  const labels = useTranslations('fynix');
   const tApp = useTranslations('app');
   const back = backButtonVisibility(currentPath);
   const parent = parentRoute(currentPath);
@@ -74,6 +76,36 @@ export function TopBar({ online, pending, currentPath, notices }: TopBarProps) {
           {tApp('brand')}
         </p>
       ) : null}
+      {currentPath === '/' ? (
+        <span className="mr-auto hidden text-title desk:block">{tApp('nav.home')}</span>
+      ) : null}
+      <form
+        action="movements"
+        className="hidden min-w-0 items-center gap-2 rounded-lg border bg-card px-3 desk:flex"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const q = form.querySelector('input')?.value.trim();
+          if (q)
+            window.location.assign(
+              '/' +
+                document.documentElement.lang +
+                '/movements?period=all&q=' +
+                encodeURIComponent(q),
+            );
+        }}
+      >
+        <Search aria-hidden className="size-5 text-muted-foreground" />
+        <input
+          name="q"
+          type="search"
+          className="h-10 w-56 text-small"
+          aria-label={labels('search')}
+          placeholder={labels('search')}
+          maxLength={100}
+          required
+        />
+      </form>
       {/* Being in sync is the normal state and says nothing: only a problem earns the pill. */}
       {online && !waiting ? (
         <p className="sr-only">{t('upToDate')}</p>
@@ -95,6 +127,13 @@ export function TopBar({ online, pending, currentPath, notices }: TopBarProps) {
           <Bell aria-hidden className="size-5" />
         </button>
       )}
+      <Link
+        href="/settings/profile"
+        aria-label={labels('open')}
+        className="fynix-avatar hidden desk:flex"
+      >
+        {profileName?.slice(0, 1).toUpperCase() ?? <UserRound aria-hidden />}
+      </Link>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { DistributionRing } from '@/components/ui/distribution-ring';
 import { CardPurchasesNote } from '@/components/card-purchases-note';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatShortDate } from '@/features/credit-cards/format-dates';
@@ -47,13 +48,16 @@ export function SpendingCard({
         {categories.length === 0 ? (
           <p className="text-small text-muted-foreground">{t('spending.empty')}</p>
         ) : (
-          <ul aria-label={t('spending.topLabel')} className="grid min-w-0 gap-1">
-            {categories.slice(0, TOP_CATEGORIES).map((category) => (
-              <li key={category.key} className="min-w-0">
-                <CategoryLine locale={locale} currency={currency} category={category} />
-              </li>
-            ))}
-          </ul>
+          <div className="grid grid-cols-[30%_minmax(0,1fr)] items-center gap-3">
+            <DistributionRing amounts={categories.map((c) => c.amount)} />
+            <ul aria-label={t('spending.topLabel')} className="grid min-w-0 gap-1">
+              {categories.slice(0, TOP_CATEGORIES).map((category) => (
+                <li key={category.key} className="min-w-0">
+                  <CategoryLine locale={locale} currency={currency} category={category} />
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {pending.amounts.length > 0 ? (
           <div

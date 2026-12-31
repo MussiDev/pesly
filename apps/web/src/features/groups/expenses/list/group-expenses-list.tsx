@@ -99,6 +99,11 @@ export function GroupExpensesList({
       <div className="grid grid-cols-1 gap-4">
         {failure}
         {empty}
+        {hasMore ? (
+          <Button variant="outline" disabled={loadingMore} onClick={onLoadMore}>
+            {t('loadMore')}
+          </Button>
+        ) : null}
       </div>
     );
   }

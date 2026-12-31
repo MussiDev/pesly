@@ -156,6 +156,7 @@ export function createSessionRoutes({
           emailVerified: user.emailVerifiedAt !== null,
           language: user.language,
           timeZone: user.timeZone,
+          ...(user.displayName ? { displayName: user.displayName } : {}),
         },
       });
     }),

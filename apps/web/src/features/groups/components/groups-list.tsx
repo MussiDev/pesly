@@ -1,6 +1,7 @@
 'use client';
 
 import { ACCOUNT_CURRENCIES, sumExact, type GroupResponse } from '@pesly/shared';
+import { useState } from 'react';
 import { ChevronRight, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CreateLink } from '@/components/ui/create-link';
@@ -29,6 +30,13 @@ interface GroupsListProps {
 /** Every group of the user as a card: who is in it and where the caller stands. */
 export function GroupsList({ groups, glances = {}, partial = true }: GroupsListProps) {
   const t = useTranslations('groups.list');
+  const labels = useTranslations('fynix');
+  const [filter, setFilter] = useState('groupsAll');
+  const shown = groups.filter((group) => {
+    if (filter === 'groupsAll') return true;
+    const glance = glances[group.id];
+    return glance && glance.balances.some((row) => row.balance !== 0n) === (filter === 'pending');
+  });
 
   if (groups.length === 0) {
     return (
@@ -52,8 +60,25 @@ export function GroupsList({ groups, glances = {}, partial = true }: GroupsListP
           }
         />
       )}
+      {groups.length > 1 && groups.every((g) => glances[g.id]) ? (
+        <select
+          className="min-h-11 justify-self-end rounded-lg border bg-card px-3"
+          aria-label={t('label')}
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.currentTarget.value);
+          }}
+        >
+          {['groupsAll', 'pending', 'settled'].map((value) => (
+            <option key={value} value={value}>
+              {labels(value)}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      {shown.length === 0 ? <p role="status">{labels('empty')}</p> : null}
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label={t('label')}>
-        {groups.map((group) => (
+        {shown.map((group) => (
           <li key={group.id} className="min-w-0">
             <Link
               href={`/groups/${encodeURIComponent(group.id)}`}

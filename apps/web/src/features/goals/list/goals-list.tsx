@@ -67,7 +67,7 @@ export function GoalsList({ goals }: { goals: readonly GoalView[] }) {
       ) : (
         <>
           <GoalsHero goals={goals} />
-          <ul className="grid gap-3">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {goals.map((goal) => (
               <GoalCard key={goal.id} goal={goal} />
             ))}

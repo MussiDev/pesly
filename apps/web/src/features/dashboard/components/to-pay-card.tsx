@@ -100,7 +100,7 @@ function DueRow({ item, locale, today }: { item: DueItemView; locale: Locale; to
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
       <Link
         href={item.href}
-        className="grid min-h-11 min-w-0 flex-1 basis-40 content-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="fynix-due grid min-h-11 min-w-0 flex-1 basis-40 content-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="text-body font-medium wrap-anywhere">{name}</span>
         <span className="text-small font-semibold wrap-anywhere tabular-nums">

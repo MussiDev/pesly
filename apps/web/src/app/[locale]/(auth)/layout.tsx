@@ -7,13 +7,15 @@ import { InvitationNotice } from '@/features/groups/components/invitation-notice
 export default function AuthLayout({ children }: { children: ReactNode }) {
   const t = useTranslations('app');
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-4 px-4 py-10">
-      <p className="flex items-center justify-center gap-3 rounded-card bg-hero py-8 text-display text-hero-foreground">
-        <BrandMark className="size-12" />
-        {t('brand')}
-      </p>
-      <InvitationNotice />
-      {children}
-    </main>
+    <div className="fynix-auth flex min-h-dvh items-center justify-center px-4 py-8">
+      <main className="flex w-full max-w-md flex-col gap-5 rounded-card bg-card p-5 shadow-md sm:p-8">
+        <p className="flex items-center gap-3 text-heading">
+          <BrandMark className="size-9" />
+          {t('brand')}
+        </p>
+        <InvitationNotice />
+        {children}
+      </main>
+    </div>
   );
 }

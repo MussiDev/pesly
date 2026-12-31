@@ -184,7 +184,7 @@ export function ProfileContainer() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-6 lg:grid-cols-2">
       <ProfileForm
         key={`account-${account.revision}`}
         displayName={profile.displayName}

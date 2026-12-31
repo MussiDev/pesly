@@ -111,6 +111,8 @@ function GroupExpensesScreen({
   const [refresh, setRefresh] = useState(0);
   const changes = useGroupChanges(groupId);
   const tEdit = useTranslations('groups.edit.common');
+  const labels = useTranslations('fynix');
+  const [payer, setPayer] = useState('');
   const [confirming, setConfirming] = useState<string>();
   const loadedKey = useRef('');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -346,17 +348,43 @@ function GroupExpensesScreen({
           {tEdit('unavailable')}
         </p>
       ) : null}
+      <label className="grid gap-2 text-small">
+        {labels('loadedPayer')}
+        <select
+          className="min-h-11 rounded-lg border bg-card px-3"
+          value={payer}
+          onChange={(event) => {
+            setPayer(event.currentTarget.value);
+          }}
+        >
+          <option value="">{labels('everyone')}</option>
+          {options.members.map((member) => (
+            <option key={member.id} value={member.id}>
+              {memberName(member.id)}
+            </option>
+          ))}
+        </select>
+      </label>
       <GroupExpensesList
         groupId={groupId}
-        items={items}
+        items={
+          payer === ''
+            ? items
+            : items.filter((_, index) => {
+                const entry = rows[index];
+                return (
+                  entry && applyQueuedValues(entry.record, entry.change).payerMemberId === payer
+                );
+              })
+        }
         focusedId={focusExpenseId}
         hasMore={nextCursor !== null}
         loadingMore={loadingMore}
         loadMoreError={loadMoreError === undefined ? undefined : tErrors(loadMoreError)}
         onLoadMore={loadMore}
-        filtered={idsKey !== ''}
+        filtered={payer !== '' || idsKey !== ''}
         monthScoped={range !== undefined}
-        filteredTotals={totals}
+        filteredTotals={payer ? undefined : totals}
         onClearFilter={onClearFilter}
         reloadError={reloadError === undefined ? undefined : tErrors(reloadError)}
       />

@@ -86,7 +86,7 @@ function Stripes({ id }: { id: string }) {
         height={4}
         patternTransform="rotate(45)"
       >
-        <rect width={4} height={4} className="fill-expense" />
+        <rect width={4} height={4} className="fill-chart-2" />
         <rect width={1.5} height={4} className="fill-card" />
       </pattern>
     </defs>
@@ -127,7 +127,7 @@ export function MonthBars({ months, currency, locale }: MonthBarsProps) {
       )}
       <svg
         viewBox={`0 0 ${String(WIDTH)} ${String(HEIGHT)}`}
-        className="h-auto w-full max-w-full"
+        className="mx-auto h-auto w-full max-w-lg"
         focusable="false"
         data-currency={currency}
       >
@@ -170,7 +170,7 @@ export function MonthBars({ months, currency, locale }: MonthBarsProps) {
                 width={barWidth}
                 height={incomeHeight}
                 rx={2}
-                className="fill-income"
+                className="fill-chart-1"
               />
               <rect
                 data-bar="expenses"
@@ -181,7 +181,7 @@ export function MonthBars({ months, currency, locale }: MonthBarsProps) {
                 rx={2}
                 fill={`url(#${patternId})`}
               />
-              {index % step === 0 ? (
+              {(drawn.length - 1 - index) % step === 0 ? (
                 <text
                   x={centre}
                   y={MONTH_Y}
@@ -211,7 +211,7 @@ export function MonthBarsLegend() {
   return (
     <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-caption text-muted-foreground">
       <span className="inline-flex items-center gap-1.5">
-        <span aria-hidden="true" className="size-2.5 rounded-xs bg-income" />
+        <span aria-hidden="true" className="size-2.5 rounded-xs bg-chart-1" />
         {t('income')}
       </span>
       <span className="inline-flex items-center gap-1.5">

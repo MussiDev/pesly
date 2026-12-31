@@ -196,6 +196,7 @@ export function MovementsContainer() {
   const userZone = useTimeZone() ?? 'UTC';
   const currentMonth = dayKey(new Date().toISOString(), userZone).slice(0, 7);
 
+  const [preview, setPreview] = useState('');
   const [reference, setReference] = useState<ReferenceState>({ kind: 'loading' });
   const [referenceAttempt, setReferenceAttempt] = useState(0);
   // A malformed value in the URL is dropped here, once, by the shared schemas.
@@ -691,7 +692,8 @@ export function MovementsContainer() {
   };
   const refundIds = new Set(list.kind === 'ready' ? list.refundIds : []);
   // As the total: an account or a tag filter leaves every group share out of it.
-  const sharesLeftOut = filters.accountId !== undefined || filters.tag !== undefined;
+  const sharesLeftOut =
+    filters.q !== undefined || filters.accountId !== undefined || filters.tag !== undefined;
   // Queued changes of movements outside the page go in by date; with any filter but the period on
   // they stay out, since they were never matched against it.
   const shownMovements =
@@ -803,6 +805,7 @@ export function MovementsContainer() {
 
   return (
     <MovementList
+      preview={preview}
       focusId={focusId}
       periodBar={viewingCopy || rangeInvalid || showSummary ? undefined : periodPicker}
       summary={
@@ -861,6 +864,7 @@ export function MovementsContainer() {
       }}
       filterBar={
         <MovementFilters
+          onPreview={setPreview}
           filters={filters}
           accounts={accountChoices}
           categories={categoryChoices}

@@ -21,6 +21,7 @@ import {
   type RecurringLoadState,
 } from '../components/recurring-load-state';
 import { RecurringHero } from '../components/recurring-hero';
+import { PaymentCalendar } from '../components/payment-calendar';
 import { RecurringPaymentList } from '../components/recurring-payment-list';
 import { UpcomingList } from '../components/upcoming-list';
 import { failurePath } from '../recurring-failure';
@@ -170,6 +171,33 @@ export function UpcomingContainer() {
   return (
     <div className="grid gap-6">
       <RecurringHero items={state.upcoming} lookups={lookups} />
+      {state.payments.length === 0 ? null : (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <PaymentCalendar payments={state.payments} lookups={lookups} />
+          <section className="grid gap-3">
+            <h2 className="text-heading">{t('nav.all')}</h2>
+            <RecurringPaymentList
+              payments={state.payments}
+              lookups={lookups}
+              pending={pending}
+              onToggle={(payment) => {
+                if (pending) return;
+                setPending(true);
+                setNotice(undefined);
+                void (
+                  payment.status === 'active'
+                    ? api.pauseRecurringPayment(payment.id)
+                    : api.resumeRecurringPayment(payment.id)
+                ).then(async (result) => {
+                  if (result.ok) await refresh();
+                  else if (!(await handleShared(result))) setNotice(failurePath(result));
+                  setPending(false);
+                });
+              }}
+            />
+          </section>
+        </div>
+      )}
       <h2 className="text-heading">{t('nav.upcoming')}</h2>
       <UpcomingList
         items={state.upcoming}
@@ -194,12 +222,6 @@ export function UpcomingContainer() {
           void skip(item);
         }}
       />
-      {state.payments.length === 0 ? null : (
-        <section className="grid gap-3">
-          <h2 className="text-heading">{t('nav.all')}</h2>
-          <RecurringPaymentList payments={state.payments} lookups={lookups} />
-        </section>
-      )}
     </div>
   );
 }

@@ -152,6 +152,14 @@ function InvestmentsHero({
 }) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('investments');
+  const labels = useTranslations('fynix');
+  const holdings = portfolios.flatMap((p) => p.holdings);
+  const gains = ACCOUNT_CURRENCIES.flatMap((currency) => {
+    const amounts = holdings
+      .filter((h) => h.valuationCurrency === currency)
+      .flatMap((h) => (h.gain ? [BigInt(h.gain.amount)] : []));
+    return amounts.length ? [formatMoney(sumExact(amounts), currency, language)] : [];
+  });
   const figures = ACCOUNT_CURRENCIES.flatMap((currency) => {
     const values = portfolios.flatMap(({ totals }) =>
       totals.filter((total) => total.currency === currency).map(({ value }) => BigInt(value)),
@@ -163,6 +171,10 @@ function InvestmentsHero({
     <HeroCard
       label={t('hero.label')}
       title={t('hero.total')}
+      rows={[
+        { label: labels('assets'), values: [String(holdings.length)] },
+        ...(gains.length ? [{ label: labels('reportedGain'), values: gains }] : []),
+      ]}
       figures={figures.length === 0 ? [formatMoney(0n, 'ARS', language)] : figures}
     >
       {withoutPrice > 0 ? (
