@@ -8,6 +8,7 @@ import { formatShortDate } from '@/features/credit-cards/format-dates';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { ringShares } from '@/lib/ring-shares';
 import type { CategoryView, Currency, MonthView } from '../dashboard-view';
 import { formatWholePercent } from '../format';
 import { DeltaChip } from './delta-chip';
@@ -55,11 +56,10 @@ export function SpendingCard({
               size="sm"
               legend={false}
               label={t('spending.title')}
-              segments={categories.map((category) => ({
-                key: category.key,
-                label: category.label,
-                // A share under 1% still gets a sliver.
-                basisPoints: Math.max(25, category.share * 100),
+              segments={ringShares(categories, t('categories.other')).map((part) => ({
+                key: part.key,
+                label: part.label,
+                basisPoints: part.basisPoints,
               }))}
               formatPercent={String}
             />

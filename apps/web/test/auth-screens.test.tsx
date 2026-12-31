@@ -69,24 +69,43 @@ const SCREENS: [string, () => ReactElement][] = [
 ];
 
 describe('auth layout', () => {
-  it.each(PAGES)('%s renders the wordmark above a Card inside main', (path, _name, Page) => {
-    window.history.replaceState(null, '', `/es${path}?token=${VALID_TOKEN}`);
-    stubApi({});
+  it.each(PAGES)(
+    '%s renders the wordmark above a Card, which is inside main',
+    (path, _name, Page) => {
+      window.history.replaceState(null, '', `/es${path}?token=${VALID_TOKEN}`);
+      stubApi({});
+      renderApp(
+        <AuthLayout>
+          <Page />
+        </AuthLayout>,
+      );
+
+      const main = screen.getByRole('main');
+      const wordmark = within(screen.getByRole('banner')).getByText(es.app.brand);
+      const card = main.querySelector('[data-slot="card"]');
+      expect(card, 'the screen sits in a Card').not.toBeNull();
+      expect(
+        wordmark.compareDocumentPosition(card as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'the wordmark comes before the card',
+      ).toBeTruthy();
+      expect(card?.contains(wordmark)).toBe(false);
+    },
+  );
+
+  it('leads back to the landing and to its sections', () => {
     renderApp(
       <AuthLayout>
-        <Page />
+        <p>child</p>
       </AuthLayout>,
     );
 
-    const main = screen.getByRole('main');
-    const wordmark = within(main).getByText(es.app.brand);
-    const card = main.querySelector('[data-slot="card"]');
-    expect(card, 'the screen sits in a Card').not.toBeNull();
-    expect(
-      wordmark.compareDocumentPosition(card as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
-      'the wordmark comes before the card',
-    ).toBeTruthy();
-    expect(card?.contains(wordmark)).toBe(false);
+    const links = within(screen.getByRole('banner')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/es',
+      '/es#product',
+      '/es#security',
+      '/es#help',
+    ]);
   });
 
   it('shows the brand mark next to the wordmark (AC-34)', () => {
@@ -165,19 +184,19 @@ describe('auth screens use the design system', () => {
 
     expect(screen.queryByRole('separator')).toBeNull();
     const google = screen.getByRole('link', { name: es.auth.google.continue });
-    const divider = google.nextElementSibling as HTMLElement;
+    const divider = google.previousElementSibling as HTMLElement;
     expect(divider.getAttribute('aria-hidden'), 'the row is hidden from assistive tech').toBe(
       'true',
     );
     expect(divider.textContent).toContain(es.auth.or);
     const email = screen.getByLabelText(es.auth.fields.email);
     expect(
-      google.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING,
-      'the divider follows the Google button',
+      divider.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the Google button follows the divider',
     ).toBeTruthy();
     expect(
-      divider.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING,
-      'the email field follows the divider',
+      email.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the divider follows the form',
     ).toBeTruthy();
   });
 

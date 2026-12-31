@@ -45,12 +45,11 @@ export function GoogleSignInButton({ href }: { href: string }) {
   );
 }
 
-/** The Google button above an "or" divider, placed before a screen's email and password form. */
+/** The Google button under an "or" divider, placed after a screen's email and password form. */
 export function GoogleSignInOption({ href }: { href: string }) {
   const t = useTranslations('auth');
   return (
     <div className="grid gap-4">
-      <GoogleSignInButton href={href} />
       <div
         aria-hidden="true"
         className="flex items-center gap-3 text-caption text-muted-foreground uppercase"
@@ -59,6 +58,7 @@ export function GoogleSignInOption({ href }: { href: string }) {
         <span>{t('or')}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-border" />
       </div>
+      <GoogleSignInButton href={href} />
     </div>
   );
 }

@@ -3,10 +3,11 @@ import {
   convertMinorUnits,
   parseAmountInput,
   type AccountResponse,
+  type CategoryResponse,
   type GoalResponse,
   type MovementResponse,
 } from '@pesly/shared';
-import { ArrowDownUp, ArrowLeftRight } from 'lucide-react';
+import { ArrowDownUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import { toIncomeExpensesView } from '@/features/reports/report-adapters';
 import { Remote } from '@/components/ui/remote';
 import { CashFlow } from '../components/cash-flow';
 import type { DashboardView, Currency } from '../dashboard-view';
+import { MovementAvatar } from '@/features/movements/components/movement-avatar';
 import { setExchangeDraft } from '@/features/movements/exchange-draft';
 
 function SeeAll({ href, of }: { href: string; of: string }) {
@@ -154,13 +156,20 @@ export function RecentPanel({ locale }: { locale: Locale }) {
   const load = useCallback(async (): Promise<{
     items: MovementResponse[];
     accounts: AccountResponse[];
+    categories: CategoryResponse[];
   } | null> => {
-    const [recent, accounts] = await Promise.all([
+    const [recent, accounts, categories] = await Promise.all([
       api.listMovements({ limit: 5 }),
       api.listAccounts({ limit: 100 }),
+      api.listCategories({ limit: 100 }),
     ]);
     return recent.ok && accounts.ok
-      ? { items: recent.data.items, accounts: accounts.data.items }
+      ? {
+          items: recent.data.items,
+          accounts: accounts.data.items,
+          // Without them a row falls back to a neutral icon.
+          categories: categories.ok ? categories.data.items : [],
+        }
       : null;
   }, [api]);
   return (
@@ -169,20 +178,27 @@ export function RecentPanel({ locale }: { locale: Locale }) {
       actions={<SeeAll href="/movements" of={t('app.nav.movements')} />}
     >
       <Remote load={load}>
-        {({ items, accounts }) =>
+        {({ items, accounts, categories }) =>
           items.length === 0 ? (
             <p>{t('fynix.empty')}</p>
           ) : (
             <ul className="divide-y">
               {items.map((row) => {
                 const account = accounts.find((a) => a.id === row.accountId);
+                const category = categories.find((c) => c.id === row.categoryId);
                 return (
                   <li key={row.id}>
                     <Link
                       href={'/movements?period=all&focus=' + row.id}
-                      className="flex min-h-12 items-center gap-2 py-2 text-small"
+                      className="flex min-h-12 items-center gap-3 py-2 text-small"
                     >
-                      <ArrowLeftRight aria-hidden className="size-4 shrink-0" />
+                      <MovementAvatar
+                        type={row.type}
+                        note={row.note}
+                        categoryName={category?.name ?? undefined}
+                        categoryIcon={category?.icon}
+                        categoryColor={category?.color}
+                      />
                       <span className="grid min-w-0 flex-1">
                         <span className="truncate">
                           {row.note || t('movements.types.' + row.type)}

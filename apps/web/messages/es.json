@@ -213,7 +213,7 @@
       "forgotPassword": "¿Olvidaste tu contraseña?",
       "noAccount": "¿No tenés una cuenta?",
       "registerLink": "Creá una cuenta",
-      "remember": "Recordarme en este dispositivo"
+      "remember": "Recordarme"
     },
     "forgotPassword": {
       "title": "Restablecé tu contraseña",
@@ -401,8 +401,8 @@
     },
     "hiddenAmount": "Monto oculto",
     "password": {
-      "show": "Mostrar contraseña",
-      "hide": "Ocultar contraseña"
+      "show": "Ver lo que escribiste",
+      "hide": "Ocultar lo que escribiste"
     }
   },
   "errors": {
@@ -1514,7 +1514,7 @@
     },
     "hours": {
       "title": "Horario de avisos",
-      "description": "Fuera de este horario guardamos los avisos y los enviamos cuando vuelve a empezar.",
+      "description": "Fuera de este horario guardamos los avisos y los enviamos al empezar el próximo.",
       "toggle": "Limitar el horario",
       "from": "Desde",
       "to": "Hasta",
@@ -3204,7 +3204,8 @@
       "recordLabel": "Ya lo pagué: {name}",
       "confirm": "Confirmar",
       "confirmLabel": "Confirmar {name}",
-      "showAll": "Ver los {count} pagos"
+      "showAll": "Ver los {count} pagos",
+      "seeAll": "Ver recurrentes"
     },
     "spending": {
       "title": "Este mes gastaste",
@@ -3403,7 +3404,9 @@
       "shared": "Supermercado",
       "sharedDetail": "Casa · tu parte de {amount}",
       "foreign": "Auriculares",
-      "foreignDetail": "Cotización guardada: {rate} por dólar"
+      "foreignDetail": "Cotización guardada: {rate} por dólar",
+      "spending": "Gastos por mes",
+      "budget": "Presupuesto"
     },
     "installments": {
       "title": "Sabé qué cuota vence cada mes",
@@ -3434,7 +3437,57 @@
       "title": "¿Sin señal en la caja?",
       "body": "Anotá el movimiento de tu cuenta igual: queda en el dispositivo y se envía cuando recuperás la conexión."
     },
-    "closing": "Empezá con la próxima compra."
+    "closing": "Empezá con la próxima compra.",
+    "sections": {
+      "label": "Secciones",
+      "product": "Producto",
+      "security": "Seguridad",
+      "help": "Ayuda"
+    },
+    "highlights": {
+      "label": "Qué podés hacer",
+      "expenses": "Control de gastos",
+      "shared": "Gastos compartidos",
+      "currencies": "Dólares y pesos"
+    },
+    "security": {
+      "title": "Tu plata es asunto tuyo",
+      "twoFactor": {
+        "title": "Verificación en dos pasos",
+        "body": "Sumá un código de tu app de autenticación al iniciar sesión."
+      },
+      "sessions": {
+        "title": "Tus dispositivos, a la vista",
+        "body": "Mirá dónde está abierta tu cuenta y cerrá la sesión que no reconozcas."
+      },
+      "noBank": {
+        "title": "Sin claves del banco",
+        "body": "Nunca te pedimos usuarios ni claves de bancos o brokers."
+      },
+      "discreet": {
+        "title": "Avisos discretos",
+        "body": "Las notificaciones no muestran montos ni nombres de cuentas."
+      }
+    },
+    "help": {
+      "title": "Preguntas frecuentes",
+      "bank": {
+        "question": "¿Tengo que conectar mi banco?",
+        "answer": "No. Los movimientos los anotás vos, y Pesly no se conecta con bancos ni billeteras."
+      },
+      "rate": {
+        "question": "¿Con qué cotización se convierten mis dólares?",
+        "answer": "Con la que elijas en tu perfil. En cada movimiento podés escribir otra, y queda guardada con él."
+      },
+      "privacy": {
+        "question": "¿Quién ve lo que anoto?",
+        "answer": "Solo vos. En un grupo, sus integrantes ven los gastos y pagos de ese grupo, no tus cuentas."
+      },
+      "data": {
+        "question": "¿Puedo llevarme mis datos?",
+        "answer": "Sí. Los descargás en JSON, CSV o Excel cuando quieras, y podés eliminar tu cuenta con todo lo que tiene."
+      }
+    }
   },
   "fynix": {
     "search": "Buscar movimientos",
@@ -3486,7 +3539,6 @@
     "trend": "Evolución del gasto",
     "report": "Ver reporte detallado",
     "overview": "Resumen del período",
-    "product": "Producto",
     "annualChange": "Variación del período",
     "scheduled": "Aportes mensuales necesarios",
     "daily": "Gasto diario",

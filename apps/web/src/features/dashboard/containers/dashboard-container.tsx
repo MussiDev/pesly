@@ -15,6 +15,7 @@ import { buildQueueItems } from '../attention/attention-items';
 import { useQueueAttention } from '../attention/use-queue-attention';
 import { DashboardFrame, DashboardScreen } from '../components/dashboard-screen';
 import { FlowPanel, GoalPanel, ExchangePanel, RecentPanel } from './dashboard-extras';
+import { GroupNames } from './group-names';
 import { DashboardSkeleton } from '../components/dashboard-skeleton';
 import { toDashboardView } from '../contract/dashboard-adapter';
 import type { DashboardView } from '../dashboard-view';
@@ -141,6 +142,7 @@ export function DashboardContainer() {
         locale={locale}
         view={state.view}
         queue={queueItems}
+        groupNames={state.savedAt === undefined ? <GroupNames /> : null}
         additions={
           state.savedAt !== undefined
             ? {}

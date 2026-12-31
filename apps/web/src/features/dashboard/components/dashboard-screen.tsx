@@ -99,9 +99,16 @@ export interface DashboardScreenProps {
   /** The changes of this device that need the person. */
   queue: QueueItem[];
   additions?: Partial<Record<SlotName, ReactNode>>;
+  groupNames?: ReactNode;
 }
 
-export function DashboardScreen({ locale, view, queue, additions }: DashboardScreenProps) {
+export function DashboardScreen({
+  locale,
+  view,
+  queue,
+  additions,
+  groupNames,
+}: DashboardScreenProps) {
   const toPay = (
     <ToPayCard
       locale={locale}
@@ -133,7 +140,9 @@ export function DashboardScreen({ locale, view, queue, additions }: DashboardScr
         // A budget or a debt that does not exist says nothing: those cards wait until there is one.
         budgets:
           view.budgets.length > 0 ? <BudgetsCard locale={locale} budgets={view.budgets} /> : null,
-        groups: hasGroupBalance(view) ? <GroupsCard locale={locale} groups={view.groups} /> : null,
+        groups: hasGroupBalance(view) ? (
+          <GroupsCard locale={locale} groups={view.groups} names={groupNames} />
+        ) : null,
         // The month's card already says each share: the sentence is for how it compares.
         insight:
           view.insight === null || view.insight.change === null ? null : (

@@ -213,7 +213,7 @@
       "forgotPassword": "Forgot your password?",
       "noAccount": "Don't have an account?",
       "registerLink": "Create an account",
-      "remember": "Remember me on this device"
+      "remember": "Remember me"
     },
     "forgotPassword": {
       "title": "Reset your password",
@@ -401,8 +401,8 @@
     },
     "hiddenAmount": "Hidden amount",
     "password": {
-      "show": "Show password",
-      "hide": "Hide password"
+      "show": "Show what you typed",
+      "hide": "Hide what you typed"
     }
   },
   "errors": {
@@ -1514,7 +1514,7 @@
     },
     "hours": {
       "title": "Alert hours",
-      "description": "Outside these hours we hold the alerts and send them when the hours start again.",
+      "description": "Outside these hours we hold the alerts and send them when the next ones start.",
       "toggle": "Limit the hours",
       "from": "From",
       "to": "To",
@@ -3204,7 +3204,8 @@
       "recordLabel": "I paid it: {name}",
       "confirm": "Confirm",
       "confirmLabel": "Confirm {name}",
-      "showAll": "See all {count} payments"
+      "showAll": "See all {count} payments",
+      "seeAll": "See recurring payments"
     },
     "spending": {
       "title": "This month you spent",
@@ -3403,7 +3404,9 @@
       "shared": "Groceries",
       "sharedDetail": "Home · your share of {amount}",
       "foreign": "Headphones",
-      "foreignDetail": "Saved rate: {rate} per dollar"
+      "foreignDetail": "Saved rate: {rate} per dollar",
+      "spending": "Monthly spending",
+      "budget": "Budget"
     },
     "installments": {
       "title": "Know which installment falls due each month",
@@ -3434,7 +3437,57 @@
       "title": "No signal at the checkout?",
       "body": "Record the movement on your account anyway: it stays on the device and is sent when the connection returns."
     },
-    "closing": "Start with your next purchase."
+    "closing": "Start with your next purchase.",
+    "sections": {
+      "label": "Sections",
+      "product": "Product",
+      "security": "Security",
+      "help": "Help"
+    },
+    "highlights": {
+      "label": "What you can do",
+      "expenses": "Expense tracking",
+      "shared": "Shared expenses",
+      "currencies": "Dollars and pesos"
+    },
+    "security": {
+      "title": "Your money is your business",
+      "twoFactor": {
+        "title": "Two-step verification",
+        "body": "Add a code from your authenticator app when you sign in."
+      },
+      "sessions": {
+        "title": "Your devices in sight",
+        "body": "See where your account is open and end any session you do not recognize."
+      },
+      "noBank": {
+        "title": "No bank passwords",
+        "body": "We never ask for bank or broker usernames or passwords."
+      },
+      "discreet": {
+        "title": "Discreet alerts",
+        "body": "Notifications never show amounts or account names."
+      }
+    },
+    "help": {
+      "title": "Frequently asked questions",
+      "bank": {
+        "question": "Do I have to connect my bank?",
+        "answer": "No. You record your transactions yourself, and Pesly does not connect to banks or wallets."
+      },
+      "rate": {
+        "question": "Which exchange rate are my dollars converted at?",
+        "answer": "The one you choose in your profile. You can type another one on each transaction, and it is saved with it."
+      },
+      "privacy": {
+        "question": "Who sees what I record?",
+        "answer": "Only you. In a group, its members see the expenses and payments of that group, not your accounts."
+      },
+      "data": {
+        "question": "Can I take my data with me?",
+        "answer": "Yes. Download it as JSON, CSV or Excel whenever you want, and you can delete your account with everything in it."
+      }
+    }
   },
   "fynix": {
     "search": "Search movements",
@@ -3486,7 +3539,6 @@
     "trend": "Spending history",
     "report": "View detailed report",
     "overview": "Period summary",
-    "product": "Product",
     "annualChange": "Change over period",
     "scheduled": "Required monthly contributions",
     "daily": "Daily spending",

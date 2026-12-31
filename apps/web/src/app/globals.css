@@ -406,6 +406,7 @@
 @utility bg-scene {
   background-color: var(--background);
   background-image:
+    linear-gradient(to bottom, transparent 60%, var(--scene-end, transparent) 98%),
     radial-gradient(
       ellipse 78% 70% at 15% 123%,
       transparent 85%,
@@ -421,6 +422,11 @@
     linear-gradient(160deg, var(--background) 25%, var(--accent));
   background-size: 100% 100svh;
   background-repeat: no-repeat;
+}
+
+/* On a page longer than the screen the waves fade out instead of ending in a straight line. */
+@utility scene-fades {
+  --scene-end: var(--background);
 }
 
 /* The face of a credit card, midnight blue in both themes. */
