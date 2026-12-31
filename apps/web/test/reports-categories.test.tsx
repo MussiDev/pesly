@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import CategoriesPage from '../src/app/[locale]/(app)/reports/categories/page';
 import { CategoriesContainer } from '../src/features/reports/categories/categories-container';
-import { renderApp, stubApi, type TestLocale } from './support/render-app';
+import { CATALOGS, renderApp, stubApi, type TestLocale } from './support/render-app';
 
 const REPORT = 'GET /reports/expenses-by-category';
 const ID_A = '3f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a10';
@@ -82,7 +82,7 @@ describe('categories screen', () => {
     expect(rows[0]?.textContent).toContain('120,000');
     expect(rows[1]?.textContent).toContain('Transport');
     expect(rows[1]?.textContent).toContain('40%');
-    expect(screen.getByText(/200,000/, { selector: 'dd > span' })).toBeTruthy();
+    expect(screen.getByText(/200,000/, { selector: 'figure span, [data-slot] span' })).toBeTruthy();
     expect(screen.getByText('Oct 1, 2026 – Oct 12, 2026 · in ARS')).toBeTruthy();
   });
 
@@ -124,7 +124,7 @@ describe('categories screen', () => {
     expect(screen.queryByText(/%/)).toBeNull();
   });
 
-  it('8 categories draw 8 arcs, each with its own legend row (AC-11)', async () => {
+  it('8 categories list 8 rows, and the ring joins the smallest in one part (AC-11)', async () => {
     const rows = Array.from({ length: 8 }, (_, index) =>
       named(
         `7f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a1${index}`,
@@ -136,7 +136,7 @@ describe('categories screen', () => {
     const { container } = show({ [REPORT]: report(String(total), rows) });
     const list = await screen.findByRole('list', { name: 'Expenses by category' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(8);
-    expect(container.querySelectorAll('circle[data-segment]')).toHaveLength(8);
+    expect(container.querySelectorAll('circle[data-segment]')).toHaveLength(5);
   });
 
   it('a share under 1% lists "<1%" with its amount (AC-12)', async () => {
@@ -228,7 +228,7 @@ describe('categories screen', () => {
     });
     const list = await screen.findByRole('list', { name: 'Expenses by category' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
-    const ring = screen.getByRole('img', { name: 'Expenses by category' });
+    const ring = screen.getByRole('img', { name: CATALOGS.en.reports.categories.chartName });
     expect(ring.tagName.toLowerCase()).toBe('svg');
     expect(screen.getByText('Spent')).toBeTruthy();
   });

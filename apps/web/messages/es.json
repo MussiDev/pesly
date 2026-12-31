@@ -3188,16 +3188,11 @@
       "underOne": "<1%",
       "chartName": "Gráfico de gastos por categoría",
       "chartSummary": "Del {from} al {to}, total de gastos {total}.",
-      "listName": "Gastos por categoría"
+      "listName": "Gastos por categoría",
+      "distribution": "Distribución por categoría",
+      "detail": "Detalle de gastos"
     },
     "incomeExpenses": {
-      "axisUnit": {
-        "thousands": "En miles",
-        "millions": "En millones",
-        "billions": "En miles de millones",
-        "trillions": "En billones",
-        "quadrillions": "En mil billones"
-      },
       "quietMonths": "{count, plural, one {# mes sin movimientos no se muestra.} other {# meses sin movimientos no se muestran.}}",
       "chartTitle": "Ingresos y gastos por mes",
       "savingsNone": "Sin ingresos",
@@ -3210,7 +3205,8 @@
       "chartName": "Gráfico de ingresos contra gastos por mes",
       "chartSummary": "Del {from} al {to}, {months, plural, one {# mes} other {# meses}}.",
       "listName": "Mes a mes",
-      "monthDescription": "{month}: ingresos {income}, gastos {expenses}"
+      "monthDescription": "{month}: ingresos {income}, gastos {expenses}",
+      "column": "{month}: ingresos {income}, gastos {expenses}"
     },
     "netWorth": {
       "noRateOnce": "Los meses sin tipo de cambio guardado muestran pesos y dólares por separado, sin total.",
@@ -3229,7 +3225,10 @@
       "chartSummary": "Del {from} al {to}, {points, plural, one {# punto} other {# puntos}}.",
       "listName": "Patrimonio neto por fecha",
       "selectedPoint": "Punto seleccionado: {date}",
-      "announce": "{date}, {value}"
+      "announce": "{date}, {value}",
+      "evolution": "Evolución del patrimonio",
+      "composition": "Composición por moneda",
+      "share": "{percent}%"
     },
     "unconvertedRefunds": "{count, plural, one {# reembolso en otra moneda no tiene cotización y no se resta.} other {# reembolsos en otra moneda no tienen cotización y no se restan.}}",
     "history": {
@@ -3243,7 +3242,8 @@
       "change": "{amount} este mes ({percent})",
       "point": "{date}: {value}",
       "investmentsEmpty": "El valor de tus carteras se guarda una vez por día. El gráfico aparece con el primer cierre."
-    }
+    },
+    "description": "Tus ingresos, tus gastos y la evolución de tu patrimonio."
   },
   "categorySpending": {
     "title": "Gastos de la categoría",

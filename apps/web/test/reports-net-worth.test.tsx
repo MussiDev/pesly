@@ -126,6 +126,25 @@ describe('NetWorthScreen selection', () => {
   });
 });
 
+describe('NetWorthComposition', () => {
+  it('shares the total between pesos and the converted dollars, and adds up to 100', () => {
+    renderScreen(
+      ready([point({ date: '2026-06-30', ars: 60_000_00n, usd: 20_00n, total: 90_000_00n })]),
+    );
+    const panel = screen.getByRole('region', { name: en.reports.netWorth.composition });
+    expect(flat(panel.textContent)).toContain('66%');
+    expect(flat(panel.textContent)).toContain('34%');
+    expect(flat(panel.textContent)).toContain(money(20_00n, 'USD'));
+  });
+
+  it('error: says nothing when one of the currencies is a debt', () => {
+    renderScreen(
+      ready([point({ date: '2026-06-30', ars: -10_00n, usd: 20_00n, total: 90_000_00n })]),
+    );
+    expect(screen.queryByRole('region', { name: en.reports.netWorth.composition })).toBeNull();
+  });
+});
+
 describe('NetWorthScreen gaps and fallbacks', () => {
   const GAP = [
     SERIES[0] as NetWorthPointView,

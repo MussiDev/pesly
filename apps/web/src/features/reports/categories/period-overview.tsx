@@ -2,6 +2,12 @@
 import { addDays } from '@pesly/shared';
 import { useTranslations, useLocale } from 'next-intl';
 import { useCallback } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Scale, TrendingUp } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Panel } from '@/components/ui/panel';
+import { StatTile, StatTiles } from '@/components/ui/stat-tile';
+import { plainDecimal } from '@/lib/plain-decimal';
+import { signedPercent } from '@/lib/signed-percent';
 import { Remote } from '@/components/ui/remote';
 import { Link } from '@/i18n/navigation';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
@@ -39,37 +45,42 @@ export function PeriodOverview({
     return { income, expenses, previous, currency: now.data.currency };
   }, [api, filters, from, to]);
   return (
-    <section className="grid gap-3 rounded-card bg-card p-4">
-      <h2 className="text-heading">{t('fynix.overview')}</h2>
+    <Panel title={t('fynix.overview')}>
       <Remote load={load}>
         {({ income, expenses, previous, currency }) => (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {(
-              [
-                ['income', income],
-                ['expenses', expenses],
-                ['net', income - expenses],
-              ] as const
-            ).map(([key, value]) => (
-              <div key={key} className="grid gap-2 rounded-lg border p-3 text-small">
-                {t('reports.incomeExpenses.' + key)}
-                <span className="text-heading wrap-anywhere">{money(value, currency, locale)}</span>
-              </div>
-            ))}
-            {previous && previous > 0n ? (
-              <div className="grid gap-2 rounded-lg bg-accent p-3 text-small">
-                {t('fynix.versus')}
-                <span className="text-heading">
-                  {String(((expenses - previous) * 100n) / previous)}%
-                </span>
-              </div>
+          <StatTiles className="lg:grid-cols-4">
+            <StatTile
+              className="border border-border/70"
+              icon={<ArrowDownLeft />}
+              label={t('reports.incomeExpenses.income')}
+              values={[money(income, currency, locale)]}
+            />
+            <StatTile
+              className="border border-border/70"
+              icon={<ArrowUpRight />}
+              label={t('reports.incomeExpenses.expenses')}
+              values={[money(expenses, currency, locale)]}
+            />
+            <StatTile
+              className="border border-border/70"
+              icon={<Scale />}
+              label={t('reports.incomeExpenses.net')}
+              values={[money(income - expenses, currency, locale)]}
+            />
+            {previous !== null && previous > 0n ? (
+              <StatTile
+                highlighted
+                icon={<TrendingUp />}
+                label={t('fynix.versus')}
+                values={[signedPercent(expenses - previous, previous)]}
+              />
             ) : null}
-          </div>
+          </StatTiles>
         )}
       </Remote>
       <div className="flex flex-wrap gap-3">
         <Link
-          className="min-h-11 rounded-lg bg-primary px-4 py-3 text-small text-primary-foreground"
+          className={buttonVariants()}
           href={
             '/reports/income-expenses?' +
             serializeReportFilters({ ...filters, from, to }).toString()
@@ -77,13 +88,20 @@ export function PeriodOverview({
         >
           {t('fynix.report')}
         </Link>
-        <button
-          className="min-h-11 rounded-lg border px-4 text-small"
+        <Button
+          type="button"
+          variant="outline"
           onClick={() => {
             downloadFile(
               csv([
-                ['from', 'to', 'category', 'currency', 'amountMinor'],
-                ...view.rows.map((row) => [from, to, row.label, view.currency, String(row.amount)]),
+                ['from', 'to', 'category', 'currency', 'amount'],
+                ...view.rows.map((row) => [
+                  from,
+                  to,
+                  row.label,
+                  view.currency,
+                  plainDecimal(row.amount),
+                ]),
               ]),
               'pesly-' + from + '-' + to + '.csv',
               'text/csv;charset=utf-8',
@@ -91,8 +109,8 @@ export function PeriodOverview({
           }}
         >
           {t('fynix.exportCsv')}
-        </button>
+        </Button>
       </div>
-    </section>
+    </Panel>
   );
 }

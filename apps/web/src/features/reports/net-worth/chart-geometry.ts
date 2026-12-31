@@ -59,6 +59,20 @@ export function drawnPoints(
   });
 }
 
+/** The highest, middle and lowest values of the axis; one line when every month is worth the same. */
+export function valueTicks(points: readonly ChartPoint[]): { y: number; value: bigint }[] {
+  const highest = points.find((point) => point.y === 1000);
+  const lowest = points.find((point) => point.y === 0);
+  if (highest === undefined || lowest === undefined) {
+    return points.slice(0, 1).map(({ y, value }) => ({ y, value }));
+  }
+  return [
+    { y: 1000, value: highest.value },
+    { y: 500, value: (highest.value + lowest.value) / 2n },
+    { y: 0, value: lowest.value },
+  ];
+}
+
 export function clampIndex(index: number, count: number): number {
   if (count <= 0) return 0;
   return Math.min(count - 1, Math.max(0, index));

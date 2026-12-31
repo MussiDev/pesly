@@ -1,3 +1,4 @@
+import { ChartColumn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { PageHeader } from '@/components/ui/page-header';
@@ -9,7 +10,12 @@ export default function ReportsLayout({ children }: { children: ReactNode }) {
 
   return (
     <PageMain>
-      <PageHeader title={t('title')} />
+      <PageHeader
+        variant="banner"
+        icon={<ChartColumn />}
+        title={t('title')}
+        description={t('description')}
+      />
       <ReportTabsBar />
       {children}
     </PageMain>

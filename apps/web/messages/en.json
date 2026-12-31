@@ -3188,16 +3188,11 @@
       "underOne": "<1%",
       "chartName": "Expenses by category chart",
       "chartSummary": "From {from} to {to}, total expenses {total}.",
-      "listName": "Expenses by category"
+      "listName": "Expenses by category",
+      "distribution": "Share by category",
+      "detail": "Spending in detail"
     },
     "incomeExpenses": {
-      "axisUnit": {
-        "thousands": "In thousands",
-        "millions": "In millions",
-        "billions": "In billions",
-        "trillions": "In trillions",
-        "quadrillions": "In quadrillions"
-      },
       "quietMonths": "{count, plural, one {# month without movements is not shown.} other {# months without movements are not shown.}}",
       "chartTitle": "Income and expenses by month",
       "savingsNone": "No income",
@@ -3210,7 +3205,8 @@
       "chartName": "Income against expenses by month chart",
       "chartSummary": "From {from} to {to}, {months, plural, one {# month} other {# months}}.",
       "listName": "Month by month",
-      "monthDescription": "{month}: income {income}, expenses {expenses}"
+      "monthDescription": "{month}: income {income}, expenses {expenses}",
+      "column": "{month}: income {income}, expenses {expenses}"
     },
     "netWorth": {
       "noRateOnce": "Months without a stored exchange rate show pesos and dollars apart, with no total.",
@@ -3229,7 +3225,10 @@
       "chartSummary": "From {from} to {to}, {points, plural, one {# point} other {# points}}.",
       "listName": "Net worth by date",
       "selectedPoint": "Selected point: {date}",
-      "announce": "{date}, {value}"
+      "announce": "{date}, {value}",
+      "evolution": "Net worth over time",
+      "composition": "Composition by currency",
+      "share": "{percent}%"
     },
     "unconvertedRefunds": "{count, plural, one {# refund in another currency has no rate and is not subtracted.} other {# refunds in another currency have no rate and are not subtracted.}}",
     "history": {
@@ -3243,7 +3242,8 @@
       "change": "{amount} this month ({percent})",
       "point": "{date}: {value}",
       "investmentsEmpty": "The value of your portfolios is stored once a day. The chart appears with the first close."
-    }
+    },
+    "description": "Your income, your spending and how your net worth changes."
   },
   "categorySpending": {
     "title": "Category spending",

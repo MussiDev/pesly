@@ -32,7 +32,7 @@ export function ReportTabs({ current }: ReportTabsProps) {
             href={tab.href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'inline-flex min-h-11 flex-auto items-center justify-center rounded-pill px-2 text-center text-small font-semibold text-balance transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
+              'inline-flex min-h-11 flex-auto items-center justify-center rounded-pill px-2 text-center text-small font-medium text-balance transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring',
               active
                 ? 'bg-card text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground',
