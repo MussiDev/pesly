@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef } from 'react';
 import { SETTINGS_ITEM, SETTINGS_ITEMS } from '@/features/shell/nav-items';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
@@ -9,6 +10,13 @@ import { cn } from '@/lib/utils';
 export function SettingsTabs() {
   const t = useTranslations('app.nav');
   const current = usePathname();
+  const activeTab = useRef<HTMLAnchorElement>(null);
+
+  // On a phone the last tabs start out of sight: the current one is always brought in.
+  useEffect(() => {
+    activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [current]);
+
   return (
     <nav
       aria-label={t('settings')}
@@ -21,6 +29,7 @@ export function SettingsTabs() {
           return (
             <li key={item.href}>
               <Link
+                ref={active ? activeTab : undefined}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
