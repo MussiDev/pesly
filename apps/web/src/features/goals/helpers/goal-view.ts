@@ -17,6 +17,8 @@ export interface GoalView {
   /** The percentage clamped to 0..100; for drawing the bar only. */
   barWidth: number;
   state: GoalDisplayState;
+  /** What the owner means to put in every month, and the next day of it. */
+  plan: { amount: bigint; day: number; next: string | null } | null;
 }
 
 function displayState(goal: GoalResponse): GoalDisplayState {
@@ -40,5 +42,13 @@ export function toGoalView(goal: GoalResponse): GoalView {
     percentage: goal.percentage,
     barWidth: Math.min(100, Math.max(0, goal.percentage)),
     state: displayState(goal),
+    plan:
+      goal.plan == null
+        ? null
+        : {
+            amount: BigInt(goal.plan.amount),
+            day: goal.plan.day,
+            next: goal.nextContribution ?? null,
+          },
   };
 }

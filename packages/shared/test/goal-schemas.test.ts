@@ -131,7 +131,7 @@ describe('entry request (AC-20)', () => {
       false,
     );
     expect(
-      createGoalEntryRequestSchema.safeParse({ kind: 'contribution', amount: '1', note: 'x' })
+      createGoalEntryRequestSchema.safeParse({ kind: 'contribution', amount: '1', date: 'x' })
         .success,
     ).toBe(false);
   });

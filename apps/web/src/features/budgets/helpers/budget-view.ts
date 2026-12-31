@@ -30,6 +30,16 @@ export interface BudgetView {
   unconvertedInstallmentCount: number;
 }
 
+export type BudgetStanding = 'within' | 'near' | 'over';
+
+/** Over the limit, past its first alert, or neither. */
+export function budgetStanding(
+  budget: Pick<BudgetView, 'overBudget' | 'percentage' | 'markers'>,
+): BudgetStanding {
+  if (budget.overBudget) return 'over';
+  return budget.markers.some((marker) => budget.percentage >= marker.value) ? 'near' : 'within';
+}
+
 function clampPercent(value: number): number {
   return Math.min(100, Math.max(0, value));
 }

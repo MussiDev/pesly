@@ -3,9 +3,15 @@ import { useCallback } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { CategoryDetailItem } from '@pesly/shared';
 import { Remote } from '@/components/ui/remote';
-import { monthRange } from '@/features/category-spending/category-spending-month';
+import { ColumnChart } from '@/components/ui/column-chart';
+import { DataTable } from '@/components/ui/data-table';
+import { Panel } from '@/components/ui/panel';
+import { formatCalendarDate, formatShortDate } from '@/features/credit-cards/format-dates';
+import { formatCompact } from '@/lib/chart-scale';
+import { daysOfBudgetMonth } from '../helpers/budget-month';
 import { useApiClient } from '@/lib/api-client-provider';
-import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
+import { categoryRowLabel } from '@/features/reports/category-names';
 import type { BudgetView } from '../helpers/budget-view';
 import type { CoveredCategoryGroup } from './budget-categories';
 
@@ -21,6 +27,7 @@ export function DailySpending({
   const api = useApiClient();
   const locale = useLocale();
   const t = useTranslations('fynix');
+  const tMovements = useTranslations('movements.fields');
   const money = useMoneyFormatter();
   const load = useCallback(async () => {
     const details: CategoryDetailItem[] = [];
@@ -40,10 +47,10 @@ export function DailySpending({
       verified: sum === view.spent && details.every((item) => item.amount !== null),
     };
   }, [api, view.month, view.spent, view.currency, groups, selected]);
-  const days = Number.parseInt(monthRange(view.month).to.slice(-2), 10);
+  const hidden = useAmountsHidden();
+  const days = daysOfBudgetMonth(view.month);
   return (
-    <section className="grid min-w-0 gap-4 rounded-card bg-card p-4">
-      <h2 className="text-heading">{t('daily')}</h2>
+    <Panel title={t('daily')}>
       <Remote load={load}>
         {({ items, verified }) => {
           if (!verified) return <p>{t('unreconciled')}</p>;
@@ -53,51 +60,67 @@ export function DailySpending({
               .filter((item) => Number.parseInt(item.day.slice(-2), 10) === i + 1)
               .reduce((a, b) => a + BigInt(b.amount ?? 0), 0n),
           );
-          const max = daily.reduce((a, b) => (a > b ? a : b), 1n);
           return (
             <>
-              <ol className="flex min-w-0 gap-2 overflow-x-auto [contain:inline-size]">
-                {daily.map((value, index) => {
-                  const text = money(value, view.currency, locale);
-                  return (
-                    <li
-                      key={index}
-                      className="grid min-w-5 flex-1 gap-1 text-center text-caption"
-                      title={text}
-                    >
-                      <span className="flex h-28 items-end justify-center border-b">
-                        <span
-                          className="w-3/4 rounded-t-sm bg-chart-1"
-                          style={{ height: String(value > 0n ? (value * 100n) / max : 0n) + '%' }}
-                        />
-                      </span>
-                      <span>
-                        {index + 1}
-                        <span className="sr-only"> · {text}</span>
-                      </span>
-                    </li>
-                  );
+              <ColumnChart
+                label={t('daily')}
+                formatTick={(value) => (hidden ? '' : formatCompact(value, locale))}
+                columns={daily.map((value, index) => {
+                  const day = `${view.month}-${String(index + 1).padStart(2, '0')}`;
+                  return {
+                    key: day,
+                    label: String(index + 1),
+                    up: value,
+                    description: `${formatShortDate(day, locale)} · ${money(value, view.currency, locale)}`,
+                  };
                 })}
-              </ol>
-              <p className="text-small">
-                {t('average')} · {money(view.spent / BigInt(days), view.currency, locale)}
-              </p>
-              <h3>{t('recent')}</h3>
-              <ul className="divide-y">
-                {items.slice(0, 5).map((item) => (
-                  <li key={item.key} className="flex flex-wrap gap-3 py-3 text-small">
-                    <span>{item.day}</span>
-                    <span>{item.label}</span>
-                    <span className="ml-auto">
-                      {money(BigInt(item.amount ?? 0), view.currency, locale)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              />
+              <h3 className="text-heading">{t('recent')}</h3>
+              <DataTable
+                label={t('recent')}
+                rows={items.slice(0, 5)}
+                rowKey={(item) => item.key}
+                columns={[
+                  {
+                    key: 'day',
+                    header: t('date'),
+                    phone: 'detail',
+                    cell: (item) => (
+                      <time dateTime={item.day}>{formatCalendarDate(item.day, locale)}</time>
+                    ),
+                  },
+                  {
+                    key: 'label',
+                    header: t('concept'),
+                    phone: 'title',
+                    cell: (item) => item.label,
+                  },
+                  {
+                    key: 'category',
+                    header: tMovements('category'),
+                    phone: 'detail',
+                    cell: (item) =>
+                      item.category === null
+                        ? ''
+                        : categoryRowLabel(
+                            { ...item.category, categoryId: item.category.id },
+                            locale === 'en' ? 'en' : 'es',
+                            { groupShares: t('uncategorized'), unnamed: t('uncategorized') },
+                          ),
+                  },
+                  {
+                    key: 'amount',
+                    header: tMovements('amount'),
+                    align: 'end',
+                    phone: 'value',
+                    cell: (item) => money(BigInt(item.amount ?? 0), view.currency, locale),
+                  },
+                ]}
+              />
             </>
           );
         }}
       </Remote>
-    </section>
+    </Panel>
   );
 }

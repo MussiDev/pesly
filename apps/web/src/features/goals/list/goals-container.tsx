@@ -1,5 +1,6 @@
 'use client';
 
+import type { GoalTotal } from '@pesly/shared';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ErrorState } from '@/components/ui/error-state';
@@ -13,7 +14,7 @@ import { GoalsHeader, GoalsList } from './goals-list';
 type ListState =
   | { kind: 'loading' }
   | { kind: 'failed'; failure: GoalFailureKey }
-  | { kind: 'ready'; goals: GoalView[] };
+  | { kind: 'ready'; goals: GoalView[]; totals: GoalTotal[] };
 
 /** Loads the user's goals in one request (FR-01). */
 export function GoalsContainer() {
@@ -29,7 +30,12 @@ export function GoalsContainer() {
     let active = true;
     void api.listGoals().then((result) => {
       if (!active) return;
-      if (result.ok) setState({ kind: 'ready', goals: result.data.goals.map(toGoalView) });
+      if (result.ok)
+        setState({
+          kind: 'ready',
+          goals: result.data.goals.map(toGoalView),
+          totals: result.data.totals ?? [],
+        });
       else if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
       else setState({ kind: 'failed', failure: goalFailureKey(result) });
     });
@@ -38,7 +44,7 @@ export function GoalsContainer() {
     };
   }, [api, router, request]);
 
-  if (state.kind === 'ready') return <GoalsList goals={state.goals} />;
+  if (state.kind === 'ready') return <GoalsList goals={state.goals} totals={state.totals} />;
 
   if (state.kind === 'loading') {
     return (

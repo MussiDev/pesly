@@ -22,11 +22,11 @@ export function GoalProgress({ goal }: { goal: GoalView }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={goal.barWidth}
-        className="h-2 w-full overflow-hidden rounded-pill bg-muted"
+        className="h-2 w-full overflow-hidden rounded-pill bg-accent"
       >
         <div
           data-testid="goal-bar-fill"
-          className="h-full rounded-pill bg-primary"
+          className="h-full rounded-pill bg-chart-1"
           style={{ width: `${goal.barWidth}%` }}
         />
       </div>
@@ -51,7 +51,7 @@ function GoalStateBadge({ goal }: { goal: GoalView }) {
   if (goal.state === 'overdue') return <Badge variant="destructive">{t('overdue')}</Badge>;
   if (goal.state === 'active-with-monthly' && goal.monthlyAmountNeeded !== null) {
     return (
-      <Badge variant="info">
+      <Badge variant="info" className="justify-self-start">
         {t('monthlyNeeded', {
           amount: formatMoney(goal.monthlyAmountNeeded, goal.currency, locale),
         })}

@@ -110,6 +110,36 @@ describe('CreateGoalContainer', () => {
     expect(document.activeElement).toBe(invalid);
   });
 
+  it('sends the monthly plan of the goal', async () => {
+    const { calls } = stubApi({ [CREATE]: { status: 201, body: goal() } });
+    renderApp(<CreateGoalContainer />, { locale: 'en' });
+    await fillCreate('Trip', '1000');
+    await userEvent.type(screen.getByLabelText(f.planAmount), '50');
+    await userEvent.type(screen.getByLabelText(f.planDay), '31');
+    await userEvent.click(screen.getByRole('button', { name: f.submit }));
+
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(calls[0]?.body).toMatchObject({ plan: { amount: '5000', day: 31 } });
+  });
+
+  it.each([
+    ['50', '', f.errors.planDayInvalid],
+    ['50', '32', f.errors.planDayInvalid],
+    ['', '10', f.errors.amountInvalid],
+  ])('refuses half a plan or a day that does not exist: %j / %j', async (amount, day, message) => {
+    const { calls } = stubApi({});
+    renderApp(<CreateGoalContainer />, { locale: 'en' });
+    await fillCreate('Trip', '1000');
+    if (amount) await userEvent.type(screen.getByLabelText(f.planAmount), amount);
+    if (day) await userEvent.type(screen.getByLabelText(f.planDay), day);
+    await userEvent.click(screen.getByRole('button', { name: f.submit }));
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(calls).toHaveLength(0);
+  });
+
   it('makes no request until the link is chosen, then offers active accounts of the currency', async () => {
     const { calls } = stubApi({ [ACCOUNTS]: accountsAnswer });
     renderApp(<CreateGoalContainer />, { locale: 'en' });

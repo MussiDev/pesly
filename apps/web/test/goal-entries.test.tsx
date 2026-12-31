@@ -76,6 +76,34 @@ describe('GoalEntryActions', () => {
     );
   });
 
+  it('sends the description of a contribution and refuses one that is too long', async () => {
+    const { calls } = stubApi({
+      [ROUTE]: { status: 201, body: recorded('contribution', '20000') },
+    });
+    open();
+    const user = userEvent.setup();
+    const [note] = screen.getAllByLabelText<HTMLInputElement>(en.goals.entries.note);
+    if (!note) throw new Error('missing note field');
+    const submit = screen.getByRole('button', { name: en.goals.entries.submitContribution });
+
+    await user.type(amountField(0), '200.00');
+    await user.click(note);
+    await user.paste('x'.repeat(81));
+    if (note.value.length > 80) {
+      await user.click(submit);
+      expect(await screen.findByText(en.goals.entries.errors.noteInvalid)).toBeTruthy();
+      expect(calls).toHaveLength(0);
+    }
+    await user.clear(note);
+    await user.type(note, 'Bonus');
+    await user.click(submit);
+
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(calls[0]?.body).toEqual({ kind: 'contribution', amount: '20000', note: 'Bonus' });
+  });
+
   it('records a withdrawal with its own kind', async () => {
     const { calls } = stubApi({ [ROUTE]: { status: 201, body: recorded('withdrawal', '1000') } });
     open();

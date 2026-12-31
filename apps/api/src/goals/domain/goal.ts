@@ -1,6 +1,13 @@
 import { MOVEMENT_AMOUNT_MAX_MINOR_UNITS, type AccountCurrency } from '@pesly/shared';
 import { InvalidGoalInput } from './errors';
 
+/** What the owner means to put in every month. Nothing is recorded on its own. */
+export interface GoalPlan {
+  amount: bigint;
+  /** 1 to 31; a shorter month uses its last day. */
+  day: number;
+}
+
 /** A savings goal. Money is in minor units; `targetDate` is a `YYYY-MM-DD` calendar day. */
 export interface Goal {
   id: string;
@@ -10,6 +17,7 @@ export interface Goal {
   targetDate: string | null;
   /** Set only at creation; a linked goal's progress is the account balance. */
   accountId: string | null;
+  plan: GoalPlan | null;
   createdAt: Date;
 }
 
@@ -20,6 +28,8 @@ export interface GoalEntry {
   id: string;
   kind: GoalEntryKind;
   amount: bigint;
+  /** What it was for, in the owner's words. */
+  note: string | null;
   createdAt: Date;
 }
 
@@ -35,6 +45,14 @@ export const MAX_GOAL_PROGRESS = MOVEMENT_AMOUNT_MAX_MINOR_UNITS;
 export function assertGoalName(name: string): void {
   const length = Array.from(name.trim()).length;
   if (length < 1 || length > GOAL_NAME_MAX_LENGTH) throw new InvalidGoalInput('body.name');
+}
+
+/** The rules of the contract for a plan, repeated for the same reason. */
+export function assertGoalPlan(plan: GoalPlan): void {
+  assertGoalAmount(plan.amount, 'body.plan.amount');
+  if (!Number.isInteger(plan.day) || plan.day < 1 || plan.day > 31) {
+    throw new InvalidGoalInput('body.plan.day');
+  }
 }
 
 /** Positive and inside the largest request amount. */

@@ -2741,6 +2741,16 @@
         "saved": "You have saved",
         "reached": "Goals reached",
         "reachedOf": "{reached} of {total}"
+      },
+      "total": {
+        "title": "Total progress",
+        "saved": "{saved} of {target}",
+        "percent": "{percent, number, ::percent}"
+      },
+      "next": {
+        "title": "Next contributions",
+        "description": "Reminders of your plan: no contribution is recorded on its own.",
+        "empty": "No goal has a monthly plan. You can add one when you edit it."
       }
     },
     "card": {
@@ -2750,7 +2760,8 @@
       "reached": "Goal reached",
       "overdue": "Target date passed",
       "targetDate": "Target date: {date}",
-      "linkedToAccount": "Linked to {account}"
+      "linkedToAccount": "Linked to {account}",
+      "plan": "{amount} on day {day}"
     },
     "detail": {
       "title": "Goal",
@@ -2770,6 +2781,16 @@
         "title": "Goal not found",
         "description": "This goal does not exist or was deleted.",
         "back": "Back to goals"
+      },
+      "facts": {
+        "title": "Goal summary",
+        "target": "Target",
+        "saved": "Saved",
+        "left": "Left",
+        "targetDate": "Target date",
+        "plan": "Monthly plan",
+        "next": "Next contribution",
+        "none": "Not set"
       }
     },
     "form": {
@@ -2789,11 +2810,16 @@
         "nameTooLong": "The name is too long.",
         "amountInvalid": "Enter an amount greater than zero.",
         "dateInvalid": "Enter a valid date.",
-        "accountRequired": "Choose an account to link."
+        "accountRequired": "Choose an account to link.",
+        "planDayInvalid": "Enter a valid day of the month."
       },
       "submit": "Save goal",
       "cancel": "Cancel",
-      "saving": "Saving..."
+      "saving": "Saving...",
+      "plan": "Monthly plan (optional)",
+      "planHint": "How much you mean to put in each month, and on which day. It is a reminder: it moves no money.",
+      "planAmount": "Monthly contribution",
+      "planDay": "Day of the month"
     },
     "entries": {
       "contributionTitle": "Add a contribution",
@@ -2803,8 +2829,10 @@
       "submitWithdrawal": "Withdraw",
       "recorded": "Entry recorded.",
       "errors": {
-        "amountInvalid": "Enter an amount greater than zero."
-      }
+        "amountInvalid": "Enter an amount greater than zero.",
+        "noteInvalid": "The description is too long or has characters that are not allowed."
+      },
+      "note": "Description (optional)"
     },
     "delete": {
       "title": "Delete this goal?",
@@ -2837,6 +2865,13 @@
         "onTrack": "None over",
         "over": "{count, plural, one {# over} other {# over}}",
         "total": "Budgets this month"
+      },
+      "summary": {
+        "title": "Summary of the month",
+        "all": "Budgets",
+        "within": "Within the limit",
+        "near": "Near the limit",
+        "over": "Over the limit"
       }
     },
     "card": {
@@ -2861,6 +2896,29 @@
         "title": "Budget not found",
         "description": "This budget does not exist or was deleted.",
         "back": "Back to budgets"
+      },
+      "facts": {
+        "title": "Summary",
+        "spent": "Spent",
+        "available": "Budget",
+        "used": "Used",
+        "percent": "{percent, number, ::percent}",
+        "days": "Days in the month",
+        "average": "Daily average",
+        "standing": {
+          "within": {
+            "title": "You are on track",
+            "text": "{amount} is still unspent."
+          },
+          "near": {
+            "title": "You are near the limit",
+            "text": "You have {amount} left. You can adjust the budget if you need to."
+          },
+          "over": {
+            "title": "You went over the budget",
+            "text": "You spent {amount} more than planned."
+          }
+        }
       }
     },
     "form": {
@@ -3314,7 +3372,6 @@
     "scheduled": "Required monthly contributions",
     "daily": "Daily spending",
     "unreconciled": "The available breakdown does not match the total. Check the currency or included categories.",
-    "average": "Average per day of the month",
     "reportedGain": "Gain on priced holdings with cost basis",
     "assets": "Holdings",
     "pct": "Monthly spending share",
@@ -3325,7 +3382,10 @@
     "other": "Other",
     "total": "Total",
     "month": "Month",
-    "monthSpending": "Total spent this month"
+    "monthSpending": "Total spent this month",
+    "concept": "Description",
+    "uncategorized": "No category",
+    "date": "Date"
   },
   "settings": {
     "title": "Settings",

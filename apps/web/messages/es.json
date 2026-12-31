@@ -2741,6 +2741,16 @@
         "saved": "Llevás ahorrado",
         "reached": "Metas alcanzadas",
         "reachedOf": "{reached} de {total}"
+      },
+      "total": {
+        "title": "Progreso total",
+        "saved": "{saved} de {target}",
+        "percent": "{percent, number, ::percent}"
+      },
+      "next": {
+        "title": "Próximos aportes",
+        "description": "Son recordatorios de tu plan: ningún aporte se registra solo.",
+        "empty": "Ninguna meta tiene un plan mensual. Podés agregarlo al editarla."
       }
     },
     "card": {
@@ -2750,7 +2760,8 @@
       "reached": "Meta alcanzada",
       "overdue": "Pasó la fecha objetivo",
       "targetDate": "Fecha objetivo: {date}",
-      "linkedToAccount": "Vinculada a {account}"
+      "linkedToAccount": "Vinculada a {account}",
+      "plan": "{amount} el día {day}"
     },
     "detail": {
       "title": "Meta",
@@ -2770,6 +2781,16 @@
         "title": "Meta no encontrada",
         "description": "Esta meta no existe o fue eliminada.",
         "back": "Volver a las metas"
+      },
+      "facts": {
+        "title": "Resumen de la meta",
+        "target": "Objetivo",
+        "saved": "Ahorrado",
+        "left": "Falta",
+        "targetDate": "Fecha objetivo",
+        "plan": "Plan mensual",
+        "next": "Próximo aporte",
+        "none": "Sin definir"
       }
     },
     "form": {
@@ -2789,11 +2810,16 @@
         "nameTooLong": "El nombre es demasiado largo.",
         "amountInvalid": "Ingresá un monto mayor a cero.",
         "dateInvalid": "Ingresá una fecha válida.",
-        "accountRequired": "Elegí una cuenta para vincular."
+        "accountRequired": "Elegí una cuenta para vincular.",
+        "planDayInvalid": "Ingresá un día del mes válido."
       },
       "submit": "Guardar meta",
       "cancel": "Cancelar",
-      "saving": "Guardando..."
+      "saving": "Guardando...",
+      "plan": "Plan mensual (opcional)",
+      "planHint": "Cuánto pensás aportar por mes y qué día. Es un recordatorio: no mueve plata.",
+      "planAmount": "Aporte mensual",
+      "planDay": "Día del mes"
     },
     "entries": {
       "contributionTitle": "Agregar un aporte",
@@ -2803,8 +2829,10 @@
       "submitWithdrawal": "Retirar",
       "recorded": "Movimiento registrado.",
       "errors": {
-        "amountInvalid": "Ingresá un monto mayor a cero."
-      }
+        "amountInvalid": "Ingresá un monto mayor a cero.",
+        "noteInvalid": "El concepto es demasiado largo o tiene caracteres no permitidos."
+      },
+      "note": "Concepto (opcional)"
     },
     "delete": {
       "title": "¿Eliminar esta meta?",
@@ -2837,6 +2865,13 @@
         "onTrack": "Ninguno excedido",
         "over": "{count, plural, one {# excedido} other {# excedidos}}",
         "total": "Presupuestos del mes"
+      },
+      "summary": {
+        "title": "Resumen del mes",
+        "all": "Presupuestos",
+        "within": "Dentro del límite",
+        "near": "Cerca del límite",
+        "over": "Excedidos"
       }
     },
     "card": {
@@ -2861,6 +2896,29 @@
         "title": "Presupuesto no encontrado",
         "description": "Este presupuesto no existe o fue eliminado.",
         "back": "Volver a presupuestos"
+      },
+      "facts": {
+        "title": "Resumen",
+        "spent": "Gastado",
+        "available": "Presupuesto",
+        "used": "Uso",
+        "percent": "{percent, number, ::percent}",
+        "days": "Días del mes",
+        "average": "Promedio diario",
+        "standing": {
+          "within": {
+            "title": "Vas bien",
+            "text": "Quedan {amount} sin gastar."
+          },
+          "near": {
+            "title": "Estás cerca del límite",
+            "text": "Te quedan {amount}. Podés ajustar el presupuesto si lo necesitás."
+          },
+          "over": {
+            "title": "Te pasaste del presupuesto",
+            "text": "Gastaste {amount} más de lo previsto."
+          }
+        }
       }
     },
     "form": {
@@ -3314,7 +3372,6 @@
     "scheduled": "Aportes mensuales necesarios",
     "daily": "Gasto diario",
     "unreconciled": "El detalle disponible no coincide con el total. Revisá la moneda o las categorías incluidas.",
-    "average": "Promedio por día del mes",
     "reportedGain": "Resultado de posiciones con costo y precio",
     "assets": "Posiciones",
     "pct": "Porcentaje del gasto mensual",
@@ -3325,7 +3382,10 @@
     "other": "Otros",
     "total": "Total",
     "month": "Mes",
-    "monthSpending": "Total de gastos del mes"
+    "monthSpending": "Total de gastos del mes",
+    "concept": "Concepto",
+    "uncategorized": "Sin categoría",
+    "date": "Fecha"
   },
   "settings": {
     "title": "Ajustes",

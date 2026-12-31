@@ -79,6 +79,44 @@ describe('POST /goals, GET /goals, GET /goals/:id', () => {
     expect(read).toMatchObject({ progress: '50000', percentage: 25, monthlyAmountNeeded: '50000' });
   });
 
+  it('keeps a monthly plan, says its next day, changes it and removes it', async () => {
+    const s = goalsSetup(connection);
+    const ana = await s.addUser('ana');
+    const created = goalResponseSchema.parse(
+      (
+        await call(s.app, 'post', '/goals', ana.cookies, {
+          name: 'Trip',
+          targetAmount: '100000',
+          currency: 'ARS',
+          plan: { amount: '5000', day: 31 },
+        })
+      ).body,
+    );
+    expect(created.plan).toEqual({ amount: '5000', day: 31 });
+    expect(created.nextContribution).toMatch(/^\d{4}-\d{2}-(28|29|30|31)$/);
+
+    const patch = (body: Record<string, unknown>) =>
+      call(s.app, 'patch', `/goals/${created.id}`, ana.cookies, body);
+    expect((await patch({ plan: { amount: '7000', day: 5 } })).body).toMatchObject({
+      plan: { amount: '7000', day: 5 },
+    });
+    expect((await patch({ name: 'Trip south' })).body).toMatchObject({
+      plan: { amount: '7000', day: 5 },
+    });
+    for (const plan of [
+      { amount: '0', day: 5 },
+      { amount: '10', day: 0 },
+      { amount: '10', day: 32 },
+      { amount: '10' },
+    ]) {
+      expect((await patch({ plan })).status).toBe(400);
+    }
+    expect((await patch({ plan: null })).body).toMatchObject({
+      plan: null,
+      nextContribution: null,
+    });
+  });
+
   it('answers 400 to invalid create bodies (AC-02, AC-17)', async () => {
     const s = goalsSetup(connection);
     const ana = await s.addUser('ana');
@@ -179,6 +217,28 @@ describe('entries', () => {
 
     const balance = await call(s.app, 'get', `/accounts/${account}`, ana.cookies);
     expect(balance.body).toMatchObject({ balance: '90000' });
+  });
+
+  it('keeps what an entry was for, and refuses an empty or endless note', async () => {
+    const s = goalsSetup(connection);
+    const ana = await s.addUser('ana');
+    const goal = await createGoal(s, ana);
+    const entries = (note: string) =>
+      call(s.app, 'post', `/goals/${goal.id}/entries`, ana.cookies, {
+        kind: 'contribution',
+        amount: '100',
+        note,
+      });
+
+    expect((await entries('  Christmas bonus ')).body).toMatchObject({
+      entry: { note: 'Christmas bonus' },
+    });
+    expect((await entries('   ')).status).toBe(400);
+    expect((await entries('x'.repeat(81))).status).toBe(400);
+    const listed = listGoalEntriesResponseSchema.parse(
+      (await call(s.app, 'get', `/goals/${goal.id}/entries`, ana.cookies)).body,
+    );
+    expect(listed.entries.map((entry) => entry.note)).toEqual(['Christmas bonus']);
   });
 
   it('shows a linked goal following its account and refuses its entries (AC-04, AC-19)', async () => {

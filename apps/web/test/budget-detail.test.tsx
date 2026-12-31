@@ -106,6 +106,65 @@ const open = (
 ) => renderApp(<BudgetDetailContainer budgetId={id} />, { locale, search });
 
 describe('BudgetDetailContainer', () => {
+  it('shows the last movements of the covered categories by day', async () => {
+    const detail = (id: string, items: unknown[]) =>
+      ok({
+        categoryId: id,
+        name: 'Food',
+        defaultKey: null,
+        currency: 'ARS',
+        month: '2026-10',
+        total: '40000',
+        items,
+        unconvertedShareCount: 0,
+        unconvertedInstallmentCount: 0,
+      });
+    const key = '33333333-3333-4333-8333-333333333333';
+    stubApi(
+      routes({
+        [`GET /reports/category-detail?categoryId=${FOOD}&month=2026-10`]: detail(FOOD, [
+          {
+            key,
+            source: 'movement',
+            movementId: key,
+            cardId: null,
+            installment: null,
+            day: '2026-10-07',
+            label: 'Bakery',
+            category: { id: BREAD, name: 'Bread', defaultKey: null },
+            currency: 'ARS',
+            originalAmount: '40000',
+            amount: '40000',
+            group: null,
+          },
+        ]),
+        [`GET /reports/category-detail?categoryId=${FUN}&month=2026-10`]: detail(FUN, []),
+      }),
+    );
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: en.fynix.load }));
+
+    const table = await screen.findByRole('table', { name: en.fynix.recent });
+    expect(within(table).getByRole('columnheader', { name: en.fynix.date })).toBeTruthy();
+    expect(table.textContent).toContain('Bakery');
+    expect(table.textContent).toContain('Oct 7, 2026');
+  });
+
+  it.each([
+    ['within', {}],
+    ['near', { spent: '90000', remaining: '15000', percentUsed: 85 }],
+    ['over', { spent: '110000', remaining: '-5000', percentUsed: 104 }],
+  ] as const)('says how the budget is going: %s', async (standing, overrides) => {
+    stubApi(routes({ [GET_SPENDING]: ok(spending(overrides)) }));
+    open();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: en.budgets.detail.facts.standing[standing].title,
+      }),
+    ).toBeTruthy();
+  });
+
   it('shows the figures, the covered categories by name and the thresholds (AC-11)', async () => {
     stubApi(routes());
     open();

@@ -114,19 +114,18 @@ export function BudgetDetailContainer({ budgetId }: { budgetId: string }) {
   }
 
   return (
-    <>
-      <BudgetDetailView
-        view={toBudgetView(state.spending)}
-        groups={groups}
-        onDeleted={() => {
-          router.push('/budgets');
-        }}
-      />
+    <BudgetDetailView
+      view={toBudgetView(state.spending)}
+      groups={groups}
+      onDeleted={() => {
+        router.push('/budgets');
+      }}
+    >
       <DailySpending
         view={toBudgetView(state.spending)}
         groups={groups}
         selected={state.budget.categoryIds}
       />
-    </>
+    </BudgetDetailView>
   );
 }

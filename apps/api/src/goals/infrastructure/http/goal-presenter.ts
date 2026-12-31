@@ -7,6 +7,7 @@ import {
   type RecordGoalEntryResponse,
 } from '@pesly/shared';
 import type { GoalView } from '../../application/goal-view';
+import { goalTotals } from '../../domain/goal-progress';
 import type { GoalEntry } from '../../domain/goal';
 
 const MAX_SAFE_PERCENTAGE = BigInt(Number.MAX_SAFE_INTEGER);
@@ -37,12 +38,25 @@ export function presentGoal(goal: GoalView): GoalResponse {
     status: goal.status,
     monthlyAmountNeeded:
       goal.monthlyAmountNeeded === null ? null : formatMinorUnitsString(goal.monthlyAmountNeeded),
+    plan:
+      goal.plan === null
+        ? null
+        : { amount: formatMinorUnitsString(goal.plan.amount), day: goal.plan.day },
+    nextContribution: goal.nextContribution,
     createdAt: goal.createdAt.toISOString(),
   };
 }
 
 export function presentGoalList(goals: readonly GoalView[]): ListGoalsResponse {
-  return { goals: goals.map(presentGoal) };
+  return {
+    goals: goals.map(presentGoal),
+    totals: goalTotals(goals).map((total) => ({
+      currency: total.currency,
+      targetAmount: formatMinorUnitsString(total.targetAmount),
+      saved: formatMinorUnitsString(total.saved),
+      percentage: percentageToInteger(total.percentage),
+    })),
+  };
 }
 
 export function presentGoalEntry(entry: GoalEntry): GoalEntryResponse {
@@ -50,6 +64,7 @@ export function presentGoalEntry(entry: GoalEntry): GoalEntryResponse {
     id: entry.id,
     kind: entry.kind,
     amount: formatMinorUnitsString(entry.amount),
+    note: entry.note,
     createdAt: entry.createdAt.toISOString(),
   };
 }

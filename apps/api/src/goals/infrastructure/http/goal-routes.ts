@@ -9,6 +9,7 @@ import {
   listGoalsResponseSchema,
   recordGoalEntryResponseSchema,
   updateGoalRequestSchema,
+  type GoalPlan,
 } from '@pesly/shared';
 import { Router } from 'express';
 import type { RouterFactory } from '../../../app';
@@ -64,6 +65,8 @@ function scopeOf<A extends AccessAction>(
   return policy.scopeFor(auth, action);
 }
 
+const planOf = (plan: GoalPlan) => ({ amount: BigInt(plan.amount), day: plan.day });
+
 /** `/goals`: requireSession, requireVerifiedEmail, then scoped use cases. */
 export function createGoalRoutes({
   db,
@@ -112,6 +115,7 @@ export function createGoalRoutes({
             currency: body.currency,
             targetDate: body.targetDate,
             accountId: body.accountId,
+            ...(body.plan === undefined ? {} : { plan: planOf(body.plan) }),
           });
           audit('goal created', requestId, auth, created.id);
           res.status(201).json(presentGoal(created));
@@ -152,6 +156,9 @@ export function createGoalRoutes({
             ...(body.name === undefined ? {} : { name: body.name }),
             ...(body.targetAmount === undefined ? {} : { targetAmount: BigInt(body.targetAmount) }),
             ...(body.targetDate === undefined ? {} : { targetDate: body.targetDate }),
+            ...(body.plan === undefined
+              ? {}
+              : { plan: body.plan === null ? null : planOf(body.plan) }),
           });
           audit('goal updated', requestId, auth, updated.id);
           res.json(presentGoal(updated));
@@ -184,6 +191,7 @@ export function createGoalRoutes({
           const recorded = await record.execute(scope, params.id, {
             kind: body.kind,
             amount: BigInt(body.amount),
+            note: body.note,
             ...(id === undefined ? {} : { id }),
           });
           // The kind is a setting-like value; the amount stays out of the log.

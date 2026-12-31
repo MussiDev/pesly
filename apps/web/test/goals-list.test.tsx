@@ -231,4 +231,44 @@ describe('GoalsList', () => {
       '/en/goals/new',
     );
   });
+
+  it('shows the total per currency and the next contributions, soonest first', async () => {
+    stubApi({
+      'GET /goals': {
+        status: 200,
+        body: {
+          goals: [
+            goal({ plan: { amount: '5000', day: 20 }, nextContribution: '2027-01-20' }),
+            goal({
+              id: '4f0c1a52-6a43-4e0e-9a33-6f1f2b5d7a11',
+              name: 'Car',
+              plan: { amount: '7000', day: 5 },
+              nextContribution: '2027-01-05',
+            }),
+          ],
+          totals: [{ currency: 'ARS', targetAmount: '200000', saved: '50000', percentage: 25 }],
+        },
+      },
+    });
+    renderApp(<GoalsContainer />, { locale: 'en' });
+
+    const total = await screen.findByRole('region', { name: en.goals.list.total.title });
+    expect(flat(total.textContent)).toContain(
+      flat(`${formatMoney(50000n, 'ARS', 'en')} of ${formatMoney(200000n, 'ARS', 'en')}`),
+    );
+    const next = screen.getByRole('region', { name: en.goals.list.next.title });
+    expect(
+      within(next)
+        .getAllByRole('link')
+        .map((link) => link.textContent.slice(0, 3)),
+    ).toEqual(['Car', 'Tri']);
+  });
+
+  it('says so when no goal has a plan', async () => {
+    stubApi({ 'GET /goals': { status: 200, body: { goals: [goal()] } } });
+    renderApp(<GoalsContainer />, { locale: 'en' });
+
+    expect(await screen.findByText(en.goals.list.next.empty)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: en.goals.list.total.title })).toBeNull();
+  });
 });

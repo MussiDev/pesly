@@ -125,6 +125,15 @@ export function EditGoalContainer({ goalId }: { goalId: string }) {
           name: goal.name,
           targetAmount: formatMinorUnits(BigInt(goal.targetAmount), locale === 'en' ? 'en' : 'es'),
           targetDate: goal.targetDate ?? '',
+          ...(goal.plan == null
+            ? {}
+            : {
+                planAmount: formatMinorUnits(
+                  BigInt(goal.plan.amount),
+                  locale === 'en' ? 'en' : 'es',
+                ),
+                planDay: String(goal.plan.day),
+              }),
         }}
         readOnly={<GoalReadOnlyFields goal={goal} />}
         pending={pending}

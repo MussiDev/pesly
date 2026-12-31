@@ -4,6 +4,7 @@ import type { Goal } from '../domain/goal';
 import {
   goalStatus,
   monthlyAmountNeeded,
+  nextPlannedDay,
   percentageOf,
   type GoalStatus,
 } from '../domain/goal-progress';
@@ -28,14 +29,19 @@ export interface GoalView extends Goal {
   percentage: bigint;
   status: GoalStatus;
   monthlyAmountNeeded: bigint | null;
+  /** The next day of the plan; null without one or once the target is reached. */
+  nextContribution: string | null;
 }
 
 export function buildGoalView(goal: Goal, progress: bigint, today: string): GoalView {
+  const status = goalStatus(goal.targetAmount, progress, goal.targetDate, today);
   return {
     ...goal,
     progress,
     percentage: percentageOf(goal.targetAmount, progress),
-    status: goalStatus(goal.targetAmount, progress, goal.targetDate, today),
+    status,
+    nextContribution:
+      goal.plan === null || status === 'reached' ? null : nextPlannedDay(goal.plan.day, today),
     monthlyAmountNeeded: monthlyAmountNeeded(goal.targetAmount, progress, goal.targetDate, today),
   };
 }

@@ -1,6 +1,6 @@
 import type { AccountCurrency } from '@pesly/shared';
 import type { AccessScope } from '../../../shared/access';
-import type { Goal, GoalEntry, GoalEntryKind } from '../../domain/goal';
+import type { Goal, GoalEntry, GoalEntryKind, GoalPlan } from '../../domain/goal';
 
 export interface NewGoal {
   name: string;
@@ -8,13 +8,24 @@ export interface NewGoal {
   currency: AccountCurrency;
   targetDate: string | null;
   accountId: string | null;
+  plan?: GoalPlan | null;
 }
 
-/** An omitted key stays as it is; `targetDate: null` removes the date. */
+export interface NewGoalEntry {
+  kind: GoalEntryKind;
+  amount: bigint;
+  note?: string | null;
+  /** Chosen by the client; generated when absent. */
+  id?: string;
+}
+
+/** An omitted key stays as it is; `null` removes a date or a plan. */
 export interface GoalChanges {
   name?: string;
   targetAmount?: bigint;
   targetDate?: string | null;
+  /** `null` removes it. */
+  plan?: GoalPlan | null;
 }
 
 export interface RecordedEntry {
@@ -51,10 +62,7 @@ export interface GoalRepository {
   recordEntry(
     scope: AccessScope<'write'>,
     goalId: string,
-    kind: GoalEntryKind,
-    amount: bigint,
-    /** Chosen by the client; generated when absent. */
-    id?: string,
+    entry: NewGoalEntry,
   ): Promise<RecordedEntry | null>;
   /** Newest first, at most `limit`; `null` when the goal is not in scope. */
   listEntries(scope: AccessScope, goalId: string, limit: number): Promise<GoalEntry[] | null>;
