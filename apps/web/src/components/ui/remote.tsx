@@ -41,8 +41,11 @@ export function Remote<T>({
   if (!visible)
     return (
       <div ref={target} className="grid min-h-16 place-items-center">
+        {/* Not a Tab stop: focusing it scrolls it into view, which loads the data and removes the
+            button, and the focus would be lost with it. */}
         <Button
           variant="ghost"
+          tabIndex={-1}
           onClick={() => {
             setVisible(true);
           }}
