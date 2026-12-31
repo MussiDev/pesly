@@ -107,7 +107,7 @@ export function MovementSummary({
           <h2 className="text-title break-words">{selectedCategory.label}</h2>
         </div>
       )}
-      <HeroCard label={t('title')} header={periodBar} {...figures}>
+      <HeroCard tone="plain" label={t('title')} header={periodBar} {...figures}>
         {state.kind === 'loading' ? (
           <div role="status" aria-busy="true">
             <span className="sr-only">{t('loading')}</span>

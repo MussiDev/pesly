@@ -1019,7 +1019,28 @@
       "cardRefund": "Reembolso de tarjeta",
       "lowersSpent": "Resta de lo gastado",
       "onlyShare": "En el total cuenta solo tu parte",
-      "notInTotal": "No suma en el total con este filtro"
+      "notInTotal": "No suma en el total con este filtro",
+      "heading": "Movimientos ({count})",
+      "export": "Exportar",
+      "exporting": "Exportando…",
+      "exportFile": "pesly-movimientos",
+      "columns": {
+        "description": "Concepto",
+        "time": "Hora"
+      },
+      "exportColumns": {
+        "date": "Fecha",
+        "type": "Tipo",
+        "description": "Concepto",
+        "category": "Categoría",
+        "account": "Cuenta",
+        "amount": "Importe",
+        "currency": "Moneda",
+        "destinationAccount": "Cuenta de destino",
+        "destinationAmount": "Importe de destino",
+        "destinationCurrency": "Moneda de destino",
+        "tags": "Etiquetas"
+      }
     },
     "filters": {
       "title": "Filtros",
@@ -3160,7 +3181,6 @@
     "monthTotal": "Total mensual programado",
     "budgetSplit": "Gasto por presupuesto",
     "budgetHint": "Los presupuestos pueden compartir gastos.",
-    "loaded": "Exportar filas visibles (CSV)",
     "format": "Formato",
     "selection": "Datos para exportar",
     "choose": "Elegí al menos una sección.",

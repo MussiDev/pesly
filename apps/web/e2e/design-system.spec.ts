@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { registerAndVerify, signIn, uniqueEmail } from './support/accounts';
+import { openMovementFilters } from './support/more-details';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
 import { expectReady, stubDashboard } from './support/dashboard';
@@ -163,7 +164,7 @@ test.describe('touch targets at 360 px (NFR-02)', () => {
     await signedIn(page);
     await page.goto('/es/movements');
     // The filters show on the empty list and on a populated one once loaded.
-    await page.locator('summary', { hasText: es.movements.filters.title }).click();
+    await openMovementFilters(page);
     await expect(
       page.getByRole('group', { name: es.movements.filters.type, exact: true }),
     ).toBeVisible();

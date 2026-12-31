@@ -10,7 +10,7 @@ export const generateMetadata = pageTitle('movements.edit.title');
  */
 export default function EditMovementByQueryPage() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:p-8">
+    <main className="mx-auto flex w-full max-w-md flex-1 desk:max-w-4xl flex-col gap-6 p-4 md:p-8">
       {/* useSearchParams needs a Suspense boundary to keep the page prerenderable. */}
       <Suspense>
         <EditMovementRouteContainer />

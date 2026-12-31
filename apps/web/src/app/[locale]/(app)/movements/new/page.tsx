@@ -16,7 +16,7 @@ export default async function NewMovementPage({
   const { type } = await searchParams;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 p-4 md:p-8">
+    <main className="mx-auto flex w-full max-w-md flex-1 desk:max-w-4xl flex-col gap-6 p-4 md:p-8">
       <CreateMovementContainer initialType={parseInitialType(type)} />
     </main>
   );

@@ -1019,7 +1019,28 @@
       "cardRefund": "Card refund",
       "lowersSpent": "Lowers what you spent",
       "onlyShare": "The total counts only your share",
-      "notInTotal": "Not in the total with this filter"
+      "notInTotal": "Not in the total with this filter",
+      "heading": "Movements ({count})",
+      "export": "Export",
+      "exporting": "Exporting…",
+      "exportFile": "pesly-movements",
+      "columns": {
+        "description": "Description",
+        "time": "Time"
+      },
+      "exportColumns": {
+        "date": "Date",
+        "type": "Type",
+        "description": "Description",
+        "category": "Category",
+        "account": "Account",
+        "amount": "Amount",
+        "currency": "Currency",
+        "destinationAccount": "Destination account",
+        "destinationAmount": "Destination amount",
+        "destinationCurrency": "Destination currency",
+        "tags": "Tags"
+      }
     },
     "filters": {
       "title": "Filters",
@@ -3160,7 +3181,6 @@
     "monthTotal": "Scheduled monthly total",
     "budgetSplit": "Spending by budget",
     "budgetHint": "Budgets may share expenses.",
-    "loaded": "Export visible rows (CSV)",
     "format": "Format",
     "selection": "Data to export",
     "choose": "Choose at least one section.",

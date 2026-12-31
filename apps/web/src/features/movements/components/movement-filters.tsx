@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { useCompactViewport } from '@/lib/use-compact-viewport';
 import type { MovementFilterValues } from '../movement-filters-state';
 
 export interface FilterAccountOption {
@@ -122,9 +123,11 @@ export function MovementFilters({
   }, [filters.q, onPreview]);
   const id = useId();
   const rangeMessageId = `${id}-range`;
-  // Until the person toggles the panel it follows the filters (open while one is set); after that it
-  // stays where they left it, so an active filter no longer locks it open.
+  // Until the person toggles the panel it follows the screen; after that it stays where they left it.
   const [userOpen, setUserOpen] = useState<boolean | undefined>(undefined);
+  // Beside the menu there is room for them, so they are in view from the start.
+  const compact = useCompactViewport();
+  const open = userOpen ?? (rangeInvalid || !compact);
   const panelCount = [
     filters.accountId,
     filters.categoryId,
@@ -204,6 +207,7 @@ export function MovementFilters({
         }
       }}
     >
+      <h2 className="text-heading">{labels('search')}</h2>
       <div className="flex gap-2">
         <Input
           disabled={disabled}
@@ -238,7 +242,7 @@ export function MovementFilters({
                 disabled={disabled}
                 aria-pressed={pressed}
                 className={cn(
-                  'inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 text-small font-semibold whitespace-nowrap transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                  'inline-flex min-h-11 shrink-0 items-center rounded-pill px-4 text-small font-medium whitespace-nowrap transition-colors outline-none motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
                   pressed
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-card text-foreground hover:bg-surface',
@@ -285,15 +289,14 @@ export function MovementFilters({
             ) : null}
           </ul>
         )}
-        <details
-          open={userOpen ?? rangeInvalid}
-          onToggle={(event) => {
-            setUserOpen(event.currentTarget.open);
-          }}
-          className="group rounded-card bg-card px-4 py-1 open:pb-4"
-        >
+        <details open={open} className="group rounded-card bg-card px-4 py-1 open:pb-4">
           <summary
             ref={firstControlRef}
+            onClick={(event) => {
+              // The state decides, so a change of screen width does not count as a choice.
+              event.preventDefault();
+              setUserOpen(!open);
+            }}
             className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
           >
             <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -309,8 +312,8 @@ export function MovementFilters({
               className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
             />
           </summary>
-          <div className="mt-2 grid gap-3">
-            <div className="grid gap-2">
+          <div className="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid min-w-0 content-start gap-2">
               <Label htmlFor={`${id}-account`}>{t('filters.account')}</Label>
               <Select
                 id={`${id}-account`}
@@ -328,7 +331,7 @@ export function MovementFilters({
                 ))}
               </Select>
             </div>
-            <div className="grid gap-2">
+            <div className="grid min-w-0 content-start gap-2">
               <Label htmlFor={`${id}-category`}>{t('filters.category')}</Label>
               <Select
                 id={`${id}-category`}
@@ -346,7 +349,7 @@ export function MovementFilters({
                 ))}
               </Select>
             </div>
-            <div className="grid gap-3 min-[26rem]:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 md:col-span-2">
               <div className="grid min-w-0 gap-2">
                 <Label htmlFor={`${id}-from`}>{t('filters.from')}</Label>
                 <DateField
@@ -375,18 +378,24 @@ export function MovementFilters({
               </div>
             </div>
             {rangeInvalid ? (
-              <p id={rangeMessageId} role="alert" className="text-sm text-destructive">
+              <p
+                id={rangeMessageId}
+                role="alert"
+                className="text-small text-destructive md:col-span-full"
+              >
                 {t('filters.invalidRange')}
               </p>
             ) : null}
-            {renderTagField?.({
-              value: filters.tag === undefined ? [] : [filters.tag],
-              onChange: (tags) => {
-                // One tag per filter: the newest choice replaces the previous one.
-                onChange(withValue(filters, 'tag', tags.at(-1) ?? ''));
-              },
-            })}
-            <div className="flex min-h-11 items-center gap-3">
+            <div className="grid min-w-0 md:col-span-2">
+              {renderTagField?.({
+                value: filters.tag === undefined ? [] : [filters.tag],
+                onChange: (tags) => {
+                  // One tag per filter: the newest choice replaces the previous one.
+                  onChange(withValue(filters, 'tag', tags.at(-1) ?? ''));
+                },
+              })}
+            </div>
+            <div className="flex min-h-11 items-center gap-3 self-end md:col-span-2">
               <Checkbox
                 id={`${id}-hide-adjustments`}
                 disabled={disabled}

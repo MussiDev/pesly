@@ -1,14 +1,14 @@
 'use client';
 
-import { csv } from '@/features/data-export/table';
-import { downloadFile } from '@/lib/download-file';
 import type { MovementResponse } from '@pesly/shared';
-import { Plus, Search } from 'lucide-react';
+import { Download, Plus, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { exactIntegerStringSchema, formatMoney as formatPlainMoney } from '@pesly/shared';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LedgerHead } from '@/components/ui/ledger-row';
+import { Panel } from '@/components/ui/panel';
 import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { Link } from '@/i18n/navigation';
@@ -70,6 +70,10 @@ export interface MovementListProps {
   /** While the rows (re)load or fail to load, this replaces them and the bar stays. */
   loadState?: MovementsLoadState | undefined;
   onRetry?: (() => void) | undefined;
+  /** How many movements match in all, not only the ones loaded so far. */
+  total?: number | undefined;
+  /** Saves every match as a file; absent, there is nothing to export. */
+  exporting?: { pending: boolean; error: ErrorMessageKey | undefined; onExport: () => void };
 }
 
 export interface MovementListRowActions {
@@ -197,10 +201,12 @@ export function MovementList({
   offlineNotice = false,
   loadState,
   onRetry,
+  total,
+  exporting,
 }: MovementListProps) {
   const formatMoney = useMoneyFormatter();
-  const labels = useTranslations('fynix');
   const t = useTranslations('movements.list');
+  const tMovements = useTranslations('movements');
   const tFilters = useTranslations('movements.filters');
   const locale = useLocale();
   const [query, setQuery] = useState('');
@@ -221,9 +227,18 @@ export function MovementList({
             .includes(needle),
         );
   const empty = items.length === 0 && purchases.length === 0;
+  const days = groupByDay(shown, shownPurchases, timeZone);
+  // The purchases come with the page of their day, so their number is only known at the end.
+  const count =
+    needle !== '' || total === undefined
+      ? String(shown.length + shownPurchases.length)
+      : hasMore
+        ? `${String(total)}+`
+        : String(Math.max(total, items.length) + purchases.length);
 
   return (
     <section className="grid gap-4">
+      {filterBar}
       {periodBar}
       {summary}
       {(!offlineNotice && filterBar !== undefined) || empty || loadState !== undefined ? null : (
@@ -242,41 +257,6 @@ export function MovementList({
           />
         </label>
       )}
-      {filterBar}
-      {loadState === undefined && shown.length + shownPurchases.length > 0 ? (
-        <button
-          className="min-h-11 justify-self-end rounded-lg border bg-card px-4 text-small"
-          onClick={() => {
-            downloadFile(
-              csv([
-                ['date', 'type', 'note', 'account', 'category', 'amountMinor', 'currency'],
-                ...shown.map((item) => [
-                  item.movement.occurredAt,
-                  item.movement.type,
-                  item.movement.note ?? '',
-                  item.accountName ?? '',
-                  item.categoryName ?? '',
-                  item.movement.amount,
-                  item.currency ?? '',
-                ]),
-                ...shownPurchases.map(({ purchase, categoryName }) => [
-                  purchase.purchasedOn,
-                  'installment',
-                  purchase.note ?? '',
-                  purchase.cardName,
-                  categoryName ?? '',
-                  purchase.amount,
-                  purchase.currency,
-                ]),
-              ]),
-              'pesly.csv',
-              'text/csv;charset=utf-8',
-            );
-          }}
-        >
-          {labels('loaded')}
-        </button>
-      ) : null}
       {offlineNotice ? (
         <p role="status" className="text-small text-muted-foreground">
           {t('offlineNotice')}
@@ -308,20 +288,48 @@ export function MovementList({
           />
         )
       ) : (
-        <>
-          {shown.length === 0 && shownPurchases.length === 0 ? (
-            <p className="rounded-card bg-card px-4 py-8 text-center text-small text-muted-foreground">
+        <Panel
+          title={t('heading', { count })}
+          actions={
+            exporting === undefined ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={exporting.pending}
+                aria-busy={exporting.pending}
+                onClick={exporting.onExport}
+              >
+                <Download aria-hidden />
+                {t(exporting.pending ? 'exporting' : 'export')}
+              </Button>
+            )
+          }
+        >
+          <FormAlert error={exporting?.error} />
+          {days.length === 0 ? (
+            <p className="px-4 py-8 text-center text-small text-muted-foreground">
               {tFilters('noMatch')}
             </p>
-          ) : null}
-          {groupByDay(shown, shownPurchases, timeZone).map((group) => (
+          ) : (
+            <LedgerHead
+              labels={[
+                t('columns.description'),
+                tMovements('fields.category'),
+                tMovements('fields.account'),
+                t('columns.time'),
+                tMovements('fields.amount'),
+              ]}
+            />
+          )}
+          {days.map((group) => (
             <section key={group.key} className="grid gap-1">
-              <div className="flex items-center justify-between gap-2 px-1 text-small font-semibold text-muted-foreground">
-                <h2 className="font-semibold">
+              <div className="flex items-center justify-between gap-2 px-1 text-small text-muted-foreground">
+                <h3>
                   <time dateTime={group.key}>
                     {formatDay(group.occurredAt, locale, group.zone)}
                   </time>
-                </h2>
+                </h3>
                 {/* A day with one movement already shows its amount on the row: no repeated figure. */}
                 {group.items.length + group.purchases.length > 1 ? (
                   <span className="tabular-nums">
@@ -330,10 +338,7 @@ export function MovementList({
                 ) : null}
               </div>
               {/* An explicit role: list-style reset classes can drop the implicit one in Safari. */}
-              <ul
-                role="list"
-                className="divide-y divide-border/70 rounded-card bg-card px-4 shadow-xs"
-              >
+              <ul role="list" className="divide-y divide-border/70 border-t border-border/70">
                 {group.items.map((item) => (
                   <MovementRow
                     key={item.movement.id}
@@ -381,7 +386,7 @@ export function MovementList({
               </ul>
             </section>
           ))}
-        </>
+        </Panel>
       )}
       <FormAlert error={moreError} />
       <FormAlert error={rowActions?.error} />

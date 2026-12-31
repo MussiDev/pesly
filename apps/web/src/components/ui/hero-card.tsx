@@ -23,6 +23,8 @@ interface HeroCardProps {
   header?: ReactNode;
   /** Below the figures: a note or an action. */
   children?: ReactNode;
+  /** `plain` is a white module, for a screen whose lavender card is another one. */
+  tone?: 'hero' | 'plain';
   className?: string;
 }
 
@@ -38,6 +40,7 @@ export function HeroCard({
   rows = [],
   header,
   children,
+  tone = 'hero',
   className,
 }: HeroCardProps) {
   return (
@@ -45,7 +48,8 @@ export function HeroCard({
       aria-label={label}
       data-slot="hero-card"
       className={cn(
-        'grid min-w-0 grid-cols-1 content-center gap-3 rounded-card bg-hero px-5 pt-4.5 pb-5 text-hero-foreground md:px-7 md:py-6',
+        'grid min-w-0 grid-cols-1 content-center gap-3 rounded-card px-5 pt-4.5 pb-5 md:px-7 md:py-6',
+        tone === 'hero' ? 'bg-hero text-hero-foreground' : 'bg-card text-card-foreground',
         className,
       )}
     >
@@ -81,7 +85,7 @@ export function HeroCard({
           {rows.map((row) => (
             <div
               key={row.label}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-hero-foreground/15 pt-3 text-small md:col-start-2 md:border-t-0 md:border-l md:py-1.5 md:pl-8"
+              className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-current/15 pt-3 text-small md:col-start-2 md:border-t-0 md:border-l md:py-1.5 md:pl-8"
             >
               <dt className="flex min-w-0 items-center gap-2 text-hero-muted">
                 {row.icon ? (

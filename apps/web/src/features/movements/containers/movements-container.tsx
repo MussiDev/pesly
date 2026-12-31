@@ -14,11 +14,13 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
+import { csv } from '@/features/data-export/table';
 import { categoryLabel, compareCategories } from '@/features/categories/category-display';
 import { useRouter } from '@/i18n/navigation';
 import type { ApiResult } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { isOffline, useOnlineStatus } from '@/lib/connectivity';
+import { downloadFile } from '@/lib/download-file';
 import {
   discardQueuedChange,
   readQueuedMovements,
@@ -49,6 +51,7 @@ import {
   MovementsLoadStateView,
   type MovementsLoadState,
 } from '../components/movements-load-state';
+import { movementExportRows } from '../movement-export';
 import {
   filtersToListParams,
   ALL_PERIODS,
@@ -196,6 +199,10 @@ export function MovementsContainer() {
   const userZone = useTimeZone() ?? 'UTC';
   const currentMonth = dayKey(new Date().toISOString(), userZone).slice(0, 7);
 
+  const tList = useTranslations('movements.list');
+  const tTypes = useTranslations('movements.types');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<ErrorMessageKey | undefined>();
   const [preview, setPreview] = useState('');
   const [reference, setReference] = useState<ReferenceState>({ kind: 'loading' });
   const [referenceAttempt, setReferenceAttempt] = useState(0);
@@ -707,16 +714,29 @@ export function MovementsContainer() {
           currencies: new Map(reference.data.accounts.map((entry) => [entry.id, entry.currency])),
         })
       : [];
+  /** The movement with the names its row and the exported file show. */
+  const named = (movement: MovementResponse) => {
+    const account = lookups.accounts.get(movement.accountId);
+    const category =
+      movement.categoryId === null ? undefined : lookups.categories.get(movement.categoryId);
+    const destination =
+      movement.destinationAccountId === null
+        ? undefined
+        : lookups.accounts.get(movement.destinationAccountId);
+    return {
+      movement,
+      destinationAccountName: destination?.name,
+      destinationCurrency: destination?.currency,
+      accountName: account?.name,
+      currency: account?.currency,
+      categoryName: category === undefined ? undefined : categoryLabel(category, language),
+      categoryIcon: category?.icon,
+      categoryColor: category?.color,
+    };
+  };
   const items: MovementListItem[] =
     list.kind === 'ready'
       ? shownMovements.map(({ movement, syncState, failure }) => {
-          const account = lookups.accounts.get(movement.accountId);
-          const category =
-            movement.categoryId === null ? undefined : lookups.categories.get(movement.categoryId);
-          const destination =
-            movement.destinationAccountId === null
-              ? undefined
-              : lookups.accounts.get(movement.destinationAccountId);
           const link = viewingCopy ? undefined : (groupLinks[movement.id] ?? undefined);
           const groupAction: MovementGroupAction | undefined =
             link !== undefined
@@ -731,38 +751,61 @@ export function MovementsContainer() {
                 ? { kind: 'send' }
                 : undefined;
           return {
-            movement,
+            ...named(movement),
             ...(groupAction === undefined ? {} : { groupAction }),
             ...(refundIds.has(movement.id) ? { cardRefund: true } : {}),
             ...(link !== undefined && movement.type === 'expense'
               ? { totalNote: sharesLeftOut ? ('notInTotal' as const) : ('onlyShare' as const) }
               : {}),
-            destinationAccountName: destination?.name,
-            destinationCurrency: destination?.currency,
-            accountName: account?.name,
-            currency: account?.currency,
-            categoryName: category === undefined ? undefined : categoryLabel(category, language),
-            categoryIcon: category?.icon,
-            categoryColor: category?.color,
             syncState,
             ...(failure === undefined ? {} : { failure }),
           };
         })
       : [];
 
-  const purchases =
-    list.kind === 'ready'
-      ? list.purchases.map((purchase) => {
-          const category = lookups.categories.get(purchase.categoryId);
-          return {
-            purchase,
-            categoryName: category === undefined ? undefined : categoryLabel(category, language),
-            ...(category === undefined
-              ? {}
-              : { categoryIcon: category.icon, categoryColor: category.color }),
-          };
-        })
-      : [];
+  const namedPurchase = (purchase: ListedInstallmentPurchase) => {
+    const category = lookups.categories.get(purchase.categoryId);
+    return {
+      purchase,
+      categoryName: category === undefined ? undefined : categoryLabel(category, language),
+      ...(category === undefined
+        ? {}
+        : { categoryIcon: category.icon, categoryColor: category.color }),
+    };
+  };
+  const purchases = list.kind === 'ready' ? list.purchases.map(namedPurchase) : [];
+
+  /** Saves every movement the filters match, not only the rows loaded so far. */
+  async function exportAll(current: ReadyList, timeZone: string) {
+    if (exporting) return;
+    setExporting(true);
+    setExportError(undefined);
+    const movements: MovementResponse[] = [];
+    const listed: ListedInstallmentPurchase[] = [];
+    for (;;) {
+      const page = await api.listMovements({
+        limit: PAGE_SIZE,
+        ...(movements.length > 0 ? { offset: movements.length } : {}),
+        ...filtersToListParams(filtersFromKey(current.filtersKey)),
+      });
+      if (!page.ok) {
+        setExporting(false);
+        if (page.code === 'UNAUTHENTICATED') router.replace('/sign-in');
+        else setExportError(page.messageKey);
+        return;
+      }
+      movements.push(...page.data.items);
+      listed.push(...page.data.installmentPurchases);
+      if (page.data.items.length === 0 || movements.length >= page.data.total) break;
+    }
+    const rows = movementExportRows(movements.map(named), listed.map(namedPurchase), timeZone, {
+      header: (column) => tList(`exportColumns.${column}`),
+      type: (type) => tTypes(type),
+      installments: (count) => tList('installments', { count }),
+    });
+    downloadFile(csv(rows), `${tList('exportFile')}.csv`, 'text/csv;charset=utf-8');
+    setExporting(false);
+  }
 
   const today = dayKey(new Date().toISOString(), reference.data.timeZone);
   const breakdown = filters.type === 'income' ? 'income' : 'expense';
@@ -805,6 +848,18 @@ export function MovementsContainer() {
 
   return (
     <MovementList
+      total={list.kind === 'ready' && !viewingCopy ? list.total : undefined}
+      {...(list.kind === 'ready' && !viewingCopy
+        ? {
+            exporting: {
+              pending: exporting,
+              error: exportError,
+              onExport: () => {
+                void exportAll(list, reference.data.timeZone);
+              },
+            },
+          }
+        : {})}
       preview={preview}
       focusId={focusId}
       periodBar={viewingCopy || rangeInvalid || showSummary ? undefined : periodPicker}
