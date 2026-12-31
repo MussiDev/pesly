@@ -1,9 +1,10 @@
 'use client';
 
 import type { RecurringPaymentResponse } from '@pesly/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Repeat } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
+import { IconTile } from '@/components/ui/icon-tile';
 import { Switch } from '@/components/ui/switch';
 import { ListRow } from '@/components/ui/list-row';
 import { formatCalendarDate } from '@/features/credit-cards/format-dates';
@@ -33,10 +34,7 @@ export function RecurringPaymentList({
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
 
   return (
-    <ul
-      className="divide-y divide-border/70 rounded-card bg-card px-4"
-      aria-label={t('list.paymentsLabel')}
-    >
+    <ul className="divide-y divide-border/70" aria-label={t('list.paymentsLabel')}>
       {payments.map((payment) => {
         const currency = lookups.accounts[payment.accountId]?.currency;
         const amount =
@@ -54,12 +52,18 @@ export function RecurringPaymentList({
               <ListRow
                 wrapDescription
                 interactive
+                leading={
+                  <IconTile>
+                    <Repeat />
+                  </IconTile>
+                }
                 title={payment.name}
                 description={
                   <>
                     <span className="tabular-nums">{amount}</span>
                     <span aria-hidden="true"> · </span>
-                    <span>
+                    <span>{t(`frequency.${payment.frequency}`)}</span>
+                    <span className="block">
                       {payment.nextDueDate === null
                         ? t('list.noNextDue')
                         : t('list.nextDue', {

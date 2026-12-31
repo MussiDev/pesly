@@ -55,7 +55,7 @@ export function OccurrenceRow({ item, lookups, pending, onConfirm, onSkip }: Occ
         wrapDescription
         leading={
           <span aria-hidden="true" className="grid w-11 justify-items-center leading-tight">
-            <span className="text-heading font-bold">{calendarDay(item.dueDate)}</span>
+            <span className="text-heading">{calendarDay(item.dueDate)}</span>
             <span className="text-nav text-muted-foreground">
               {shortMonth(item.dueDate, locale)}
             </span>
@@ -71,7 +71,7 @@ export function OccurrenceRow({ item, lookups, pending, onConfirm, onSkip }: Occ
         }
         description={
           <>
-            <span className={item.kind === 'scheduled' ? undefined : 'font-semibold text-warning'}>
+            <span className={item.kind === 'scheduled' ? undefined : 'text-warning'}>
               {dueText}
             </span>
             <span className="block">
@@ -81,7 +81,7 @@ export function OccurrenceRow({ item, lookups, pending, onConfirm, onSkip }: Occ
         }
         trailing={
           <span className="grid justify-items-end gap-1">
-            <span className="font-bold tabular-nums">{amountText}</span>
+            <span className="text-small font-medium tabular-nums">{amountText}</span>
             <Badge variant={BADGE_VARIANT[item.kind]}>{t(`status.${item.kind}`)}</Badge>
           </span>
         }

@@ -1,3 +1,4 @@
+import { Repeat } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { CreateLink } from '@/components/ui/create-link';
 import { PageHeader } from '@/components/ui/page-header';
@@ -13,6 +14,8 @@ export default function RecurringPage() {
   return (
     <PageMain>
       <PageHeader
+        variant="banner"
+        icon={<Repeat />}
         title={t('title')}
         description={t('description')}
         actions={<CreateLink href="/recurring/new">{t('list.newPayment')}</CreateLink>}

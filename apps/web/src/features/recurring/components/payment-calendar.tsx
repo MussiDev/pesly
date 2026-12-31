@@ -5,6 +5,8 @@ import {
   todayInTimeZone,
   type RecurringPaymentResponse,
 } from '@pesly/shared';
+import { Panel } from '@/components/ui/panel';
+import { calendarDay } from '@/features/credit-cards/format-dates';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTimeZone, useLocale, useTranslations, useFormatter } from 'next-intl';
 import { useState } from 'react';
@@ -24,11 +26,14 @@ export function scheduleFor(
   );
 }
 
-/** Every day of the month `start` opens, `YYYY-MM-DD`. */
-function daysOfMonth(start: Date): string[] {
+/** The whole weeks, Monday first, that cover the month `start` opens, `YYYY-MM-DD`. */
+function weeksOfMonth(start: Date): string[] {
   const days: string[] = [];
   const day = new Date(start);
-  while (day.getUTCMonth() === start.getUTCMonth()) {
+  day.setUTCDate(1 - ((start.getUTCDay() + 6) % 7));
+  const next = new Date(start);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  while (day < next || days.length % 7 !== 0) {
     days.push(day.toISOString().slice(0, 10));
     day.setUTCDate(day.getUTCDate() + 1);
   }
@@ -49,13 +54,11 @@ export function PaymentCalendar({
   const money = useMoneyFormatter();
   const [month, setMonth] = useState(() => todayInTimeZone(new Date(), timeZone).slice(0, 7));
   const [selected, pick] = useState<string>();
-  const year = month.slice(0, 4);
   const first = month + '-01';
   const start = new Date(first + 'T12:00:00Z');
-  const days = daysOfMonth(start);
-  const last = days.at(-1) ?? first;
+  const days = weeksOfMonth(start);
+  const last = days.findLast((day) => day.startsWith(month)) ?? first;
   const dates = scheduleFor(payments, first, last);
-  const annual = scheduleFor(payments, year + '-01-01', year + '-12-31');
   const sums = (items: typeof dates) => {
     if (items.some((i) => !lookups.accounts[i.payment.accountId])) return t('fynix.partial');
     return (
@@ -72,7 +75,7 @@ export function PaymentCalendar({
               ]
             : [];
         })
-        .join(' + ') || '—'
+        .join(' + ') || t('fynix.noPayments')
     );
   };
   const shift = (n: number) => {
@@ -80,8 +83,7 @@ export function PaymentCalendar({
     setMonth(addMonths(month, n));
   };
   return (
-    <section className="grid content-start gap-3 rounded-card bg-card p-4">
-      <h2 className="text-heading">{t('fynix.calendar')}</h2>
+    <Panel title={t('fynix.calendar')}>
       <div className="flex items-center justify-between">
         <button
           className="grid size-11 place-items-center rounded-lg border"
@@ -92,7 +94,7 @@ export function PaymentCalendar({
         >
           <ChevronLeft className="size-4" />
         </button>
-        <span className="capitalize" aria-live="polite">
+        <span className="first-letter:uppercase" aria-live="polite">
           {format.dateTime(start, { month: 'long', year: 'numeric', timeZone: 'UTC' })}
         </span>
         <button
@@ -107,20 +109,30 @@ export function PaymentCalendar({
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center text-small">
         {Array.from({ length: 7 }, (_, i) => (
-          <span key={i}>
+          <span key={i} className="text-caption text-muted-foreground first-letter:uppercase">
             {format.dateTime(new Date(Date.UTC(2024, 0, 1 + i)), {
-              weekday: 'narrow',
+              weekday: 'short',
               timeZone: 'UTC',
             })}
           </span>
         ))}
-        {days.map((day, i) => {
+        {days.map((day) => {
           const due = dates.filter((e) => e.date === day);
-          const style =
-            i === 0 ? { gridColumnStart: 1 + ((start.getUTCDay() + 6) % 7) } : undefined;
+          const label = calendarDay(day);
+          if (!day.startsWith(month)) {
+            return (
+              <span
+                key={day}
+                aria-hidden="true"
+                className="grid h-11 place-items-center text-muted-foreground"
+              >
+                {label}
+              </span>
+            );
+          }
           return due.length === 0 ? (
-            <span key={day} style={style} className="grid h-11 place-items-center">
-              {i + 1}
+            <span key={day} className="grid h-11 place-items-center">
+              {label}
             </span>
           ) : (
             <button
@@ -128,13 +140,12 @@ export function PaymentCalendar({
               type="button"
               aria-pressed={selected === day}
               aria-label={day + ' · ' + due.map((d) => d.payment.name).join(', ')}
-              style={style}
-              className="h-11 rounded-full bg-accent text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              className="mx-auto size-11 rounded-full bg-accent text-accent-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               onClick={() => {
                 pick(day === selected ? undefined : day);
               }}
             >
-              {i + 1}
+              {label}
             </button>
           );
         })}
@@ -144,7 +155,7 @@ export function PaymentCalendar({
         .map(({ payment }) => (
           <Link
             key={payment.id}
-            className="rounded-lg border p-3"
+            className="flex min-h-11 items-center rounded-lg bg-surface px-3 text-small"
             href={'/recurring/' + payment.id}
           >
             {payment.name} · {sums([{ date: selected ?? first, payment }])}
@@ -154,14 +165,7 @@ export function PaymentCalendar({
         <span>
           {t('fynix.monthTotal')} · {sums(dates)}
         </span>
-        <span>
-          {t('fynix.annual')} · {sums(annual)}
-        </span>
-        <span>
-          {t('recurring.status.active')} · {payments.filter((p) => p.status === 'active').length} /{' '}
-          {t('recurring.status.paused')} · {payments.filter((p) => p.status === 'paused').length}
-        </span>
       </div>
-    </section>
+    </Panel>
   );
 }

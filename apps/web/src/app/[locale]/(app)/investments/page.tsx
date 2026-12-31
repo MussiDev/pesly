@@ -1,3 +1,4 @@
+import { TrendingUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageMain } from '@/components/ui/page-main';
@@ -11,7 +12,12 @@ export default function InvestmentsPage() {
 
   return (
     <PageMain>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader
+        variant="banner"
+        icon={<TrendingUp />}
+        title={t('title')}
+        description={t('description')}
+      />
       <InvestmentsContainer />
     </PageMain>
   );

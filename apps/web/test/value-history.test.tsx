@@ -51,11 +51,12 @@ describe('ValueHistory', () => {
     expect(chart.getAllByRole('listitem')[0]?.textContent).toMatch(/-US\$\s5/);
   });
 
-  it('error: draws nothing with no value in any month, or from an API that does not send the parts', () => {
+  it('error: explains portfolios with no stored value, and draws nothing from an API that does not send the parts', () => {
     const { container, unmount } = renderApp(
       <ValueHistory {...props} response={response()} part="investments" />,
     );
-    expect(container.textContent).toBe('');
+    expect(container.textContent).toContain(es.reports.history.investmentsEmpty);
+    expect(screen.queryByRole('figure')).toBeNull();
     unmount();
     const old = response();
     const without = {

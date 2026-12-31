@@ -52,17 +52,16 @@ export function CategorySpendingContainer() {
   }, [api, router, id, month, valid, online, attempt]);
 
   return (
-    <>
-      <CategorySpendingScreen
-        locale={locale}
-        categoryId={id ?? ''}
-        month={month}
-        state={state}
-        onRetry={() => {
-          setAttempt((value) => value + 1);
-        }}
-      />
-      {state.status === 'ready' && valid ? <CategoryTrend id={id} month={month} /> : null}
-    </>
+    <CategorySpendingScreen
+      locale={locale}
+      categoryId={id ?? ''}
+      month={month}
+      state={state}
+      onRetry={() => {
+        setAttempt((value) => value + 1);
+      }}
+    >
+      {valid ? <CategoryTrend id={id} month={month} /> : null}
+    </CategorySpendingScreen>
   );
 }

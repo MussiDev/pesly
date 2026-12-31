@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeByInstrumentType } from '../src/features/investments/composition';
+import { composeByAsset, composeByInstrumentType } from '../src/features/investments/composition';
 
 function holding(instrumentType: string, value: string | null, valuationCurrency = 'ARS') {
   return { instrumentType, value, valuationCurrency };
@@ -118,5 +118,27 @@ describe('composeByInstrumentType (AC-30, AC-31, AC-32)', () => {
     const [only] = composeByInstrumentType([holding('future_type', '100')]);
 
     expect(only?.segments).toEqual([{ instrumentType: 'future_type', basisPoints: 10000n }]);
+  });
+});
+
+describe('composeByAsset', () => {
+  it('orders the assets of each currency by their share', () => {
+    const result = composeByAsset([
+      { ...holding('bond', '30000'), ticker: 'AL30' },
+      { ...holding('cedear', '10000'), ticker: 'AAPL' },
+      { ...holding('crypto', '500', 'USD'), ticker: 'BTC' },
+      { ...holding('stock', null), ticker: 'GGAL' },
+    ]);
+
+    expect(result).toEqual([
+      {
+        currency: 'ARS',
+        segments: [
+          { ticker: 'AL30', basisPoints: 7500n },
+          { ticker: 'AAPL', basisPoints: 2500n },
+        ],
+      },
+      { currency: 'USD', segments: [{ ticker: 'BTC', basisPoints: 10000n }] },
+    ]);
   });
 });

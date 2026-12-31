@@ -250,7 +250,7 @@ describe('the investments hero', () => {
       />,
     );
     const label = es.investments.hero.label;
-    expect(figuresOf(label)).toEqual(['$ 1.500', 'US$ 20', '0']);
+    expect(figuresOf(label)).toEqual(['$ 1.500', 'US$ 20']);
     expect(screen.getByRole('region', { name: label }).textContent).toMatch(/1 /);
   });
 });

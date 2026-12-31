@@ -1,3 +1,4 @@
+import { Tags } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { CategoryOverview } from '@/features/category-spending/category-analytics';
 import { PageHeader } from '@/components/ui/page-header';
@@ -12,7 +13,7 @@ export default function CategoriesPage() {
 
   return (
     <PageMain>
-      <PageHeader title={t('title')} />
+      <PageHeader variant="banner" icon={<Tags />} title={t('title')} />
       <CategoryOverview />
       <CategoriesContainer />
     </PageMain>

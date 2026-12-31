@@ -54,7 +54,14 @@ export function ValueHistory({ response, part, title, description, locale }: Val
     historyOf(response, part, code).some(({ value }) => value !== 0n),
   );
   const currency = chosen !== undefined && available.includes(chosen) ? chosen : available[0];
-  if (currency === undefined) return null;
+  if (currency === undefined) {
+    // Accounts always have a balance; portfolios have a value only once their first day is stored.
+    return part === 'accounts' ? null : (
+      <Panel title={title} description={description} headingAs="h3">
+        <p className="text-small text-muted-foreground">{t('investmentsEmpty')}</p>
+      </Panel>
+    );
+  }
 
   const months = historyOf(response, part, currency).slice(-range);
   const last = months.at(-1);

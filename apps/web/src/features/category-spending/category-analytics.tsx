@@ -7,6 +7,10 @@ import { ColumnChart } from '@/components/ui/column-chart';
 import { DonutCentre, DonutChart } from '@/components/ui/donut-chart';
 import { HeroCard } from '@/components/ui/hero-card';
 import { Input } from '@/components/ui/input';
+import { CategoryVisual } from '@/features/categories/components/category-visual';
+import type { CategoryRowView } from '@/features/reports/report-view';
+import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 import { Panel } from '@/components/ui/panel';
 import { Select } from '@/components/ui/select';
 import { StatTile, StatTiles } from '@/components/ui/stat-tile';
@@ -71,39 +75,101 @@ export function CategoryOverview() {
             view.unconvertedInstallmentCount >
           0;
         return (
-          <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
-            <HeroCard
-              label={t('fynix.categories')}
-              title={t('fynix.monthSpending')}
-              figures={[total]}
-            >
-              <div>{picker}</div>
-              {partial ? (
-                <p role="note" className="text-caption">
-                  {t('fynix.partial')}
-                </p>
-              ) : null}
-            </HeroCard>
-            <Panel title={t('fynix.categories')}>
-              {parts.length === 0 ? (
-                <p className="text-small text-muted-foreground">{t('fynix.empty')}</p>
-              ) : (
-                <DonutChart
-                  size="lg"
-                  label={t('fynix.categories')}
-                  segments={parts.map((part) => ({
-                    ...part,
-                    amount: money(part.amount, view.currency, locale),
-                  }))}
-                  formatPercent={(share) => formatRingPercent(share, locale)}
-                  centre={<DonutCentre label={t('fynix.total')} value={total} />}
-                />
-              )}
-            </Panel>
+          <div className="grid min-w-0 gap-4">
+            <div className="grid gap-4 lg:grid-cols-[2fr_3fr]">
+              <HeroCard
+                label={t('fynix.categories')}
+                title={t('fynix.monthSpending')}
+                figures={[total]}
+              >
+                <div>{picker}</div>
+                {partial ? (
+                  <p role="note" className="text-caption">
+                    {t('fynix.partial')}
+                  </p>
+                ) : null}
+              </HeroCard>
+              <Panel title={t('fynix.categories')}>
+                {parts.length === 0 ? (
+                  <p className="text-small text-muted-foreground">{t('fynix.empty')}</p>
+                ) : (
+                  <DonutChart
+                    size="lg"
+                    label={t('fynix.categories')}
+                    segments={parts.map((part) => ({
+                      ...part,
+                      amount: money(part.amount, view.currency, locale),
+                    }))}
+                    formatPercent={(share) => formatRingPercent(share, locale)}
+                    centre={<DonutCentre label={t('fynix.total')} value={total} />}
+                  />
+                )}
+              </Panel>
+            </div>
+            {view.rows.length === 0 ? null : (
+              <CategoryTiles rows={view.rows} currency={view.currency} month={month} />
+            )}
           </div>
         );
       }}
     </Remote>
+  );
+}
+
+/** One tile per category with spending in the month: its icon, its amount and its share. */
+function CategoryTiles({
+  rows,
+  currency,
+  month,
+}: {
+  rows: readonly CategoryRowView[];
+  currency: 'ARS' | 'USD';
+  month: string;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const money = useMoneyFormatter();
+  return (
+    <Panel title={t('fynix.categoriesOfMonth')}>
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {rows.map((row) => {
+          const content = (
+            <>
+              <CategoryVisual icon={row.icon ?? ''} color={row.color ?? ''} name={row.label} />
+              <span className="grid min-w-0 gap-0.5">
+                <span className="text-small wrap-anywhere">{row.label}</span>
+                <span className="text-small font-medium tabular-nums">
+                  {money(row.amount, currency, locale)}
+                </span>
+                <span className="text-caption text-muted-foreground tabular-nums">
+                  {row.underOne
+                    ? t('reports.categories.underOne')
+                    : t('reports.categories.percent', { percent: row.percent })}
+                </span>
+              </span>
+            </>
+          );
+          const tile = 'flex min-w-0 items-center gap-3 rounded-lg border border-border/70 p-3';
+          return (
+            <li key={row.key}>
+              {row.categoryId == null ? (
+                <div className={tile}>{content}</div>
+              ) : (
+                <Link
+                  href={`/categories/spending?id=${row.categoryId}&month=${month}`}
+                  className={cn(
+                    tile,
+                    'outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring',
+                  )}
+                >
+                  {content}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }
 
@@ -187,7 +253,9 @@ export function CategoryTrend({ id, month }: { id: string; month: string }) {
                   <StatTile
                     highlighted
                     label={t('pct')}
-                    values={[`${String((current.amount * 100n) / current.total)}%`]}
+                    values={[
+                      `${String((current.amount * 200n + current.total) / (current.total * 2n))}%`,
+                    ]}
                   />
                 ) : null}
                 {comparable ? (

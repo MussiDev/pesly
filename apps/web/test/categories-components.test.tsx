@@ -139,10 +139,10 @@ describe('CategoryVisual', () => {
 });
 
 describe('CategoryList soft-card shapes (AC-34)', () => {
-  it('groups the categories in a rounded card without a border', () => {
+  it('puts each category with its subcategories in a rounded card without a border', () => {
     const { container } = renderList(<CategoryList {...listProps()} />);
 
-    const group = container.querySelector('ul.divide-y');
+    const group = container.querySelector('[data-slot="category-groups"] > li');
     expect(group?.className).toMatch(/rounded-card/);
     expect(group?.className).not.toMatch(/(^|\s)border(\s|$)/);
   });

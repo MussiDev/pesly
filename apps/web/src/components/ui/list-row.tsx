@@ -46,7 +46,7 @@ export function ListRow({
     >
       {leading ? <div className="shrink-0">{leading}</div> : null}
       <div className="grid min-w-0 flex-1 gap-0.5">
-        <div className="line-clamp-2 text-small font-semibold break-words">{title}</div>
+        <div className="line-clamp-2 text-small font-medium break-words">{title}</div>
         {description ? (
           <div
             className={cn(

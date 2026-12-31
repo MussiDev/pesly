@@ -1649,7 +1649,8 @@
       "addHoldingFor": "Agregar posición a {name}",
       "delete": "Eliminar cartera",
       "deleteFor": "Eliminar cartera {name}",
-      "compositionLabel": "Composición por tipo de instrumento en {currency}"
+      "compositionLabel": "Composición por tipo de instrumento en {currency}",
+      "composition": "Composición"
     },
     "holding": {
       "quantity": "Cantidad: {quantity}",
@@ -1817,7 +1818,10 @@
     },
     "hero": {
       "label": "Total de tus inversiones",
-      "total": "Tenés invertido"
+      "total": "Tenés invertido",
+      "facts": "Datos de tus inversiones",
+      "largestLabel": "Mayor posición",
+      "largest": "{ticker} · {percent}"
     }
   },
   "notices": {
@@ -2696,6 +2700,13 @@
       "label": "Total de tus pagos recurrentes",
       "total": "Por pagar en los próximos 30 días",
       "toConfirm": "Por confirmar"
+    },
+    "facts": {
+      "label": "Datos de tus pagos recurrentes",
+      "active": "Activos",
+      "paused": "Pausados",
+      "year": "Próximos 12 meses",
+      "incomplete": "Falta algún pago de una cuenta archivada."
     }
   },
   "groupConflict": {
@@ -3230,7 +3241,8 @@
       "range": "Período",
       "months": "Últimos {count} meses",
       "change": "{amount} este mes ({percent})",
-      "point": "{date}: {value}"
+      "point": "{date}: {value}",
+      "investmentsEmpty": "El valor de tus carteras se guarda una vez por día. El gráfico aparece con el primer cierre."
     }
   },
   "categorySpending": {
@@ -3341,7 +3353,6 @@
     "calendar": "Calendario de pagos",
     "previous": "Mes anterior",
     "next": "Mes siguiente",
-    "annual": "Total anual programado",
     "monthTotal": "Total mensual programado",
     "budgetSplit": "Gasto por presupuesto",
     "budgetHint": "Los presupuestos pueden compartir gastos.",
@@ -3372,7 +3383,7 @@
     "scheduled": "Aportes mensuales necesarios",
     "daily": "Gasto diario",
     "unreconciled": "El detalle disponible no coincide con el total. Revisá la moneda o las categorías incluidas.",
-    "reportedGain": "Resultado de posiciones con costo y precio",
+    "reportedGain": "Ganancia de las posiciones con costo",
     "assets": "Posiciones",
     "pct": "Porcentaje del gasto mensual",
     "allTime": "Desde el inicio del período",
@@ -3385,7 +3396,9 @@
     "monthSpending": "Total de gastos del mes",
     "concept": "Concepto",
     "uncategorized": "Sin categoría",
-    "date": "Fecha"
+    "date": "Fecha",
+    "categoriesOfMonth": "Gasto del mes por categoría",
+    "noPayments": "Sin pagos este mes"
   },
   "settings": {
     "title": "Ajustes",

@@ -180,7 +180,11 @@ export function CategoryList(props: CategoryListProps) {
     // The row actions sit on the row itself, except while it is being edited or confirmed.
     const idle = editingId !== item.id && confirmingDeleteId !== item.id;
     return (
-      <li key={item.id} aria-label={label} className={isChild ? 'grid' : 'grid py-1'}>
+      <li
+        key={item.id}
+        aria-label={label}
+        className={isChild ? 'grid' : 'grid content-start rounded-card bg-card px-4 py-1'}
+      >
         <ListRow
           leading={<CategoryVisual icon={item.icon} color={item.color} name={label} />}
           title={<span className="wrap-anywhere whitespace-normal">{label}</span>}
@@ -360,7 +364,10 @@ export function CategoryList(props: CategoryListProps) {
               {rows.length === 0 ? (
                 <p className="text-small text-muted-foreground">{t('list.emptySection')}</p>
               ) : (
-                <ul className="grid divide-y divide-border/70 rounded-card bg-card px-4 shadow-xs">
+                <ul
+                  data-slot="category-groups"
+                  className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3"
+                >
                   {rows.map((item) => renderRow(item, false))}
                 </ul>
               )}

@@ -37,6 +37,8 @@ const largest = (values: readonly bigint[]) => values.reduce((a, b) => (b > a ? 
  * list under the drawing is the drawing: each column carries its values as text.
  */
 export function ColumnChart({ label, columns, formatTick, legend, className }: ColumnChartProps) {
+  // With one column pointed out, the others step back.
+  const hasHighlight = columns.some((column) => column.highlighted === true);
   const top = scaleTop(largest(columns.map((column) => column.up)));
   const deepest = largest(columns.map((column) => column.down ?? 0n));
   const bottom = deepest > 0n ? scaleTop(deepest) : 0n;
@@ -92,7 +94,7 @@ export function ColumnChart({ label, columns, formatTick, legend, className }: C
                       data-bar="up"
                       className={cn(
                         'absolute inset-x-[18%] mx-auto max-w-12 rounded-t-sm',
-                        column.highlighted ? 'bg-chart-2' : 'bg-chart-1',
+                        hasHighlight && !column.highlighted ? 'bg-chart-2' : 'bg-chart-1',
                       )}
                       style={{
                         bottom: percentOf(bottom, span),

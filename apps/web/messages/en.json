@@ -1649,7 +1649,8 @@
       "addHoldingFor": "Add holding to {name}",
       "delete": "Delete portfolio",
       "deleteFor": "Delete portfolio {name}",
-      "compositionLabel": "Composition by instrument type in {currency}"
+      "compositionLabel": "Composition by instrument type in {currency}",
+      "composition": "Composition"
     },
     "holding": {
       "quantity": "Quantity: {quantity}",
@@ -1817,7 +1818,10 @@
     },
     "hero": {
       "label": "Total of your investments",
-      "total": "You have invested"
+      "total": "You have invested",
+      "facts": "Facts about your investments",
+      "largestLabel": "Largest holding",
+      "largest": "{ticker} · {percent}"
     }
   },
   "notices": {
@@ -2696,6 +2700,13 @@
       "label": "Total of your recurring payments",
       "total": "To pay in the next 30 days",
       "toConfirm": "To confirm"
+    },
+    "facts": {
+      "label": "Facts about your recurring payments",
+      "active": "Active",
+      "paused": "Paused",
+      "year": "Next 12 months",
+      "incomplete": "A payment from an archived account is missing."
     }
   },
   "groupConflict": {
@@ -3230,7 +3241,8 @@
       "range": "Period",
       "months": "Last {count} months",
       "change": "{amount} this month ({percent})",
-      "point": "{date}: {value}"
+      "point": "{date}: {value}",
+      "investmentsEmpty": "The value of your portfolios is stored once a day. The chart appears with the first close."
     }
   },
   "categorySpending": {
@@ -3341,7 +3353,6 @@
     "calendar": "Payment calendar",
     "previous": "Previous month",
     "next": "Next month",
-    "annual": "Scheduled annual total",
     "monthTotal": "Scheduled monthly total",
     "budgetSplit": "Spending by budget",
     "budgetHint": "Budgets may share expenses.",
@@ -3372,7 +3383,7 @@
     "scheduled": "Required monthly contributions",
     "daily": "Daily spending",
     "unreconciled": "The available breakdown does not match the total. Check the currency or included categories.",
-    "reportedGain": "Gain on priced holdings with cost basis",
+    "reportedGain": "Gain of the holdings with a cost",
     "assets": "Holdings",
     "pct": "Monthly spending share",
     "allTime": "Since period start",
@@ -3385,7 +3396,9 @@
     "monthSpending": "Total spent this month",
     "concept": "Description",
     "uncategorized": "No category",
-    "date": "Date"
+    "date": "Date",
+    "categoriesOfMonth": "Spending of the month by category",
+    "noPayments": "No payments this month"
   },
   "settings": {
     "title": "Settings",

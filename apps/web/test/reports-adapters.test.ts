@@ -53,7 +53,14 @@ describe('report adapters', () => {
       labels,
     );
     expect(view.rows).toEqual([
-      { key: 'row-0', label: 'Group shares', amount: 0n, percent: 0, underOne: false },
+      {
+        key: 'row-0',
+        label: 'Group shares',
+        amount: 0n,
+        percent: 0,
+        underOne: false,
+        categoryId: null,
+      },
     ]);
   });
 
