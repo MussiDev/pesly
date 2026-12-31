@@ -110,35 +110,38 @@ function DueRow({ item, locale, today }: { item: DueItemView; locale: Locale; to
       <IconTile>{item.kind === 'statement' ? <CreditCard /> : <Repeat />}</IconTile>
       <Link
         href={item.href}
-        className="grid min-h-11 min-w-0 flex-1 basis-40 grid-cols-[minmax(0,1fr)_auto] content-center items-center gap-x-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-11 min-w-0 flex-1 basis-28 flex-wrap content-center items-center gap-x-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="text-small font-medium wrap-anywhere">{name}</span>
-        <span className="col-start-2 row-span-2 row-start-1 text-right text-small font-medium wrap-anywhere tabular-nums">
+        <span className="grid min-w-0 flex-1 basis-24">
+          <span className="text-small font-medium wrap-anywhere">{name}</span>
+          <span
+            className={cn(
+              'text-caption',
+              item.overdue ? 'font-semibold text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {when}
+          </span>
+          {item.fromAvailable ? null : (
+            <span className="text-caption text-muted-foreground">{t('notFromAvailable')}</span>
+          )}
+        </span>
+        {/* Beside the name when both fit, under it when they do not: it never squeezes the name. */}
+        <span className="max-w-full text-small font-medium wrap-anywhere tabular-nums">
           {item.amounts
             .map(({ currency, value }) => formatMoney(value, currency, locale))
             .join(' + ')}
         </span>
-        <span
-          className={cn(
-            'col-start-1 text-caption',
-            item.overdue ? 'font-semibold text-destructive' : 'text-muted-foreground',
-          )}
-        >
-          {when}
-        </span>
-        {item.fromAvailable ? null : (
-          <span className="col-start-1 text-caption text-muted-foreground">
-            {t('notFromAvailable')}
-          </span>
-        )}
       </Link>
       {item.action === 'automatic' ? (
-        <span className="shrink-0 text-caption text-muted-foreground">{t('automatic')}</span>
+        <span className="ml-auto shrink-0 text-caption text-muted-foreground">
+          {t('automatic')}
+        </span>
       ) : item.actionHref !== null && item.action !== 'none' ? (
         <Link
           href={item.actionHref}
           aria-label={t(`${item.action}Label`, { name })}
-          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+          className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'ml-auto')}
         >
           {t(item.action)}
         </Link>

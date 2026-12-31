@@ -62,7 +62,7 @@ export function HeroTabs<T extends string>({
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex min-w-0 gap-0.5 rounded-xl bg-hero-glow/45 p-1"
+        className="flex min-w-0 flex-wrap gap-0.5 rounded-xl bg-hero-glow/45 p-1"
       >
         {tabs.map((tab, index) => {
           const selected = index === active;
