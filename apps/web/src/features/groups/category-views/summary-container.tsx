@@ -25,6 +25,8 @@ export interface CategorySummaryContainerProps {
   groupId: string;
   /** Inclusive UTC bounds of the month shown. */
   range: { from: string; to: string };
+  /** Only what this member paid; empty, everyone. */
+  payerMemberId?: string;
   selectedCategoryIds: readonly string[];
   onSelectCategory: (categoryIds: string[]) => void;
   /** Called with each view that loads, so the page can offer archived categories and filtered totals. */
@@ -43,6 +45,7 @@ export function CategorySummaryContainer(props: CategorySummaryContainerProps) {
 function CategorySummaryScreen({
   groupId,
   range,
+  payerMemberId = '',
   selectedCategoryIds,
   onSelectCategory,
   onLoaded,
@@ -60,25 +63,31 @@ function CategorySummaryScreen({
   const loaded = useRef(onLoaded);
   loaded.current = onLoaded;
   const { from, to } = range;
-  const requestKey = `${groupId}|${from}|${to}`;
+  const requestKey = `${groupId}|${from}|${to}|${payerMemberId}`;
 
   useEffect(() => {
     // A newer range or group makes this answer stale: it is dropped.
     let active = true;
-    void api.getGroupExpenseSummary(groupId, { from, to }).then((result) => {
-      if (!active) return;
-      if (result.ok) {
-        const view = buildSummaryView(result.data, language, uncategorized);
-        setState({ kind: 'ready', view, key: requestKey });
-        loaded.current?.(view);
-      } else if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
-      else if (result.code === 'NOT_FOUND') setState({ kind: 'not-found' });
-      else setState({ kind: 'failed', error: result.messageKey });
-    });
+    void api
+      .getGroupExpenseSummary(groupId, {
+        from,
+        to,
+        ...(payerMemberId === '' ? {} : { payerMemberId }),
+      })
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) {
+          const view = buildSummaryView(result.data, language, uncategorized);
+          setState({ kind: 'ready', view, key: requestKey });
+          loaded.current?.(view);
+        } else if (result.code === 'UNAUTHENTICATED') router.replace('/sign-in');
+        else if (result.code === 'NOT_FOUND') setState({ kind: 'not-found' });
+        else setState({ kind: 'failed', error: result.messageKey });
+      });
     return () => {
       active = false;
     };
-  }, [api, groupId, from, to, attempt, language, uncategorized, router, requestKey]);
+  }, [api, groupId, from, to, payerMemberId, attempt, language, uncategorized, router, requestKey]);
 
   if (state.kind === 'not-found') return <GroupNotFoundView />;
 
@@ -120,7 +129,7 @@ function CategorySummaryScreen({
   return (
     <section
       aria-labelledby="category-summary-title"
-      className="grid grid-cols-1 gap-3 rounded-card bg-card p-4"
+      className="grid grid-cols-1 gap-3 rounded-card bg-card p-4 md:p-5"
     >
       <h2 id="category-summary-title" className="sr-only">
         {t('title')}

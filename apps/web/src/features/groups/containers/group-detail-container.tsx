@@ -15,7 +15,6 @@ import type { ApiFailure, ApiResult } from '@/lib/api-client';
 import { GroupAdminActions } from '../components/group-admin-actions';
 import { OwnBalanceSummary, type OwnBalanceLine } from '../components/own-balance-summary';
 import { GroupRecentExpenses } from '../components/group-recent-expenses';
-import { GroupHeading } from '../components/group-heading';
 import { GroupLinks } from '../components/group-links';
 import { GroupMembers } from '../components/group-members';
 import { GroupSuggestedPaymentsSection } from '../components/group-suggested-payments-section';
@@ -23,6 +22,7 @@ import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-
 import { LeaveGroupPanel } from '../components/leave-group-panel';
 import { buildRecentExpenseItems } from '../detail/recent-expense-items';
 import { currentMonth } from '../category-views/months';
+import { GroupMonthSpending } from '../components/group-month-spending';
 import { GroupMonthCard } from '../components/group-month-card';
 import { buildGroupMonthView } from '../detail/group-month-view';
 import { useGroupBalances } from '../detail/use-group-balances';
@@ -39,6 +39,7 @@ import {
 import { buildBalanceView } from '../settlements/balance-view';
 import { GroupGhostContainer } from './group-ghost-container';
 import { GroupInviteContainer } from './group-invite-container';
+import { cn } from '@/lib/utils';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const GROUP_TABS = ['expenses', 'month', 'group'] as const;
@@ -288,6 +289,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
     );
   }
 
+  const monthSpending = monthView !== undefined && monthView.currencies.length > 0;
   const base = `/groups/${encodeURIComponent(group.id)}`;
   const names = group.members.map((member) =>
     member.id === group.selfMemberId ? t('you') : (member.displayName ?? t('unnamed')),
@@ -295,114 +297,133 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
 
   return (
     <div className="grid grid-cols-1 gap-6">
-      <GroupHeading id={group.id} name={group.name} members={names} />
-      <OwnBalanceSummary groupId={group.id} lines={ownBalance} />
-      <GroupSuggestedPaymentsSection
-        status={balances.state.kind}
-        views={balanceViews}
-        onRetry={() => void balances.retry()}
-        onRecord={(currency, payment) => {
-          setForm((current) => ({
-            key: (current?.key ?? 0) + 1,
-            initial: {
-              fromMemberId: payment.fromMemberId,
-              toMemberId: payment.toMemberId,
-              amount: payment.amount,
-              currency,
-            },
-          }));
-        }}
-      />
-      {form === null ? null : (
-        <SettlementFormContainer
-          key={form.key}
-          groupId={group.id}
-          selfMemberId={group.selfMemberId}
-          members={group.members}
-          initial={form.initial}
-          onRecorded={() => {
-            setForm(null);
-            void balances.reload();
-          }}
-          onCancel={() => {
-            setForm(null);
-          }}
-        />
-      )}
-      <PillTabs
-        label={t('tabs.label')}
-        options={GROUP_TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))}
-        value={tab}
-        onChange={changeTab}
-        className="w-full [&>button]:flex-1"
-      />
-      {/* Every panel stays mounted: a form half filled in one survives a look at another. */}
-      <div data-tab="expenses" hidden={tab !== 'expenses'}>
-        <GroupRecentExpenses
-          groupId={group.id}
-          status={recent.state.kind}
-          items={recentItems}
-          onRetry={recent.retry}
-        />
-      </div>
-      <div data-tab="month" hidden={tab !== 'month'}>
-        <GroupMonthCard
-          groupId={group.id}
-          month={month}
-          currentMonth={thisMonth}
-          onMonthChange={setMonth}
-          status={monthData.state.kind}
-          view={monthView}
-          onRetry={monthData.retry}
-        />
-      </div>
-      <div data-tab="group" hidden={tab !== 'group'}>
-        <div className="grid grid-cols-1 gap-6">
-          <GroupMembers
-            members={group.members}
-            selfMemberId={group.selfMemberId}
-            formerMembers={group.formerMembers}
-            canAdmin={isAdmin}
-            busy={busy}
-            issue={memberIssue}
-            onPromote={promote}
-            onRemove={remove}
+      <OwnBalanceSummary groupId={group.id} name={group.name} members={names} lines={ownBalance} />
+      <div
+        className={cn(
+          'grid min-w-0 grid-cols-1 items-start gap-5',
+          monthSpending && 'desk:grid-cols-[minmax(0,1fr)_22rem]',
+        )}
+      >
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          <GroupSuggestedPaymentsSection
+            status={balances.state.kind}
+            views={balanceViews}
+            onRetry={() => void balances.retry()}
+            onRecord={(currency, payment) => {
+              setForm((current) => ({
+                key: (current?.key ?? 0) + 1,
+                initial: {
+                  fromMemberId: payment.fromMemberId,
+                  toMemberId: payment.toMemberId,
+                  amount: payment.amount,
+                  currency,
+                },
+              }));
+            }}
           />
-          <GroupLinks
-            items={[
-              { href: `${base}/activity`, label: t('activityLink'), icon: History },
-              { href: `${base}/categories`, label: t('categoriesLink'), icon: Tags },
-              { href: `${base}/default-split`, label: t('defaultSplitLink'), icon: Percent },
-            ]}
+          {form === null ? null : (
+            <SettlementFormContainer
+              key={form.key}
+              groupId={group.id}
+              selfMemberId={group.selfMemberId}
+              members={group.members}
+              initial={form.initial}
+              onRecorded={() => {
+                setForm(null);
+                void balances.reload();
+              }}
+              onCancel={() => {
+                setForm(null);
+              }}
+            />
+          )}
+          <PillTabs
+            label={t('tabs.label')}
+            options={GROUP_TABS.map((value) => ({ value, label: t(`tabs.${value}`) }))}
+            value={tab}
+            onChange={changeTab}
+            className="w-full [&>button]:flex-1"
           />
-          <FoldSection title={t('addPeople.title')} hint={t('addPeople.hint')}>
-            <div data-slot="group-panels" className="grid divide-y divide-border/70 empty:hidden">
-              <GroupInviteContainer groupId={group.id} />
-              <GroupGhostContainer
-                groupId={group.id}
+          {/* Every panel stays mounted: a form half filled in one survives a look at another. */}
+          <div data-tab="expenses" hidden={tab !== 'expenses'}>
+            <GroupRecentExpenses
+              groupId={group.id}
+              status={recent.state.kind}
+              items={recentItems}
+              onRetry={recent.retry}
+            />
+          </div>
+          <div data-tab="month" hidden={tab !== 'month'}>
+            <GroupMonthCard
+              groupId={group.id}
+              month={month}
+              currentMonth={thisMonth}
+              onMonthChange={setMonth}
+              status={monthData.state.kind}
+              view={monthView}
+              onRetry={monthData.retry}
+            />
+          </div>
+          <div data-tab="group" hidden={tab !== 'group'}>
+            <div className="grid grid-cols-1 gap-6">
+              <GroupMembers
                 members={group.members}
-                reload={() => void reload()}
+                selfMemberId={group.selfMemberId}
+                formerMembers={group.formerMembers}
+                canAdmin={isAdmin}
+                busy={busy}
+                issue={memberIssue}
+                onPromote={promote}
+                onRemove={remove}
               />
-              {panels?.({ group, isAdmin, reload: () => void reload() })}
+              <GroupLinks
+                items={[
+                  { href: `${base}/activity`, label: t('activityLink'), icon: History },
+                  { href: `${base}/categories`, label: t('categoriesLink'), icon: Tags },
+                  { href: `${base}/default-split`, label: t('defaultSplitLink'), icon: Percent },
+                ]}
+              />
+              <FoldSection title={t('addPeople.title')} hint={t('addPeople.hint')}>
+                <div
+                  data-slot="group-panels"
+                  className="grid divide-y divide-border/70 empty:hidden"
+                >
+                  <GroupInviteContainer groupId={group.id} />
+                  <GroupGhostContainer
+                    groupId={group.id}
+                    members={group.members}
+                    reload={() => void reload()}
+                  />
+                  {panels?.({ group, isAdmin, reload: () => void reload() })}
+                </div>
+              </FoldSection>
+              <FoldSection title={t('settings.title')} hint={t('settings.hint')}>
+                {isAdmin ? (
+                  <GroupAdminActions
+                    defaultRateType={group.defaultRateType}
+                    pending={busy}
+                    saved={rateSaved}
+                    issue={rateIssue}
+                    onChangeRateType={changeRateType}
+                  />
+                ) : (
+                  <p className="px-4 text-small text-muted-foreground">
+                    {t('defaultRate', { rateType: tRate(group.defaultRateType) })}
+                  </p>
+                )}
+                <LeaveGroupPanel pending={busy} issue={leaveIssue} onLeave={leave} />
+              </FoldSection>
             </div>
-          </FoldSection>
-          <FoldSection title={t('settings.title')} hint={t('settings.hint')}>
-            {isAdmin ? (
-              <GroupAdminActions
-                defaultRateType={group.defaultRateType}
-                pending={busy}
-                saved={rateSaved}
-                issue={rateIssue}
-                onChangeRateType={changeRateType}
-              />
-            ) : (
-              <p className="px-4 text-small text-muted-foreground">
-                {t('defaultRate', { rateType: tRate(group.defaultRateType) })}
-              </p>
-            )}
-            <LeaveGroupPanel pending={busy} issue={leaveIssue} onLeave={leave} />
-          </FoldSection>
+          </div>
         </div>
+        {monthSpending ? (
+          <GroupMonthSpending
+            groupId={group.id}
+            month={month}
+            currencies={monthView.currencies}
+            balance={ownBalance ?? undefined}
+          />
+        ) : null}
       </div>
     </div>
   );

@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { CreateLink } from '@/components/ui/create-link';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HeroCard } from '@/components/ui/hero-card';
+import { Panel } from '@/components/ui/panel';
+import { Select } from '@/components/ui/select';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import { MemberAvatar, MemberAvatarStack } from './member-avatar';
@@ -60,35 +62,40 @@ export function GroupsList({ groups, glances = {}, partial = true }: GroupsListP
           }
         />
       )}
-      {groups.length > 1 && groups.every((g) => glances[g.id]) ? (
-        <select
-          className="min-h-11 justify-self-end rounded-lg border bg-card px-3"
-          aria-label={t('label')}
-          value={filter}
-          onChange={(event) => {
-            setFilter(event.currentTarget.value);
-          }}
-        >
-          {['groupsAll', 'pending', 'settled'].map((value) => (
-            <option key={value} value={value}>
-              {labels(value)}
-            </option>
-          ))}
-        </select>
-      ) : null}
-      {shown.length === 0 ? <p role="status">{labels('empty')}</p> : null}
-      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label={t('label')}>
-        {shown.map((group) => (
-          <li key={group.id} className="min-w-0">
-            <Link
-              href={`/groups/${encodeURIComponent(group.id)}`}
-              className="grid gap-3 rounded-card bg-card p-4 transition-colors outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+      <Panel
+        title={t('label')}
+        actions={
+          groups.length > 1 && groups.every((g) => glances[g.id]) ? (
+            <Select
+              aria-label={t('filterLabel')}
+              value={filter}
+              onChange={(event) => {
+                setFilter(event.currentTarget.value);
+              }}
             >
-              <GroupCardBody group={group} glance={glances[group.id]} />
-            </Link>
-          </li>
-        ))}
-      </ul>
+              {['groupsAll', 'pending', 'settled'].map((value) => (
+                <option key={value} value={value}>
+                  {labels(value)}
+                </option>
+              ))}
+            </Select>
+          ) : null
+        }
+      >
+        {shown.length === 0 ? <p role="status">{t('noneMatch')}</p> : null}
+        <ul className="divide-y divide-border/70" aria-label={t('label')}>
+          {shown.map((group) => (
+            <li key={group.id} className="min-w-0">
+              <Link
+                href={`/groups/${encodeURIComponent(group.id)}`}
+                className="grid min-h-20 grid-cols-1 items-center gap-x-4 gap-y-2 rounded-xl px-1 py-3 transition-colors md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_1.25rem] outline-none hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+              >
+                <GroupCardBody group={group} glance={glances[group.id]} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Panel>
     </div>
   );
 }
@@ -108,13 +115,14 @@ function GroupsHero({ balances }: { balances: readonly OwnBalanceLine[] | undefi
       return total === 0n ? [] : [formatMoney(total, currency, locale)];
     });
   if (balances === undefined) {
-    return <HeroCard label={t('label')} title={t('owed')} figures={['…']} />;
+    return <HeroCard tone="plain" label={t('label')} title={t('owed')} figures={['…']} />;
   }
   const zero = formatMoney(0n, 'ARS', locale);
   const owed = totalsOf(1);
   const owes = totalsOf(-1);
   return (
     <HeroCard
+      tone="plain"
       label={t('label')}
       title={t('owed')}
       figures={owed.length === 0 ? [zero] : owed}
@@ -145,15 +153,18 @@ function GroupCardBody({
       <span className="flex min-w-0 items-center gap-3">
         <MemberAvatar id={group.id} name={group.name} size="lg" />
         <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="line-clamp-2 text-body font-semibold break-words">{group.name}</span>
+          <span className="line-clamp-2 text-body font-medium break-words">{group.name}</span>
           <span className="text-caption text-muted-foreground">
             {t('members', { count: group.memberCount })}
           </span>
         </span>
-        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground md:hidden"
+        />
       </span>
       {/* The room is kept while the balance loads, so the cards below do not move. */}
-      <span className="flex min-h-12 min-w-0 items-center justify-between gap-3 border-t border-border/70 pt-3">
+      <span className="flex min-h-7 min-w-0 items-center justify-between gap-3">
         {glance === undefined ? null : (
           <>
             <span className="grid min-w-0 gap-0.5">
@@ -166,7 +177,7 @@ function GroupCardBody({
                   <span
                     key={currency}
                     className={cn(
-                      'text-small font-bold break-words tabular-nums',
+                      'text-small font-medium break-words tabular-nums',
                       balance < 0n ? 'text-destructive' : 'text-success',
                     )}
                   >
@@ -181,6 +192,10 @@ function GroupCardBody({
           </>
         )}
       </span>
+      <ChevronRight
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground max-md:hidden"
+      />
     </>
   );
 }

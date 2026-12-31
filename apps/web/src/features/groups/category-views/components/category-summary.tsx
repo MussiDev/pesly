@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { formatShare } from '../format';
 import type { SummaryLine, SummaryView } from '../types';
 import { CategoryChip } from './category-chip';
+import { useCompactViewport } from '@/lib/use-compact-viewport';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 function SummaryBar({ basisPoints }: { basisPoints: number }) {
@@ -12,7 +13,7 @@ function SummaryBar({ basisPoints }: { basisPoints: number }) {
       aria-hidden="true"
       className="h-2 w-full overflow-hidden rounded-pill bg-muted"
     >
-      <div className="h-full bg-primary" style={{ width: `${basisPoints / 100}%` }} />
+      <div className="h-full bg-chart-1" style={{ width: `${basisPoints / 100}%` }} />
     </div>
   );
 }
@@ -32,6 +33,7 @@ export function CategorySummary({
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('groups.categoryViews.summary');
   const language = useLocale() === 'en' ? 'en' : 'es';
+  const compact = useCompactViewport();
   const selected = new Set(selectedCategoryIds);
 
   const body = (line: SummaryLine, currency: 'ARS' | 'USD') => (
@@ -62,8 +64,8 @@ export function CategorySummary({
               {formatMoney(entry.total, entry.currency, language)}
             </span>
           </p>
-          {/* Folded until asked for, so the expenses stay near the top; a filter keeps it open. */}
-          <details open={selected.size > 0} className="group/lines">
+          {/* On a phone it is folded until asked for, so the expenses stay near the top. */}
+          <details open={!compact || selected.size > 0} className="group/lines">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-small font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               {t('byCategory')}
               <ChevronDown

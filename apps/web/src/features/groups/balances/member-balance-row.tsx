@@ -1,9 +1,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 import type { AccountCurrency } from '@pesly/shared';
 import { ListRow } from '@/components/ui/list-row';
+import { Meter } from '@/components/ui/meter';
 import { cn } from '@/lib/utils';
 import { MemberAvatar } from '../components/member-avatar';
 import type { MemberBalanceRow } from '../settlements/balance-view';
+import { wholePercent } from '@/lib/chart-scale';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
 
 const TONE = { owes: 'text-destructive', owed: 'text-success', even: 'text-muted-foreground' };
@@ -12,8 +14,11 @@ const TONE = { owes: 'text-destructive', owed: 'text-success', even: 'text-muted
 export function MemberBalanceItem({
   row,
   currency,
+  largest,
 }: {
   row: MemberBalanceRow;
+  /** The largest balance of the currency, without its sign: the full width of a bar. */
+  largest: bigint;
   currency: AccountCurrency;
 }) {
   const formatMoney = useMoneyFormatter();
@@ -28,11 +33,21 @@ export function MemberBalanceItem({
       <ListRow
         leading={<MemberAvatar id={row.memberId} name={name} />}
         title={name}
-        description={row.isSelf ? t('you') : undefined}
+        wrapDescription
+        description={
+          <span className="grid gap-1.5">
+            {row.isSelf ? <span>{t('you')}</span> : null}
+            {row.status === 'even' || largest === 0n ? null : (
+              <span className="flex max-w-md">
+                <Meter percent={wholePercent(magnitude, largest)} />
+              </span>
+            )}
+          </span>
+        }
         trailing={
           <span className="grid justify-items-end gap-0.5">
             {row.status === 'even' ? null : (
-              <span className="text-small font-bold tabular-nums">
+              <span className="text-small font-medium tabular-nums">
                 {formatMoney(magnitude, currency, language)}
               </span>
             )}

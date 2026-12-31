@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
-import { ListRow } from '@/components/ui/list-row';
+import { LedgerRow } from '@/components/ui/ledger-row';
 import { Link } from '@/i18n/navigation';
 import { DeleteConfirm } from '../../edit/components/delete-confirm';
 import { FailedChangePanel } from '../../edit/components/failed-change-panel';
@@ -77,29 +77,30 @@ export function ExpenseRow({
   const open = expanded || edit?.confirmingDelete === true;
 
   const row = (
-    <ListRow
-      wrapDescription
-      className="py-3"
+    <LedgerRow
       leading={<CategoryVisual icon={category.icon} color={category.color} name={category.label} />}
-      title={description}
-      description={
-        <span className="grid gap-0.5">
-          <span>
-            {payerIsSelf ? t('paidByYou') : t('paidBy', { name: payer })}
-            <span aria-hidden="true"> · </span>
-            <span>{date}</span>
-          </span>
-          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-            <span className="min-w-0 break-words">{category.label}</span>
-            {category.archived ? <ArchivedMark /> : null}
-          </span>
-          {linkAction?.kind === 'linked' ? <span>{t('linkedMarker')}</span> : null}
+      title={
+        <>
+          {description}
+          {linkAction?.kind === 'linked' ? (
+            <span className="block text-caption font-normal text-muted-foreground">
+              {t('linkedMarker')}
+            </span>
+          ) : null}
           {edit === undefined ? null : <SyncMarker state={edit.state} />}
-        </span>
+        </>
       }
+      cells={[
+        <>
+          {category.label}
+          {category.archived ? <ArchivedMark /> : null}
+        </>,
+        payerIsSelf ? t('paidByYou') : t('paidBy', { name: payer }),
+        date,
+      ]}
       trailing={
         <span className="grid justify-items-end gap-0.5">
-          <span className="text-small font-bold tabular-nums">{amount}</span>
+          <span className="text-small font-medium tabular-nums">{amount}</span>
           {share === undefined ? null : (
             <span className="text-caption text-muted-foreground tabular-nums">
               {t('yourShare', { amount: share })}

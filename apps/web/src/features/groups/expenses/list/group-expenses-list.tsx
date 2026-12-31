@@ -2,10 +2,12 @@
 
 import { SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LedgerHead } from '@/components/ui/ledger-row';
+import { Panel } from '@/components/ui/panel';
 import { ExpenseRow, type ExpenseRowProps } from './expense-row';
 import { ExpensesEmptyState } from './expenses-empty-state';
 
@@ -18,6 +20,8 @@ export interface FilteredTotalItem {
   currency: string;
   amount: string;
   count: number;
+  /** The caller's own part, formatted; absent when it is not known. */
+  ownShare?: string | undefined;
 }
 
 export interface GroupExpensesListProps {
@@ -39,6 +43,8 @@ export interface GroupExpensesListProps {
   onClearFilter?: () => void;
   /** A translated reason the page after a filter change failed; the rows stay on screen. */
   reloadError?: string;
+  /** The select of who paid, in the head of the list. */
+  payerFilter?: ReactNode;
 }
 
 /** The expenses loaded so far; pure, the container owns the paging. */
@@ -55,6 +61,7 @@ export function GroupExpensesList({
   filteredTotals,
   onClearFilter,
   reloadError,
+  payerFilter,
 }: GroupExpensesListProps) {
   const t = useTranslations('groups.expenses');
   const tApp = useTranslations('app');
@@ -98,6 +105,7 @@ export function GroupExpensesList({
     return (
       <div className="grid grid-cols-1 gap-4">
         {failure}
+        {payerFilter === undefined ? null : <div className="justify-self-end">{payerFilter}</div>}
         {empty}
         {hasMore ? (
           <Button variant="outline" disabled={loadingMore} onClick={onLoadMore}>
@@ -111,37 +119,56 @@ export function GroupExpensesList({
   return (
     <div className="grid grid-cols-1 gap-4">
       {failure}
-      {filtered && filteredTotals !== undefined && filteredTotals.length > 0 ? (
-        <section
-          aria-label={tList('filteredTotal.label')}
-          className="grid grid-cols-1 gap-1 rounded-card bg-card px-4 py-3"
-        >
-          {filteredTotals.map((entry) => (
-            <p key={entry.currency} className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-medium tabular-nums">{entry.amount}</span>
-              <span className="text-small text-muted-foreground">
-                {tSummary('expenses', { count: entry.count })}
-              </span>
-            </p>
-          ))}
-        </section>
-      ) : null}
-      <ul className="divide-y divide-border/70 rounded-card bg-card px-4" aria-label={t('label')}>
-        {items.map(({ id, ...row }) => {
-          const focused = id === focusedId;
-          return (
-            <li
-              key={id}
-              ref={focused ? focusedRow : undefined}
-              data-focused={focused ? 'true' : undefined}
-              aria-current={focused ? 'true' : undefined}
-              className={cn(focused && '-mx-4 bg-accent px-4')}
-            >
-              <ExpenseRow {...row} />
-            </li>
-          );
-        })}
-      </ul>
+      <Panel title={t('label')} actions={payerFilter}>
+        <LedgerHead
+          labels={[
+            t('columns.description'),
+            t('columns.category'),
+            t('columns.payer'),
+            t('columns.date'),
+            t('columns.amount'),
+          ]}
+        />
+        <ul className="divide-y divide-border/70" aria-label={t('label')}>
+          {items.map(({ id, ...row }) => {
+            const focused = id === focusedId;
+            return (
+              <li
+                key={id}
+                ref={focused ? focusedRow : undefined}
+                data-focused={focused ? 'true' : undefined}
+                aria-current={focused ? 'true' : undefined}
+                className={cn(focused && 'rounded-xl bg-accent')}
+              >
+                <ExpenseRow {...row} />
+              </li>
+            );
+          })}
+        </ul>
+        {filteredTotals !== undefined && filteredTotals.length > 0 ? (
+          <section
+            aria-label={tList(filtered ? 'filteredTotal.label' : 'totals')}
+            className="grid grid-cols-1 gap-2 rounded-lg bg-accent px-4 py-3 text-small text-accent-foreground"
+          >
+            {filteredTotals.map((entry) => (
+              <p
+                key={entry.currency}
+                className="flex flex-wrap items-baseline justify-between gap-x-4"
+              >
+                <span>{tSummary('expenses', { count: entry.count })}</span>
+                <span className="ml-auto grid justify-items-end tabular-nums">
+                  <span className="font-medium">{entry.amount}</span>
+                  {entry.ownShare === undefined ? null : (
+                    <span className="text-caption">
+                      {t('yourShare', { amount: entry.ownShare })}
+                    </span>
+                  )}
+                </span>
+              </p>
+            ))}
+          </section>
+        ) : null}
+      </Panel>
       {loadMoreError === undefined ? null : (
         <p role="alert" className="text-small text-destructive">
           {loadMoreError}

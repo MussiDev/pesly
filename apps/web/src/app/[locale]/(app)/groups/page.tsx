@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { buttonVariants } from '@/components/ui/button';
 import { CreateLink } from '@/components/ui/create-link';
@@ -17,6 +18,8 @@ export default function GroupsPage() {
       <PageHeader
         title={t('title')}
         description={t('description')}
+        variant="banner"
+        icon={<Users />}
         actions={
           <>
             <Link

@@ -31,8 +31,8 @@ describe('SummarizeGroupExpenses', () => {
     const [a = '', b = '', c = ''] = categoryIds;
     reader.rows = [
       summaryRow('USD', a, 500n, 1),
-      summaryRow('ARS', a, 1_000n, 2),
-      summaryRow('ARS', b, 250n, 1),
+      summaryRow('ARS', a, 1_000n, 2, 400n),
+      summaryRow('ARS', b, 250n, 1, 50n),
       summaryRow('USD', c, 700n, 3),
     ];
 
@@ -44,16 +44,22 @@ describe('SummarizeGroupExpenses', () => {
       currency: 'ARS',
       total: 1_250n,
       count: 3,
+      ownShare: 450n,
       categories: [
-        { categoryId: a, total: 1_000n, count: 2 },
-        { categoryId: b, total: 250n, count: 1 },
+        { categoryId: a, total: 1_000n, count: 2, ownShare: 400n },
+        { categoryId: b, total: 250n, count: 1, ownShare: 50n },
       ],
       payers: [],
     });
     expect(usd?.total).toBe(1_200n);
     expect(usd?.categories.map((line) => line.categoryId)).toEqual([c, a]);
+    const self = await groups.findMember(groupId, ALICE);
     expect(reader.calls).toEqual([
-      { groupId, range: { from: new Date(RANGE.from), to: new Date(RANGE.to) } },
+      {
+        groupId,
+        range: { from: new Date(RANGE.from), to: new Date(RANGE.to) },
+        ownMemberId: self?.id,
+      },
     ]);
   });
 

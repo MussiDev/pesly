@@ -153,6 +153,13 @@ function routes(extra: Record<string, unknown> = {}) {
     [summaryKey(SEP)]: summary(SEP, [{ categoryId: OLD, total: '500', count: 1 }]),
     [OPTIONS]: { status: 200, body: options },
     [GROUP_KEY]: { status: 200, body: groupDetail },
+    [`${GROUP_KEY}/balances`]: {
+      status: 200,
+      body: {
+        ARS: { members: [{ memberId: ME, balance: '250000' }], payments: [] },
+        USD: { members: [{ memberId: ME, balance: '0' }], payments: [] },
+      },
+    },
     ...extra,
   } as Parameters<typeof stubApi>[0];
 }
@@ -201,12 +208,13 @@ describe('GroupExpensesPage', () => {
     expect(before(picker, row)).toBe(true);
   });
 
-  it('makes 4 requests on load and 2 on a month change, offering no future or too old month', async () => {
+  it('makes 5 requests on load and 2 on a month change, offering no future or too old month', async () => {
     const { calls } = stubApi(routes());
     open();
     await screen.findByText('Expense 1');
     await screen.findByText(en.groups.categoryViews.summarySection.title);
-    expect(calls).toHaveLength(4);
+    // The list, its options, the group, the summary and the balance of the tile.
+    expect(calls).toHaveLength(5);
     const picker = screen.getByLabelText(en.groups.categoryViews.month.label);
     const values = [...picker.querySelectorAll('option')].map((option) => option.value);
     expect(values[0]).toBe('2026-10');
@@ -216,9 +224,9 @@ describe('GroupExpensesPage', () => {
     await userEvent.selectOptions(picker, '2026-09');
     await screen.findByText('Expense 3');
     await waitFor(() => {
-      expect(calls).toHaveLength(6);
+      expect(calls).toHaveLength(7);
     });
-    expect(calls.slice(4).map((call) => call.path)).toEqual(
+    expect(calls.slice(5).map((call) => call.path)).toEqual(
       expect.arrayContaining([
         listKey(SEP).replace('GET ', ''),
         summaryKey(SEP).replace('GET ', ''),
@@ -273,6 +281,44 @@ describe('GroupExpensesPage', () => {
     await screen.findByText('Expense 2');
     expect(screen.queryByText('Expense 1')).toBeNull();
     expect(within(active).queryByText('Groceries')).toBeNull();
+  });
+
+  it('says what the month cost, the part of the caller and their balance today', async () => {
+    const withShares = {
+      status: 200,
+      body: {
+        ...octSummary.body,
+        currencies: octSummary.body.currencies.map((entry) => ({ ...entry, ownShare: '400000' })),
+      },
+    };
+    stubApi(routes({ [summaryKey(OCT)]: withShares }));
+    open();
+    const tiles = (await screen.findByText(en.groups.categoryViews.tiles.balance)).closest('dl');
+    if (tiles === null) throw new Error('No tiles');
+    await waitFor(() => {
+      expect(tiles.textContent.replace(/\s/g, ' ')).toContain('$ 10,000');
+    });
+    const text = tiles.textContent.replace(/\s/g, ' ');
+    expect(text).toContain('$ 4,000');
+    expect(text).toContain('You are owed $ 2,500');
+  });
+
+  it('asks the API for what one member paid, in the list and in the summary', async () => {
+    const byAna = (key: string) => `${key}&payerMemberId=${ANA}`;
+    const list = listKey(OCT).replace('&from=', `&payerMemberId=${ANA}&from=`);
+    const { calls } = stubApi(
+      routes({ [list]: page(expense(2, RENT)), [byAna(summaryKey(OCT))]: octSummary }),
+    );
+    open();
+    await screen.findByText('Expense 1');
+    await userEvent.selectOptions(screen.getByLabelText(en.fynix.payer), ANA);
+    await waitFor(() => {
+      expect(screen.queryByText('Expense 1')).toBeNull();
+    });
+    expect(screen.getByText('Expense 2')).toBeTruthy();
+    const paths = calls.map((call) => `GET ${call.path}`);
+    expect(paths).toContain(list);
+    expect(paths).toContain(byAna(summaryKey(OCT)));
   });
 
   it('offers an archived category only when the month summary has a line for it', async () => {

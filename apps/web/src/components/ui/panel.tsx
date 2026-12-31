@@ -40,7 +40,8 @@ export function Panel({
           </Heading>
           {description ? <p className="text-small text-muted-foreground">{description}</p> : null}
         </div>
-        {actions}
+        {/* A select fills whatever holds it: here it is only as wide as its options. */}
+        {actions ? <div className="flex max-w-full items-center gap-2">{actions}</div> : null}
       </div>
       {children}
     </section>

@@ -63,7 +63,7 @@ function CurrencyBlock({ entry, language }: { entry: MonthCurrencyView; language
                 </div>
                 <div aria-hidden className="h-2 overflow-hidden rounded-pill bg-muted">
                   <div
-                    className="h-full rounded-pill bg-primary"
+                    className="h-full rounded-pill bg-chart-1"
                     style={{ width: widthOf(payer.shareBasisPoints) }}
                   />
                 </div>

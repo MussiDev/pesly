@@ -9,11 +9,15 @@ import type {
 /** Returns the rows the test sets, in the order given, and records every call. */
 export class FakeSummaryReader implements GroupExpenseSummaryReader {
   rows: ExpenseSummaryRow[] = [];
-  readonly calls: { groupId: string; range: ExpenseSummaryRange }[] = [];
+  readonly calls: { groupId: string; range: ExpenseSummaryRange; ownMemberId: string }[] = [];
 
-  async summarize(groupId: string, range: ExpenseSummaryRange): Promise<ExpenseSummaryRow[]> {
+  async summarize(
+    groupId: string,
+    range: ExpenseSummaryRange,
+    ownMemberId: string,
+  ): Promise<ExpenseSummaryRow[]> {
     await Promise.resolve();
-    this.calls.push({ groupId, range });
+    this.calls.push({ groupId, range, ownMemberId });
     return [...this.rows];
   }
 
@@ -30,8 +34,9 @@ export function summaryRow(
   categoryId: string,
   total: bigint,
   count = 1,
+  ownShare = 0n,
 ): ExpenseSummaryRow {
-  return { currency, categoryId, total, count };
+  return { currency, categoryId, total, count, ownShare };
 }
 
 export function payerRow(

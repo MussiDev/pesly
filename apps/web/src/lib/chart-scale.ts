@@ -18,6 +18,12 @@ export function percentOf(value: bigint, whole: bigint): string {
   return `${sign}${digits.slice(0, -2)}.${digits.slice(-2)}%`;
 }
 
+/** What `value` is of `whole`, as a whole percent for a meter: a bigint division too. */
+export function wholePercent(value: bigint, whole: bigint): number {
+  if (whole <= 0n || value <= 0n) return 0;
+  return Number.parseInt(((value * 100n) / whole).toString(), 10);
+}
+
 /** A short axis figure ("2,5 M", "250 mil") from minor units; whole units are enough there. */
 export function formatCompact(minorUnits: bigint, locale: string): string {
   return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-AR', {

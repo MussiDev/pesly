@@ -41,7 +41,7 @@ describe('DrizzleGroupExpenseSummaryReader', () => {
       { currency: 'ARS', categoryId: other.categoryId, amount: 999n, occurredAt: INSIDE },
     ]);
 
-    const rows = await reader.summarize(w.groupId, { from: FROM, to: TO });
+    const rows = await reader.summarize(w.groupId, { from: FROM, to: TO }, w.anaMember);
 
     const byKey = new Map(rows.map((row) => [`${row.currency}/${row.categoryId}`, row]));
     expect(rows).toHaveLength(2);
@@ -50,12 +50,14 @@ describe('DrizzleGroupExpenseSummaryReader', () => {
       categoryId: w.categoryId,
       total: huge * 2n + 5n,
       count: 3,
+      ownShare: 0n,
     });
     expect(byKey.get(`USD/${second}`)).toEqual({
       currency: 'USD',
       categoryId: second,
       total: 700n,
       count: 1,
+      ownShare: 0n,
     });
   });
 
@@ -106,6 +108,47 @@ describe('DrizzleGroupExpenseSummaryReader', () => {
     expect(byKey.get(`USD/${ghost}`)?.count).toBe(1);
   });
 
+  it('adds up only the shares of the member who asks, and only what one member paid when asked', async () => {
+    const w = await newDbWorld(connection.db, connection.pool, { ghosts: 1 });
+    const ghost = w.memberIds[1] ?? '';
+    await seedExpenses(connection.pool, w, [
+      { currency: 'ARS', categoryId: w.categoryId, amount: 300n, occurredAt: INSIDE },
+      {
+        currency: 'ARS',
+        categoryId: w.categoryId,
+        amount: 50n,
+        occurredAt: INSIDE,
+        payerMemberId: ghost,
+      },
+    ]);
+    await connection.pool.query(
+      `insert into group_expense_shares (expense_id, member_id, group_id, amount)
+       select e.id, m.member, e.group_id, case when m.member = $2 then e.amount - 20 else 20 end
+       from group_expenses e, unnest($3::uuid[]) as m(member) where e.group_id = $1`,
+      [w.groupId, w.anaMember, [w.anaMember, ghost]],
+    );
+
+    const own = await reader.summarize(w.groupId, { from: FROM, to: TO }, w.anaMember);
+    const paidByGhost = await reader.summarize(
+      w.groupId,
+      { from: FROM, to: TO, payerMemberId: ghost },
+      w.anaMember,
+    );
+    const payers = await reader.summarizePayers(w.groupId, {
+      from: FROM,
+      to: TO,
+      payerMemberId: ghost,
+    });
+
+    expect(own).toEqual([
+      { currency: 'ARS', categoryId: w.categoryId, total: 350n, count: 2, ownShare: 310n },
+    ]);
+    expect(paidByGhost).toEqual([
+      { currency: 'ARS', categoryId: w.categoryId, total: 50n, count: 1, ownShare: 30n },
+    ]);
+    expect(payers.map((row) => row.memberId)).toEqual([ghost]);
+  });
+
   it('counts more than 50 expenses, not a page (AC-26)', async () => {
     const w = await newDbWorld(connection.db, connection.pool, { ghosts: 0 });
     await seedExpenses(
@@ -119,17 +162,17 @@ describe('DrizzleGroupExpenseSummaryReader', () => {
       })),
     );
 
-    const rows = await reader.summarize(w.groupId, { from: FROM, to: TO });
+    const rows = await reader.summarize(w.groupId, { from: FROM, to: TO }, w.anaMember);
 
     expect(rows).toEqual([
-      { currency: 'ARS', categoryId: w.categoryId, total: 1_200n, count: 120 },
+      { currency: 'ARS', categoryId: w.categoryId, total: 1_200n, count: 120, ownShare: 0n },
     ]);
   });
 
   it('returns no rows for a range without expenses (AC-16)', async () => {
     const w = await newDbWorld(connection.db, connection.pool, { ghosts: 0 });
 
-    expect(await reader.summarize(w.groupId, { from: FROM, to: TO })).toEqual([]);
+    expect(await reader.summarize(w.groupId, { from: FROM, to: TO }, w.anaMember)).toEqual([]);
   });
 
   it('keeps the lines equal to the total and the total equal to an independent sum over 1,000 random sets (NFR-03, AC-26)', async () => {

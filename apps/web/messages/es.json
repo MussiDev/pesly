@@ -2180,7 +2180,14 @@
         "title": "Todavía no hay gastos",
         "description": "Agregá el primer gasto para empezar a dividirlo con el grupo."
       },
-      "paidByYou": "Pagaste vos"
+      "paidByYou": "Pagaste vos",
+      "columns": {
+        "description": "Concepto",
+        "category": "Categoría",
+        "payer": "Quién pagó",
+        "date": "Fecha",
+        "amount": "Importe"
+      }
     },
     "categoryViews": {
       "list": {
@@ -2195,7 +2202,8 @@
         },
         "filteredTotal": {
           "label": "Total de las categorías elegidas"
-        }
+        },
+        "totals": "Totales del mes"
       },
       "detail": {
         "label": "Categoría"
@@ -2229,6 +2237,12 @@
       },
       "page": {
         "filters": "Filtros de mes y categoría"
+      },
+      "tiles": {
+        "label": "Resumen del mes",
+        "total": "Total de gastos",
+        "ownShare": "Tu parte",
+        "balance": "Tu saldo hoy"
       }
     },
     "list": {
@@ -2261,7 +2275,9 @@
         "label": "Tu saldo en los grupos",
         "owed": "Te deben",
         "owes": "Debés"
-      }
+      },
+      "filterLabel": "Mostrar",
+      "noneMatch": "Ningún grupo coincide con lo que elegiste."
     },
     "join": {
       "backToGroups": "Volver a grupos",
@@ -2527,6 +2543,18 @@
       "settings": {
         "title": "Ajustes del grupo",
         "hint": "Cotización y salir del grupo"
+      },
+      "spending": {
+        "title": "Resumen del grupo",
+        "total": "Total",
+        "totalIn": "Total en {currency}",
+        "ownShare": "Tu parte",
+        "ownShareIn": "Tu parte en {currency}",
+        "balanceToday": "Tu saldo hoy",
+        "byCategory": "Gastos por categoría",
+        "byCategoryIn": "Gastos por categoría en {currency}",
+        "other": "Otros",
+        "seeExpenses": "Ver los gastos"
       }
     }
   },
@@ -3272,7 +3300,6 @@
     "settings": "Preferencias de la aplicación",
     "payer": "Pagó",
     "everyone": "Todos los miembros",
-    "loadedPayer": "Filtrar gastos cargados por quién pagó",
     "groupsAll": "Todos los grupos",
     "pending": "Con saldo pendiente",
     "settled": "Al día",

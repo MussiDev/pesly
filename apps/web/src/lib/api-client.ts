@@ -864,7 +864,7 @@ export interface ApiClient {
   ): Promise<ApiResult<GroupExpenseResponse>>;
   listGroupExpenses(
     groupId: string,
-    query: Pick<ListGroupExpensesQuery, 'limit' | 'cursor' | 'categoryIds' | 'from' | 'to'>,
+    query: ListGroupExpensesQuery,
   ): Promise<ApiResult<GroupExpensePage>>;
   /** Sums per currency and category over the range; both bounds are required. */
   getGroupExpenseSummary(
@@ -2031,12 +2031,13 @@ export function createApiClient({
             })
           : Promise.resolve(failure('VALIDATION_FAILED')),
       ),
-    listGroupExpenses: (groupId, { limit, cursor, categoryIds, from, to }) =>
+    listGroupExpenses: (groupId, { limit, cursor, categoryIds, payerMemberId, from, to }) =>
       onGroup(groupId, (path) => {
         const query = new URLSearchParams();
         if (limit !== undefined) query.set('limit', String(limit));
         if (cursor !== undefined) query.set('cursor', cursor);
         if (categoryIds !== undefined) query.set('categoryIds', categoryIds.join(','));
+        if (payerMemberId !== undefined) query.set('payerMemberId', payerMemberId);
         if (from !== undefined) query.set('from', from);
         if (to !== undefined) query.set('to', to);
         if (!listGroupExpensesQuerySchema.safeParse(Object.fromEntries(query)).success) {
@@ -2050,11 +2051,12 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         });
       }),
-    getGroupExpenseSummary: (groupId, { from, to }) =>
+    getGroupExpenseSummary: (groupId, { from, to, payerMemberId }) =>
       onGroup(groupId, (path) => {
         const query = new URLSearchParams();
         query.set('from', from);
         query.set('to', to);
+        if (payerMemberId !== undefined) query.set('payerMemberId', payerMemberId);
         if (!groupExpenseSummaryQuerySchema.safeParse(Object.fromEntries(query)).success) {
           return Promise.resolve(failure('VALIDATION_FAILED'));
         }

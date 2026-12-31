@@ -1,13 +1,14 @@
 'use client';
 
 import type { BalancesResponse, GroupDetailResponse } from '@pesly/shared';
-import { Combine, History, Users } from 'lucide-react';
+import { Combine, History, Scale, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Link, useRouter } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 import { useApiClient } from '@/lib/api-client-provider';
 import type { ApiFailure } from '@/lib/api-client';
 import { GroupLinks } from '../components/group-links';
@@ -127,6 +128,8 @@ export function GroupBalancesContainer({ groupId }: { groupId: string }) {
       <PageHeader
         title={group.name}
         description={t('description')}
+        variant="banner"
+        icon={<Scale />}
         actions={
           <Button
             onClick={() => {
@@ -148,37 +151,52 @@ export function GroupBalancesContainer({ groupId }: { groupId: string }) {
           />
         </div>
       )}
-      {form === null ? null : (
-        <SettlementFormContainer
-          key={form.key}
-          groupId={group.id}
-          selfMemberId={group.selfMemberId}
-          members={group.members}
-          initial={form.initial}
-          onRecorded={() => {
-            setForm(null);
-            void reloadBalances();
-          }}
-          onCancel={() => {
-            setForm(null);
-          }}
-        />
-      )}
-      {view.map((currencyView) => (
-        <BalancesByCurrency
-          key={currencyView.currency}
-          view={currencyView}
-          onRecord={(payment) => {
-            openSuggestion(currencyView.currency, payment);
-          }}
-        />
-      ))}
-      <GroupLinks
-        items={[
-          { href: `${base}/settlements`, label: t('historyLink'), icon: History },
-          { href: `${base}/settlements/consolidate`, label: t('consolidateLink'), icon: Combine },
-        ]}
-      />
+      <div
+        className={cn(
+          'grid min-w-0 grid-cols-1 items-start gap-5',
+          form !== null && 'desk:grid-cols-[minmax(0,1fr)_24rem]',
+        )}
+      >
+        {form === null ? null : (
+          <div className="min-w-0 desk:order-2">
+            <SettlementFormContainer
+              key={form.key}
+              groupId={group.id}
+              selfMemberId={group.selfMemberId}
+              members={group.members}
+              initial={form.initial}
+              onRecorded={() => {
+                setForm(null);
+                void reloadBalances();
+              }}
+              onCancel={() => {
+                setForm(null);
+              }}
+            />
+          </div>
+        )}
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          {view.map((currencyView) => (
+            <BalancesByCurrency
+              key={currencyView.currency}
+              view={currencyView}
+              onRecord={(payment) => {
+                openSuggestion(currencyView.currency, payment);
+              }}
+            />
+          ))}
+          <GroupLinks
+            items={[
+              { href: `${base}/settlements`, label: t('historyLink'), icon: History },
+              {
+                href: `${base}/settlements/consolidate`,
+                label: t('consolidateLink'),
+                icon: Combine,
+              },
+            ]}
+          />
+        </div>
+      </div>
     </div>
   );
 }
