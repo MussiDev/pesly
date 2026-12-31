@@ -58,6 +58,7 @@ const LATER_MIGRATIONS = [
   '0041_group_notices',
   '0042_card_category_rules',
   '0043_movement_card_statements',
+  '0044_fynix_details',
 ];
 const PRICE_TABLES = [
   'crypto_market_prices',
@@ -80,6 +81,8 @@ const CREDIT_CARD_TABLES = [
 ];
 const LATER_TABLES = [
   'movement_card_statements',
+  'data_exports',
+  'notification_preferences',
   'movement_rate_limits',
   'movements',
   ...PRICE_TABLES,

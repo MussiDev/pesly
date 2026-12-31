@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -31,12 +32,27 @@ export const goals = pgTable(
     currency: text('currency').$type<'ARS' | 'USD'>().notNull(),
     targetDate: date('target_date', { mode: 'string' }),
     linkedAccountId: uuid('linked_account_id'),
+    /** What the owner plans to put in every month, and the day of it. A plan: nothing is recorded alone. */
+    plannedAmount: bigint('planned_amount', { mode: 'bigint' }),
+    plannedDay: smallint('planned_day'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (table) => [
     check('goals_name_length_check', sql`char_length(${table.name}) between 1 and 80`),
     check('goals_target_amount_check', sql`${table.targetAmount} > 0`),
+    check(
+      'goals_planned_amount_check',
+      sql`${table.plannedAmount} is null or ${table.plannedAmount} > 0`,
+    ),
+    check(
+      'goals_planned_day_check',
+      sql`${table.plannedDay} is null or ${table.plannedDay} between 1 and 31`,
+    ),
+    check(
+      'goals_plan_complete_check',
+      sql`(${table.plannedAmount} is null) = (${table.plannedDay} is null)`,
+    ),
     check('goals_currency_check', sql`${table.currency} in ('ARS', 'USD')`),
     // The owner is part of the key, so a goal can only link to its own owner's account, and the
     // account cannot be deleted while a goal links to it. A null link skips the key.
@@ -65,10 +81,16 @@ export const goalEntries = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     kind: text('kind').$type<'contribution' | 'withdrawal'>().notNull(),
     amount: bigint('amount', { mode: 'bigint' }).notNull(),
+    /** What it was for, in the owner's words. */
+    note: text('note'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (table) => [
     check('goal_entries_kind_check', sql`${table.kind} in ('contribution', 'withdrawal')`),
+    check(
+      'goal_entries_note_length_check',
+      sql`${table.note} is null or char_length(${table.note}) between 1 and 80`,
+    ),
     check('goal_entries_amount_check', sql`${table.amount} > 0`),
     foreignKey({
       name: 'goal_entries_goal_owner_fk',

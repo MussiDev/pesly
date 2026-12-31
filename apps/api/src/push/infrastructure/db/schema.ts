@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   pgTable,
@@ -42,6 +43,32 @@ export const pushSubscriptions = pgTable(
       table.userId,
       table.updatedAt.desc(),
       table.id.desc(),
+    ),
+  ],
+);
+
+/**
+ * What a user wants on their devices, and when. No row means everything, at any hour. The notices
+ * inside the app are always kept: this only decides what is pushed.
+ */
+export const notificationPreferences = pgTable(
+  'notification_preferences',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recurring: boolean('recurring').notNull().default(true),
+    cards: boolean('cards').notNull().default(true),
+    groups: boolean('groups').notNull().default(true),
+    /** Pushes only go out between these two, in minutes of the user's day; both or neither. */
+    activeFrom: smallint('active_from'),
+    activeTo: smallint('active_to'),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'notification_preferences_hours_check',
+      sql`(${table.activeFrom} is null and ${table.activeTo} is null) or (${table.activeFrom} is not null and ${table.activeTo} is not null and ${table.activeFrom} between 0 and 1439 and ${table.activeTo} between 0 and 1439 and ${table.activeFrom} <> ${table.activeTo})`,
     ),
   ],
 );

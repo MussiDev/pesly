@@ -126,6 +126,7 @@ const noticeKinds = async (owner: string): Promise<string[]> =>
 
 describe('0032_card_statement_reminders migration', () => {
   it('gives existing cards 3 after a rollback re-apply, and a new card without the field 3 (AC-01)', async () => {
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
@@ -187,6 +188,7 @@ describe('0032_card_statement_reminders migration', () => {
     const before = await cardColumns();
     const countBefore = await appliedMigrations();
 
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
@@ -201,10 +203,14 @@ describe('0032_card_statement_reminders migration', () => {
     await client.query(await fileOf(`rollback/${TAG}.down.sql`));
     await client.query(await fileOf(`rollback/${TAG}.down.sql`));
 
-    expect(await cardColumns()).toEqual(before.filter((name) => name !== 'reminder_days'));
+    expect(await cardColumns()).toEqual(
+      before.filter(
+        (name) => !['reminder_days', 'last_four', 'network', 'credit_limit'].includes(name),
+      ),
+    );
     expect(await noticeKinds(owner)).toEqual(['not_recorded', 'recorded', 'reminder']);
     expect(await insertNotice(owner, KIND, randomUUID(), '2026-10-21')).toBe('23514');
-    expect(await appliedMigrations()).toBe(countBefore - 12);
+    expect(await appliedMigrations()).toBe(countBefore - 13);
 
     await runMigrations(throwawayUrl);
 
@@ -239,6 +245,7 @@ describe('0032_card_statement_reminders migration', () => {
                 '0041_group_notices',
                 '0042_card_category_rules',
                 '0043_movement_card_statements',
+                '0044_fynix_details',
               ].includes(entry.tag),
           )
           .map((entry) => entry.when),

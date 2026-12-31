@@ -125,6 +125,7 @@ describe('0026_groups migration', () => {
     const countBefore = await appliedMigrations();
 
     // Newest first: 0031, 0030 and 0029 have the greatest journal `when`s, then 0028 and 0027, whose tables reference the 0026 ones.
+    await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
     await client.query(await fileOf('rollback/0042_card_category_rules.down.sql'));
     await client.query(await fileOf('rollback/0041_group_notices.down.sql'));
@@ -146,8 +147,8 @@ describe('0026_groups migration', () => {
     await client.query(await fileOf(`rollback/${TAG}.down.sql`));
 
     expect(await groupTables()).toEqual([]);
-    expect(await publicTableCount()).toBe(tablesBefore - GROUP_TABLES.length - 19);
-    expect(await appliedMigrations()).toBe(countBefore - 18);
+    expect(await publicTableCount()).toBe(tablesBefore - GROUP_TABLES.length - 21);
+    expect(await appliedMigrations()).toBe(countBefore - 19);
     await runMigrations(throwawayUrl);
     expect(await appliedMigrations()).toBe(countBefore);
     expect(await groupTables()).toEqual(GROUP_TABLES);

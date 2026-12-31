@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export interface DataColumn<Row> {
@@ -21,7 +21,7 @@ interface DataTableProps<Row> {
   rowKey: (row: Row) => string;
   /** The totals: one cell per column, by column key. */
   footer?: { label: string; cells: Record<string, ReactNode> };
-  rowProps?: (row: Row) => { id?: string; className?: string };
+  rowProps?: (row: Row) => Omit<ComponentProps<'tr'>, 'role' | 'children' | 'ref'>;
 }
 
 const PHONE = {
@@ -69,7 +69,7 @@ export function DataTable<Row>({
             <tr
               key={rowKey(row)}
               role="row"
-              id={extra?.id}
+              {...extra}
               className={cn(
                 'border-b border-border/70 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:py-3',
                 extra?.className,

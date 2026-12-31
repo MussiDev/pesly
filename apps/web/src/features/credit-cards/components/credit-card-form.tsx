@@ -16,6 +16,8 @@ import {
 import { Select } from '@/components/ui/select';
 import { MovementField } from '@/features/movements/components/movement-field';
 import { Link } from '@/i18n/navigation';
+import { NO_PLASTIC, type CardPlasticValues } from '../card-plastic';
+import { CardPlasticFields } from './card-plastic-fields';
 import type { CardFieldMessage, CardFormErrors } from '../credit-card-form-errors';
 
 export interface CreditCardFormValues {
@@ -26,6 +28,7 @@ export interface CreditCardFormValues {
   /** The account each currency is debited from on the due date; empty for none. */
   debitArs: string;
   debitUsd: string;
+  plastic: CardPlasticValues;
 }
 
 /** Days before the due date the reminder is sent unless the user changes it. */
@@ -49,12 +52,13 @@ export function CreditCardForm({ pending, errors, debitOptions, onSubmit }: Cred
     reminderDays: DEFAULT_REMINDER_DAYS,
     debitArs: '',
     debitUsd: '',
+    plastic: NO_PLASTIC,
   });
   const formRef = useRef<HTMLFormElement>(null);
 
   // After a failed submit, focus the first invalid field so its message is announced.
   useEffect(() => {
-    if (!errors.fields) return;
+    if (!errors.fields && !errors.plastic) return;
     formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [errors]);
 
@@ -66,7 +70,7 @@ export function CreditCardForm({ pending, errors, debitOptions, onSubmit }: Cred
     onSubmit(values);
   }
 
-  const field = (name: keyof CreditCardFormValues) => ({
+  const field = (name: Exclude<keyof CreditCardFormValues, 'plastic'>) => ({
     value: values[name],
     onChange: (event: { target: { value: string } }) => {
       setValues((current) => ({ ...current, [name]: event.target.value }));
@@ -87,6 +91,13 @@ export function CreditCardForm({ pending, errors, debitOptions, onSubmit }: Cred
         <FormDescription>{t('creditCards.form.nameHint')}</FormDescription>
         <FormMessage>{message(errors.fields?.name)}</FormMessage>
       </FormItem>
+      <CardPlasticFields
+        initial={NO_PLASTIC}
+        errors={errors.plastic ?? {}}
+        onChange={(change) => {
+          setValues((current) => ({ ...current, plastic: { ...current.plastic, ...change } }));
+        }}
+      />
       <div className="grid gap-5 sm:grid-cols-2">
         <FormItem invalid={Boolean(errors.fields?.closingDay)} hasDescription>
           <FormLabel>{t('creditCards.form.closingDay')}</FormLabel>

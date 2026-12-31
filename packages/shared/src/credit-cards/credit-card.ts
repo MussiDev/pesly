@@ -44,6 +44,23 @@ export const cardReminderDaysSchema = z
   .min(CARD_REMINDER_DAYS_MIN)
   .max(CARD_REMINDER_DAYS_MAX);
 
+/** Who runs the card. It only names it: nothing is charged through a network. */
+export const CARD_NETWORKS = ['visa', 'mastercard', 'amex', 'cabal', 'naranja', 'other'] as const;
+export const cardNetworkSchema = z.enum(CARD_NETWORKS);
+export type CardNetwork = z.infer<typeof cardNetworkSchema>;
+
+/** The last four digits, to tell two cards apart. The whole number is never asked for or kept. */
+export const cardLastFourSchema = z
+  .string()
+  .regex(/^\d{4}$/, 'Must be the last four digits of the card');
+
+/** What the person writes down from their card: its limit is in pesos, in minor units. */
+const cardPlasticShape = {
+  lastFour: cardLastFourSchema.nullable().optional(),
+  network: cardNetworkSchema.nullable().optional(),
+  creditLimit: movementAmountSchema.nullable().optional(),
+};
+
 const atLeastOne = (value: object): boolean => Object.keys(value).length > 0;
 
 /** `POST /credit-cards`. An absent `reminderDays` means the default, applied by the server. */
@@ -52,16 +69,21 @@ export const createCreditCardRequestSchema = z.strictObject({
   closingDay: dayOfMonthSchema,
   dueDay: dayOfMonthSchema,
   reminderDays: cardReminderDaysSchema.optional(),
+  ...cardPlasticShape,
 });
 
 export type CreateCreditCardRequest = z.infer<typeof createCreditCardRequestSchema>;
 
-/** `PATCH /credit-cards/:id`: the default days and the reminder days (user decision D4). */
+/**
+ * `PATCH /credit-cards/:id`: the default days, the reminder days (user decision D4) and what is
+ * written on the card. `null` clears a value.
+ */
 export const updateCreditCardRequestSchema = z
   .strictObject({
     closingDay: dayOfMonthSchema.optional(),
     dueDay: dayOfMonthSchema.optional(),
     reminderDays: cardReminderDaysSchema.optional(),
+    ...cardPlasticShape,
   })
   .refine(atLeastOne, { message: 'At least one field is required' });
 
@@ -107,6 +129,10 @@ export const creditCardResponseSchema = z.object({
   debitArsAccountId: z.string().nullable(),
   debitUsdAccountId: z.string().nullable(),
   reminderDays: cardReminderDaysSchema,
+  /** The three are absent in the previous release. */
+  lastFour: cardLastFourSchema.nullable().optional(),
+  network: cardNetworkSchema.nullable().optional(),
+  creditLimit: exactIntegerStringSchema.nullable().optional(),
   createdAt: z.iso.datetime(),
 });
 

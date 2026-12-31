@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -64,11 +65,21 @@ export const users = pgTable(
     passwordChangedAt: timestamptz('password_changed_at'),
     /** Null until the user sets one; 1 to 50 characters (PRD 01d). */
     displayName: text('display_name'),
+    /** Personal details the user may add; each one is optional and only shown back to them. */
+    phone: text('phone'),
+    birthDate: date('birth_date', { mode: 'string' }),
+    /** ISO 3166-1 alpha-2. */
+    country: text('country'),
   },
   (table) => [
     check('users_default_rate_type_check', oneOf(table.defaultRateType, RATE_TYPES)),
     check('users_display_currency_check', oneOf(table.displayCurrency, DISPLAY_CURRENCIES)),
     check('users_language_check', oneOf(table.language, LANGUAGES)),
+    check(
+      'users_phone_check',
+      sql`${table.phone} is null or ${table.phone} ~ '^\\+[1-9][0-9]{7,14}$'`,
+    ),
+    check('users_country_check', sql`${table.country} is null or ${table.country} ~ '^[A-Z]{2}$'`),
     check(
       'users_display_name_check',
       sql`${table.displayName} is null or char_length(${table.displayName}) between 1 and 50`,
@@ -108,10 +119,16 @@ export const sessions = pgTable(
     lastUsedAt: timestamptz('last_used_at').notNull(),
     revokedAt: timestamptz('revoked_at'),
     replacedBy: uuid('replaced_by'),
+    /** What the browser called itself at sign-in, cut short; only its owner reads it back. */
+    userAgent: text('user_agent'),
     /** The user's credentials version when the session (or its family's first one) was created. */
     credentialsVersion: integer('credentials_version').notNull().default(0),
   },
   (table) => [
+    check(
+      'sessions_user_agent_length_check',
+      sql`${table.userAgent} is null or char_length(${table.userAgent}) <= 300`,
+    ),
     index('sessions_user_id_idx').on(table.userId),
     index('sessions_family_id_idx').on(table.familyId),
   ],

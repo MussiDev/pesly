@@ -35,6 +35,7 @@ const NEWER_TAGS = [
   '0041_group_notices',
   '0042_card_category_rules',
   '0043_movement_card_statements',
+  '0044_fynix_details',
 ];
 const PRICE_TABLES = [
   'crypto_market_prices',

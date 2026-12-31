@@ -755,7 +755,9 @@
       "payStatementFor": "I paid the statement of {name}",
       "totalDebt": "Total debt",
       "inCredit": "In credit",
-      "nextStatement": "Next statement {amount} · due {date}"
+      "next": "Next statement",
+      "due": "Due {date}",
+      "activityOf": "Limit and activity of"
     },
     "form": {
       "title": "New credit card",
@@ -774,7 +776,9 @@
     "errors": {
       "dayInvalid": "Enter a day from 1 to 31.",
       "reminderDaysInvalid": "Enter a whole number of days from 0 to 30.",
-      "nameTaken": "One of the accounts this card needs already exists. Choose another name."
+      "nameTaken": "One of the accounts this card needs already exists. Choose another name.",
+      "lastFourInvalid": "Enter exactly 4 digits.",
+      "creditLimitInvalid": "Enter a limit above zero, with up to two decimals."
     },
     "detail": {
       "back": "All cards",
@@ -854,7 +858,8 @@
       "debitOff": "Off. Choose an account and it is debited on its own on the due date",
       "debitNotSaved": "The card was created, but its automatic debit could not be saved. Choose the account below, in \"Automatic debit\".",
       "totalDebt": "Total debt",
-      "nextStatement": "Next statement · due {date}"
+      "nextStatement": "Next statement · due {date}",
+      "creditCard": "Credit card"
     },
     "installments": {
       "title": "Add purchase",
@@ -883,7 +888,6 @@
       "pendingDebtLabel": "Pending debt: {amount}",
       "empty": "No installment purchases on this card.",
       "purchaseOn": "Purchase on {date}",
-      "summary": "{count} installments · total {total}",
       "openCount": "{count, plural, one {# installment pending} other {# installments pending}}",
       "delete": "Delete",
       "confirmDelete": "Confirm delete",
@@ -903,7 +907,16 @@
         "closedBadge": "Closed",
         "closingDayNote": "The first payment goes to the statement that closes on {date}. A purchase made on a statement's closing day belongs to that statement; one made after it goes to the next.",
         "closedWarning": "The statement for this purchase date is already closed, so the first payment will fall in a statement that has been issued."
-      }
+      },
+      "columns": {
+        "purchase": "Purchase",
+        "date": "Date",
+        "count": "Installments",
+        "monthly": "Monthly",
+        "total": "Total",
+        "actions": "Actions"
+      },
+      "progress": "{number} of {count}"
     },
     "payments": {
       "title": "Pay a statement",
@@ -948,6 +961,60 @@
       "pending": "Deleting…",
       "cancel": "Cancel",
       "done": "Done. The card is empty from the month you chose."
+    },
+    "plastic": {
+      "title": "Card details",
+      "network": "Network (optional)",
+      "noNetwork": "Not set",
+      "networks": {
+        "visa": "Visa",
+        "mastercard": "Mastercard",
+        "amex": "American Express",
+        "cabal": "Cabal",
+        "naranja": "Naranja",
+        "other": "Other"
+      },
+      "lastFour": "Last 4 digits (optional)",
+      "lastFourHint": "Only to tell it apart. Never type the whole number.",
+      "limit": "Limit in pesos (optional)",
+      "limitHint": "With the limit you see how much is left.",
+      "masked": "•••• {digits}",
+      "save": "Save details",
+      "saved": "Details saved"
+    },
+    "limit": {
+      "title": "Limit and available",
+      "description": "In pesos, installments to come included.",
+      "total": "Total limit",
+      "used": "Used",
+      "available": "Available",
+      "percent": "{percent}% used",
+      "over": "You are over the limit you set.",
+      "missing": "Set the limit in the card settings to see how much is left."
+    },
+    "spending": {
+      "title": "Card spending",
+      "period": "Period",
+      "currency": "Currency",
+      "periods": {
+        "thisMonth": "This month",
+        "lastMonth": "Last month",
+        "lastThree": "Last 3 months"
+      },
+      "total": "Total",
+      "other": "Other",
+      "noCategory": "No category",
+      "empty": "No purchases in this period."
+    },
+    "recent": {
+      "title": "Recent purchases",
+      "all": "See all",
+      "purchase": "Purchase",
+      "date": "Date",
+      "amount": "Amount",
+      "untitled": "Purchase",
+      "installments": "In {count} installments",
+      "empty": "No purchases with this card yet."
     }
   },
   "movements": {

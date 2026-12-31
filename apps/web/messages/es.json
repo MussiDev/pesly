@@ -755,7 +755,9 @@
       "payStatementFor": "Ya pagué el resumen de {name}",
       "totalDebt": "Deuda total",
       "inCredit": "A favor",
-      "nextStatement": "Próximo resumen {amount} · vence {date}"
+      "next": "Próximo resumen",
+      "due": "Vence {date}",
+      "activityOf": "Límite y movimientos de"
     },
     "form": {
       "title": "Nueva tarjeta de crédito",
@@ -774,7 +776,9 @@
     "errors": {
       "dayInvalid": "Ingresá un día del 1 al 31.",
       "reminderDaysInvalid": "Ingresá un número entero de días entre 0 y 30.",
-      "nameTaken": "Ya existe una de las cuentas que necesita esta tarjeta. Elegí otro nombre."
+      "nameTaken": "Ya existe una de las cuentas que necesita esta tarjeta. Elegí otro nombre.",
+      "lastFourInvalid": "Ingresá exactamente 4 números.",
+      "creditLimitInvalid": "Ingresá un límite mayor que cero, con hasta dos decimales."
     },
     "detail": {
       "back": "Todas las tarjetas",
@@ -854,7 +858,8 @@
       "debitOff": "Apagado. Elegí una cuenta y se descuenta sola el día que vence",
       "debitNotSaved": "La tarjeta se creó, pero no pudimos guardar el débito automático. Elegí la cuenta acá abajo, en \"Débito automático\".",
       "totalDebt": "Deuda total",
-      "nextStatement": "Próximo resumen · vence {date}"
+      "nextStatement": "Próximo resumen · vence {date}",
+      "creditCard": "Tarjeta de crédito"
     },
     "installments": {
       "title": "Agregar compra",
@@ -883,7 +888,6 @@
       "pendingDebtLabel": "Deuda pendiente: {amount}",
       "empty": "No hay compras en cuotas en esta tarjeta.",
       "purchaseOn": "Compra del {date}",
-      "summary": "{count} cuotas · total {total}",
       "openCount": "{count, plural, one {# cuota pendiente} other {# cuotas pendientes}}",
       "delete": "Eliminar",
       "confirmDelete": "Confirmar eliminación",
@@ -903,7 +907,16 @@
         "closedBadge": "Cerrado",
         "closingDayNote": "El primer pago va al resumen que cierra el {date}. Una compra hecha el día de cierre de un resumen pertenece a ese resumen; una hecha después va al siguiente.",
         "closedWarning": "El resumen de la fecha de esta compra ya cerró, por lo que el primer pago caerá en un resumen ya emitido."
-      }
+      },
+      "columns": {
+        "purchase": "Compra",
+        "date": "Fecha",
+        "count": "Cuotas",
+        "monthly": "Cuota mensual",
+        "total": "Total",
+        "actions": "Acciones"
+      },
+      "progress": "{number} de {count}"
     },
     "payments": {
       "title": "Pagar un resumen",
@@ -948,6 +961,60 @@
       "pending": "Borrando…",
       "cancel": "Cancelar",
       "done": "Listo. La tarjeta quedó vacía desde el mes que elegiste."
+    },
+    "plastic": {
+      "title": "Datos de la tarjeta",
+      "network": "Red (opcional)",
+      "noNetwork": "Sin indicar",
+      "networks": {
+        "visa": "Visa",
+        "mastercard": "Mastercard",
+        "amex": "American Express",
+        "cabal": "Cabal",
+        "naranja": "Naranja",
+        "other": "Otra"
+      },
+      "lastFour": "Últimos 4 dígitos (opcional)",
+      "lastFourHint": "Solo para reconocerla. Nunca escribas el número completo.",
+      "limit": "Límite en pesos (opcional)",
+      "limitHint": "Con el límite ves cuánto te queda disponible.",
+      "masked": "•••• {digits}",
+      "save": "Guardar datos",
+      "saved": "Datos guardados"
+    },
+    "limit": {
+      "title": "Límite y disponible",
+      "description": "En pesos, con las cuotas que faltan.",
+      "total": "Límite total",
+      "used": "Utilizado",
+      "available": "Disponible",
+      "percent": "{percent}% usado",
+      "over": "Superaste el límite que cargaste.",
+      "missing": "Cargá el límite en los ajustes de la tarjeta para ver cuánto te queda disponible."
+    },
+    "spending": {
+      "title": "Gastos de la tarjeta",
+      "period": "Período",
+      "currency": "Moneda",
+      "periods": {
+        "thisMonth": "Este mes",
+        "lastMonth": "Mes pasado",
+        "lastThree": "Últimos 3 meses"
+      },
+      "total": "Total",
+      "other": "Otros",
+      "noCategory": "Sin categoría",
+      "empty": "No hay compras en este período."
+    },
+    "recent": {
+      "title": "Compras recientes",
+      "all": "Ver todas",
+      "purchase": "Compra",
+      "date": "Fecha",
+      "amount": "Importe",
+      "untitled": "Compra",
+      "installments": "En {count} cuotas",
+      "empty": "Todavía no hay compras con esta tarjeta."
     }
   },
   "movements": {
