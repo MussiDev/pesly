@@ -114,14 +114,17 @@ export class SharedExpenseReader {
   /** The group lines of the caller from the start of the rule, in no particular order. */
   async groupLines(scope: AccessScope): Promise<GroupLine[]> {
     assertIssuedScope(scope);
-    const timeZone = await this.timeZoneOf(scope.userId);
+    // Together and first, so a screen that also asks for the card spending reads it once.
+    const [timeZone, { paidAt }] = await Promise.all([
+      this.timeZoneOf(scope.userId),
+      this.cardExpenses(scope),
+    ]);
     const start = localDayBounds(GROUP_RULE_START, GROUP_RULE_START, timeZone).from;
     const startText = start.toISOString();
-    const [rows, openings, payments, { paidAt }] = await Promise.all([
+    const [rows, openings, payments] = await Promise.all([
       this.expenses(scope.userId, sql`${isParty} and ${mayFollowRule(startText)}`),
       this.openings(scope.userId, startText),
       this.payments(scope.userId, startText),
-      this.cardExpenses(scope),
     ]);
 
     const lines: GroupLine[] = [];

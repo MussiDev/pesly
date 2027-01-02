@@ -83,14 +83,12 @@ export async function computeSpending(
     }
   }
 
-  const personal = await deps.spending.personalSpending(scope, window, [...categoryIds]);
-  const shares = await deps.spending.shareSpending(scope, window);
-  const installments = await deps.spending.installmentSpending(
-    scope,
-    window,
-    [...categoryIds],
-    timeZone,
-  );
+  // Together: they share one read of the card purchases sent to groups.
+  const [personal, shares, installments] = await Promise.all([
+    deps.spending.personalSpending(scope, window, [...categoryIds]),
+    deps.spending.shareSpending(scope, window),
+    deps.spending.installmentSpending(scope, window, [...categoryIds], timeZone),
+  ]);
 
   const budgets = entries.map(({ entry, current, previous, carries }): BudgetSpending => {
     const now = coverage(current.covered);
