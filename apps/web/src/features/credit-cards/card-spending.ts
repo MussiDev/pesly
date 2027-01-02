@@ -72,7 +72,11 @@ export interface CardPurchase {
   /** A refund: it lowers the statement and belongs to no group. */
   refund?: boolean;
   /** The group expense it was sent to; `null` while it is only the owner's. */
-  groupExpense?: MovementGroupLink | null;
+  groupExpense?: Pick<MovementGroupLink, 'groupId' | 'expenseId'> | null;
+  /** What the others owe of it, when it leaves the owner's spending once the statement is paid. */
+  othersAmount?: bigint;
+  /** The API can send this installment to a group. */
+  sendable?: boolean;
   /** The device holds a change of it the server does not have yet, so it cannot be sent. */
   queued?: boolean;
 }
@@ -125,6 +129,7 @@ export function statementPurchases(
       installments: null,
       refund: expense.kind === 'refund',
       groupExpense: expense.groupExpense,
+      ...(expense.groupPart ? { othersAmount: BigInt(expense.groupPart.othersAmount) } : {}),
     })),
     ...statement.installments.map((installment) => {
       const purchase = purchases.find((item) => item.id === installment.purchaseId);
@@ -137,6 +142,13 @@ export function statementPurchases(
         amount: BigInt(installment.amount),
         installments: installment.count,
         installmentNumber: installment.number,
+        groupExpense: installment.groupPart
+          ? { groupId: installment.groupPart.groupId, expenseId: installment.groupPart.expenseId }
+          : null,
+        sendable: installment.groupPart !== undefined,
+        ...(installment.groupPart
+          ? { othersAmount: BigInt(installment.groupPart.othersAmount) }
+          : {}),
       };
     }),
   ].sort(newestFirst);

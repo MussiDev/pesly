@@ -1,6 +1,7 @@
 import {
   GROUP_EXPENSE_DESCRIPTION_MAX_LENGTH,
   groupExpenseDescriptionSchema,
+  type SendInstallmentToGroupRequest,
   type SendMovementToGroupRequest,
 } from '@pesly/shared';
 import { buildSplit, type SplitFieldError } from '@/features/groups/split/split-request';
@@ -16,9 +17,8 @@ export interface SendFormValues {
   split: SplitState;
 }
 
-export interface SendRequestContext {
-  movementId: string;
-  /** The movement's amount in minor units; never read back from text. */
+export interface SendBodyContext {
+  /** The amount of what is sent in minor units; never read back from text. */
   amount: bigint;
   /** Every active member of the group, in joining order. */
   memberIds: readonly string[];
@@ -26,12 +26,21 @@ export interface SendRequestContext {
   locale: string;
 }
 
+export interface SendRequestContext extends SendBodyContext {
+  movementId: string;
+}
+
+/** What every send shares, whatever is sent. */
+export type SendBody = Omit<SendInstallmentToGroupRequest, 'purchaseId' | 'number'>;
+
 export type SendFieldName = 'description' | 'category' | 'split';
 /** A full catalog path per invalid field. */
 export type SendFieldErrors = Partial<Record<SendFieldName, string>>;
 
-export type SendRequestResult =
-  | { request: SendMovementToGroupRequest; fields?: undefined; splitErrors?: undefined }
+export type SendRequestResult = SendResult<SendMovementToGroupRequest>;
+
+export type SendResult<Request> =
+  | { request: Request; fields?: undefined; splitErrors?: undefined }
   | {
       request?: undefined;
       fields: SendFieldErrors;
@@ -49,8 +58,17 @@ export function descriptionFromNote(note: string | null): string {
 /** The body to send, or the per-field messages explaining why there is none. */
 export function buildSendRequest(
   values: SendFormValues,
-  context: SendRequestContext,
+  { movementId, ...context }: SendRequestContext,
 ): SendRequestResult {
+  const result = buildSendBody(values, context);
+  return result.request === undefined ? result : { request: { movementId, ...result.request } };
+}
+
+/** As above, without saying what is sent. */
+export function buildSendBody(
+  values: SendFormValues,
+  context: SendBodyContext,
+): SendResult<SendBody> {
   const fields: SendFieldErrors = {};
 
   const description = values.description.trim();
@@ -93,7 +111,6 @@ export function buildSendRequest(
 
   return {
     request: {
-      movementId: context.movementId,
       ...(automatic ? {} : { categoryId: values.category }),
       description,
       split: result.split,

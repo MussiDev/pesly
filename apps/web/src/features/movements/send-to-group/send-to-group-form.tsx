@@ -34,9 +34,11 @@ import {
 import type { SendFieldErrors, SendFormValues } from './send-request';
 
 export interface SendToGroupFormProps {
-  /** The movement's amount in minor units and its currency, as read from the server. */
+  /** The amount in minor units and its currency, as read from the server. */
   amount: bigint;
   currency: 'ARS' | 'USD';
+  /** Paid with a card: the spending of the person changes when the statement is paid, not now. */
+  paidWithCard: boolean;
   groups: readonly { id: string; name: string }[];
   groupId: string | undefined;
   onChooseGroup: (groupId: string) => void;
@@ -58,6 +60,7 @@ export interface SendToGroupFormProps {
 export function SendToGroupForm({
   amount,
   currency,
+  paidWithCard,
   groups,
   groupId,
   onChooseGroup,
@@ -239,7 +242,7 @@ export function SendToGroupForm({
             )}
             {debtor !== undefined && !editing ? (
               <p role="status" className="text-small">
-                {t('wholeSummary', {
+                {t(paidWithCard ? 'wholeSummaryCard' : 'wholeSummary', {
                   name: debtor.name,
                   amount: formatMoney(amount, currency, language),
                 })}
@@ -251,6 +254,9 @@ export function SendToGroupForm({
                   each: formatMoney(each, currency, language),
                 })}
               </p>
+            ) : null}
+            {paidWithCard ? (
+              <p className="text-caption text-muted-foreground">{t('cardNote')}</p>
             ) : null}
             <div>
               <Button

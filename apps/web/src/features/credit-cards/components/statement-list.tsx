@@ -31,12 +31,22 @@ interface StatementListProps {
   undo: Omit<UndoPaymentProps, 'statement' | 'pending'>;
   /** The expenses of a statement, rendered only while the person has them open. */
   renderExpenses: (statement: StatementResponse) => ReactNode;
+  /** The month of the statement whose expenses start open. */
+  openPeriod?: string | undefined;
 }
 
 /** Closed until asked for: a statement can bill hundreds of expenses. */
-function StatementExpensesFold({ period, children }: { period: string; children: ReactNode }) {
+function StatementExpensesFold({
+  period,
+  startOpen,
+  children,
+}: {
+  period: string;
+  startOpen: boolean;
+  children: ReactNode;
+}) {
   const t = useTranslations('creditCards.expenses');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const panelId = useId();
   return (
     <div className="pb-3">
@@ -77,6 +87,7 @@ export function StatementList({
   onSettle,
   undo,
   renderExpenses,
+  openPeriod,
 }: StatementListProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.detail');
@@ -164,7 +175,7 @@ export function StatementList({
                 </span>
               }
             />
-            <StatementExpensesFold period={label}>
+            <StatementExpensesFold period={label} startOpen={statement.period === openPeriod}>
               {renderExpenses(statement)}
             </StatementExpensesFold>
             {owed && settlingId !== statement.id ? (

@@ -4,6 +4,7 @@ import type {
   NetWorthResponse,
 } from '@pesly/shared';
 import { DEFAULT_CATEGORIES } from '@pesly/shared';
+import { toGroupAmounts } from '@/lib/group-amounts';
 import type { Locale } from '@/i18n/routing';
 import { categoryRowLabel, type CategoryNameLabels } from './category-names';
 import type {
@@ -62,13 +63,16 @@ export function toIncomeExpensesView(response: IncomeExpensesResponse): IncomeEx
     from: response.from,
     to: response.to,
     months: response.months.map((month) => {
-      const income = toAmount(month.income);
+      const groups = toGroupAmounts(month.groups);
+      const income = toAmount(month.income) + groups.received;
       const expenses = toAmount(month.expenses);
-      return { month: month.month, income, expenses, net: income - expenses };
+      const net = income + groups.compensated - expenses - groups.paidForOthers;
+      return { month: month.month, income, expenses, net, groups };
     }),
     unconvertedShareCount: response.unconvertedShareCount,
     unconvertedInstallmentCount: response.unconvertedInstallmentCount,
     unconvertedRefundCount: response.unconvertedRefundCount,
+    unconvertedGroupCount: response.unconvertedGroupCount ?? 0,
   };
 }
 

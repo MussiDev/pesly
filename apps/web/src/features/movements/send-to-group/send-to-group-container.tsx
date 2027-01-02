@@ -1,16 +1,22 @@
 'use client';
 
-import type { AutomaticCategoryChange, ExpenseOptionsResponse, GroupResponse } from '@pesly/shared';
+import {
+  installmentNumberSchema,
+  type AutomaticCategoryChange,
+  type ExpenseOptionsResponse,
+  type GroupResponse,
+} from '@pesly/shared';
 import { Users } from 'lucide-react';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
+import { formatCalendarDate } from '@/features/credit-cards/format-dates';
 import { groupCategoryLabel } from '@/features/groups/components/group-categories-list';
 import {
   GroupsLoadStateView,
@@ -25,7 +31,7 @@ import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { readLastSendGroup, writeLastSendGroup } from './last-group';
 import { AUTOMATIC_CATEGORY, defaultSendSplit, pickStartingGroup } from './send-defaults';
 import {
-  buildSendRequest,
+  buildSendBody,
   descriptionFromNote,
   type SendFieldErrors,
   type SendFormValues,
@@ -35,14 +41,32 @@ import { compareGroupCategories } from '@/features/categories/category-display';
 
 const FALLBACK_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 const movementIdSchema = z.uuid();
+const installmentSourceSchema = z.object({
+  cardId: z.uuid(),
+  purchaseId: z.uuid(),
+  number: z.coerce.number().pipe(installmentNumberSchema),
+});
+
+/** One installment of a card purchase, which has no movement of its own. */
+export type InstallmentSource = z.infer<typeof installmentSourceSchema>;
+
+/** Leaves room for the installment in the longest description a group accepts. */
+const TITLE_MAX_LENGTH = 150;
 
 interface Loaded {
   amount: bigint;
   currency: 'ARS' | 'USD';
-  occurredAt: string;
-  note: string | null;
+  /** What is sent, in one line under the title. */
+  summary: string;
+  /** What the person starts from; empty when there is nothing to start from. */
+  description: string;
+  paidWithCard: boolean;
+  /** Where the person goes after sending; the group when absent. */
+  backTo?: string;
   groups: GroupResponse[];
 }
+
+type Source = Omit<Loaded, 'groups'> | { failure: ApiFailure } | 'notFound' | 'alreadySent';
 
 type Screen =
   | GroupsLoadState
@@ -56,9 +80,27 @@ type OptionsState =
   | { kind: 'failed'; error: ErrorMessageKey }
   | { kind: 'ready'; groupId: string; options: ExpenseOptionsResponse };
 
-/** The route's query `id` is checked before any request; anything but a UUID is not found. */
+/**
+ * The route's query is checked before any request: a movement (`id`), or an installment (`card`,
+ * `purchase` and `number`). Anything else is not found.
+ */
 export function SendToGroupRouteContainer() {
-  const id = movementIdSchema.safeParse(useSearchParams().get('id'));
+  const query = useSearchParams();
+  const installment = installmentSourceSchema.safeParse({
+    cardId: query.get('card'),
+    purchaseId: query.get('purchase'),
+    number: query.get('number'),
+  });
+  if (installment.success) {
+    const { purchaseId, number } = installment.data;
+    return (
+      <SendToGroupContainer
+        key={`${purchaseId}:${String(number)}`}
+        installment={installment.data}
+      />
+    );
+  }
+  const id = movementIdSchema.safeParse(query.get('id'));
   if (!id.success) return <NoticeCard messageKey="notFound" />;
   return <SendToGroupContainer key={id.data} movementId={id.data} />;
 }
@@ -78,18 +120,21 @@ function NoticeCard({ messageKey }: { messageKey: 'offline' | 'notFound' | 'alre
   );
 }
 
-interface SendToGroupContainerProps {
-  movementId: string;
+type SendToGroupContainerProps = (
+  | { movementId: string; installment?: undefined }
+  | { installment: InstallmentSource; movementId?: undefined }
+) & {
   /** The user's IANA time zone; the one of the profile when absent. */
   timeZone?: string;
-}
+};
 
 /**
- * Sends a movement to a group: movement, groups and the account (for its currency) to load, the
- * options of the chosen group, one request to send. Online only.
+ * Sends a movement or one installment to a group: what is sent and the groups to load, the options
+ * of the chosen group, one request to send. Online only.
  */
 export function SendToGroupContainer({
   movementId,
+  installment,
   timeZone: timeZoneProp,
 }: SendToGroupContainerProps) {
   const api = useApiClient();
@@ -111,45 +156,79 @@ export function SendToGroupContainer({
   const [issue, setIssue] = useState<ApiFailure>();
   const [notice, setNotice] = useState<{ groupId: string; change: AutomaticCategoryChange }>();
 
+  const { cardId, purchaseId, number } = installment ?? {};
+
+  const loadSource = useCallback(async (): Promise<Source> => {
+    if (movementId !== undefined) {
+      const movement = await api.getMovement(movementId);
+      if (!movement.ok) return { failure: movement };
+      if (movement.data.groupExpense !== null) return 'alreadySent';
+      // The movement answer carries no currency: it is the account's.
+      const account = await api.getAccount(movement.data.accountId);
+      if (!account.ok) return { failure: account };
+      const amount = BigInt(movement.data.amount);
+      return {
+        amount,
+        currency: account.data.currency,
+        summary: t('summary', {
+          amount: formatMoney(amount, account.data.currency, language),
+          date: formatDateTime(movement.data.occurredAt, timeZone, language),
+        }),
+        description: descriptionFromNote(movement.data.note),
+        paidWithCard: account.data.type === 'credit_card',
+      };
+    }
+    if (cardId === undefined) return 'notFound';
+    const purchases = await api.listInstallmentPurchases(cardId);
+    if (!purchases.ok) return { failure: purchases };
+    const purchase = purchases.data.items.find((item) => item.id === purchaseId);
+    const sent = purchase?.installments.find((item) => item.number === number);
+    if (purchase === undefined || sent === undefined) return 'notFound';
+    if (sent.groupPart) return 'alreadySent';
+    const amount = BigInt(sent.amount);
+    const title = Array.from(descriptionFromNote(purchase.note) || t('installmentUntitled'))
+      .slice(0, TITLE_MAX_LENGTH)
+      .join('');
+    const named = { title, number: sent.number, count: purchase.installmentCount };
+    return {
+      amount,
+      currency: purchase.currency,
+      summary: t('installmentSummary', {
+        ...named,
+        amount: formatMoney(amount, purchase.currency, language),
+        date: formatCalendarDate(purchase.purchasedOn, language),
+      }),
+      description: t('installmentDescription', named),
+      paidWithCard: true,
+      backTo: `/cards/${cardId}?statement=${sent.period}`,
+    };
+  }, [api, movementId, cardId, purchaseId, number, t, language, timeZone]);
+
   useEffect(() => {
     if (!online) return;
     let active = true;
     const isActive = () => active;
+    const fail = (failure: ApiFailure) => {
+      if (failure.code === 'UNAUTHENTICATED') router.replace('/sign-in');
+      else if (failure.code === 'NOT_FOUND') setScreen({ kind: 'notFound' });
+      else setScreen({ kind: 'failed', error: failure.messageKey });
+    };
     void (async () => {
-      const [movement, groups] = await Promise.all([api.getMovement(movementId), api.listGroups()]);
+      const [source, groups] = await Promise.all([loadSource(), api.listGroups()]);
       if (!isActive()) return;
-      const failed = !movement.ok ? movement : !groups.ok ? groups : undefined;
-      if (failed !== undefined) {
-        const first = failed;
-        if (first.code === 'UNAUTHENTICATED') router.replace('/sign-in');
-        else if (first.code === 'NOT_FOUND') setScreen({ kind: 'notFound' });
-        else setScreen({ kind: 'failed', error: first.messageKey });
+      if (typeof source === 'string') {
+        setScreen({ kind: source });
         return;
       }
-      if (!movement.ok || !groups.ok) return;
-      if (movement.data.groupExpense !== null) {
-        setScreen({ kind: 'alreadySent' });
+      if ('failure' in source) {
+        fail(source.failure);
         return;
       }
-      // The movement answer carries no currency: it is the account's.
-      const account = await api.getAccount(movement.data.accountId);
-      if (!isActive()) return;
-      if (!account.ok) {
-        if (account.code === 'UNAUTHENTICATED') router.replace('/sign-in');
-        else if (account.code === 'NOT_FOUND') setScreen({ kind: 'notFound' });
-        else setScreen({ kind: 'failed', error: account.messageKey });
+      if (!groups.ok) {
+        fail(groups);
         return;
       }
-      setScreen({
-        kind: 'ready',
-        data: {
-          amount: BigInt(movement.data.amount),
-          currency: account.data.currency,
-          occurredAt: movement.data.occurredAt,
-          note: movement.data.note,
-          groups: groups.data,
-        },
-      });
+      setScreen({ kind: 'ready', data: { ...source, groups: groups.data } });
       setGroupId(
         (current) =>
           current ??
@@ -159,7 +238,7 @@ export function SendToGroupContainer({
     return () => {
       active = false;
     };
-  }, [api, router, movementId, online, attempt]);
+  }, [api, router, loadSource, online, attempt]);
 
   useEffect(() => {
     if (!online || groupId === undefined) return;
@@ -246,8 +325,7 @@ export function SendToGroupContainer({
 
   async function submit(values: SendFormValues) {
     if (pending || groupId === undefined || loaded === null) return;
-    const result = buildSendRequest(values, {
-      movementId,
+    const result = buildSendBody(values, {
       amount: data.amount,
       memberIds: loaded.members.map((member) => member.id),
       categories: loaded.categories,
@@ -261,12 +339,19 @@ export function SendToGroupContainer({
     setFieldErrors({});
     setIssue(undefined);
     setPending(true);
-    const sent = await api.sendMovementToGroup(groupId, result.request);
+    const sent =
+      movementId === undefined
+        ? await api.sendInstallmentToGroup(groupId, {
+            purchaseId: installment.purchaseId,
+            number: installment.number,
+            ...result.request,
+          })
+        : await api.sendMovementToGroup(groupId, { movementId, ...result.request });
     setPending(false);
     if (sent.ok) {
       writeLastSendGroup(readSessionPointer()?.userId, groupId);
       if (sent.data.autoCategory === null) {
-        router.push(`/groups/${encodeURIComponent(groupId)}/expenses`);
+        router.push(data.backTo ?? `/groups/${encodeURIComponent(groupId)}/expenses`);
       } else setNotice({ groupId, change: sent.data.autoCategory });
     } else if (sent.code === 'UNAUTHENTICATED') router.replace('/sign-in');
     else if (sent.code === 'NOT_FOUND') setScreen({ kind: 'notFound' });
@@ -275,17 +360,12 @@ export function SendToGroupContainer({
 
   return (
     <div className="grid gap-6">
-      <PageHeader
-        title={t('title')}
-        description={t('summary', {
-          amount: formatMoney(data.amount, data.currency, language),
-          date: formatDateTime(data.occurredAt, timeZone, language),
-        })}
-      />
+      <PageHeader title={t('title')} description={data.summary} />
       <SendToGroupForm
         key={`${groupId ?? 'none'}:${loaded === null ? 'loading' : 'ready'}`}
         amount={data.amount}
         currency={data.currency}
+        paidWithCard={data.paidWithCard}
         groups={data.groups.map((group) => ({ id: group.id, name: group.name }))}
         groupId={groupId}
         onChooseGroup={(id) => {
@@ -312,7 +392,7 @@ export function SendToGroupContainer({
         initialValues={{
           category: AUTOMATIC_CATEGORY,
           // Without a usable note the person gets an editable default, so 3 taps still suffice.
-          description: descriptionFromNote(data.note) || t('defaultDescription'),
+          description: data.description || t('defaultDescription'),
           split: defaultSendSplit({
             selfMemberId: loaded?.selfMemberId ?? '',
             members: loaded?.members ?? [],

@@ -11,6 +11,7 @@ import { ListRow } from '@/components/ui/list-row';
 import { categoryLabel } from '@/features/categories/category-display';
 import { MovementAvatar } from '@/features/movements/components/movement-avatar';
 import { canOfferSendToGroup } from '@/features/movements/send-to-group/eligibility';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { CardPurchase } from '../card-spending';
@@ -28,6 +29,8 @@ export interface CardExpenseListProps {
   /** By group id; a group missing here is one the person is no longer in. */
   groupNames: ReadonlyMap<string, string>;
   online: boolean;
+  /** The currencies of the statement that are paid; absent outside a statement. */
+  paid?: Record<'ARS' | 'USD', boolean>;
 }
 
 /** What was bought with the card, one by one: what each thing is, whose it is, and its send action. */
@@ -67,10 +70,12 @@ function CardExpenseRow({
   categories,
   groupNames,
   online,
+  paid,
 }: { expense: CardPurchase } & Omit<CardExpenseListProps, 'label' | 'expenses'>) {
   const t = useTranslations('creditCards.expenses');
   const tList = useTranslations('movements.list');
   const tTypes = useTranslations('movements.types');
+  const formatMoney = useMoneyFormatter();
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
   const category = expense.categoryId === null ? undefined : categories.get(expense.categoryId);
   const categoryName = category === undefined ? undefined : categoryLabel(category, locale);
@@ -94,7 +99,7 @@ function CardExpenseRow({
   const groupName = link === null ? undefined : groupNames.get(link.groupId);
   const offerSend =
     !refund &&
-    !inInstallments &&
+    (!inInstallments || expense.sendable === true) &&
     canOfferSendToGroup({
       movement: { type: 'expense' },
       groupExpense: link,
@@ -153,11 +158,18 @@ function CardExpenseRow({
         )}
         {offerSend ? (
           <Link
-            href={`/movements/send?id=${expense.id}`}
+            href={
+              expense.installmentNumber === undefined
+                ? `/movements/send?id=${expense.id}`
+                : `/movements/send?card=${cardId}&purchase=${expense.id}&number=${String(expense.installmentNumber)}`
+            }
             className={buttonVariants({ size: 'sm', variant: 'outline' })}
           >
             <Users aria-hidden />
-            <ActionLabel action={tList('actions.sendToGroup')} subject={subject} />
+            <ActionLabel
+              action={tList('actions.sendToGroup')}
+              subject={inInstallments ? [title, ...details].join(', ') : subject}
+            />
           </Link>
         ) : null}
         {expense.title === null && !refund && !inInstallments ? (
@@ -170,17 +182,26 @@ function CardExpenseRow({
           </Link>
         ) : null}
         {inInstallments ? (
-          <>
-            <a
-              href={`/${locale}/cards/${cardId}#purchase-${expense.id}`}
-              className={buttonVariants({ size: 'sm', variant: 'ghost' })}
-            >
-              <ActionLabel action={t('seePurchase')} subject={subject} />
-            </a>
-            <span className="text-caption text-muted-foreground">{t('installmentsNotYet')}</span>
-          </>
+          <a
+            href={`/${locale}/cards/${cardId}#purchase-${expense.id}`}
+            className={buttonVariants({ size: 'sm', variant: 'ghost' })}
+          >
+            <ActionLabel action={t('seePurchase')} subject={subject} />
+          </a>
         ) : null}
       </div>
+      {paid === undefined || expense.othersAmount === undefined ? null : (
+        <p className="pb-2 pl-1 text-caption text-muted-foreground tabular-nums sm:pl-14">
+          {paid[expense.currency]
+            ? t('sharedPaid', {
+                own: formatMoney(expense.amount - expense.othersAmount, expense.currency, locale),
+                others: formatMoney(expense.othersAmount, expense.currency, locale),
+              })
+            : t('sharedWaiting', {
+                others: formatMoney(expense.othersAmount, expense.currency, locale),
+              })}
+        </p>
+      )}
     </li>
   );
 }

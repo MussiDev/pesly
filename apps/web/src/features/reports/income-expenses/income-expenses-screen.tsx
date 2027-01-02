@@ -25,6 +25,8 @@ import type { IncomeExpensesView } from '../report-view';
 import type { ReportState } from '../use-report';
 import { IncomeExpensesSkeleton } from './income-expenses-skeleton';
 import { signedMoney } from './signed-money';
+import { GroupMoneyNotes } from '@/components/group-money-notes';
+import { addGroupAmounts, type GroupAmounts } from '@/lib/group-amounts';
 import { HeroCard } from '@/components/ui/hero-card';
 import { useAmountsHidden, useMoneyFormatter } from '@/lib/hidden-amounts';
 
@@ -55,6 +57,7 @@ export function IncomeExpensesScreen({
 }: IncomeExpensesScreenProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('reports');
+  const tGroups = useTranslations('groupMoney');
   const labels = useTranslations('fynix');
   const format = useFormatter();
   const day = (value: string) =>
@@ -67,6 +70,15 @@ export function IncomeExpensesScreen({
       year: 'numeric',
       timeZone: 'UTC',
     });
+
+  /** The lines of the groups with something in them, in the order net uses them. */
+  const groupRows = (groups: GroupAmounts): [string, bigint][] =>
+    (
+      [
+        [tGroups('paidForOthers'), groups.paidForOthers],
+        [tGroups('compensated'), groups.compensated],
+      ] satisfies [string, bigint][]
+    ).filter(([, amount]) => amount !== 0n);
 
   function body() {
     switch (state.status) {
@@ -93,10 +105,18 @@ export function IncomeExpensesScreen({
             unconvertedShares={view.unconvertedShareCount}
             unconvertedInstallments={view.unconvertedInstallmentCount}
             unconvertedRefunds={view.unconvertedRefundCount}
+            unconvertedGroups={view.unconvertedGroupCount}
             filtered={filtered}
           />
         );
-        const active = months.filter((month) => month.income !== 0n || month.expenses !== 0n);
+        const active = months.filter(
+          ({ income, expenses, groups }) =>
+            income !== 0n ||
+            expenses !== 0n ||
+            groups.paidForOthers !== 0n ||
+            groups.returned !== 0n ||
+            groups.compensated !== 0n,
+        );
         if (active.length === 0) {
           return (
             <>
@@ -108,7 +128,8 @@ export function IncomeExpensesScreen({
         }
         const income = months.reduce((sum, month) => sum + month.income, 0n);
         const expenses = months.reduce((sum, month) => sum + month.expenses, 0n);
-        const net = income - expenses;
+        const net = months.reduce((sum, month) => sum + month.net, 0n);
+        const groups = addGroupAmounts(months.map((month) => month.groups));
         const quiet = months.length - active.length;
         return (
           <>
@@ -127,6 +148,10 @@ export function IncomeExpensesScreen({
                   label: t('incomeExpenses.expenses'),
                   values: [formatMoney(expenses, view.currency, locale)],
                 },
+                ...groupRows(groups).map(([label, amount]) => ({
+                  label,
+                  values: [formatMoney(amount, view.currency, locale)],
+                })),
                 {
                   label: t('incomeExpenses.savings'),
                   values: [
@@ -138,7 +163,13 @@ export function IncomeExpensesScreen({
                   ],
                 },
               ]}
-            />
+            >
+              <GroupMoneyNotes
+                amounts={[{ currency: view.currency, amounts: groups }]}
+                money={(amount, currency) => formatMoney(amount, currency, locale)}
+                className="grid gap-1 text-caption text-hero-muted"
+              />
+            </HeroCard>
             <Panel
               title={t('incomeExpenses.chartTitle')}
               headingAs="h3"
@@ -150,13 +181,27 @@ export function IncomeExpensesScreen({
                   onClick={() => {
                     downloadFile(
                       csv([
-                        ['month', 'currency', 'income', 'expenses', 'net'],
+                        [
+                          'month',
+                          'currency',
+                          'income',
+                          'expenses',
+                          'net',
+                          'paid_for_others',
+                          'group_payments',
+                          'group_payments_old_debt',
+                          'compensated',
+                        ],
                         ...months.map((month) => [
                           month.month,
                           view.currency,
                           plainDecimal(month.income),
                           plainDecimal(month.expenses),
                           plainDecimal(month.net),
+                          plainDecimal(month.groups.paidForOthers),
+                          plainDecimal(month.groups.received),
+                          plainDecimal(month.groups.returned),
+                          plainDecimal(month.groups.compensated),
                         ]),
                       ]),
                       `pesly-${view.from}-${view.to}.csv`,
@@ -219,6 +264,10 @@ export function IncomeExpensesScreen({
                       {formatMoney(month.income, view.currency, locale)} ·{' '}
                       {t('incomeExpenses.expenses')}{' '}
                       {formatMoney(month.expenses, view.currency, locale)}
+                      {groupRows(month.groups).map(
+                        ([label, amount]) =>
+                          ` · ${label} ${formatMoney(amount, view.currency, locale)}`,
+                      )}
                     </span>
                   </li>
                 ))}

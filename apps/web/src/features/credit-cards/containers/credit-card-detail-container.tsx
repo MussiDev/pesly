@@ -74,10 +74,13 @@ type Notice =
 export function CreditCardDetailContainer({
   cardId,
   debitFailed = false,
+  openPeriod,
 }: {
   cardId: string;
   /** The card was just created, but its automatic debit could not be saved. */
   debitFailed?: boolean;
+  /** The month of the statement whose expenses start open. */
+  openPeriod?: string | undefined;
 }) {
   const api = useApiClient();
   const router = useRouter();
@@ -452,6 +455,7 @@ export function CreditCardDetailContainer({
         <StatementList
           cardId={cardId}
           statements={state.statements}
+          openPeriod={openPeriod}
           renderExpenses={(statement) => (
             <StatementExpensesContainer
               cardId={cardId}

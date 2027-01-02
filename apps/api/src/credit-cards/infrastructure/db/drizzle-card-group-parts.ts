@@ -1,3 +1,4 @@
+import { GROUP_RULE_START } from '@pesly/shared';
 import { sql } from 'drizzle-orm';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
@@ -25,6 +26,7 @@ export class DrizzleCardGroupParts implements CardGroupParts {
              m.id as movement_id, e.installment_purchase_id as purchase_id,
              e.installment_number as number
       from credit_cards c
+      join users u on u.id = c.owner_id
       join group_members me on me.user_id = c.owner_id
       join group_expenses e on e.payer_member_id = me.id
       join groups g on g.id = e.group_id
@@ -34,7 +36,9 @@ export class DrizzleCardGroupParts implements CardGroupParts {
       left join installment_purchases p on p.id = e.installment_purchase_id
         and p.owner_id = c.owner_id and p.card_id = c.id
       where c.id = ${cardId}::uuid and c.owner_id = ${scope.userId}::uuid
-        and (m.id is not null or p.id is not null)`);
+        and (p.id is not null
+          -- One sent before the rule already left the spending of its owner that day.
+          or (m.id is not null and (e.created_at at time zone u.time_zone)::date >= ${GROUP_RULE_START}::date))`);
     return rows.map((row) => ({
       groupId: row.group_id,
       groupName: row.group_name,

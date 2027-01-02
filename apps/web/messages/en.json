@@ -501,7 +501,11 @@
     "passwordNotSet": "Your account has no password yet. Create one with the link we email you.",
     "passwordSame": "The new password must differ from the current one.",
     "passwordMismatch": "The passwords do not match.",
-    "currentPasswordWrong": "The current password is not right."
+    "currentPasswordWrong": "The current password is not right.",
+    "groupInstallmentNotDue": "This installment is not due yet: it can be sent once its statement starts.",
+    "groupInstallmentAlreadySent": "This installment was already sent to a group.",
+    "groupExpenseAmountFixed": "The amount of an installment cannot be changed. You can change how it is split.",
+    "cardInstallmentShared": "It cannot be deleted because it has installments in a group. Delete those expenses in the group first."
   },
   "accounts": {
     "title": "Accounts",
@@ -1034,7 +1038,8 @@
       "installment": "Installment {number} of {count}",
       "installments": "In {count} installments",
       "seePurchase": "See the purchase",
-      "installmentsNotYet": "Installments can't be sent to a group yet."
+      "sharedWaiting": "Others owe you {others}. It is taken out of your spending when you pay the statement.",
+      "sharedPaid": "Your part: {own} · Owed by others: {others}"
     }
   },
   "movements": {
@@ -1069,7 +1074,12 @@
       "goToGroups": "Go to groups",
       "categoryCreated": "We created the Other expenses category in this group",
       "categoryRestored": "We restored the Other expenses category in this group",
-      "viewExpenses": "View group expenses"
+      "viewExpenses": "View group expenses",
+      "wholeSummaryCard": "{name} owes you {amount}.",
+      "cardNote": "Sending it does not change your spending: the other people's part is taken out once the statement is paid.",
+      "installmentSummary": "{title}, installment {number} of {count}: {amount}. Bought on {date}.",
+      "installmentDescription": "{title}, installment {number} of {count}",
+      "installmentUntitled": "Installment purchase"
     },
     "keypad": {
       "label": "Number keypad",
@@ -1136,7 +1146,8 @@
       "groupPaymentTitle": "{payer} paid you",
       "groupPaymentUnknown": "You were paid",
       "groupPayment": "Group payment",
-      "groupPaymentNotInTotal": "Not in the totals yet"
+      "groupPaymentReturned": "Not counted as income: it is for expenses before {date}",
+      "groupPaymentPartReturned": "{amount} is not counted as income: it is for expenses before {date}"
     },
     "filters": {
       "title": "Filters",
@@ -1199,7 +1210,7 @@
       "failed": "We couldn't add up the totals.",
       "retry": "Recalculate",
       "empty": "No expenses or income match these filters.",
-      "howCounted": "Installment purchases count in full on their date, group expenses count only your share, and card refunds are subtracted."
+      "howCounted": "Installment purchases count in full on their date, group expenses count only your share, and card refunds are subtracted. For what you paid by card, the other people's part is taken out once the statement is paid."
     },
     "new": {
       "title": "New movement",
@@ -2306,7 +2317,8 @@
         },
         "ownCategory": "In your expenses it goes to:",
         "ownCategoryChange": "Change",
-        "ownCategoryChangeLabel": "Change your category"
+        "ownCategoryChangeLabel": "Change your category",
+        "installmentAmount": "This is the amount of the installment and cannot be changed."
       },
       "title": "Expenses",
       "back": "Back to group",
@@ -3276,11 +3288,20 @@
       "empty": "No spending this month yet.",
       "topLabel": "Where most of the money went",
       "open": "See the expenses of {name}",
-      "viewReport": "View report"
+      "viewReport": "View report",
+      "paidForOthers": "Owed by others: {amount}"
     }
   },
   "cardPurchasesNote": {
     "text": "A card purchase counts as spent on its date, and in installments it counts in full. What is paid each month is under \"To pay\"."
+  },
+  "groupMoney": {
+    "paidForOthers": "Owed by others",
+    "compensated": "Offset in groups",
+    "receivedNote": "Income includes {amount} paid back to you in groups.",
+    "returnedNote": "Another {amount} came in from groups and does not count as income: it is for shared expenses before {date}, and the other people's part never counted as your spending.",
+    "withoutAccountNote": "{amount} of those payments have no account. Choose where they came in to see them in your balance.",
+    "unconverted": "{count, plural, one {# group amount in another currency has no exchange rate and is not counted.} other {# group amounts in another currency have no exchange rate and are not counted.}}"
   },
   "reports": {
     "title": "Reports",
@@ -3433,7 +3454,7 @@
       "installment": "Installment purchases",
       "share": "Your share in groups"
     },
-    "howCounted": "As on Home: each purchase counts on its date, installment purchases count in full, and only your share of group expenses counts.",
+    "howCounted": "As on Home: each purchase counts on its date, installment purchases count in full, and only your share of group expenses counts. If you paid by card, the other people's part is taken out once the statement is paid.",
     "unconverted": "{count, plural, one {# expense in another currency has no rate and is left out of the total.} other {# expenses in another currency have no rate and are left out of the total.}}",
     "items": "Breakdown",
     "empty": "No spending in this category this month.",

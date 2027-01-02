@@ -43,10 +43,10 @@ export function StatementExpensesContainer({
     return {
       missing,
       categories,
-      groupNames: await loadGroupNames(
-        api,
-        items.map((item) => item.groupExpense),
-      ),
+      groupNames: await loadGroupNames(api, [
+        ...items.map((item) => item.groupExpense),
+        ...statement.installments.map((item) => item.groupPart ?? null),
+      ]),
       expenses: statementPurchases(statement, items, purchases).map((expense) => ({
         ...expense,
         queued: queued.has(expense.id),
@@ -73,6 +73,10 @@ export function StatementExpensesContainer({
               expenses={expenses}
               categories={categories}
               groupNames={groupNames}
+              paid={{
+                ARS: statement.payments?.ARS?.status === 'paid',
+                USD: statement.payments?.USD?.status === 'paid',
+              }}
               online={online}
             />
           ) : missing ? null : (

@@ -3,7 +3,7 @@ import type { MovementGroupLink, MovementResponse } from '@pesly/shared';
 export interface SendToGroupOffer {
   movement: Pick<MovementResponse, 'type'>;
   /** The group link the server answered for the movement; `null` when it is not linked. */
-  groupExpense: MovementGroupLink | null;
+  groupExpense: Pick<MovementGroupLink, 'groupId'> | null;
   /** The device holds a queued change of this movement the server does not have yet. */
   queued: boolean;
   online: boolean;

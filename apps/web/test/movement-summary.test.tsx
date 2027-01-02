@@ -128,6 +128,35 @@ describe('movementSummaryView', () => {
     expect(view.income).toEqual([{ currency: 'ARS', amount: 900000n }]);
   });
 
+  it('adds what came back from the groups to the income, and keeps what others owe apart', () => {
+    const amounts = {
+      currency: 'ARS' as const,
+      paidForOthers: '38000000',
+      received: '50000',
+      returned: '2000000',
+      compensated: '0',
+      withoutAccount: '0',
+    };
+    const view = movementSummaryView(ROWS, CATEGORIES, { ...options, fromGroups: [amounts] });
+
+    expect(view.expense[0]).toEqual({ currency: 'ARS', amount: 600000n });
+    expect(view.income).toEqual([{ currency: 'ARS', amount: 950000n }]);
+    expect(view.paidForOthers).toEqual([{ currency: 'ARS', amount: 38000000n }]);
+
+    renderIntl(
+      <MovementSummary
+        locale="es"
+        state={{ kind: 'ready', view }}
+        onSelectCategory={() => undefined}
+        onRetry={() => undefined}
+      />,
+    );
+    expect(screen.getByText('Deuda de otras personas')).toBeDefined();
+    const note = screen.getByRole('note').textContent;
+    expect(note).toMatch(/Los ingresos incluyen \$\s500 que te devolvieron en grupos/);
+    expect(note).toMatch(/\$\s20\.000 de grupos que no suman.*1 de enero de 2027/);
+  });
+
   it('adds subcategories into their parent and sorts by the pesos spent', () => {
     const view = movementSummaryView(ROWS, CATEGORIES, options);
 
@@ -187,6 +216,8 @@ describe('movementSummaryView', () => {
     expect(view).toEqual({
       expense: [],
       income: [],
+      paidForOthers: [],
+      groups: [],
       breakdown: 'expense',
       leadCurrency: undefined,
       breakdownTotal: 0n,
@@ -464,6 +495,8 @@ describe('MovementSummary', () => {
         view: {
           expense: [],
           income: [],
+          paidForOthers: [],
+          groups: [],
           breakdown: 'income',
           leadCurrency: undefined,
           breakdownTotal: 0n,

@@ -70,6 +70,8 @@ import {
   movementDetailResponseSchema,
   movementSummaryResponseSchema,
   type MovementSummaryResponse,
+  sendInstallmentToGroupRequestSchema,
+  type SendInstallmentToGroupRequest,
   sendMovementToGroupRequestSchema,
   sendMovementToGroupResponseSchema,
   linkPayerMovementRequestSchema,
@@ -353,6 +355,10 @@ export type ApiErrorKey =
   | 'groupMovementNotExpense'
   | 'groupMovementAlreadySent'
   | 'groupMovementChanged'
+  | 'groupInstallmentNotDue'
+  | 'groupInstallmentAlreadySent'
+  | 'groupExpenseAmountFixed'
+  | 'cardInstallmentShared'
   | 'groupPayerOnly'
   | 'groupExpenseAlreadyLinked'
   | 'groupMovementMismatch'
@@ -478,6 +484,10 @@ const MESSAGE_KEY_BY_CODE: Record<ApiFailureCode, ApiErrorKey> = {
   GROUP_MOVEMENT_NOT_EXPENSE: 'groupMovementNotExpense',
   GROUP_MOVEMENT_ALREADY_SENT: 'groupMovementAlreadySent',
   GROUP_MOVEMENT_CHANGED: 'groupMovementChanged',
+  GROUP_INSTALLMENT_NOT_DUE: 'groupInstallmentNotDue',
+  GROUP_INSTALLMENT_ALREADY_SENT: 'groupInstallmentAlreadySent',
+  GROUP_EXPENSE_AMOUNT_FIXED: 'groupExpenseAmountFixed',
+  CARD_INSTALLMENT_SHARED: 'cardInstallmentShared',
   GROUP_PAYER_ONLY: 'groupPayerOnly',
   GROUP_EXPENSE_ALREADY_LINKED: 'groupExpenseAlreadyLinked',
   GROUP_MOVEMENT_MISMATCH: 'groupMovementMismatch',
@@ -877,6 +887,11 @@ export interface ApiClient {
   sendMovementToGroup(
     groupId: string,
     body: SendMovementToGroupRequest,
+  ): Promise<ApiResult<SendMovementToGroupResponse>>;
+  /** One installment of a card purchase, never its total. Refused locally like the one above. */
+  sendInstallmentToGroup(
+    groupId: string,
+    body: SendInstallmentToGroupRequest,
   ): Promise<ApiResult<SendMovementToGroupResponse>>;
   /** A full replacement: what the body omits (note, tags) is cleared. */
   updateMovement(id: string, body: UpdateMovementInput): Promise<ApiResult<MovementResponse>>;
@@ -2054,6 +2069,18 @@ export function createApiClient({
           ? request({
               method: 'POST',
               path: `${path}/expenses/from-movement`,
+              body,
+              response: sendMovementToGroupResponseSchema,
+              refreshOnUnauthenticated: true,
+            })
+          : Promise.resolve(failure('VALIDATION_FAILED')),
+      ),
+    sendInstallmentToGroup: (groupId, body) =>
+      onGroup(groupId, (path) =>
+        sendInstallmentToGroupRequestSchema.safeParse(body).success
+          ? request({
+              method: 'POST',
+              path: `${path}/expenses/from-installment`,
               body,
               response: sendMovementToGroupResponseSchema,
               refreshOnUnauthenticated: true,

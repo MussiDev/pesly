@@ -175,20 +175,104 @@ describe('the expenses of a statement', () => {
     expect(edit.textContent).toContain('Comida, 10 oct 2026');
   });
 
-  it('explains an installment that cannot be sent, and links to its purchase', async () => {
+  it('links an installment to its purchase, and offers no group with an API that cannot send it', async () => {
     stubApi(routes([]));
     open();
 
     const row = await rowOf('Heladera');
     expect(row.textContent).toContain('Cuota 5 de 12');
     expect(row.textContent).toContain('2 jun 2026');
-    expect(within(row).getByText(t.installmentsNotYet)).toBeDefined();
     expect(
       within(row)
         .getByRole('link', { name: new RegExp(t.seePurchase) })
         .getAttribute('href'),
     ).toBe(`/es/cards/${CARD}#purchase-${FRIDGE}`);
     expect(sendLink(row)).toBeNull();
+  });
+
+  it('gives each installment its own button, and two alike cannot be confused', async () => {
+    const TWIN = uuid(7);
+    stubApi(routes([]));
+    open({
+      ...statement,
+      installments: [
+        {
+          ...OLD_INSTALLMENT,
+          note: 'MercadoLibre',
+          purchasedOn: '2026-06-02',
+          number: 2,
+          count: 4,
+          groupPart: null,
+        },
+        {
+          ...OLD_INSTALLMENT,
+          purchaseId: TWIN,
+          note: 'MercadoLibre',
+          purchasedOn: '2026-06-02',
+          number: 2,
+          count: 6,
+          groupPart: null,
+        },
+      ],
+    });
+
+    await screen.findAllByText('MercadoLibre');
+    const links = screen.getAllByRole('link', { name: /Enviar a un grupo/ });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `/es/movements/send?card=${CARD}&purchase=${FRIDGE}&number=2`,
+      `/es/movements/send?card=${CARD}&purchase=${TWIN}&number=2`,
+    ]);
+    expect(links[0]?.textContent).toContain('MercadoLibre, Comida, 2 jun 2026, Cuota 2 de 4');
+    expect(links[1]?.textContent).toContain('MercadoLibre, Comida, 2 jun 2026, Cuota 2 de 6');
+  });
+
+  it('says what others owe of an installment before the statement is paid, and each part after', async () => {
+    const shared: StatementResponse = {
+      ...statement,
+      installments: [
+        {
+          ...OLD_INSTALLMENT,
+          amount: '57000000',
+          note: 'Heladera',
+          purchasedOn: '2026-06-02',
+          groupPart: {
+            groupId: CASA,
+            groupName: 'Casa',
+            expenseId: uuid(9),
+            othersAmount: '38000000',
+          },
+        },
+      ],
+    };
+    stubApi(routes([]));
+    const { unmount } = open(shared);
+    const text = async () => (await rowOf('Heladera')).textContent.replaceAll(NBSP, ' ');
+    expect(await text()).toContain('En el grupo Casa');
+    expect(await text()).toContain(
+      'Otras personas te deben $ 380.000. Se descuenta de tus gastos cuando pagues el resumen.',
+    );
+    expect(sendLink(await rowOf('Heladera'))).toBeNull();
+    unmount();
+
+    const paid = { paid: '57000000', status: 'paid' as const };
+    open({ ...shared, payments: { ARS: paid, USD: { paid: '0', status: 'unpaid' } } });
+    expect(await text()).toContain(
+      'Tu parte: $ 190.000 · Deuda de otras personas: $ 380.000',
+    );
+  });
+
+  it('says it of a purchase in one payment too, but not of one sent under the previous rule', async () => {
+    const link = { groupId: CASA, expenseId: uuid(9), adopted: true };
+    const part = { groupId: CASA, groupName: 'Casa', expenseId: uuid(9), othersAmount: '125000' };
+    stubApi(
+      routes([
+        expense(1, { groupExpense: link, groupPart: part }),
+        expense(2, { groupExpense: link, groupPart: null }),
+      ]),
+    );
+    open();
+    expect((await rowOf('Gasto 1')).textContent).toContain('Otras personas te deben');
+    expect((await rowOf('Gasto 2')).textContent).not.toContain('Otras personas te deben');
   });
 
   it('marks a refund as such and offers no group for it', async () => {

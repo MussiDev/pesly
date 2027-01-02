@@ -233,7 +233,10 @@ function ExpenseEditScreen({
         onSubmit: (values) => {
           void submit(values);
         },
-        locked: { payerName: names.get(expense.payerMemberId) ?? tForm('unnamedMember') },
+        locked: {
+          payerName: names.get(expense.payerMemberId) ?? tForm('unnamedMember'),
+          amountFixed: expense.installment !== undefined,
+        },
       }}
       rejectionCode={change?.rejection?.code}
       unavailable={unavailable || !changes.available}

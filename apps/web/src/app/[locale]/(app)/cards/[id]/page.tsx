@@ -9,13 +9,17 @@ export default async function CreditCardPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ debit?: string | string[] }>;
+  searchParams: Promise<{ debit?: string | string[]; statement?: string | string[] }>;
 }) {
   const { id } = await params;
-  const { debit } = await searchParams;
+  const { debit, statement } = await searchParams;
   return (
     <PageMain>
-      <CreditCardDetailContainer cardId={id} debitFailed={debit === 'failed'} />
+      <CreditCardDetailContainer
+        cardId={id}
+        debitFailed={debit === 'failed'}
+        openPeriod={typeof statement === 'string' ? statement : undefined}
+      />
     </PageMain>
   );
 }

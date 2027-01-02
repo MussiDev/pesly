@@ -18,7 +18,7 @@ export async function loadExpenseCategories(
 /** The names of the person's groups: one request, and only when something is linked to a group. */
 export async function loadGroupNames(
   api: ApiClient,
-  links: readonly (MovementGroupLink | null)[],
+  links: readonly (Pick<MovementGroupLink, 'groupId'> | null)[],
 ): Promise<Map<string, string>> {
   if (links.every((link) => link === null)) return new Map();
   const groups = await api.listGroups();

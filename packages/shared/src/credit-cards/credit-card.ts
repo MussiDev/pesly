@@ -267,7 +267,10 @@ export const statementExpenseSchema = z.object({
   categoryId: z.string().nullable(),
   /** The group expense it was sent to; `null` while it is only the owner's. */
   groupExpense: movementGroupLinkSchema.nullable(),
-  /** The same expense with what the others owe; absent in the previous release. */
+  /**
+   * The same expense with what the others owe, when that part leaves the spending of the owner once
+   * the statement is paid. Absent in the previous release.
+   */
   groupPart: installmentGroupPartSchema.nullable().optional(),
 });
 
