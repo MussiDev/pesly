@@ -395,7 +395,7 @@ describe('an installment that is in a group', () => {
     const settled = await w.as(
       w.ana,
       'post',
-      `/credit-cards/${w.cardId}/statements/${id ?? ''}/settle`,
+      `/credit-cards/${w.cardId}/statements/${id}/settle`,
       {},
     );
     expect(settled.status).toBeLessThan(300);

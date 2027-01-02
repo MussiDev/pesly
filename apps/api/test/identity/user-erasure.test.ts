@@ -1472,7 +1472,7 @@ describe('deleting an account leaves no row of the user behind (NFR-01, AC-01)',
     expect(sent.rows).toHaveLength(1);
     const figures = async () =>
       (
-        await connection.pool.query(
+        await connection.pool.query<{ amount: string; member_id: string; share: string }>(
           `select e.amount::text, s.member_id, s.amount::text as share
            from group_expenses e join group_expense_shares s on s.expense_id = e.id
            where e.id = $1 order by s.member_id`,
