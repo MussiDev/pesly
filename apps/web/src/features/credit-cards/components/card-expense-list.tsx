@@ -106,6 +106,7 @@ function CardExpenseRow({
     <li className="py-1">
       <ListRow
         className="py-2"
+        wrapTitle
         wrapDescription
         leading={
           <MovementAvatar
