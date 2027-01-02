@@ -30,7 +30,7 @@ export interface CardSpend {
 
 /**
  * What was bought with the card, by category and currency: the purchases of one payment and the
- * installment ones, whole on the day of the purchase, which is how Spent counts them everywhere.
+ * installment ones, whole on the day of the purchase, whoever owes a part of them.
  */
 export function cardSpending(
   summaries: readonly MovementSummaryResponse[],

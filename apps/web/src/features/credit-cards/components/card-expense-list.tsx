@@ -81,6 +81,8 @@ function CardExpenseRow({
   const categoryName = category === undefined ? undefined : categoryLabel(category, locale);
   const refund = expense.refund === true;
   const inInstallments = expense.installments !== null;
+  // Groups get installments one by one, so the whole purchase does not say whose it is.
+  const wholePurchase = inInstallments && expense.installmentNumber === undefined;
   const title = expense.title ?? (refund ? tList('cardRefund') : t('untitled'));
   const day = expense.day === null ? undefined : formatCalendarDate(expense.day, locale);
   // Two rows with no description would otherwise offer two links with the same name.
@@ -138,7 +140,7 @@ function CardExpenseRow({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-2 pl-1 sm:pl-14">
         {refund ? (
           <Badge variant="info">{t('refund')}</Badge>
-        ) : link === null ? (
+        ) : wholePurchase ? null : link === null ? (
           <Badge>{t('onlyYours')}</Badge>
         ) : groupName === undefined ? (
           <Badge variant="info">

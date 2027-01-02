@@ -74,8 +74,8 @@ export function StatementExpensesContainer({
               categories={categories}
               groupNames={groupNames}
               paid={{
-                ARS: statement.payments?.ARS?.status === 'paid',
-                USD: statement.payments?.USD?.status === 'paid',
+                ARS: statement.payments?.ARS.status === 'paid',
+                USD: statement.payments?.USD.status === 'paid',
               }}
               online={online}
             />

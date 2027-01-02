@@ -256,9 +256,7 @@ describe('the expenses of a statement', () => {
 
     const paid = { paid: '57000000', status: 'paid' as const };
     open({ ...shared, payments: { ARS: paid, USD: { paid: '0', status: 'unpaid' } } });
-    expect(await text()).toContain(
-      'Tu parte: $ 190.000 · Deuda de otras personas: $ 380.000',
-    );
+    expect(await text()).toContain('Tu parte: $ 190.000 · Deuda de otras personas: $ 380.000');
   });
 
   it('says it of a purchase in one payment too, but not of one sent under the previous rule', async () => {
@@ -389,7 +387,10 @@ describe('the recent purchases of a card', () => {
     expect(
       within(shared).getByText(es.movements.list.inGroup.replace('{name}', 'Casa')),
     ).toBeDefined();
-    expect((await rowOf('Heladera')).textContent).toContain('En 12 cuotas');
+    const whole = await rowOf('Heladera');
+    expect(whole.textContent).toContain('En 12 cuotas');
+    // Its installments are shared one by one, so the whole purchase says nothing of whose it is.
+    expect(within(whole).queryByText(t.onlyYours)).toBeNull();
     // The API lists a card refund among the expenses; it is not something to share.
     expect(sendLink(await rowOf('Gasto 3'))).toBeNull();
   });
