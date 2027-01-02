@@ -7,6 +7,7 @@ import { GroupDetailContainer } from '../src/features/groups/containers/group-de
 import {
   emptyGroupMonthRoutes,
   groupMonthKeys,
+  missingAccountKey,
   settlementFixture,
 } from './support/group-month-routes';
 import { API_ORIGIN, CATALOGS, renderApp, stubApi } from './support/render-app';
@@ -32,6 +33,7 @@ const LOAD_CALLS = [
   GET_RECENT,
   MONTH.summary,
   MONTH.settlements,
+  missingAccountKey(GROUP_ID),
 ].sort();
 
 const member = (id: string, displayName: string) => ({
@@ -408,7 +410,7 @@ describe('GroupDetailContainer suggested payments and recent expenses', () => {
     // Amounts and dates use the Spanish format: dot for thousands, comma for decimals, day first.
     expect(await screen.findByText(spokenText(/Bruno te paga \$ 1\.500/))).toBeTruthy();
     expect(screen.getAllByText(/15\.000,50/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/5 oct/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/5 (de )?oct/).length).toBeGreaterThan(0);
   });
 });
 
@@ -508,7 +510,7 @@ describe('GroupDetailContainer month card', () => {
     expect(within(card).getByText('Súper')).toBeTruthy();
     // The consolidated one moved no cash and the older one is outside the month.
     expect(within(card).queryByText('You paid Bruno')).toBeNull();
-    expect(calls.filter((call) => call.path.includes('/settlements?'))).toHaveLength(1);
+    expect(calls.filter((call) => call.path.includes('/settlements?limit=50'))).toHaveLength(1);
   });
 
   it('reads at most four pages of payments and says older ones may be missing', async () => {
@@ -534,7 +536,7 @@ describe('GroupDetailContainer month card', () => {
     const card = await monthCard();
     expect(await within(card).findByText(en.groups.detail.month.transfersPartial)).toBeTruthy();
     expect(within(card).getAllByText('You paid Bruno')).toHaveLength(4);
-    expect(calls.filter((call) => call.path.includes('/settlements?'))).toHaveLength(4);
+    expect(calls.filter((call) => call.path.includes('/settlements?limit=50'))).toHaveLength(4);
   });
 
   it('loads the previous month when the user steps back', async () => {

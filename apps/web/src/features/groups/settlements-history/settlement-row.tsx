@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
@@ -30,6 +31,8 @@ export interface SettlementRowData {
   editHref?: string;
   confirmingDelete?: boolean;
   deleting?: boolean;
+  /** Where the payment entered, for the person who received it. */
+  account?: ReactNode;
 }
 
 interface SettlementRowProps {
@@ -76,6 +79,7 @@ export function SettlementRow({
         <span className="font-semibold">{row.amount}</span>
         <span className="text-muted-foreground">{row.date}</span>
       </div>
+      {row.account}
       {state === 'failed' && row.failureCode !== undefined ? (
         <FailedChangePanel code={row.failureCode} onRetry={onRetry} onDiscard={onDiscard} />
       ) : null}

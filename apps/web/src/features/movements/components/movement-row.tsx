@@ -118,6 +118,11 @@ export function dayKey(occurredAt: string, timeZone: string): string {
   return dateFormat('dayKey', 'en-CA', timeZone).format(new Date(occurredAt));
 }
 
+/** The time of an instant in the user's zone. */
+export function formatTime(occurredAt: string, locale: string, timeZone: string): string {
+  return dateFormat('time', locale, timeZone).format(new Date(occurredAt));
+}
+
 /** The localized heading of that day; `now` decides whether the year is worth showing. */
 export function formatDay(
   occurredAt: string,
@@ -243,7 +248,7 @@ export function MovementRow({
           ) : null}
         </>,
         <time dateTime={movement.occurredAt}>
-          {dateFormat('time', locale, timeZone).format(new Date(movement.occurredAt))}
+          {formatTime(movement.occurredAt, locale, timeZone)}
         </time>,
       ]}
       trailing={

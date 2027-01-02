@@ -1,4 +1,5 @@
 import type { SettlementResponse } from '@pesly/shared';
+import { askedSince } from '../../src/features/groups/received-payment/use-unplaced-payments';
 import { currentMonth, monthBounds } from '../../src/features/groups/category-views/months';
 
 /** The two calls the group detail makes for its month card, for the current month in UTC. */
@@ -12,6 +13,10 @@ export function groupMonthKeys(groupId: string, month = currentMonth(new Date(),
     to,
   };
 }
+
+/** The call that asks which received payments have no account yet. */
+export const missingAccountKey = (groupId: string): string =>
+  `GET /groups/${groupId}/settlements?limit=20&from=${encodeURIComponent(askedSince(new Date()))}&missingAccount=true`;
 
 /** Empty answers for the month card, so tests about other sections can ignore it. */
 export function emptyGroupMonthRoutes(groupId: string) {

@@ -3,6 +3,7 @@
 import type { GroupDetailResponse, SettlementPairTotal, SettlementResponse } from '@pesly/shared';
 import { Users } from 'lucide-react';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -12,6 +13,7 @@ import type { Locale } from '@/i18n/routing';
 import type { ApiClient } from '@/lib/api-client';
 import { useApiClient } from '@/lib/api-client-provider';
 import { formatDateTime } from '@/lib/format-amount';
+import { readSessionPointer } from '@/lib/local-store/session-pointer';
 import { onSyncFinished } from '@/lib/sync/sync-events';
 import { GroupsLoadStateView, type GroupsLoadState } from '../components/groups-load-state';
 import { ALL_MONTHS, MonthPicker } from '../category-views/components/month-picker';
@@ -20,6 +22,10 @@ import { currentMonth, monthBounds, offeredMonths } from '../category-views/mont
 import { canEditRecord, isConsolidatedSettlement, selfRole } from '../edit/permissions';
 import { applyQueuedValues } from '../edit/queued-values';
 import { useGroupChanges } from '../edit/use-group-changes';
+import { dismissPayment, readDismissedPayments } from '../received-payment/dismissed-payments';
+import { PaymentAccountContainer } from '../received-payment/payment-account-container';
+import { askedSince } from '../received-payment/use-unplaced-payments';
+import { useOwnAccounts } from '../received-payment/use-own-accounts';
 import { overlayGroupRecords } from '../sync-overlay';
 import type { SettlementRowData } from './settlement-row';
 import { SettlementsEmptyState } from './settlements-empty-state';
@@ -76,8 +82,9 @@ function appendPage(shown: SettlementResponse[], page: SettlementResponse[]): Se
 }
 
 /**
- * The settlements of one group, read-only. The page makes two requests (NFR-02): the group, for
- * the names, and the first page; "load more" follows the cursor of the previous answer.
+ * The settlements of one group. The page makes two requests (NFR-02): the group, for the names,
+ * and the first page; "load more" follows the cursor of the previous answer. Only when a received
+ * payment entered an account are the accounts asked for, to name it.
  */
 export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
   const formatMoney = useMoneyFormatter();
@@ -98,7 +105,22 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
   const reloadGeneration = useRef(0);
   const [now] = useState(() => new Date());
   const months = useMemo(() => offeredMonths(now, timeZone), [now, timeZone]);
-  const [period, setPeriod] = useState(() => currentMonth(now, timeZone));
+  // A payment opened from the movements brings its month.
+  const asked = useSearchParams().get('month');
+  const [period, setPeriod] = useState(
+    () => months.find((month) => month === asked) ?? currentMonth(now, timeZone),
+  );
+  const accounts = useOwnAccounts();
+  const loadAccounts = accounts.load;
+  const [dismissed, setDismissed] = useState(() =>
+    readDismissedPayments(readSessionPointer()?.userId),
+  );
+  const named =
+    state.kind === 'ready' &&
+    state.items.some((item) => typeof item.receiverAccountId === 'string');
+  useEffect(() => {
+    if (named) loadAccounts();
+  }, [named, loadAccounts]);
   const periodRef = useRef(period);
   periodRef.current = period;
 
@@ -216,9 +238,11 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
     queueUsable ? changes.changes : [],
   ).map(({ record, syncState, failure, change }) => {
     const shown = applyQueuedValues(record, change);
+    const payer = nameOf(shown.fromMemberId);
+    const amount = formatMoney(BigInt(shown.amount), shown.currency, language);
     return {
       id: record.id,
-      payer: nameOf(shown.fromMemberId),
+      payer,
       payee: nameOf(shown.toMemberId),
       self:
         shown.fromMemberId === group.selfMemberId
@@ -226,7 +250,7 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
           : shown.toMemberId === group.selfMemberId
             ? 'payee'
             : undefined,
-      amount: formatMoney(BigInt(shown.amount), shown.currency, language),
+      amount,
       date: formatDateTime(shown.occurredAt, timeZone, language),
       consolidated: isConsolidatedSettlement(record),
       syncState,
@@ -235,6 +259,41 @@ export function SettlementsHistoryContainer({ groupId }: { groupId: string }) {
       editHref: `/groups/${encodeURIComponent(groupId)}/settlements/${encodeURIComponent(record.id)}/edit`,
       confirmingDelete: confirmingId === record.id,
       deleting: confirmingId === record.id && deleting,
+      // Absent for everybody but the receiver, and from an API that cannot change it.
+      ...(record.receiverAccountId === undefined ||
+      syncState !== 'synced' ||
+      confirmingId === record.id
+        ? {}
+        : {
+            account: (
+              <PaymentAccountContainer
+                settlement={record}
+                subject={`${t('partiesToYou', { payer, payee: '' })} ${amount}`}
+                accounts={accounts}
+                asking={
+                  record.receiverAccountId === null &&
+                  record.createdByMemberId !== group.selfMemberId &&
+                  record.occurredAt >= askedSince(now) &&
+                  !dismissed.includes(record.id)
+                }
+                explain
+                onSaved={(saved) => {
+                  setState((current) =>
+                    current.kind === 'ready'
+                      ? {
+                          ...current,
+                          items: current.items.map((item) => (item.id === saved.id ? saved : item)),
+                        }
+                      : current,
+                  );
+                }}
+                onDismiss={() => {
+                  dismissPayment(readSessionPointer()?.userId, record.id);
+                  setDismissed((current) => [...current, record.id]);
+                }}
+              />
+            ),
+          }),
     };
   });
   const totalRows: SettlementTotalView[] = totals.map((total) => ({

@@ -3,6 +3,7 @@
 import type {
   AccountResponse,
   CategoryLanguage,
+  ListedGroupPayment,
   ListedInstallmentPurchase,
   CategoryResponse,
   MovementGroupLink,
@@ -103,6 +104,7 @@ interface ReadyList {
   groupLinks: Readonly<Record<string, MovementGroupLink>>;
   /** The installment purchases and card refunds among the loaded pages; none for the copy. */
   purchases: ListedInstallmentPurchase[];
+  groupPayments: ListedGroupPayment[];
   refundIds: string[];
   /** The filters this page was loaded with: "show more" keeps asking with these. */
   filtersKey: string;
@@ -420,6 +422,7 @@ export function MovementsContainer() {
               total: 0,
               groupLinks: {},
               purchases: [],
+              groupPayments: [],
               refundIds: [],
               filtersKey,
             },
@@ -442,6 +445,7 @@ export function MovementsContainer() {
           total: saved.length,
           groupLinks: {},
           purchases: [],
+          groupPayments: [],
           refundIds: [],
           filtersKey,
           fromCopy: true,
@@ -464,6 +468,7 @@ export function MovementsContainer() {
           total: first.data.total,
           groupLinks: first.data.groupLinks,
           purchases: first.data.installmentPurchases,
+          groupPayments: first.data.groupPayments,
           refundIds: first.data.cardRefundIds,
           filtersKey,
         });
@@ -494,7 +499,11 @@ export function MovementsContainer() {
     void api.listMovements({ limit: PAGE_SIZE }).then((result) => {
       // A failure changes nothing: the list above reports its own.
       if (!live || !result.ok) return;
-      setHistoryEmpty(result.data.total === 0 && result.data.installmentPurchases.length === 0);
+      setHistoryEmpty(
+        result.data.total === 0 &&
+          result.data.installmentPurchases.length === 0 &&
+          result.data.groupPayments.length === 0,
+      );
       const copyUser = readSessionPointer()?.userId;
       if (copyUser !== undefined) void writeRecentMovementsCopy(copyUser, result.data.items);
     });
@@ -602,6 +611,12 @@ export function MovementsContainer() {
                 ...latest.purchases,
                 ...next.installmentPurchases.filter(
                   (item) => !latest.purchases.some((shown) => shown.id === item.id),
+                ),
+              ],
+              groupPayments: [
+                ...latest.groupPayments,
+                ...next.groupPayments.filter(
+                  (item) => !latest.groupPayments.some((shown) => shown.id === item.id),
                 ),
               ],
               refundIds: [...latest.refundIds, ...next.cardRefundIds],
@@ -774,6 +789,11 @@ export function MovementsContainer() {
     };
   };
   const purchases = list.kind === 'ready' ? list.purchases.map(namedPurchase) : [];
+  const namedPayment = (payment: ListedGroupPayment) => ({
+    payment,
+    accountName: lookups.accounts.get(payment.accountId)?.name,
+  });
+  const groupPayments = list.kind === 'ready' ? list.groupPayments.map(namedPayment) : [];
 
   /** Saves every movement the filters match, not only the rows loaded so far. */
   async function exportAll(current: ReadyList, timeZone: string) {
@@ -782,6 +802,7 @@ export function MovementsContainer() {
     setExportError(undefined);
     const movements: MovementResponse[] = [];
     const listed: ListedInstallmentPurchase[] = [];
+    const paid: ListedGroupPayment[] = [];
     for (;;) {
       const page = await api.listMovements({
         limit: PAGE_SIZE,
@@ -796,13 +817,21 @@ export function MovementsContainer() {
       }
       movements.push(...page.data.items);
       listed.push(...page.data.installmentPurchases);
+      paid.push(...page.data.groupPayments);
       if (page.data.items.length === 0 || movements.length >= page.data.total) break;
     }
-    const rows = movementExportRows(movements.map(named), listed.map(namedPurchase), timeZone, {
-      header: (column) => tList(`exportColumns.${column}`),
-      type: (type) => tTypes(type),
-      installments: (count) => tList('installments', { count }),
-    });
+    const rows = movementExportRows(
+      movements.map(named),
+      listed.map(namedPurchase),
+      paid.map(namedPayment),
+      timeZone,
+      {
+        header: (column) => tList(`exportColumns.${column}`),
+        type: (type) => tTypes(type),
+        installments: (count) => tList('installments', { count }),
+        groupPayment: tList('groupPayment'),
+      },
+    );
     downloadFile(csv(rows), `${tList('exportFile')}.csv`, 'text/csv;charset=utf-8');
     setExporting(false);
   }
@@ -888,6 +917,7 @@ export function MovementsContainer() {
       }
       items={items}
       purchases={purchases}
+      groupPayments={groupPayments}
       timeZone={reference.data.timeZone}
       hasMore={list.kind === 'ready' && list.movements.length < list.total}
       loadingMore={loadingMore}
