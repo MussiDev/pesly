@@ -174,6 +174,16 @@ describe('ExpenseEditContainer (DISC-001-05h Block 5)', () => {
     expect(screen.getAllByText('Bruno').length).toBeGreaterThan(0);
   });
 
+  it('keeps the amount of an installment fixed and says why', async () => {
+    stubApi(routes(ANA, expense({ installment: { purchaseId: CATEGORY, number: 2 } })));
+    open();
+    const amount = await screen.findByLabelText<HTMLInputElement>(form.fields.amount);
+    expect(amount.readOnly).toBe(true);
+    await userEvent.type(amount, '9');
+    expect(amount.value).toBe('15,000.50');
+    expect(screen.getByText(form.installmentAmount)).toBeTruthy();
+  });
+
   it('shows a field error and queues nothing for an empty and a 0 amount', async () => {
     stubApi(routes());
     open();
