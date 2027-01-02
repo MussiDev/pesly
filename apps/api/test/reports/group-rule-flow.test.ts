@@ -42,7 +42,7 @@ describe('an old debt is paid back after the rule starts', () => {
       '2027-02': month({ income: 5000, returned: 20000 }),
       '2027-03': month({ income: 10000 }),
     });
-    expect(Object.values(report).map(({ net }) => net)).toEqual([-20000, -30000, 5000, 10000]);
+    expect(Object.values(report).map(({ net }) => net)).toEqual([-20000n, -30000n, 5000n, 10000n]);
   });
 
   it('splits a payment again when an old expense changes, and no month before the start', async () => {
@@ -141,7 +141,7 @@ describe('one installment of an older purchase', () => {
       '2027-01': month({ paidForOthers: 10000 }),
       '2027-02': month({ income: 10000 }),
     });
-    expect(Object.values(report).reduce((sum, { net }) => sum + net, 0)).toBe(-20000);
+    expect(Object.values(report).reduce((sum, { net }) => sum + net, 0n)).toBe(-20000n);
   });
 
   it('uses the real shares: 190,000 of 570,000 are hers and 380,000 of the others', async () => {
@@ -369,7 +369,7 @@ describe('debts in both directions', () => {
     const report = await w.report('2027-01-16');
     expect(report['2027-01']).toEqual(month({ ...january, income: 17000, compensated: 8000 }));
     // Nothing is left to pay: 15,000 of the purchase, 20,000 of the dinner and 8,000 of the taxi.
-    expect(Object.values(report).reduce((sum, { net }) => sum + net, 0)).toBe(-43000);
+    expect(Object.values(report).reduce((sum, { net }) => sum + net, 0n)).toBe(-43000n);
   });
 
   it('paying the other person is neither an expense nor income', async () => {
@@ -396,9 +396,9 @@ describe('debts in both directions', () => {
     });
     const report = await w.report('2027-01-20');
     expect(report['2027-01']).toMatchObject({
-      paidForOthers: 20000,
-      income: 10000,
-      compensated: 10000,
+      paidForOthers: 20000n,
+      income: 10000n,
+      compensated: 10000n,
     });
   });
 });

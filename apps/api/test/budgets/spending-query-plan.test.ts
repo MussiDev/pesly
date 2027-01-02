@@ -85,7 +85,8 @@ describe('spending query plans (NFR-01)', () => {
         },
         categories.rows.map((row) => row.id),
       );
-      const [statement] = statementsOf(spy.mock.calls);
+      // The first statement reads the card purchases the owner shares in a group.
+      const [, statement] = statementsOf(spy.mock.calls);
       spy.mockRestore();
       expect(statement).toBeDefined();
 
@@ -128,9 +129,10 @@ describe('spending query plans (NFR-01)', () => {
       };
       const spy = vi.spyOn(connection.pool, 'query');
       await reader.installmentSpending(scope, window, [mine.categoryId], ZONE);
+      // The first statement reads the card purchases the owner shares in a group.
       const statements = statementsOf(spy.mock.calls);
       spy.mockRestore();
-      expect(statements).toHaveLength(1);
+      expect(statements).toHaveLength(2);
 
       for (const statement of statements) {
         const explained = await connection.pool.query<{ 'QUERY PLAN': { Plan: PlanNode }[] }>(

@@ -277,7 +277,6 @@ export async function groupWorld(connection: DatabaseConnection) {
         ...(options.accountId === undefined ? {} : { accountId: options.accountId }),
         ...(options.tag === undefined ? {} : { tag: options.tag }),
       });
-      const units = (text: string | undefined) => Number(text ?? '0') / 100;
       return Object.fromEntries(
         response.months
           .map(({ month, income, expenses, groups }) => {
@@ -296,10 +295,17 @@ export async function groupWorld(connection: DatabaseConnection) {
               },
             ] as const;
           })
-          .filter(([, figures]) => Object.values(figures).some((value) => value !== 0)),
+          .filter(([, figures]) => Object.values(figures).some((value) => value !== 0n)),
       );
     },
   };
+}
+
+/** Minor units as whole units; the fixtures never leave cents. */
+function units(text = '0'): bigint {
+  const amount = BigInt(text);
+  if (amount % 100n !== 0n) throw new Error(`${text} has cents`);
+  return amount / 100n;
 }
 
 export type GroupWorld = Awaited<ReturnType<typeof groupWorld>>;
@@ -312,13 +318,11 @@ export function month(figures: {
   returned?: number;
   compensated?: number;
 }) {
-  const { spent = 0, paidForOthers = 0, income = 0, returned = 0, compensated = 0 } = figures;
-  return {
-    spent,
-    paidForOthers,
-    income,
-    returned,
-    compensated,
-    net: income + compensated - spent - paidForOthers,
-  };
+  const spent = BigInt(figures.spent ?? 0);
+  const paidForOthers = BigInt(figures.paidForOthers ?? 0);
+  const income = BigInt(figures.income ?? 0);
+  const returned = BigInt(figures.returned ?? 0);
+  const compensated = BigInt(figures.compensated ?? 0);
+  const net = income + compensated - spent - paidForOthers;
+  return { spent, paidForOthers, income, returned, compensated, net };
 }

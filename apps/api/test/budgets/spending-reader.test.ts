@@ -321,7 +321,7 @@ describe('DrizzleSpendingReader.personalSpending', () => {
     expect(second).toMatchObject([{ bucket: 'previous', sum: 900n }]);
   });
 
-  it('issues one statement for 50 categories, never one per budget (NFR-01)', async () => {
+  it('issues the card purchases in groups and one statement for 50 categories, never one per budget (NFR-01)', async () => {
     const w = await world();
     const ids: string[] = [];
     for (let index = 0; index < 50; index += 1) {
@@ -333,7 +333,7 @@ describe('DrizzleSpendingReader.personalSpending', () => {
     const issued = statementsOf(spy.mock.calls).length;
     spy.mockRestore();
 
-    expect(issued).toBe(1);
+    expect(issued).toBe(2);
   });
 
   it('rethrows a database failure instead of swallowing it', async () => {
@@ -650,7 +650,7 @@ describe('DrizzleSpendingReader.shareSpending', () => {
     expect(rows).toEqual([]);
   });
 
-  it('issues a single statement whatever the number of groups (NFR-01)', async () => {
+  it('issues the card purchases in groups and a single statement whatever the number of groups (NFR-01)', async () => {
     const g = await groupWorld();
     for (let index = 0; index < 5; index += 1) {
       const groupId = await newGroup(connection.pool);
@@ -662,6 +662,6 @@ describe('DrizzleSpendingReader.shareSpending', () => {
     const issued = statementsOf(spy.mock.calls).length;
     spy.mockRestore();
 
-    expect(issued).toBe(1);
+    expect(issued).toBe(2);
   });
 });
