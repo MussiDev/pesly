@@ -24,8 +24,23 @@ interface Closing {
 }
 
 /**
- * Purchases added up per statement id and currency. The statement that billed a purchase wins over
- * its day (banks post some purchases a cycle late); days without a statement are ignored.
+ * The statement a purchase is on. The one that billed it wins over its day (banks post some
+ * purchases a cycle late); a day without a statement has none.
+ */
+export function statementOfPurchase<T extends Closing>(
+  purchase: Pick<DailyPurchase, 'day' | 'period'>,
+  statements: readonly T[],
+): T | undefined {
+  const billed =
+    purchase.period === undefined
+      ? undefined
+      : statements.find((statement) => statement.period === purchase.period);
+  return billed ?? assignStatement(purchase.day, statements);
+}
+
+/**
+ * Purchases added up per statement id and currency, each on the statement `statementOfPurchase`
+ * answers; the ones without a statement are ignored.
  */
 export function statementTotals(
   statements: readonly Closing[],
@@ -34,10 +49,8 @@ export function statementTotals(
   const totals = new Map<string, StatementTotals>(
     statements.map((statement) => [statement.id, { ARS: 0n, USD: 0n }]),
   );
-  const byPeriod = new Map(statements.map((statement) => [statement.period, statement]));
   for (const purchase of dailyPurchases) {
-    const billed = purchase.period === undefined ? undefined : byPeriod.get(purchase.period);
-    const statement = billed ?? assignStatement(purchase.day, statements);
+    const statement = statementOfPurchase(purchase, statements);
     const total = statement && totals.get(statement.id);
     if (total) total[purchase.currency] += purchase.amount;
   }

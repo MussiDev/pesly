@@ -826,7 +826,6 @@
       "daysConflict": "With that closing day the open statement would close before the previous one.",
       "addPurchase": "Add purchase",
       "importStatement": "Import a statement",
-      "installmentLine": "Installment {number} of {count}: {amount}",
       "payStatement": "Pay statement",
       "paymentLine": "{currency}: {status}, paid {amount}",
       "paymentStatus": {
@@ -1018,12 +1017,24 @@
     "recent": {
       "title": "Recent purchases",
       "all": "See all",
-      "purchase": "Purchase",
-      "date": "Date",
-      "amount": "Amount",
-      "untitled": "Purchase",
-      "installments": "In {count} installments",
       "empty": "No purchases with this card yet."
+    },
+    "expenses": {
+      "toggle": "See expenses",
+      "toggleLabel": "See expenses of {period}",
+      "label": "Expenses of {period}",
+      "empty": "This statement has no expenses.",
+      "unavailable": "For now we can't show the one-payment expenses of this statement here.",
+      "seeMovements": "See movements",
+      "more": "Show more ({count})",
+      "untitled": "No description",
+      "describe": "Add a description",
+      "onlyYours": "Only yours",
+      "refund": "Lowers the statement",
+      "installment": "Installment {number} of {count}",
+      "installments": "In {count} installments",
+      "seePurchase": "See the purchase",
+      "installmentsNotYet": "Installments can't be sent to a group yet."
     }
   },
   "movements": {
@@ -1042,6 +1053,11 @@
       "automaticCategoryShort": "Automatic",
       "defaultDescription": "Expense",
       "description": "Description",
+      "splitChoice": "How is it split?",
+      "splitHalf": "Half and half",
+      "splitEqual": "In equal parts",
+      "splitWhole": "{name} pays it all",
+      "wholeSummary": "{name} owes you {amount}. It does not count as your expense.",
       "splitSummary": "Equal among {count} members: {each} each",
       "changeSplit": "Change split",
       "confirm": "Send to group",

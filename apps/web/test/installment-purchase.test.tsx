@@ -497,17 +497,39 @@ describe('the installments on the card page', () => {
   });
 
   it('lists the installment inside its statement with the totals of both currencies (AC-07)', async () => {
-    stubApi(detailRoutes([purchase()]));
+    const categories = {
+      status: 200,
+      body: { items: [], total: 0, limit: 100, offset: 0 },
+    };
+    stubApi(
+      detailRoutes([purchase()], PENDING_11, {
+        [`GET ${CARD_PATH}/statements/${STATEMENT.id}/expenses`]: {
+          status: 200,
+          body: { items: [] },
+        },
+        'GET /categories?kind=expense&archived=false&limit=100': categories,
+        'GET /categories?kind=expense&archived=true&limit=100': categories,
+      }),
+    );
     renderApp(<CreditCardDetailContainer cardId={ID} />, { locale: 'en' });
 
     const october = await screen.findByRole('listitem', { name: 'October 2026' });
     expect(money(within(october).getByLabelText(/Total in ARS/).textContent)).toBe('$ 60,000');
     expect(money(within(october).getByLabelText(/Total in USD/).textContent)).toBe('US$ 20');
-    const line = en.creditCards.detail.installmentLine
+    const user = userEvent.setup();
+    await user.click(
+      within(october).getByRole('button', {
+        name: en.creditCards.expenses.toggleLabel.replace('{period}', 'October 2026'),
+      }),
+    );
+    const list = await within(october).findByRole('list', {
+      name: en.creditCards.expenses.label.replace('{period}', 'October 2026'),
+    });
+    const line = en.creditCards.expenses.installment
       .replace('{number}', '1')
-      .replace('{count}', '12')
-      .replace('{amount}', '$ 10,000');
-    expect(within(october).getByText((text) => money(text) === line)).toBeDefined();
+      .replace('{count}', '12');
+    expect(money(list.textContent)).toContain(line);
+    expect(money(list.textContent)).toContain('$ 10,000');
   });
 
   it('asks for confirmation, deletes the purchase and reloads the list (AC-09)', async () => {

@@ -6,15 +6,18 @@ import { Skeleton } from './skeleton';
 /** Load supplemental data when its card is visible, leaving primary content usable offline. */
 export function Remote<T>({
   load,
+  eager = false,
   children,
 }: {
   load: () => Promise<T | null>;
+  /** The person just asked for it: it loads at once, wherever it is on the page. */
+  eager?: boolean;
   children: (data: T) => ReactNode;
 }) {
   const [state, setState] = useState<{ source: typeof load; value: T | null }>();
   const [attempt, retry] = useState(0);
   const target = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(eager);
   useEffect(() => {
     if (!target.current || visible || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver((entries) => {

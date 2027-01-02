@@ -165,23 +165,20 @@ test('records an installment purchase, sees the pending debt and the installment
 
   const debt = page.getByText(t.installments.pendingDebt, { exact: true }).locator('..');
   await expect(debt).toContainText(TOTAL);
-  await expect(openStatement(page)).toContainText(
-    t.detail.installmentLine
-      .replace('{number}', '1')
-      .replace('{count}', '12')
-      .replace('{amount}', EACH),
-  );
+  await openStatement(page)
+    .getByRole('button', { name: new RegExp(`^${t.expenses.toggle}`) })
+    .click();
+  const installment = t.expenses.installment.replace('{number}', '1').replace('{count}', '12');
+  const expenses = openStatement(page).getByRole('list');
+  await expect(expenses).toContainText(installment);
+  await expect(expenses).toContainText(EACH);
 
   await page.getByRole('button', { name: t.installments.delete, exact: true }).click();
   await page.getByRole('button', { name: t.installments.confirmDelete }).click();
   await expect(page.getByText(t.installments.empty)).toBeVisible();
   await expect(futureInstallments(page)).toContainText(ZERO);
-  await expect(openStatement(page)).not.toContainText(
-    t.detail.installmentLine
-      .replace('{number}', '1')
-      .replace('{count}', '12')
-      .replace('{amount}', EACH),
-  );
+  await expect(openStatement(page)).toContainText(t.expenses.empty);
+  await expect(openStatement(page)).not.toContainText(installment);
 });
 
 test('the purchase form refuses 61 installments and creates nothing (AC-02)', async ({ page }) => {

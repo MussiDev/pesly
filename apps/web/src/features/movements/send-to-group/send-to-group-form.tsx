@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
 import { FormActions } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
 import { GroupIssue } from '@/features/groups/components/group-issue';
 import { EqualSplitFields } from '@/features/groups/expenses/form/equal-split-fields';
@@ -24,7 +25,12 @@ import { formatMoney } from '@/lib/format-amount';
 import { cn } from '@/lib/utils';
 import { CategoryChips, type CategoryChipOption } from '../components/category-chips';
 import { MovementField } from '../components/movement-field';
-import { AUTOMATIC_CATEGORY } from './send-defaults';
+import {
+  applySplitChoice,
+  AUTOMATIC_CATEGORY,
+  EQUAL_FOR_ALL,
+  splitChoiceOf,
+} from './send-defaults';
 import type { SendFieldErrors, SendFormValues } from './send-request';
 
 export interface SendToGroupFormProps {
@@ -128,6 +134,9 @@ export function SendToGroupForm({
   const shareMap = shares === null ? null : new Map(shares.map((s) => [s.memberId, s.amount]));
   const equalCount = BigInt(split.selectedMemberIds.length);
   const each = equalCount > 0n ? amount / equalCount : 0n;
+  const choice = splitChoiceOf(split, memberIds);
+  const others = members.filter((member) => member.id !== split.payerMemberId);
+  const debtor = others.find((member) => member.id === choice);
 
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="grid gap-6">
@@ -200,7 +209,42 @@ export function SendToGroupForm({
           </MovementField>
 
           <div className="grid gap-4">
-            {split.mode === 'equal' && !editing ? (
+            {others.length === 0 ? null : (
+              <div role="group" aria-label={t('splitChoice')} className="grid gap-2">
+                <span className="text-small font-semibold">{t('splitChoice')}</span>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    {
+                      id: EQUAL_FOR_ALL,
+                      label: others.length === 1 ? t('splitHalf') : t('splitEqual'),
+                    },
+                    ...others.map((member) => ({
+                      id: member.id,
+                      label: t('splitWhole', { name: member.name }),
+                    })),
+                  ].map((option) => (
+                    <Chip
+                      key={option.id}
+                      pressed={choice === option.id}
+                      className="max-w-full whitespace-normal wrap-anywhere"
+                      onClick={() => {
+                        update({ split: applySplitChoice(split, option.id, memberIds) });
+                      }}
+                    >
+                      {option.label}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            )}
+            {debtor !== undefined && !editing ? (
+              <p role="status" className="text-small">
+                {t('wholeSummary', {
+                  name: debtor.name,
+                  amount: formatMoney(amount, currency, language),
+                })}
+              </p>
+            ) : split.mode === 'equal' && !editing ? (
               <p className="text-small">
                 {t('splitSummary', {
                   count: split.selectedMemberIds.length,

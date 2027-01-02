@@ -398,6 +398,12 @@ export class FakeCardExpenses implements CardExpenses {
     );
   }
 
+  entries(): Promise<never[]> {
+    return Promise.reject(
+      new Error('Read through the database in list-statement-expenses.test.ts'),
+    );
+  }
+
   bill(
     scope: AccessScope<'write'>,
     card: CreditCard,
@@ -568,6 +574,8 @@ export class InMemoryInstallments implements InstallmentRepository {
             amount: installment.amount,
             currency: row.purchase.currency,
             categoryId: row.purchase.categoryId,
+            note: row.purchase.note,
+            purchasedOn: row.purchase.purchasedOn,
           })),
         ),
     );

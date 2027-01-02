@@ -219,7 +219,9 @@ describe('CreditCardDetailContainer', () => {
     const user = userEvent.setup();
 
     const september = await screen.findByRole('listitem', { name: month('2026-09') });
-    expect(within(september).queryByRole('button')).toBeNull();
+    expect(
+      within(september).queryByRole('button', { name: en.creditCards.detail.edit }),
+    ).toBeNull();
     const october = screen.getByRole('listitem', { name: month('2026-10') });
     await user.click(within(october).getByRole('button', { name: en.creditCards.detail.edit }));
     await user.click(within(october).getByRole('button', { name: en.creditCards.detail.save }));

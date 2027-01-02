@@ -4,10 +4,12 @@ import type {
   InstallmentExpensesResponse,
   InstallmentPurchaseResponse,
   ListInstallmentPurchasesResponse,
+  ListStatementExpensesResponse,
   StatementPaymentResponse,
   StatementResponse,
 } from '@pesly/shared';
 import type { InstallmentPurchaseList } from '../../application/list-installment-purchases';
+import type { StatementExpenseView } from '../../application/list-statement-expenses';
 import type { RecordedCardExpense } from '../../application/record-card-expense';
 import type { RecordedStatementPayment } from '../../application/record-statement-payment';
 import type { CreditCard, StatementView } from '../../domain/credit-card';
@@ -50,6 +52,8 @@ export function presentStatement(statement: StatementView): StatementResponse {
       amount: installment.amount.toString(),
       currency: installment.currency,
       categoryId: installment.categoryId,
+      note: installment.note,
+      purchasedOn: installment.purchasedOn,
     })),
     payments: statement.payments && {
       ARS: {
@@ -72,6 +76,23 @@ export function presentStatement(statement: StatementView): StatementResponse {
           })),
         }
       : {}),
+  };
+}
+
+export function presentStatementExpenses(
+  items: readonly StatementExpenseView[],
+): ListStatementExpensesResponse {
+  return {
+    items: items.map((item) => ({
+      movementId: item.id,
+      kind: item.kind,
+      currency: item.currency,
+      amount: item.amount.toString(),
+      day: item.day,
+      note: item.note,
+      categoryId: item.categoryId,
+      groupExpense: item.groupExpense,
+    })),
   };
 }
 

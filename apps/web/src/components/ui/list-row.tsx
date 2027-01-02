@@ -21,6 +21,8 @@ interface ListRowProps extends Omit<ComponentProps<'div'>, 'title' | 'ref'> {
   description?: ReactNode;
   trailing?: ReactNode;
   interactive?: boolean;
+  /** Shows a long title whole instead of cutting it after two lines. */
+  wrapTitle?: boolean;
   /** Lets a multi-line description wrap instead of being cut to one line. */
   wrapDescription?: boolean;
 }
@@ -32,6 +34,7 @@ export function ListRow({
   description,
   trailing,
   interactive = false,
+  wrapTitle = false,
   wrapDescription = false,
   className,
   ...props
@@ -46,7 +49,9 @@ export function ListRow({
     >
       {leading ? <div className="shrink-0">{leading}</div> : null}
       <div className="grid min-w-0 flex-1 basis-26 gap-0.5">
-        <div className="line-clamp-2 text-small font-medium break-words">{title}</div>
+        <div className={cn('text-small font-medium break-words', !wrapTitle && 'line-clamp-2')}>
+          {title}
+        </div>
         {description ? (
           <div
             className={cn(

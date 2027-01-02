@@ -47,6 +47,8 @@ export interface InstallmentRow {
   amount: bigint;
   currency: InstallmentCurrency;
   categoryId: string;
+  note: string | null;
+  purchasedOn: string;
 }
 
 /** An installment listed inside the statement of its period (FR-06). */
@@ -57,6 +59,8 @@ export interface StatementInstallmentView {
   amount: bigint;
   currency: InstallmentCurrency;
   categoryId: string;
+  note: string | null;
+  purchasedOn: string;
 }
 
 export interface PendingDebt {
@@ -159,12 +163,14 @@ export function installmentsOfPeriod(
 ): StatementInstallmentView[] {
   return rows
     .filter((row) => row.period === period)
-    .map(({ purchaseId, number, count, amount, currency, categoryId }) => ({
+    .map(({ purchaseId, number, count, amount, currency, categoryId, note, purchasedOn }) => ({
       purchaseId,
       number,
       count,
       amount,
       currency,
       categoryId,
+      note,
+      purchasedOn,
     }));
 }

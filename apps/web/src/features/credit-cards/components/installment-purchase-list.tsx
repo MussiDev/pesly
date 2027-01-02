@@ -37,11 +37,19 @@ export function InstallmentPurchaseList({
   const debtUsd =
     BigInt(pendingDebt.USD) === 0n ? null : formatMoney(BigInt(pendingDebt.USD), 'USD', locale);
 
-  // The movement list links to one purchase (`#purchase-<id>`); it is only compared with these ids.
+  // The movement list and the statements link to one purchase (`#purchase-<id>`); it is only
+  // compared with these ids.
   const [linked, setLinked] = useState<string | undefined>();
   useEffect(() => {
-    const id = window.location.hash.replace(/^#purchase-/, '');
-    if (purchases.some((purchase) => purchase.id === id)) setLinked(id);
+    const follow = () => {
+      const id = window.location.hash.replace(/^#purchase-/, '');
+      if (purchases.some((purchase) => purchase.id === id)) setLinked(id);
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => {
+      window.removeEventListener('hashchange', follow);
+    };
   }, [purchases]);
   useEffect(() => {
     if (linked === undefined) return;
