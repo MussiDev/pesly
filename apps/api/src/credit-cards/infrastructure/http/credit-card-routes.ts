@@ -18,6 +18,7 @@ import {
   installmentPurchaseResponseSchema,
   listCreditCardsResponseSchema,
   listInstallmentPurchasesResponseSchema,
+  listStatementExpensesResponseSchema,
   listStatementsResponseSchema,
   setDebitAccountsRequestSchema,
   settleStatementRequestSchema,
@@ -58,6 +59,7 @@ import { ListCardCategoryRules } from '../../application/list-card-category-rule
 import { ListInstallmentExpenses } from '../../application/list-installment-expenses';
 import { ListInstallmentPurchases } from '../../application/list-installment-purchases';
 import { ListCreditCards } from '../../application/list-credit-cards';
+import { ListStatementExpenses } from '../../application/list-statement-expenses';
 import { ListStatements } from '../../application/list-statements';
 import type { AccountActivity } from '../../application/ports/account-activity';
 import type { CardPayments } from '../../application/ports/card-payments';
@@ -91,6 +93,7 @@ import {
   presentInstallmentPurchase,
   presentInstallmentPurchaseList,
   presentStatement,
+  presentStatementExpenses,
   presentStatementPayment,
 } from './credit-card-presenter';
 
@@ -190,6 +193,7 @@ export function createCreditCardRoutes({
   const deleteCard = new DeleteCreditCard(deps);
   const setDebitAccounts = new SetCardDebitAccounts(deps);
   const listStatements = new ListStatements(deps);
+  const listStatementExpenses = new ListStatementExpenses(deps);
   const updateStatement = new UpdateStatementDates(deps);
   const recordExpense = new RecordCardExpense(deps);
   const recordPayment = new RecordStatementPayment(deps);
@@ -332,6 +336,18 @@ export function createCreditCardRoutes({
           const scope = await scopeOf(policy, auth, 'write');
           const statements = await listStatements.execute(scope, params.id);
           res.json({ items: statements.map(presentStatement) });
+        },
+      ),
+    );
+
+    router.get(
+      '/credit-cards/:id/statements/:statementId/expenses',
+      validate(
+        { params: statementParamsSchema, response: listStatementExpensesResponseSchema },
+        async ({ params }, { res, auth }) => {
+          const scope = await scopeOf(policy, auth, 'read');
+          const items = await listStatementExpenses.execute(scope, params.id, params.statementId);
+          res.json(presentStatementExpenses(items));
         },
       ),
     );

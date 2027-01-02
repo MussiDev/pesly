@@ -1,7 +1,10 @@
 import type {
   CreditCardResponse,
   InstallmentPurchaseResponse,
+  MovementGroupLink,
   MovementSummaryResponse,
+  StatementExpense,
+  StatementResponse,
 } from '@pesly/shared';
 import { addMonths } from '@pesly/shared';
 import { periodRange } from '@/features/movements/movement-period';
@@ -54,14 +57,24 @@ export function cardSpending(
 }
 
 export interface CardPurchase {
+  /** The movement, or the purchase when it is in installments. */
   id: string;
   title: string | null;
   categoryId: string | null;
-  /** `YYYY-MM-DD` in the person's zone. */
-  day: string;
+  /** `YYYY-MM-DD` in the person's zone; `null` when an older API does not say it. */
+  day: string | null;
   currency: 'ARS' | 'USD';
   amount: bigint;
+  /** How many installments it was bought in; `null` for one payment. */
   installments: number | null;
+  /** The installment a statement bills; absent when the row is the whole purchase. */
+  installmentNumber?: number;
+  /** A refund: it lowers the statement and belongs to no group. */
+  refund?: boolean;
+  /** The group expense it was sent to; `null` while it is only the owner's. */
+  groupExpense?: MovementGroupLink | null;
+  /** The device holds a change of it the server does not have yet, so it cannot be sent. */
+  queued?: boolean;
 }
 
 export const RECENT_PURCHASES = 5;
@@ -83,8 +96,50 @@ export function recentPurchases(
       installments: purchase.installmentCount,
     })),
   ]
-    .sort((a, b) => (a.day === b.day ? 0 : a.day > b.day ? -1 : 1))
+    .sort(newestFirst)
     .slice(0, RECENT_PURCHASES);
+}
+
+/** By day, newest first; one with no known day goes last. */
+function newestFirst(a: CardPurchase, b: CardPurchase): number {
+  return (b.day ?? '').localeCompare(a.day ?? '');
+}
+
+/**
+ * Everything a statement bills, newest first: the movements the API lists for it and its
+ * installments. What an older API leaves out of an installment is read from its purchase.
+ */
+export function statementPurchases(
+  statement: Pick<StatementResponse, 'installments'>,
+  expenses: readonly StatementExpense[],
+  purchases: readonly InstallmentPurchaseResponse[],
+): CardPurchase[] {
+  return [
+    ...expenses.map((expense) => ({
+      id: expense.movementId,
+      title: expense.note,
+      categoryId: expense.categoryId,
+      day: expense.day,
+      currency: expense.currency,
+      amount: BigInt(expense.amount),
+      installments: null,
+      refund: expense.kind === 'refund',
+      groupExpense: expense.groupExpense,
+    })),
+    ...statement.installments.map((installment) => {
+      const purchase = purchases.find((item) => item.id === installment.purchaseId);
+      return {
+        id: installment.purchaseId,
+        title: (installment.note === undefined ? purchase?.note : installment.note) ?? null,
+        categoryId: installment.categoryId,
+        day: installment.purchasedOn ?? purchase?.purchasedOn ?? null,
+        currency: installment.currency,
+        amount: BigInt(installment.amount),
+        installments: installment.count,
+        installmentNumber: installment.number,
+      };
+    }),
+  ].sort(newestFirst);
 }
 
 /** The two accounts behind a card, with the currency each one keeps. */

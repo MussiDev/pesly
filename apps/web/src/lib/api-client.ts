@@ -154,6 +154,7 @@ import {
   listCreditCardsResponseSchema,
   installmentPurchaseResponseSchema,
   listInstallmentPurchasesResponseSchema,
+  listStatementExpensesResponseSchema,
   listStatementsResponseSchema,
   statementPaymentResponseSchema,
   statementResponseSchema,
@@ -168,6 +169,7 @@ import {
   markAllReadResponseSchema,
   noticeSchema,
   type ListNoticesResponse,
+  type ListStatementExpensesResponse,
   type MarkAllReadResponse,
   type Notice,
   type ConfirmOccurrence,
@@ -784,6 +786,11 @@ export interface ApiClient {
   deleteCreditCard(id: string): Promise<ApiResult<undefined>>;
   /** Newest first; the API creates the missing cycles before answering. */
   listStatements(cardId: string): Promise<ApiResult<ListStatementsResponse>>;
+  /** The one-payment purchases and refunds of a statement; an older API answers `NOT_FOUND`. */
+  listStatementExpenses(
+    cardId: string,
+    statementId: string,
+  ): Promise<ApiResult<ListStatementExpensesResponse>>;
   /** Records an expense on the card's ARS or USD account; needs a connection. */
   createCardExpense(
     cardId: string,
@@ -1708,6 +1715,18 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         }),
       ),
+    listStatementExpenses: (cardId, statementId) =>
+      onCreditCard(cardId, (path) => {
+        const statement = resourcePath('statements', statementId);
+        return statement === null
+          ? Promise.resolve(failure('VALIDATION_FAILED'))
+          : request({
+              method: 'GET',
+              path: `${path}${statement}/expenses`,
+              response: listStatementExpensesResponseSchema,
+              refreshOnUnauthenticated: true,
+            });
+      }),
     createCardExpense: (cardId, body, idempotencyKey) =>
       onCreditCard(cardId, (path) =>
         request({

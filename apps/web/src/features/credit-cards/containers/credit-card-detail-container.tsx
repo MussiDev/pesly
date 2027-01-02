@@ -40,6 +40,7 @@ import { StatementList } from '../components/statement-list';
 import type { UndoTarget } from '../components/undo-payment';
 import { CardActivityContainer } from './card-activity-container';
 import { RestartCardContainer } from './restart-card-container';
+import { StatementExpensesContainer } from './statement-expenses-container';
 import { buildPlastic, type CardPlasticErrors, type CardPlasticValues } from '../card-plastic';
 import { buildCardUpdate, parseReminderDays } from '../card-reminder-request';
 import { parseDay } from '../credit-card-form-errors';
@@ -451,6 +452,13 @@ export function CreditCardDetailContainer({
         <StatementList
           cardId={cardId}
           statements={state.statements}
+          renderExpenses={(statement) => (
+            <StatementExpensesContainer
+              cardId={cardId}
+              statement={statement}
+              purchases={state.purchases}
+            />
+          )}
           editingId={editingId}
           settlingId={settlingId}
           onAskSettle={setSettlingId}

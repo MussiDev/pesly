@@ -218,6 +218,8 @@ describe('DrizzleInstallmentRepository', () => {
         amount: 10000n,
         currency: 'ARS',
         categoryId,
+        note: purchase.note,
+        purchasedOn: purchase.purchasedOn,
       },
     ]);
     expect(await usage.isUsed(categoryId)).toBe(true);

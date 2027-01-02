@@ -217,6 +217,8 @@ export class DrizzleInstallmentRepository implements InstallmentRepository {
         amount: installments.amount,
         currency: installmentPurchases.currency,
         categoryId: installmentPurchases.categoryId,
+        note: installmentPurchases.note,
+        purchasedOn: installmentPurchases.purchasedOn,
       })
       .from(installments)
       .innerJoin(installmentPurchases, eq(installmentPurchases.id, installments.purchaseId))

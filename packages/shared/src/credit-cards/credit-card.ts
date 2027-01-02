@@ -6,6 +6,7 @@ import {
 } from '../accounts/account';
 import {
   movementAmountSchema,
+  movementGroupLinkSchema,
   movementNoteSchema,
   movementRateRequestSchema,
   occurredAtSchema,
@@ -187,6 +188,9 @@ export const statementInstallmentSchema = z.object({
   amount: z.string(),
   currency: z.enum(['ARS', 'USD']),
   categoryId: z.string(),
+  /** What was bought and when; an older API omits both. */
+  note: z.string().nullable().optional(),
+  purchasedOn: calendarDateSchema.optional(),
 });
 
 export type StatementInstallment = z.infer<typeof statementInstallmentSchema>;
@@ -233,3 +237,29 @@ export const listStatementsResponseSchema = z.object({
 });
 
 export type ListStatementsResponse = z.infer<typeof listStatementsResponseSchema>;
+
+/**
+ * One movement billed on a statement: a purchase in one payment, or a refund that lowers the total.
+ * The installments of the statement are not here: the statement itself lists them.
+ */
+export const statementExpenseSchema = z.object({
+  movementId: z.string(),
+  kind: z.enum(['purchase', 'refund']),
+  currency: z.enum(['ARS', 'USD']),
+  /** Always positive; a refund is told by its kind. */
+  amount: exactIntegerStringSchema,
+  /** The day of the movement in the user's time zone. */
+  day: calendarDateSchema,
+  note: z.string().nullable(),
+  categoryId: z.string().nullable(),
+  /** The group expense it was sent to; `null` while it is only the owner's. */
+  groupExpense: movementGroupLinkSchema.nullable(),
+});
+
+export type StatementExpense = z.infer<typeof statementExpenseSchema>;
+
+export const listStatementExpensesResponseSchema = z.object({
+  items: z.array(statementExpenseSchema),
+});
+
+export type ListStatementExpensesResponse = z.infer<typeof listStatementExpensesResponseSchema>;

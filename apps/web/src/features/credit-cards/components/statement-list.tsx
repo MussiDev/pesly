@@ -1,7 +1,9 @@
 'use client';
 
 import type { StatementResponse } from '@pesly/shared';
+import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useId, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { ListRow } from '@/components/ui/list-row';
@@ -12,6 +14,7 @@ import { unpaidRemainders } from '../statement-remainder';
 import { StatementDatesForm, type StatementDatesValues } from './statement-dates-form';
 import { UndoPayment, type UndoPaymentProps } from './undo-payment';
 import { useMoneyFormatter } from '@/lib/hidden-amounts';
+import { cn } from '@/lib/utils';
 
 interface StatementListProps {
   cardId: string;
@@ -26,6 +29,38 @@ interface StatementListProps {
   onAskSettle: (id: string | undefined) => void;
   onSettle: (id: string) => void;
   undo: Omit<UndoPaymentProps, 'statement' | 'pending'>;
+  /** The expenses of a statement, rendered only while the person has them open. */
+  renderExpenses: (statement: StatementResponse) => ReactNode;
+}
+
+/** Closed until asked for: a statement can bill hundreds of expenses. */
+function StatementExpensesFold({ period, children }: { period: string; children: ReactNode }) {
+  const t = useTranslations('creditCards.expenses');
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  return (
+    <div className="pb-3">
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={t('toggleLabel', { period })}
+        onClick={() => {
+          setOpen((value) => !value);
+        }}
+      >
+        {t('toggle')}
+        <ChevronDown
+          aria-hidden
+          className={cn('transition-transform motion-reduce:transition-none', open && 'rotate-180')}
+        />
+      </Button>
+      <div id={panelId} hidden={!open} className="pt-1">
+        {open ? children : null}
+      </div>
+    </div>
+  );
 }
 
 /** Newest first; only open statements can have their dates edited (FR-05, FR-07). */
@@ -41,6 +76,7 @@ export function StatementList({
   onAskSettle,
   onSettle,
   undo,
+  renderExpenses,
 }: StatementListProps) {
   const formatMoney = useMoneyFormatter();
   const t = useTranslations('creditCards.detail');
@@ -107,22 +143,6 @@ export function StatementList({
                         );
                       })
                     : null}
-                  {statement.installments.map((installment) => (
-                    <span
-                      key={`${installment.purchaseId}-${String(installment.number)}`}
-                      className="mt-1 block text-sm tabular-nums"
-                    >
-                      {t('installmentLine', {
-                        number: installment.number,
-                        count: installment.count,
-                        amount: formatMoney(
-                          BigInt(installment.amount),
-                          installment.currency,
-                          locale,
-                        ),
-                      })}
-                    </span>
-                  ))}
                 </>
               }
               trailing={
@@ -144,6 +164,9 @@ export function StatementList({
                 </span>
               }
             />
+            <StatementExpensesFold period={label}>
+              {renderExpenses(statement)}
+            </StatementExpensesFold>
             {owed && settlingId !== statement.id ? (
               <div className="flex flex-wrap gap-2 pb-3">
                 <Link

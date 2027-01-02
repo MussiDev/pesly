@@ -826,7 +826,6 @@
       "daysConflict": "Con ese día de cierre el resumen abierto cerraría antes que el anterior.",
       "addPurchase": "Agregar compra",
       "importStatement": "Importar un resumen",
-      "installmentLine": "Cuota {number} de {count}: {amount}",
       "payStatement": "Pagar resumen",
       "paymentLine": "{currency}: {status}, pagado {amount}",
       "paymentStatus": {
@@ -1018,12 +1017,24 @@
     "recent": {
       "title": "Compras recientes",
       "all": "Ver todas",
-      "purchase": "Compra",
-      "date": "Fecha",
-      "amount": "Importe",
-      "untitled": "Compra",
-      "installments": "En {count} cuotas",
       "empty": "Todavía no hay compras con esta tarjeta."
+    },
+    "expenses": {
+      "toggle": "Ver gastos",
+      "toggleLabel": "Ver gastos de {period}",
+      "label": "Gastos de {period}",
+      "empty": "Este resumen no tiene gastos.",
+      "unavailable": "Por ahora no podemos mostrar acá los gastos en un pago de este resumen.",
+      "seeMovements": "Ver movimientos",
+      "more": "Ver más ({count})",
+      "untitled": "Sin descripción",
+      "describe": "Agregar descripción",
+      "onlyYours": "Solo tuyo",
+      "refund": "Resta del resumen",
+      "installment": "Cuota {number} de {count}",
+      "installments": "En {count} cuotas",
+      "seePurchase": "Ver la compra",
+      "installmentsNotYet": "Las cuotas todavía no se pueden enviar a un grupo."
     }
   },
   "movements": {
