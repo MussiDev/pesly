@@ -10,6 +10,7 @@ import type {
 } from '../../application/ports/budget-version-reader';
 import type { BudgetVersion } from '../../domain/budget';
 import { monthStartOf } from '../../domain/month';
+import { anyOf } from './any-of';
 import { categories } from './foreign-relations';
 import {
   budgets,
@@ -55,7 +56,7 @@ export class DrizzleBudgetVersionReader implements BudgetVersionReader {
         .from(budgetVersions)
         .where(
           and(
-            inArray(budgetVersions.budgetId, budgetIds),
+            anyOf(budgetVersions.budgetId, budgetIds),
             scopedTo(scope, { owner: budgetVersions.ownerId }),
             lte(budgetVersions.effectiveFrom, monthStartOf(month)),
           ),
@@ -95,14 +96,14 @@ export class DrizzleBudgetVersionReader implements BudgetVersionReader {
         categoryId: budgetVersionCategories.categoryId,
       })
       .from(budgetVersionCategories)
-      .where(inArray(budgetVersionCategories.versionId, versionIds));
+      .where(anyOf(budgetVersionCategories.versionId, versionIds));
     const percents = await this.db
       .select({
         versionId: budgetVersionThresholds.versionId,
         percent: budgetVersionThresholds.percent,
       })
       .from(budgetVersionThresholds)
-      .where(inArray(budgetVersionThresholds.versionId, versionIds))
+      .where(anyOf(budgetVersionThresholds.versionId, versionIds))
       .orderBy(asc(budgetVersionThresholds.percent));
 
     // The selected categories and their children, read now and inside the scope, so a

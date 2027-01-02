@@ -1,7 +1,9 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { AccessScope } from '../../../shared/access';
+import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
 import type { AlertCrossing, BudgetAlertStore } from '../../application/ports/budget-alert-store';
+import { anyOf } from './any-of';
 import { notices, users } from './foreign-relations';
 import { budgetAlertMarks } from './schema';
 
@@ -25,7 +27,8 @@ export class DrizzleBudgetAlertStore implements BudgetAlertStore {
     private readonly renderText: RenderAlertText,
   ) {}
 
-  async publish(scope: AccessScope, crossings: readonly AlertCrossing[]): Promise<number> {
+  async publish(scope: AccessScope, crossed: readonly AlertCrossing[]): Promise<number> {
+    const crossings = await this.withoutMark(scope, crossed);
     if (crossings.length === 0) return 0;
     return this.db.transaction(async (tx) => {
       const [owner] = await tx
@@ -76,5 +79,35 @@ export class DrizzleBudgetAlertStore implements BudgetAlertStore {
         .returning({ id: notices.id });
       return created.length;
     });
+  }
+
+  /**
+   * A crossed threshold stays crossed for the rest of the month, so almost every expense finds only
+   * marks that exist. Reading them costs far less than inserting every crossing again to have the
+   * unique key refuse it; the key still decides between two saves that cross at the same time.
+   */
+  private async withoutMark(
+    scope: AccessScope,
+    crossings: readonly AlertCrossing[],
+  ): Promise<AlertCrossing[]> {
+    if (crossings.length === 0) return [];
+    const keyOf = (mark: Pick<AlertCrossing, 'budgetId' | 'month' | 'threshold'>) =>
+      `${mark.budgetId}:${mark.month}:${String(mark.threshold)}`;
+    const marks = await this.db
+      .select({
+        budgetId: budgetAlertMarks.budgetId,
+        month: budgetAlertMarks.month,
+        threshold: budgetAlertMarks.threshold,
+      })
+      .from(budgetAlertMarks)
+      .where(
+        and(
+          scopedTo(scope, { owner: budgetAlertMarks.ownerId }),
+          anyOf(budgetAlertMarks.budgetId, [...new Set(crossings.map((c) => c.budgetId))]),
+          inArray(budgetAlertMarks.month, [...new Set(crossings.map((c) => c.month))]),
+        ),
+      );
+    const marked = new Set(marks.map(keyOf));
+    return crossings.filter((crossing) => !marked.has(keyOf(crossing)));
   }
 }
