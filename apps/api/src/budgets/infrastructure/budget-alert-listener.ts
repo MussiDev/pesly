@@ -26,7 +26,7 @@ export function createBudgetAlertListener(
     clock: options.clock ?? new SystemClock(),
     timeZones: new DrizzleUserTimeZone(db),
     versions: new DrizzleBudgetVersionReader(db),
-    spending: new DrizzleSpendingReader(db),
+    spending: new DrizzleSpendingReader(db, options.clock),
     alerts: new DrizzleBudgetAlertStore(db, options.renderText),
   });
   return {

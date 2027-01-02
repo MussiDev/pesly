@@ -69,7 +69,7 @@ export function createBudgetRoutes({
   logger,
   clock = new SystemClock(),
   versionReader = new DrizzleBudgetVersionReader(db),
-  spendingReader = new DrizzleSpendingReader(db),
+  spendingReader = new DrizzleSpendingReader(db, clock),
 }: BudgetRoutesOptions): RouterFactory {
   const policy = new OwnerOrGroupMemberAccessPolicy(new DenyAllGroupMembershipReader());
   const deps = {

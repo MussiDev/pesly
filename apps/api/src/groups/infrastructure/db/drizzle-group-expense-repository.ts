@@ -15,11 +15,14 @@ import type {
   DeleteGroupExpenseData,
   LinkPayerMovementData,
 } from '../../application/ports/group-expense-repository';
+import type { CardInstallments } from '../../application/ports/card-installments';
 import type { PayerMovementRecorder } from '../../application/ports/payer-movement-recorder';
 import {
   ExpenseAmountNotPositive,
   GroupExpenseAlreadyLinked,
+  GroupExpenseAmountFixed,
   GroupExpenseCategoryInvalid,
+  GroupInstallmentAlreadySent,
   GroupMovementAlreadySent,
   GroupMovementChanged,
   GroupMovementMismatch,
@@ -65,6 +68,8 @@ const CATEGORY_KEY = 'group_expenses_category_id_group_categories_id_fk';
 const AMOUNT_CHECK = 'group_expenses_amount_check';
 const MOVEMENT_LINK_UNIQUE = 'group_expenses_payer_movement_unique';
 
+const INSTALLMENT_UNIQUE = 'group_expenses_installment_unique';
+
 const PRIMARY_KEY = 'group_expenses_pkey';
 
 const expenseColumns = {
@@ -80,6 +85,8 @@ const expenseColumns = {
   splitMode: groupExpenses.splitMode,
   payerMovementId: groupExpenses.payerMovementId,
   adoptedMovement: groupExpenses.adoptedMovement,
+  installmentPurchaseId: groupExpenses.installmentPurchaseId,
+  installmentNumber: groupExpenses.installmentNumber,
   createdAt: groupExpenses.createdAt,
   version: groupExpenses.version,
 };
@@ -109,6 +116,9 @@ function mapWriteError(error: unknown): unknown {
   // A send that lost the race on the link: the unique index backs up the movement row lock.
   if (violatedConstraint(error, '23505') === MOVEMENT_LINK_UNIQUE) {
     return new GroupMovementAlreadySent();
+  }
+  if (violatedConstraint(error, '23505') === INSTALLMENT_UNIQUE) {
+    return new GroupInstallmentAlreadySent();
   }
   return error;
 }
@@ -164,6 +174,7 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
     private readonly db: Database,
     private readonly recorder: PayerMovementRecorder<Tx>,
     private readonly renderNotice?: RenderGroupNoticeText,
+    private readonly installments?: CardInstallments<Tx>,
   ) {}
 
   async saveExpense(data: NewGroupExpense): Promise<SavedExpense> {
@@ -184,6 +195,8 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
         const adopted = data.adoptedMovement;
         let categoryId = data.categoryId;
         let autoCategory: AutomaticCategoryChange | null = null;
+        // The category of what is being sent; undefined when nothing is.
+        let sentCategoryKey: string | null | undefined;
         if (adopted !== null) {
           // The movement row is locked after the group and the members and before any write, so
           // concurrent sends of one movement queue here (spec 05i D2).
@@ -200,14 +213,20 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
             throw new GroupMovementChanged();
           }
           if (movement.linked) throw new GroupMovementAlreadySent();
-          // After every refusal check, so a refused send creates or restores nothing (D18).
-          if (categoryId === null) {
-            categoryId = await findEquivalentCategory(
-              tx,
-              data.groupId,
-              movement.categoryDefaultKey,
-            );
-          }
+          sentCategoryKey = movement.categoryDefaultKey;
+        }
+        const sent = data.installment;
+        if (sent !== undefined) {
+          if (!this.installments) throw new Error('Sending an installment needs its reader');
+          const { userId, purchaseId, number } = sent;
+          const locked = await this.installments.lock(tx, userId, purchaseId, number);
+          if (locked === null) throw new ResourceNotFound();
+          if (locked.amount !== sent.expectedAmount) throw new GroupMovementChanged();
+          sentCategoryKey = locked.categoryDefaultKey;
+        }
+        // After every refusal check, so a refused send creates or restores nothing (D18).
+        if (categoryId === null && sentCategoryKey !== undefined) {
+          categoryId = await findEquivalentCategory(tx, data.groupId, sentCategoryKey);
           if (categoryId === null) {
             const ensured = await ensureDefaultCategory(
               tx,
@@ -235,6 +254,8 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
             createdAt: data.activity.createdAt,
             payerMovementId: adopted?.movementId ?? null,
             adoptedMovement: adopted !== null,
+            installmentPurchaseId: sent?.purchaseId ?? null,
+            installmentNumber: sent?.number ?? null,
           })
           .returning(expenseColumns);
         if (!row) throw new Error('Inserting a group expense returned no row');
@@ -321,7 +342,8 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
           throw new GroupMovementMismatch();
         }
         // Two requests for the same expense queue on the row lock: the loser finds it linked.
-        if (row.payerMovementId !== null) throw new GroupExpenseAlreadyLinked();
+        if (row.payerMovementId !== null || row.installmentPurchaseId !== null)
+          throw new GroupExpenseAlreadyLinked();
         const [payer] = await tx
           .select({ userId: groupMembers.userId, leftAt: groupMembers.leftAt })
           .from(groupMembers)
@@ -362,6 +384,9 @@ export class DrizzleGroupExpenseRepository implements GroupExpenseRepository {
           data.baseVersion,
         );
         const { stored, payerUserId } = locked;
+        if (stored.installmentPurchaseId && data.amount !== stored.amount) {
+          throw new GroupExpenseAmountFixed();
+        }
         const newShares = data.shares.map((share) => ({
           memberId: share.memberId,
           amount: share.amount,

@@ -78,6 +78,7 @@ import { SettleStatement } from '../../application/settle-statement';
 import { UpdateCreditCardDays } from '../../application/update-credit-card-days';
 import { UpdateInstallmentPurchase } from '../../application/update-installment-purchase';
 import { UpdateStatementDates } from '../../application/update-statement-dates';
+import { DrizzleCardGroupParts } from '../db/drizzle-card-group-parts';
 import { DrizzleCardContents } from '../db/drizzle-card-contents';
 import { DrizzleCreditCardRepository } from '../db/drizzle-credit-card-repository';
 import { DrizzleDebitAccounts } from '../db/drizzle-debit-accounts';
@@ -186,6 +187,7 @@ export function createCreditCardRoutes({
     timeZones: new DrizzleUserTimeZone(db),
     clock,
   };
+  const groupParts = new DrizzleCardGroupParts(db);
   const createCard = new CreateCreditCard(deps);
   const listCards = new ListCreditCards(deps);
   const getCard = new GetCreditCard(deps);
@@ -334,8 +336,11 @@ export function createCreditCardRoutes({
         { params: creditCardIdParamsSchema, response: listStatementsResponseSchema },
         async ({ params }, { res, auth }) => {
           const scope = await scopeOf(policy, auth, 'write');
-          const statements = await listStatements.execute(scope, params.id);
-          res.json({ items: statements.map(presentStatement) });
+          const [statements, parts] = await Promise.all([
+            listStatements.execute(scope, params.id),
+            groupParts.ofCard(scope, params.id),
+          ]);
+          res.json({ items: statements.map((statement) => presentStatement(statement, parts)) });
         },
       ),
     );
@@ -346,8 +351,11 @@ export function createCreditCardRoutes({
         { params: statementParamsSchema, response: listStatementExpensesResponseSchema },
         async ({ params }, { res, auth }) => {
           const scope = await scopeOf(policy, auth, 'read');
-          const items = await listStatementExpenses.execute(scope, params.id, params.statementId);
-          res.json(presentStatementExpenses(items));
+          const [items, parts] = await Promise.all([
+            listStatementExpenses.execute(scope, params.id, params.statementId),
+            groupParts.ofCard(scope, params.id),
+          ]);
+          res.json(presentStatementExpenses(items, parts));
         },
       ),
     );
@@ -586,7 +594,11 @@ export function createCreditCardRoutes({
         { params: creditCardIdParamsSchema, response: listInstallmentPurchasesResponseSchema },
         async ({ params }, { res, auth }) => {
           const scope = await scopeOf(policy, auth, 'read');
-          res.json(presentInstallmentPurchaseList(await listPurchases.execute(scope, params.id)));
+          const [purchases, parts] = await Promise.all([
+            listPurchases.execute(scope, params.id),
+            groupParts.ofCard(scope, params.id),
+          ]);
+          res.json(presentInstallmentPurchaseList(purchases, parts));
         },
       ),
     );

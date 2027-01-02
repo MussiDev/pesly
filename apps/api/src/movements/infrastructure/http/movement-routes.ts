@@ -210,17 +210,19 @@ export function createMovementRoutes({
     { createMovement, movements, limiter, clock, reportReleaseFailure },
     deviceWriteLimit,
   );
-  const outside = new ReportsSpendingOutsideList(db, new DrizzleUserPreferences(db));
+  const outside = new ReportsSpendingOutsideList(db, new DrizzleUserPreferences(db), clock);
+  const groupPayments = new DrizzleReceivedGroupPayments(db, new DrizzleUserPreferences(db));
   const listMovements = new ListMovements({
     movements,
     preferences: new DrizzleUserPreferences(db),
     outside,
-    groupPayments: new DrizzleReceivedGroupPayments(db, new DrizzleUserPreferences(db)),
+    groupPayments,
   });
   const summarizeMovements = new SummarizeMovements({
-    summaries: new DrizzleMovementSummaryReader(db),
+    summaries: new DrizzleMovementSummaryReader(db, clock),
     preferences: new DrizzleUserPreferences(db),
     outside,
+    groupPayments,
   });
   const getMovement = new GetMovement({ movements });
   const updateMovement = new UpdateMovement({
@@ -278,7 +280,11 @@ export function createMovementRoutes({
         { query: movementSummaryQuerySchema, response: movementSummaryResponseSchema },
         async ({ query }, { res, auth }) => {
           const scope = await scopeOf(policy, auth, 'read');
-          res.json(presentMovementSummary(await summarizeMovements.execute(scope, query)));
+          const [rows, groups] = await Promise.all([
+            summarizeMovements.execute(scope, query),
+            summarizeMovements.groups(scope, query),
+          ]);
+          res.json(presentMovementSummary(rows, groups));
         },
       ),
     );

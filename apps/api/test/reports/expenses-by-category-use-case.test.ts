@@ -57,6 +57,10 @@ class FakeFlows implements FlowReader {
     return Promise.resolve(this.data.personal ?? []);
   }
 
+  groupLines(): Promise<[]> {
+    return Promise.resolve([]);
+  }
+
   shareRows(): Promise<ShareFlowRow[]> {
     this.calls.push('shares');
     return Promise.resolve(this.data.shares ?? []);

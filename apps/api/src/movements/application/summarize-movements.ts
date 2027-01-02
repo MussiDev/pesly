@@ -1,13 +1,15 @@
 import type { AccessScope } from '../../shared/access';
 import { toMovementFilters, type MovementFilterOptions } from './movement-filter-options';
 import type { MovementSummaryReader, MovementSummaryRow } from './ports/movement-summary-reader';
-import type { SpendingOutsideList } from './ports/spending-outside-list';
+import type { ReceivedGroupPayments } from './ports/received-group-payments';
+import type { GroupSummaryRow, SpendingOutsideList } from './ports/spending-outside-list';
 import type { UserPreferences } from './ports/user-preferences';
 
 export interface SummarizeMovementsDependencies {
   summaries: MovementSummaryReader;
   preferences: UserPreferences;
   outside: SpendingOutsideList;
+  groupPayments: ReceivedGroupPayments;
 }
 
 /**
@@ -37,5 +39,18 @@ export class SummarizeMovements {
       }
     }
     return [...merged.values()];
+  }
+
+  /**
+   * What the groups add for the same filters. A text search keeps only the payments it lists.
+   */
+  async groups(
+    scope: AccessScope<'read'>,
+    options: MovementFilterOptions,
+  ): Promise<GroupSummaryRow[]> {
+    if (options.q === undefined) return this.deps.outside.groupAmounts(scope, options);
+    const found = await this.deps.groupPayments.list(scope, options);
+    if (found.length === 0) return [];
+    return this.deps.outside.groupAmounts(scope, options, new Set(found.map(({ id }) => id)));
   }
 }

@@ -10,13 +10,14 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { accounts, movements, users } from './foreign-relations';
+import { accounts, installments, movements, users } from './foreign-relations';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -229,6 +230,10 @@ export const groupExpenses = pgTable(
     version: integer('version').notNull().default(1),
     // True only when the expense adopted an existing movement (spec 05i D5): deleting it keeps the movement.
     adoptedMovement: boolean('adopted_movement').notNull().default(false),
+    // The card installment this expense was sent from. The purchase already counts as the payer's
+    // spending, so such an expense never has a payer movement too.
+    installmentPurchaseId: uuid('installment_purchase_id'),
+    installmentNumber: smallint('installment_number'),
   },
   (table) => [
     check('group_expenses_version_check', sql`${table.version} >= 1`),
@@ -259,6 +264,19 @@ export const groupExpenses = pgTable(
       table.id.desc(),
     ),
     index('group_expenses_payer_idx').on(table.payerMemberId),
+    check(
+      'group_expenses_installment_check',
+      sql`(${table.installmentPurchaseId} is null) = (${table.installmentNumber} is null) and (${table.installmentPurchaseId} is null or ${table.payerMovementId} is null)`,
+    ),
+    foreignKey({
+      name: 'group_expenses_installment_fk',
+      columns: [table.installmentPurchaseId, table.installmentNumber],
+      foreignColumns: [installments.purchaseId, installments.number],
+    }).onDelete('set null'),
+    // An installment is sent once.
+    uniqueIndex('group_expenses_installment_unique')
+      .on(table.installmentPurchaseId, table.installmentNumber)
+      .where(sql`${table.installmentPurchaseId} is not null`),
     // One expense per movement; also serves the `not exists` probe that leaves a payer movement out
     // of the budgets' personal spending (spec 05i D2).
     uniqueIndex('group_expenses_payer_movement_unique')

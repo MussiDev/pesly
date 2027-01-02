@@ -318,6 +318,8 @@ export class DrizzleDataExportReader implements DataExportReader {
         amount: groupExpenses.amount,
         myShare: sql<string>`coalesce(${groupExpenseShares.amount}, 0)::text`,
         paidByMe: sql<boolean>`${groupExpenses.payerMemberId} = ${groupMembers.id}`,
+        purchaseId: groupExpenses.installmentPurchaseId,
+        number: groupExpenses.installmentNumber,
       })
       .from(groupMembers)
       .innerJoin(groups, eq(groups.id, groupMembers.groupId))
@@ -342,7 +344,13 @@ export class DrizzleDataExportReader implements DataExportReader {
         ),
       )
       .orderBy(asc(groupExpenses.occurredAt), asc(groupExpenses.id));
-    return rows.map((row) => ({ ...row, myShare: BigInt(row.myShare) }));
+    return rows.map(({ purchaseId, number, ...row }) => ({
+      ...row,
+      myShare: BigInt(row.myShare),
+      // Another member's purchase never leaves.
+      installment:
+        row.paidByMe && purchaseId !== null && number !== null ? { purchaseId, number } : null,
+    }));
   }
 
   private async recurringPayments(scope: AccessScope): Promise<ExportData['recurringPayments']> {

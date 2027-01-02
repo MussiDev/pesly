@@ -5,3 +5,4 @@ export { movements } from '../../../movements/infrastructure/db/schema';
 export { accounts } from '../../../accounts/infrastructure/db/schema';
 export { categories } from '../../../categories/infrastructure/db/schema';
 export { notices } from '../../../notices/infrastructure/db/schema';
+export { installments } from '../../../credit-cards/infrastructure/db/schema';

@@ -1,3 +1,4 @@
+import { groupAmountsSchema } from '../groups/group-amounts';
 import { z } from 'zod';
 import { ACCOUNT_CURRENCIES } from '../accounts/account';
 import { exactIntegerStringSchema } from '../money';
@@ -97,6 +98,16 @@ export const dashboardMonthSchema = z.object({
   unconvertedInstallmentCount: z.number().int().min(0),
   /** Absent in the previous release. */
   unconvertedRefundCount: z.number().int().min(0).default(0),
+  /**
+   * What the groups add to the month. `income`, `net` and their changes above leave it out, for the
+   * previous release; these changes include it. Absent when neither month has any.
+   */
+  groups: groupAmountsSchema
+    .extend({
+      change: z.object({ income: percentChangeSchema, net: percentChangeSchema }),
+      unconvertedCount: z.number().int().min(0),
+    })
+    .optional(),
   /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
   pendingCard: z.object({
     /** Null when the answer is from the previous release, which did not send it. */

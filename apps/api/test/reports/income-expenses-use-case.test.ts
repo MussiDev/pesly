@@ -9,6 +9,7 @@ import type {
   PersonalFlowRow,
   ShareFlowRow,
 } from '../../src/reports/application/ports/flow-reader';
+import type { GroupLine } from '../../src/reports/domain/group-lines';
 import type { ReportPreferences } from '../../src/reports/application/ports/report-preferences';
 import type { AccessScope } from '../../src/shared/access';
 import { readScope } from '../movements/db-fixtures';
@@ -26,12 +27,17 @@ class FakeFlowReader implements FlowReader {
   personal: PersonalFlowRow[] = [];
   shares: ShareFlowRow[] = [];
   installments: InstallmentFlowRow[] = [];
+  lines: GroupLine[] = [];
   failure: Error | null = null;
 
   personalRows(_scope: AccessScope, window: FlowWindow): Promise<PersonalFlowRow[]> {
     this.windows.push(window);
     if (this.failure) return Promise.reject(this.failure);
     return Promise.resolve(this.personal);
+  }
+
+  groupLines(): Promise<GroupLine[]> {
+    return Promise.resolve(this.lines);
   }
 
   shareRows(): Promise<ShareFlowRow[]> {

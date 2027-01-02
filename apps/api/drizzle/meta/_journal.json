@@ -323,6 +323,13 @@
       "when": 1798853891804,
       "tag": "0046_settlement_receiver_account",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798858089729,
+      "tag": "0047_group_expense_installment",
+      "breakpoints": true
     }
   ]
 }

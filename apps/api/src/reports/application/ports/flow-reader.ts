@@ -1,6 +1,7 @@
 import type { AccessScope } from '../../../shared/access';
 import type { FlowCurrency } from '../../domain/conversion';
 import type { TopCategory } from '../../domain/flows';
+import type { GroupLineReader } from './group-line-reader';
 
 /** Half-open `[from, before)` instants, the zone that buckets months, and the optional filters. */
 export interface FlowWindow {
@@ -82,7 +83,7 @@ export interface DayRange {
  * are minor units of the row currency, unconverted; conversion is the domain's job. The use cases
  * call `shareRows` and `installmentRows` only when `accountId` and `tag` are both unset.
  */
-export interface FlowReader {
+export interface FlowReader extends GroupLineReader {
   personalRows(scope: AccessScope, window: FlowWindow): Promise<PersonalFlowRow[]>;
   shareRows(scope: AccessScope, window: FlowWindow): Promise<ShareFlowRow[]>;
   /**

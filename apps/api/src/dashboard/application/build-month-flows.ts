@@ -2,10 +2,13 @@ import { localDayBounds } from '@pesly/shared';
 import {
   convertRefunds,
   convertRows,
+  groupAmountsByMonth,
   matchShareCategory,
+  noGroupAmounts,
   type FlowPart,
   type FlowReader,
   type FlowWindow,
+  type GroupAmounts,
 } from '../../reports';
 import type { AccessScope } from '../../shared/access';
 import type { DueStatement } from '../domain/agenda';
@@ -31,6 +34,12 @@ export interface MonthFlowsInsight extends MonthFlowsCategory {
   changePercent: number | null;
 }
 
+export interface MonthGroups extends GroupAmounts {
+  /** The changes of the month with the groups in both months. */
+  change: { income: number | null; net: number | null };
+  unconvertedCount: number;
+}
+
 export interface MonthFlowsResult {
   month: {
     from: string;
@@ -42,6 +51,8 @@ export interface MonthFlowsResult {
     unconvertedShareCount: number;
     unconvertedInstallmentCount: number;
     unconvertedRefundCount: number;
+    /** What the groups add; `income`, `net` and `change` leave it out. Null when there is nothing. */
+    groups: MonthGroups | null;
     /** Still owed on the card statements due this month: money to pay, not spending (P-08). */
     pendingCard: PendingCard;
   };
@@ -82,22 +93,32 @@ export async function buildMonthFlows(
   const mainWindow: FlowWindow = { ...main, timeZone };
   const previousWindow: FlowWindow = { ...previous, timeZone };
 
-  const [personal, shares, previousPersonal, previousShares, installments, refunds, known, owed] =
-    await Promise.all([
-      flows.personalRows(scope, mainWindow),
-      flows.shareRows(scope, mainWindow),
-      flows.personalRows(scope, previousWindow),
-      flows.shareRows(scope, previousWindow),
-      // The previous span is part of the wide one: one read answers both.
-      flows.installmentRows(
-        scope,
-        { from: historyFrom, to: context.today },
-        { from: periods.previousFrom, to: periods.previousTo },
-      ),
-      flows.refundRows(scope, mainWindow, previous),
-      flows.topCategories(scope),
-      owedStatements,
-    ]);
+  const [
+    personal,
+    shares,
+    previousPersonal,
+    previousShares,
+    installments,
+    refunds,
+    known,
+    owed,
+    lines,
+  ] = await Promise.all([
+    flows.personalRows(scope, mainWindow),
+    flows.shareRows(scope, mainWindow),
+    flows.personalRows(scope, previousWindow),
+    flows.shareRows(scope, previousWindow),
+    // The previous span is part of the wide one: one read answers both.
+    flows.installmentRows(
+      scope,
+      { from: historyFrom, to: context.today },
+      { from: periods.previousFrom, to: periods.previousTo },
+    ),
+    flows.refundRows(scope, mainWindow, previous),
+    flows.topCategories(scope),
+    owedStatements,
+    flows.groupLines(scope),
+  ]);
   const byId = new Map(known.map((category) => [category.id, category]));
   const requireKnown = (id: string): void => {
     if (!byId.has(id)) throw new RangeError(`Top-level category ${id} is missing`);
@@ -203,6 +224,41 @@ export async function buildMonthFlows(
   const net = month.income - month.expenses;
   const previousNet = fold.previous.income - fold.previous.expenses;
 
+  const current = localDayBounds(periods.first, context.today, timeZone);
+  const groupsIn = (span: { from: Date; before: Date }, month: string) => {
+    const { byMonth, unconvertedCount } = groupAmountsByMonth(
+      lines,
+      { ...span, timeZone },
+      displayCurrency,
+    );
+    return { amounts: byMonth.get(month), unconvertedCount };
+  };
+  const nowGroups = groupsIn(current, periods.month);
+  const beforeGroups = groupsIn(previous, periods.previousMonth);
+  const withGroups = (income: bigint, spent: bigint, amounts = noGroupAmounts()) => ({
+    income: income + amounts.received,
+    net: income + amounts.received + amounts.compensated - spent - amounts.paidForOthers,
+  });
+  const nowTotals = withGroups(month.income, month.expenses, nowGroups.amounts);
+  const beforeTotals = withGroups(
+    fold.previous.income,
+    fold.previous.expenses,
+    beforeGroups.amounts,
+  );
+  const groups: MonthGroups | null =
+    nowGroups.amounts === undefined &&
+    beforeGroups.amounts === undefined &&
+    nowGroups.unconvertedCount === 0
+      ? null
+      : {
+          ...(nowGroups.amounts ?? noGroupAmounts()),
+          change: {
+            income: jsonChange(nowTotals.income, beforeTotals.income),
+            net: jsonChange(nowTotals.net, beforeTotals.net),
+          },
+          unconvertedCount: nowGroups.unconvertedCount,
+        };
+
   const describe = (categoryId: string | null) => {
     const category = categoryId === null ? undefined : byId.get(categoryId);
     return { categoryId, name: category?.name ?? null, defaultKey: category?.defaultKey ?? null };
@@ -223,6 +279,7 @@ export async function buildMonthFlows(
       unconvertedShareCount,
       unconvertedInstallmentCount,
       unconvertedRefundCount,
+      groups,
       pendingCard: pendingCardOf(owed, periods.first, periods.monthEnd),
     },
     categories: month.categories.map((row) => ({

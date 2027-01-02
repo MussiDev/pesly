@@ -7,8 +7,12 @@ import {
   type MovementSummaryResponse,
 } from '@pesly/shared';
 import type { MovementSummaryRow } from '../../application/ports/movement-summary-reader';
+import { presentGroupAmounts } from '../../../reports';
 import type { GroupPaymentRow } from '../../application/ports/received-group-payments';
-import type { InstallmentPurchaseRow } from '../../application/ports/spending-outside-list';
+import type {
+  GroupSummaryRow,
+  InstallmentPurchaseRow,
+} from '../../application/ports/spending-outside-list';
 import type { Movement } from '../../domain/movement';
 
 /** The only place where `bigint` becomes a decimal string and an instant an ISO 8601 UTC string. */
@@ -90,8 +94,9 @@ export function presentMovementList(
       ...purchase,
       amount: formatMinorUnitsString(purchase.amount),
     })),
-    groupPayments: list.groupPayments.map((payment) => ({
+    groupPayments: list.groupPayments.map(({ returned, ...payment }) => ({
       ...payment,
+      ...(returned === undefined ? {} : { returned: formatMinorUnitsString(returned) }),
       amount: formatMinorUnitsString(payment.amount),
       occurredAt: payment.occurredAt.toISOString(),
     })),
@@ -108,6 +113,7 @@ export function presentMovementDetail(detail: {
 
 export function presentMovementSummary(
   rows: readonly MovementSummaryRow[],
+  groups: readonly GroupSummaryRow[],
 ): MovementSummaryResponse {
   return {
     rows: rows.map((row) => ({
@@ -117,5 +123,13 @@ export function presentMovementSummary(
       amount: formatMinorUnitsString(row.amount),
       count: row.count,
     })),
+    ...(groups.length === 0
+      ? {}
+      : {
+          groups: groups.map(({ currency, ...amounts }) => ({
+            currency,
+            ...presentGroupAmounts(amounts),
+          })),
+        }),
   };
 }

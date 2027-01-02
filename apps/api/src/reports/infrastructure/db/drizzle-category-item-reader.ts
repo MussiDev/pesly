@@ -10,6 +10,7 @@ import type {
   PersonalItemRow,
   ShareItemRow,
 } from '../../application/ports/category-item-reader';
+import type { Clock } from '../../application/ports/clock';
 import type { DayRange, FlowWindow } from '../../application/ports/flow-reader';
 import { instant, personalConditions } from './flow-conditions';
 import {
@@ -24,6 +25,8 @@ import {
   installments,
   movements,
 } from './foreign-relations';
+import { SharedExpenseReader } from './shared-expenses';
+import { countedShare, spentOfInstallment } from './spending-rule';
 
 const dayIn = (column: AnyPgColumn, timeZone: string) =>
   sql<string>`to_char(${column} at time zone ${databaseTimeZone(timeZone)}, 'YYYY-MM-DD')`;
@@ -32,13 +35,21 @@ const topOf = sql`coalesce(${categories.parentId}, ${categories.id})`;
 
 /** The reads of `DrizzleFlowReader`, one item per row and narrowed to one category. */
 export class DrizzleCategoryItemReader implements CategoryItemReader {
-  constructor(private readonly db: Database) {}
+  private readonly shared: SharedExpenseReader;
+
+  constructor(
+    private readonly db: Database,
+    clock?: Clock,
+  ) {
+    this.shared = new SharedExpenseReader(db, clock);
+  }
 
   async personalItems(
     scope: AccessScope,
     window: FlowWindow,
     topCategoryId: string,
   ): Promise<PersonalItemRow[]> {
+    const shared = await this.shared.cardSpending(scope);
     const rows = await this.db
       .select({
         movementId: movements.id,
@@ -62,7 +73,7 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
       )
       .where(
         and(
-          personalConditions(this.db, scope, window),
+          personalConditions(this.db, scope, window, shared),
           eq(movements.type, 'expense'),
           sql`${topOf} = ${topCategoryId}`,
         ),
@@ -93,6 +104,7 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
     days: DayRange,
     topCategoryId: string,
   ): Promise<InstallmentItemRow[]> {
+    const spent = spentOfInstallment(await this.shared.cardSpending(scope));
     const rows = await this.db
       .select({
         purchaseId: installmentPurchases.id,
@@ -104,7 +116,7 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
         categoryName: categories.name,
         categoryDefaultKey: categories.defaultKey,
         currency: installmentPurchases.currency,
-        sum: sql<string>`sum(${installments.amount})::text`,
+        sum: sql<string>`sum(${spent})::text`,
       })
       .from(installments)
       .innerJoin(
@@ -142,6 +154,7 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
 
   async shareItems(scope: AccessScope, window: FlowWindow): Promise<ShareItemRow[]> {
     assertIssuedScope(scope);
+    const shared = await this.shared.cardSpending(scope);
     // The same reach as `DrizzleFlowReader.shareRows`: only through the caller's member rows.
     const rows = await this.db
       .select({
@@ -177,6 +190,7 @@ export class DrizzleCategoryItemReader implements CategoryItemReader {
         and(
           eq(groupMembers.userId, scope.userId),
           sql`${groupExpenseShares.amount} > 0`,
+          ...countedShare(shared),
           gte(groupExpenses.occurredAt, instant(window.from)),
           lt(groupExpenses.occurredAt, instant(window.before)),
         ),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AccessScope } from '../../src/shared/access';
-import type { FlowReader, FlowWindow, TopCategory } from '../../src/reports';
+import type { FlowReader, FlowWindow, GroupLine, TopCategory } from '../../src/reports';
 import type {
   DayRange,
   InstallmentFlowRow,
@@ -97,6 +97,7 @@ interface Fixture {
   previousInstallments?: InstallmentFlowRow[];
   refunds?: RefundFlowRow[];
   previousRefunds?: RefundFlowRow[];
+  groupLines?: GroupLine[];
   categories?: TopCategory[];
 }
 
@@ -169,6 +170,10 @@ class FakeFlows implements FlowReader {
   topCategories(): Promise<TopCategory[]> {
     this.calls.categories += 1;
     return Promise.resolve(this.fixture.categories ?? CATEGORIES);
+  }
+
+  groupLines(): Promise<GroupLine[]> {
+    return Promise.resolve(this.fixture.groupLines ?? []);
   }
 }
 
@@ -486,6 +491,7 @@ describe('buildMonthFlows', () => {
       installmentRows: () => Promise.resolve([]),
       refundRows: () => Promise.resolve([]),
       topCategories: () => Promise.resolve([]),
+      groupLines: () => Promise.resolve([]),
     };
     const context = await prepareDashboard(
       { clock: new FixedClock(NOW), preferences: new FakePreferences() },
