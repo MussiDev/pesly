@@ -111,14 +111,18 @@ describe('DrizzleCryptoPriceRepository.storeAndApply', () => {
   it('touches updated_at only on the holdings it prices', async () => {
     const priced = await crypto('btc');
     const untouched = await crypto('sol');
-    const before = await holdingPrice(connection.pool, untouched);
+    // A known old time: the insert and the update may fall in the same millisecond.
+    await connection.pool.query('update holdings set updated_at = $1 where id = any($2::uuid[])', [
+      T0,
+      [priced, untouched],
+    ]);
 
     await repository.storeAndApply([{ symbol: 'btc', unitPrice: 100n }], T1);
 
     expect((await holdingPrice(connection.pool, priced)).updatedAt.getTime()).toBeGreaterThan(
-      before.updatedAt.getTime(),
+      T0.getTime(),
     );
-    expect((await holdingPrice(connection.pool, untouched)).updatedAt).toEqual(before.updatedAt);
+    expect((await holdingPrice(connection.pool, untouched)).updatedAt).toEqual(T0);
   });
 
   it('keeps the price, source and time of a manual holding while the market price is stored (AC-05)', async () => {
