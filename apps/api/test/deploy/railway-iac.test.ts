@@ -261,15 +261,15 @@ describe('Railway Infrastructure as Code definition', () => {
     expect(database?.type).toBe('database');
   });
 
-  it('deploys every application service from the main branch of the repository', () => {
+  it('deploys every application service from the main branch of the repository, once its GitHub checks pass', () => {
     for (const name of APP_SERVICES) {
       expect(serviceNamed(name).source, name).toMatchObject({
         type: 'github',
         repo: 'MussiDev/pesly',
         branch: 'main',
+        checkSuites: true,
       });
     }
-    expect(serviceNamed('argent-api').source?.checkSuites).toBe(true);
   });
 
   it('caps every application container, at least twice its V8 heap, and leaves the database unset', () => {

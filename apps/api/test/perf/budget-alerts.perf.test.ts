@@ -20,11 +20,15 @@ import { removeDataset, seedDataset } from './movements-seed';
 /**
  * NFR-02 benchmark of the budget alert evaluation (06d): the time it adds to `POST /movements`
  * for 50 budgets that all cover the category of the expense, 100,000 real movements, half of the
- * budgets with rollover on. The same request is measured with the evaluation off and on, and
- * the difference at p95 is the added time. Timing dependent: run it with `pnpm test:perf`.
+ * budgets with rollover on. The same request is measured with the evaluation off and on in
+ * alternating rounds; each round gives the difference at p95 and their median is the added time, so
+ * a runner that slows down for a moment spoils one round and not the result. Timing dependent: run
+ * it with `pnpm test:perf`.
  */
 
-const REQUESTS = 300;
+const ROUNDS = 11;
+/** Per round, with the evaluation off and again with it on. */
+const REQUESTS = 100;
 const WARM_UP_REQUESTS = 20;
 const CONNECTIONS = 8;
 const MAX_ADDED_P95_MS = 150;
@@ -33,8 +37,8 @@ const TIME_ZONE = 'America/Cordoba';
 const PASSWORD = 'a long enough passphrase';
 const EMAIL = 'perf-budget-alerts@example.com';
 const RAISED_WRITE_LIMIT = 100_000;
-/** Each of the 640 expenses adds a thousandth of what the category already holds this month. */
-const SHARE_DIVISOR = 1000n;
+/** Each of the 2,240 expenses adds a two-thousandth of what the category already holds this month. */
+const SHARE_DIVISOR = 2000n;
 
 let connection: DatabaseConnection;
 let pool: pg.Pool;
@@ -280,16 +284,22 @@ describe('budget alert evaluation latency (NFR-02)', () => {
     const urlOff = await listen(harnessOff.app);
     const urlOn = await listen(harnessOn.app);
 
-    const measure = async (url: string) => {
-      const warmUp = await load(url, cookie, body, WARM_UP_REQUESTS);
-      expect(Object.fromEntries(warmUp.statuses)).toEqual({ 201: WARM_UP_REQUESTS });
-      return load(url, cookie, body, REQUESTS);
+    const p95Of = async (url: string, amount: number) => {
+      const { statuses, latencies } = await load(url, cookie, body, amount);
+      expect(Object.fromEntries(statuses)).toEqual({ 201: amount });
+      return percentile(latencies, 95);
     };
-    const off = await measure(urlOff);
+    await p95Of(urlOff, WARM_UP_REQUESTS);
     // The control: with the evaluation off nothing is published, so an `on` run that publishes
     // is not publishing because of the seed.
     expect(await budgetAlertNotices(userId)).toBe(0);
-    const on = await measure(urlOn);
+    await p95Of(urlOn, WARM_UP_REQUESTS);
+    const rounds: { off: number; on: number; added: number }[] = [];
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const off = await p95Of(urlOff, REQUESTS);
+      const on = await p95Of(urlOn, REQUESTS);
+      rounds.push({ off, on, added: on - off });
+    }
 
     const expected = await expectedNotices(userId, expenseCategoryId);
     const published = await budgetAlertNotices(userId);
@@ -302,18 +312,20 @@ describe('budget alert evaluation latency (NFR-02)', () => {
       [userId, expenseCategoryId, (initial / SHARE_DIVISOR).toString()],
     );
 
-    const p95Off = percentile(off.latencies, 95);
-    const p95On = percentile(on.latencies, 95);
-    const added = p95On - p95Off;
+    const median = (key: 'off' | 'on' | 'added') =>
+      percentile(
+        rounds.map((round) => round[key]),
+        50,
+      );
+    const added = median('added');
+    const tenths = (ms: number) => Math.round(ms * 10) / 10;
     console.log(
-      `[NFR-02] budget alerts: ${on.latencies.length} requests, p95 off = ${Math.round(p95Off * 10) / 10} ms, ` +
-        `p95 on = ${Math.round(p95On * 10) / 10} ms, added = ${Math.round(added * 10) / 10} ms ` +
-        `(limit ${MAX_ADDED_P95_MS} ms), notices = ${published} (SQL control ${expected})`,
+      `[NFR-02] budget alerts: ${ROUNDS} rounds of ${REQUESTS} requests, p95 off = ${tenths(median('off'))} ms, ` +
+        `p95 on = ${tenths(median('on'))} ms, added = ${tenths(added)} ms ` +
+        `[${rounds.map((round) => tenths(round.added)).join(', ')}] (limit ${MAX_ADDED_P95_MS} ms), notices = ${published} (SQL control ${expected})`,
     );
 
-    expect(Object.fromEntries(off.statuses)).toEqual({ 201: REQUESTS });
-    expect(Object.fromEntries(on.statuses)).toEqual({ 201: REQUESTS });
-    expect(stored.rows[0]?.n).toBe(String(2 * (WARM_UP_REQUESTS + REQUESTS)));
+    expect(stored.rows[0]?.n).toBe(String(2 * (WARM_UP_REQUESTS + ROUNDS * REQUESTS)));
     expect(failures).toEqual([]);
     // Neither none nor all: the sizing left budgets on both sides of each threshold.
     expect(expected).toBeGreaterThan(0);
