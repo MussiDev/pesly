@@ -43,8 +43,11 @@ function memberOf(
 }
 
 /** Ana (admin), Bob and Carol (members); only Ana and Bob take part in the records. */
-export async function changeWorld(connection: DatabaseConnection): Promise<ChangeWorld> {
-  const api = setupGroupApi(connection);
+export async function changeWorld(
+  connection: DatabaseConnection,
+  setup: { withAccountRoutes?: boolean } = {},
+): Promise<ChangeWorld> {
+  const api = setupGroupApi(connection, setup);
   const ana = await api.makeUser('ana');
   const bob = await api.makeUser('bob');
   const carol = await api.makeUser('carol');

@@ -1,0 +1,4 @@
+ALTER TABLE "group_settlements" ADD COLUMN "receiver_account_id" uuid;--> statement-breakpoint
+ALTER TABLE "group_settlements" ADD CONSTRAINT "group_settlements_receiver_account_id_accounts_id_fk" FOREIGN KEY ("receiver_account_id") REFERENCES "public"."accounts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "group_settlements_receiver_account_idx" ON "group_settlements" USING btree ("receiver_account_id");--> statement-breakpoint
+ALTER TABLE "group_settlements" ADD CONSTRAINT "group_settlements_receiver_account_once_check" CHECK ("group_settlements"."receiver_account_id" is null or "group_settlements"."account_member_id" is distinct from "group_settlements"."to_member_id");

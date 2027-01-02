@@ -395,7 +395,12 @@ describe('RecordSettlement (single)', () => {
       single(s.alice, s.bob, '2500', { accountId: bobArs }),
     );
 
-    expect(saved).toMatchObject({ accountId: bobArs, accountMemberId: s.bob.id });
+    expect(saved.accountId).toBe(bobArs);
+    expect(settlements.settlements.at(-1)).toMatchObject({
+      accountId: bobArs,
+      accountMemberId: s.bob.id,
+      receiverAccountId: null,
+    });
     expect(recorder.movements).toHaveLength(0);
   });
 
@@ -409,7 +414,12 @@ describe('RecordSettlement (single)', () => {
       single(s.alice, s.bob, '2500', { accountId: aliceArs }),
     );
 
-    expect(saved).toMatchObject({ accountId: aliceArs, accountMemberId: s.alice.id });
+    expect(saved.accountId).toBe(aliceArs);
+    expect(settlements.settlements.at(-1)).toMatchObject({
+      accountId: aliceArs,
+      accountMemberId: s.alice.id,
+      receiverAccountId: null,
+    });
     expect(recorder.movements).toHaveLength(0);
   });
 
@@ -608,7 +618,12 @@ describe('RecordSettlement (consolidated)', () => {
       ),
     );
 
-    expect(saved).toMatchObject({ accountId: aliceUsd, accountMemberId: s.alice.id });
+    expect(saved.accountId).toBe(aliceUsd);
+    expect(settlements.settlements.at(-1)).toMatchObject({
+      accountId: aliceUsd,
+      accountMemberId: s.alice.id,
+      receiverAccountId: null,
+    });
   });
 
   it('rejects stale legs with GROUP_SETTLEMENT_STALE (409)', async () => {

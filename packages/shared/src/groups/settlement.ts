@@ -87,6 +87,16 @@ export const updateSettlementRequestSchema = z
 
 export type UpdateSettlementRequest = z.infer<typeof updateSettlementRequestSchema>;
 
+/**
+ * `PUT /groups/:id/settlements/:settlementId/receiver-account`: where the reader's own received
+ * payment entered; null takes it out of their accounts.
+ */
+export const setSettlementAccountRequestSchema = z.strictObject({
+  accountId: z.uuid().nullable(),
+});
+
+export type SetSettlementAccountRequest = z.infer<typeof setSettlementAccountRequestSchema>;
+
 /** `DELETE /groups/:id/settlements/:settlementId?baseVersion=N` (spec D2). */
 export const deleteSettlementQuerySchema = z.strictObject({
   baseVersion: baseVersionQuerySchema,
@@ -134,6 +144,8 @@ export const listSettlementsQuerySchema = z
     cursor: z.string().min(1).max(512).optional(),
     from: occurredAtSchema.optional(),
     to: occurredAtSchema.optional(),
+    /** Only the cash the reader received that somebody else recorded and has no account yet. */
+    missingAccount: z.literal('true').optional(),
   })
   .superRefine(dateRangeRefinement);
 
@@ -181,7 +193,13 @@ export const settlementResponseSchema = z.object({
   legs: z.array(settlementLegResponseSchema),
   occurredAt: z.iso.datetime(),
   createdByMemberId: z.string(),
+  /** The reader's own account; null when they named none, whatever the other party did. */
   accountId: z.string().nullable(),
+  /**
+   * Only for the member who received the cash: where it entered, null while they have not said.
+   * Absent for everybody else and in the previous release, which cannot change it.
+   */
+  receiverAccountId: z.string().nullable().optional(),
   rate: scaledRateStringSchema.nullable(),
   rateSource: settlementRateSourceSchema.nullable(),
   rateType: rateTypeSchema.nullable(),

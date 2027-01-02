@@ -32,12 +32,33 @@ export interface GroupSettlement {
   /** Null when no account was named, or after the account was erased. */
   accountId: string | null;
   accountMemberId: string | null;
+  /** Set by the receiver when somebody else recorded the payment; never beside their `accountId`. */
+  receiverAccountId: string | null;
   rate: bigint | null;
   rateSource: SettlementRateSource | null;
   rateType: RateType | null;
   createdAt: Date;
   /** Starts at 1 and grows by 1 with every change (spec 04e D1). */
   version: number;
+}
+
+/**
+ * A settlement as one member sees it: `accountId` is theirs or null, never the other party's.
+ * `receiverAccountId` is there only for the receiver of cash, null while they have not said where
+ * it entered.
+ */
+export type SettlementView = Omit<GroupSettlement, 'accountMemberId' | 'receiverAccountId'> & {
+  receiverAccountId?: string | null;
+};
+
+export function settlementSeenBy(settlement: GroupSettlement, memberId: string): SettlementView {
+  const { accountMemberId, receiverAccountId, ...shared } = settlement;
+  const named = accountMemberId === memberId ? settlement.accountId : null;
+  if (settlement.toMemberId !== memberId || settlement.amount === 0n) {
+    return { ...shared, accountId: named };
+  }
+  const entered = receiverAccountId ?? named;
+  return { ...shared, accountId: entered, receiverAccountId: entered };
 }
 
 /** The rate a consolidated settlement stores: `automatic` carries its type, `manual` has none. */

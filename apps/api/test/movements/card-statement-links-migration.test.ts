@@ -64,7 +64,13 @@ describe('0043_movement_card_statements migration', () => {
        values ($1, $2, '2026-09', 'ARS', 'recorded', $3)`,
       [card, owner, debit],
     );
-    // 0044 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    // The newest has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(
+      await readFile(
+        `${migrationsFolder}/rollback/0046_settlement_receiver_account.down.sql`,
+        'utf8',
+      ),
+    );
     await client.query(
       await readFile(`${migrationsFolder}/rollback/0045_holding_price_history.down.sql`, 'utf8'),
     );

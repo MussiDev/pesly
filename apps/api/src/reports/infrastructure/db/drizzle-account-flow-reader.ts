@@ -51,6 +51,11 @@ export class DrizzleAccountFlowReader {
         join accounts a on a.id = t.account_id
         where a.owner_id = ${owner}::uuid and a.archived_at is null and t.occurred_at < ${end}
         union all
+        select a.currency, t.occurred_at, t.amount, false
+        from group_settlements t
+        join accounts a on a.id = t.receiver_account_id
+        where a.owner_id = ${owner}::uuid and a.archived_at is null and t.occurred_at < ${end}
+        union all
         -- Midday UTC falls on the closing date in the zones the app serves.
         select a.currency, (s.closing_date + time '12:00') at time zone 'UTC', -i.amount, false
         from installments i

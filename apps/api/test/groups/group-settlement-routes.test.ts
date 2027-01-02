@@ -844,7 +844,8 @@ describe('GET /groups/:id/settlements/:settlementId', () => {
 
     expect(response.status).toBe(200);
     const shown = settlementResponseSchema.parse(response.body);
-    expect(shown).toEqual(created);
+    // The receiver is also told that they have not said where it entered.
+    expect(shown).toEqual({ ...created, receiverAccountId: null });
     expect(shown).toMatchObject({
       id: created.id,
       fromMemberId: w.anaMember,

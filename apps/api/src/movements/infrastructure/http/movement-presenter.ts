@@ -7,6 +7,7 @@ import {
   type MovementSummaryResponse,
 } from '@pesly/shared';
 import type { MovementSummaryRow } from '../../application/ports/movement-summary-reader';
+import type { GroupPaymentRow } from '../../application/ports/received-group-payments';
 import type { InstallmentPurchaseRow } from '../../application/ports/spending-outside-list';
 import type { Movement } from '../../domain/movement';
 
@@ -74,6 +75,7 @@ export function presentMovementList(
     total: number;
     groupLinks: Record<string, MovementGroupLink>;
     installmentPurchases: InstallmentPurchaseRow[];
+    groupPayments: GroupPaymentRow[];
     cardRefundIds: string[];
   },
   page: { limit: number; offset: number },
@@ -87,6 +89,11 @@ export function presentMovementList(
     installmentPurchases: list.installmentPurchases.map((purchase) => ({
       ...purchase,
       amount: formatMinorUnitsString(purchase.amount),
+    })),
+    groupPayments: list.groupPayments.map((payment) => ({
+      ...payment,
+      amount: formatMinorUnitsString(payment.amount),
+      occurredAt: payment.occurredAt.toISOString(),
     })),
     cardRefundIds: list.cardRefundIds,
   };

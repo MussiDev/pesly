@@ -27,6 +27,7 @@ import {
   type RemoveMemberData,
   type SettlementAccountCheck,
   type SettlementAccountChecker,
+  type SetReceiverAccountData,
   type SettlementPairTotal,
   type UpdateGroupSettlementData,
 } from '../../src/groups';
@@ -164,6 +165,7 @@ export class InMemoryGroupSettlementRepository implements GroupSettlementReposit
       createdByMemberId: data.createdByMemberId,
       accountId: data.account?.accountId ?? null,
       accountMemberId: data.account?.memberId ?? null,
+      receiverAccountId: null,
       rate: data.rate?.value ?? null,
       rateSource: data.rate?.source ?? null,
       rateType: data.rate?.type ?? null,
@@ -263,6 +265,17 @@ export class InMemoryGroupSettlementRepository implements GroupSettlementReposit
   async readBalanceSources(groupId: string): Promise<BalanceSourcesByCurrency> {
     await Promise.resolve();
     return this.sourcesOf(groupId);
+  }
+
+  async setReceiverAccount(data: SetReceiverAccountData): Promise<GroupSettlement> {
+    await Promise.resolve();
+    const stored = this.settlements.find(
+      (s) => s.id === data.settlementId && s.toMemberId === data.memberId,
+    );
+    if (stored === undefined) throw new ResourceNotFound();
+    if (stored.accountMemberId === data.memberId) stored.accountId = data.accountId;
+    else stored.receiverAccountId = data.accountId;
+    return { ...stored };
   }
 
   async listSettlements(

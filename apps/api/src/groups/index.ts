@@ -48,6 +48,7 @@ export * from './application/preview-consolidation';
 export * from './application/list-settlements';
 export * from './application/update-settlement';
 export * from './application/delete-settlement';
+export * from './application/set-settlement-account';
 export * from './application/list-activity';
 export * from './application/remove-member';
 export * from './application/leave-group';

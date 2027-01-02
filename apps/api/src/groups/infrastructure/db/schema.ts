@@ -404,6 +404,11 @@ export const groupSettlements = pgTable(
     // Set null so account erasure (PRD 01f) does not fail on the settlement (spec D5).
     accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'set null' }),
     accountMemberId: uuid('account_member_id'),
+    // Where the money entered, chosen by the receiver of a payment somebody else recorded; a
+    // receiver who recorded it has it in `account_id`, and the check below keeps it in one place.
+    receiverAccountId: uuid('receiver_account_id').references(() => accounts.id, {
+      onDelete: 'set null',
+    }),
     rate: bigint('rate', { mode: 'bigint' }),
     rateSource: text('rate_source', { enum: ['automatic', 'manual'] }),
     rateType: text('rate_type'),
@@ -441,6 +446,10 @@ export const groupSettlements = pgTable(
       'group_settlements_account_member_party_check',
       sql`${table.accountMemberId} is null or ${table.accountMemberId} in (${table.fromMemberId}, ${table.toMemberId})`,
     ),
+    check(
+      'group_settlements_receiver_account_once_check',
+      sql`${table.receiverAccountId} is null or ${table.accountMemberId} is distinct from ${table.toMemberId}`,
+    ),
     unique('group_settlements_id_group_unique').on(table.id, table.groupId),
     foreignKey({
       name: 'group_settlements_from_group_fk',
@@ -468,6 +477,7 @@ export const groupSettlements = pgTable(
       table.id.desc(),
     ),
     index('group_settlements_account_idx').on(table.accountId),
+    index('group_settlements_receiver_account_idx').on(table.receiverAccountId),
   ],
 );
 

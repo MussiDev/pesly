@@ -5,6 +5,7 @@ import type {
   Movement,
   MovementFilters,
 } from '../../src/movements/domain/movement';
+import type { ReceivedGroupPayments } from '../../src/movements/application/ports/received-group-payments';
 import type { SpendingOutsideList } from '../../src/movements/application/ports/spending-outside-list';
 import { DuplicateMovementId } from '../../src/movements/domain/errors';
 import type { Clock } from '../../src/movements/application/ports/clock';
@@ -371,6 +372,10 @@ export class InMemoryMovementWriteLimiter implements MovementWriteLimiter {
 }
 
 /** A list with nothing to show beside its movements. */
+export function noGroupPayments(): ReceivedGroupPayments {
+  return { list: () => Promise.resolve([]) };
+}
+
 export function emptyOutsideList(): SpendingOutsideList {
   return {
     rows: () => Promise.resolve([]),

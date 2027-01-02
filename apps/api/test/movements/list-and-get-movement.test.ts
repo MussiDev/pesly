@@ -8,6 +8,7 @@ import {
   InMemoryMovementRepository,
   readScopeFor,
   emptyOutsideList,
+  noGroupPayments,
 } from './fakes';
 
 const ALICE = '11111111-1111-4111-8111-111111111111';
@@ -21,7 +22,12 @@ let get: GetMovement;
 beforeEach(() => {
   movements = new InMemoryMovementRepository();
   preferences = new FakeUserPreferences();
-  list = new ListMovements({ movements, preferences, outside: emptyOutsideList() });
+  list = new ListMovements({
+    movements,
+    preferences,
+    outside: emptyOutsideList(),
+    groupPayments: noGroupPayments(),
+  });
   get = new GetMovement({ movements });
 });
 

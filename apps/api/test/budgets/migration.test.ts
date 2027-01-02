@@ -80,6 +80,7 @@ describe('0034_budgets migration', () => {
     const countBefore = await appliedMigrations();
 
     // 0036 and 0035 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
@@ -96,7 +97,7 @@ describe('0034_budgets migration', () => {
 
     expect(await existingTables()).toEqual([]);
     expect(await publicTableCount()).toBe(tablesBefore - 13);
-    expect(await appliedMigrations()).toBe(countBefore - 12);
+    expect(await appliedMigrations()).toBe(countBefore - 13);
 
     await runMigrations(throwawayUrl);
 
@@ -106,6 +107,7 @@ describe('0034_budgets migration', () => {
 
   it('applies on top of the previous schema when it already holds data', async () => {
     // 0036 and 0035 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
     await client.query(await fileOf('rollback/0043_movement_card_statements.down.sql'));
