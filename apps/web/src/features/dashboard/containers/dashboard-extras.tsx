@@ -102,7 +102,7 @@ export function GoalPanel({ view, locale }: { view: DashboardView; locale: Local
   }, [api]);
   return (
     <Panel title={t('fynix.summary')} actions={<SeeAll href="/goals" of={t('app.nav.goals')} />}>
-      <div className="mb-4 grid grid-cols-2 gap-2 text-small">
+      <div className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(8rem,40%)),1fr))] gap-2 text-small">
         {(
           [
             ['due', view.dueSoon.total],
@@ -126,7 +126,7 @@ export function GoalPanel({ view, locale }: { view: DashboardView; locale: Local
         {(goals) => {
           const goal = goals[0];
           return goal ? (
-            <Link className="grid min-h-11 gap-2" href={'/goals/' + goal.id}>
+            <Link className="grid min-h-11 grid-cols-1 gap-2" href={'/goals/' + goal.id}>
               <span className="flex items-center justify-between gap-2 text-small">
                 <span className="truncate">{goal.name}</span>
                 {String(goal.percentage)}%
@@ -190,7 +190,7 @@ export function RecentPanel({ locale }: { locale: Locale }) {
                   <li key={row.id}>
                     <Link
                       href={'/movements?period=all&focus=' + row.id}
-                      className="flex min-h-12 items-center gap-3 py-2 text-small"
+                      className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2 text-small"
                     >
                       <MovementAvatar
                         type={row.type}
@@ -199,7 +199,7 @@ export function RecentPanel({ locale }: { locale: Locale }) {
                         categoryIcon={category?.icon}
                         categoryColor={category?.color}
                       />
-                      <span className="grid min-w-0 flex-1">
+                      <span className="grid min-w-0 flex-1 basis-24">
                         <span className="truncate">
                           {row.note || t('movements.types.' + row.type)}
                         </span>
@@ -207,7 +207,11 @@ export function RecentPanel({ locale }: { locale: Locale }) {
                           {account?.name}
                         </span>
                       </span>
-                      <span className={row.type === 'income' ? 'text-accent-foreground' : ''}>
+                      <span
+                        className={
+                          row.type === 'income' ? 'ml-auto text-accent-foreground' : 'ml-auto'
+                        }
+                      >
                         {account
                           ? money(
                               BigInt(row.amount) * (row.type === 'expense' ? -1n : 1n),

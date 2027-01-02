@@ -5,9 +5,9 @@
 export function PaymentText({ text, amount }: { text: string; amount: string }) {
   const [before = '', after = ''] = text.split(amount, 2);
   if (!text.includes(amount))
-    return <span className="min-w-0 flex-1 text-small break-words">{text}</span>;
+    return <span className="min-w-0 flex-1 basis-32 text-small break-words">{text}</span>;
   return (
-    <span className="min-w-0 flex-1 text-small break-words">
+    <span className="min-w-0 flex-1 basis-32 text-small break-words">
       {before}
       <strong className="block text-body font-bold tabular-nums">{amount}</strong>
       {after}

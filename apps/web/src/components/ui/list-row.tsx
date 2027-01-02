@@ -41,11 +41,11 @@ export function ListRow({
   return (
     <Tag
       data-slot="list-row"
-      className={cn(listRowVariants({ interactive }), className)}
+      className={cn(listRowVariants({ interactive }), 'flex-wrap gap-y-1', className)}
       {...props}
     >
       {leading ? <div className="shrink-0">{leading}</div> : null}
-      <div className="grid min-w-0 flex-1 gap-0.5">
+      <div className="grid min-w-0 flex-1 basis-26 gap-0.5">
         <div className="line-clamp-2 text-small font-medium break-words">{title}</div>
         {description ? (
           <div
@@ -58,7 +58,8 @@ export function ListRow({
           </div>
         ) : null}
       </div>
-      {trailing ? <div className="shrink-0">{trailing}</div> : null}
+      {/* Goes to its own line rather than leave the title without room for a word. */}
+      {trailing ? <div className="ml-auto max-w-full shrink-0">{trailing}</div> : null}
     </Tag>
   );
 }

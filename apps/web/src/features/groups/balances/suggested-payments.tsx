@@ -60,7 +60,7 @@ export function SuggestedPayments({
           return (
             <li
               key={`${payment.fromMemberId}-${payment.toMemberId}`}
-              className="flex items-center gap-3 py-3"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3"
             >
               <span className="flex w-12 shrink-0 justify-center">
                 <MemberAvatarStack members={people} />
@@ -72,7 +72,7 @@ export function SuggestedPayments({
               <Button
                 variant="outline"
                 size="sm"
-                className="shrink-0"
+                className="ml-auto shrink-0"
                 aria-label={recordLabel?.(payment)}
                 onClick={() => {
                   onRecord(payment);

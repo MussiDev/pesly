@@ -2,7 +2,7 @@
 import { addMonths } from '@pesly/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { GroupDetailContainer } from '../src/features/groups/containers/group-detail-container';
 import {
   emptyGroupMonthRoutes,
@@ -11,6 +11,12 @@ import {
 } from './support/group-month-routes';
 import { API_ORIGIN, CATALOGS, renderApp, stubApi } from './support/render-app';
 import { spokenText } from './support/spoken-text';
+
+// Near the fixtures: a date of another year shows its year. Set before `MONTH` reads the clock.
+vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-15T12:00:00.000Z') });
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const { en, es } = CATALOGS;
 const GROUP_ID = '55555555-5555-4555-8555-555555555555';

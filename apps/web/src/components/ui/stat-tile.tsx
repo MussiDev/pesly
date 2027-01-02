@@ -15,7 +15,11 @@ export function StatTiles({
     <dl
       aria-label={label}
       data-slot="stat-tiles"
-      className={cn('grid min-w-0 grid-cols-2 gap-3 md:grid-cols-3', className)}
+      className={cn(
+        // Two columns, or one where a tile would be too narrow for an amount in the millions.
+        'grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,max(9rem,40%)),1fr))] gap-3 md:grid-cols-3',
+        className,
+      )}
     >
       {children}
     </dl>

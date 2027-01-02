@@ -1,14 +1,20 @@
 // @vitest-environment happy-dom
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../messages/en.json';
 import es from '../messages/es.json';
 import { IncomeExpensesContainer } from '../src/features/reports/income-expenses/income-expenses-container';
 import { formatMoney } from '../src/lib/format-amount';
 import { renderApp, stubApi } from './support/render-app';
 
+// A range with no end runs to today, and the screen refuses one over 12 months by itself.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-15T12:00:00.000Z') });
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 

@@ -58,7 +58,7 @@ export function RecurringFacts({
         label={t('year')}
         values={year.length === 0 ? [formatMoney(0n, 'ARS', locale)] : year}
         hint={unknown ? t('incomplete') : undefined}
-        className="col-span-2 md:col-span-1"
+        className="col-span-full md:col-span-1"
       />
     </StatTiles>
   );

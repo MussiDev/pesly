@@ -7,6 +7,7 @@ import {
   expectReady,
   horizontalOverflow,
   installOfflineSwitch,
+  loadPanels,
   openWithTheme,
   setReportedOffline,
   undersizedTargets,
@@ -984,6 +985,7 @@ test.describe('widths and themes (NFR-03, NFR-04, NFR-05)', () => {
             );
             await openFilters(page);
 
+            await loadPanels(page);
             expect(await horizontalOverflow(page), `overflow, ${where}`).toBeLessThanOrEqual(0);
             expect(await undersizedTargets(page), `targets, ${where}`).toEqual([]);
             expect(await unreachableByKeyboard(page), `keyboard, ${where}`).toEqual([]);
