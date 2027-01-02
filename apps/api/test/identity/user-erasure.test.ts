@@ -121,13 +121,14 @@ const GROUP_EXPENSE_SHARES_STEP_CONSTRAINTS = ['group_expense_shares_member_grou
 /** The restricting member key of `group_activity_log` (migration 0027). */
 const GROUP_ACTIVITY_LOG_STEP_CONSTRAINTS = ['group_activity_log_member_group_fk'] as const;
 
-/** The restricting member keys and the set-null account key of `group_settlements` (migration 0028). */
+/** The restricting member keys and the set-null account keys of `group_settlements` (migrations 0028 and 0046). */
 const GROUP_SETTLEMENTS_STEP_CONSTRAINTS = [
   'group_settlements_from_group_fk',
   'group_settlements_to_group_fk',
   'group_settlements_creator_group_fk',
   'group_settlements_account_member_group_fk',
   'group_settlements_account_id_accounts_id_fk',
+  'group_settlements_receiver_account_id_accounts_id_fk',
 ] as const;
 
 /** The name of the group a seeder creates for one user, so rows without a user column can be counted. */
@@ -935,7 +936,7 @@ const REGISTRY: readonly RegisteredTable[] = [
     policy: 'erase-step',
     survivesErasure: true,
     // The member keys restrict because the step turns the member into a ghost instead of deleting
-    // it; the account key sets null, so the settlement outlives the erased account (migration 0028).
+    // it; the account keys set null, so the settlement outlives the erased account.
     stepConstraints: GROUP_SETTLEMENTS_STEP_CONSTRAINTS,
     // Registered after group_members: the ghost the seeder created pays the user.
     seed: async (context) => {
@@ -1360,5 +1361,83 @@ describe('deleting an account leaves no row of the user behind (NFR-01, AC-01)',
       [userId],
     );
     expect(Number(remaining.rows[0]?.n)).toBe(0);
+  });
+
+  it('erases the receiver of a group payment: the payment stays for the others and its receiver account is emptied', async () => {
+    const harness = createIdentityHarness(connection, {
+      realSessions: true,
+      beforeUserLocked: [lockUserGroups],
+      beforeUserErased: [eraseUserMovements, eraseUserGroups],
+    });
+    const email = 'ana@example.com';
+    const receiver = await seedUser(connection, { email, password: PASSWORD });
+    const payer = await seedUser(connection, { email: 'bea@example.com', password: PASSWORD });
+    const cookies = sessionFrom(await signIn(harness.app, email, PASSWORD));
+    const insert = async (statement: string, params: unknown[]): Promise<string> => {
+      const result = await connection.pool.query<{ id: string }>(
+        `${statement} returning id`,
+        params,
+      );
+      return result.rows[0]?.id ?? '';
+    };
+    const accountOf = (owner: string) =>
+      insert(
+        "insert into accounts (owner_id, name, type, currency, opening_balance, include_in_available) values ($1, 'Caja', 'cash', 'ARS', 0, true)",
+        [owner],
+      );
+    const receiverAccount = await accountOf(receiver);
+    const payerAccount = await accountOf(payer);
+    const groupId = await insert(
+      "insert into groups (name, default_rate_type) values ('Casa', 'blue')",
+      [],
+    );
+    const memberOf = (userId: string, role: string) =>
+      insert('insert into group_members (group_id, user_id, role) values ($1, $2, $3)', [
+        groupId,
+        userId,
+        role,
+      ]);
+    const receiverMember = await memberOf(receiver, 'admin');
+    const payerMember = await memberOf(payer, 'member');
+    const settlementId = await insert(
+      `insert into group_settlements
+         (group_id, from_member_id, to_member_id, created_by_member_id, account_member_id,
+          account_id, receiver_account_id, currency, amount, occurred_at)
+       values ($1, $2, $3, $2, $2, $4, $5, 'ARS', 500, now())`,
+      [groupId, payerMember, receiverMember, payerAccount, receiverAccount],
+    );
+
+    const response = await deleteAccount(harness.app, cookies, { body: { password: PASSWORD } });
+
+    expect(response.status).toBe(204);
+    const payments = await connection.pool.query(
+      `select from_member_id, to_member_id, account_id, receiver_account_id, amount::text
+       from group_settlements where id = $1`,
+      [settlementId],
+    );
+    expect(payments.rows).toEqual([
+      {
+        from_member_id: payerMember,
+        to_member_id: receiverMember,
+        account_id: payerAccount,
+        receiver_account_id: null,
+        amount: '500',
+      },
+    ]);
+    const accounts = await connection.pool.query<{ id: string }>(
+      'select id from accounts where id = any($1::uuid[])',
+      [[receiverAccount, payerAccount]],
+    );
+    expect(accounts.rows).toEqual([{ id: payerAccount }]);
+    const members = await connection.pool.query(
+      'select id, user_id, display_name from group_members where group_id = $1 order by joined_at, id',
+      [groupId],
+    );
+    expect(members.rows).toEqual(
+      expect.arrayContaining([
+        { id: receiverMember, user_id: null, display_name: 'Former member' },
+        { id: payerMember, user_id: payer, display_name: null },
+      ]),
+    );
   });
 });
