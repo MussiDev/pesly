@@ -27,6 +27,8 @@ export interface MonthView {
   expenses: ChangedAmount;
   income: ChangedAmount;
   net: ChangedAmount;
+  /** The others' part of what the person paid this month; it is not in `expenses`. */
+  paidForOthers: bigint;
   /** Shares, installment purchases and refunds left out of the figures for lack of a frozen rate. */
   leftOutCount: number;
   /** Still owed on the card statements due this month: money to pay, not spending (P-08). */

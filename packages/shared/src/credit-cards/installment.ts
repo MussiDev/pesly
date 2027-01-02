@@ -3,6 +3,7 @@ import { exactIntegerStringSchema } from '../money';
 import { movementAmountSchema, movementNoteSchema } from '../movements/movement';
 import {
   calendarDateSchema,
+  installmentGroupPartSchema,
   installmentCountSchema,
   installmentNumberSchema,
   statementStatusSchema,
@@ -59,6 +60,8 @@ export const installmentSchema = z.object({
   closingDate: calendarDateSchema,
   dueDate: calendarDateSchema,
   status: statementStatusSchema,
+  /** As in the statement. */
+  groupPart: installmentGroupPartSchema.nullable().optional(),
 });
 
 export const installmentPurchaseResponseSchema = z.object({

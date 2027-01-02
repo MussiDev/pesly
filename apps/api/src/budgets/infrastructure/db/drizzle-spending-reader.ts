@@ -1,10 +1,16 @@
 import { todayInTimeZone } from '@pesly/shared';
-import { notAGroupPayment } from '../../../reports';
+import {
+  countedShare,
+  notAGroupPayment,
+  SharedExpenseReader,
+  spentOfInstallment,
+} from '../../../reports';
 import { and, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
+import type { Clock } from '../../application/ports/clock';
 import type {
   BucketedInstallmentRow,
   BucketedPersonalRow,
@@ -41,7 +47,14 @@ function bucketOf(column: AnyPgColumn, window: SpendingWindow) {
 }
 
 export class DrizzleSpendingReader implements SpendingReader {
-  constructor(private readonly db: Database) {}
+  private readonly shared: SharedExpenseReader;
+
+  constructor(
+    private readonly db: Database,
+    clock?: Clock,
+  ) {
+    this.shared = new SharedExpenseReader(db, clock);
+  }
 
   async installmentSpending(
     scope: AccessScope,
@@ -50,6 +63,7 @@ export class DrizzleSpendingReader implements SpendingReader {
     timeZone: string,
   ): Promise<BucketedInstallmentRow[]> {
     if (categoryIds.length === 0) return [];
+    const spent = spentOfInstallment(await this.shared.cardSpending(scope));
     // A purchase day is a calendar day, so the window's instants are read in the user's zone.
     const day = (instantInZone: Date) => todayInTimeZone(instantInZone, timeZone);
     const { from, to } = span(window);
@@ -61,7 +75,7 @@ export class DrizzleSpendingReader implements SpendingReader {
         bucket,
         currency: installmentPurchases.currency,
         // Read as text and parsed with BigInt: a bigint sum must never pass through a number.
-        sum: sql<string>`sum(${installments.amount})::text`,
+        sum: sql<string>`sum(${spent})::text`,
         count: sql<number>`count(distinct ${installmentPurchases.id})::int`,
       })
       .from(installments)
@@ -91,6 +105,7 @@ export class DrizzleSpendingReader implements SpendingReader {
     categoryIds: readonly string[],
   ): Promise<BucketedPersonalRow[]> {
     if (categoryIds.length === 0) return [];
+    const shared = await this.shared.cardSpending(scope);
     const { from, to } = span(window);
     const rows = await this.db
       .select({
@@ -114,7 +129,7 @@ export class DrizzleSpendingReader implements SpendingReader {
           inArray(movements.categoryId, [...categoryIds]),
           gte(movements.occurredAt, instant(from)),
           lt(movements.occurredAt, instant(to)),
-          notAGroupPayment(this.db),
+          notAGroupPayment(this.db, shared),
         ),
       )
       // Ordinals: the bucket expression carries bound parameters, so it cannot be repeated here.
@@ -135,6 +150,7 @@ export class DrizzleSpendingReader implements SpendingReader {
 
   async shareSpending(scope: AccessScope, window: SpendingWindow): Promise<BucketedShareRow[]> {
     assertIssuedScope(scope);
+    const shared = await this.shared.cardSpending(scope);
     const { from, to } = span(window);
     // The same rule as `GET /groups/personal/shares`: the caller's member row paid the expense or
     // holds a share of it. The group tables are reached only through the caller's member rows.
@@ -167,6 +183,7 @@ export class DrizzleSpendingReader implements SpendingReader {
         and(
           eq(groupMembers.userId, scope.userId),
           sql`${groupExpenseShares.amount} > 0`,
+          ...countedShare(shared),
           gte(groupExpenses.occurredAt, instant(from)),
           lt(groupExpenses.occurredAt, instant(to)),
         ),

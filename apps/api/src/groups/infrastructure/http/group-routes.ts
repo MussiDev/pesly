@@ -44,6 +44,7 @@ import {
   listGroupExpensesQuerySchema,
   personalSharesPageSchema,
   personalSharesQuerySchema,
+  sendInstallmentToGroupRequestSchema,
   sendMovementToGroupRequestSchema,
   sendMovementToGroupResponseSchema,
   updateGroupCategoryRequestSchema,
@@ -95,6 +96,7 @@ import { RecordSettlement } from '../../application/record-settlement';
 import { SetSettlementAccount } from '../../application/set-settlement-account';
 import { settlementSeenBy } from '../../domain/settlement';
 import { RemoveMember } from '../../application/remove-member';
+import { SendInstallmentToGroup } from '../../application/send-installment-to-group';
 import { SendMovementToGroup } from '../../application/send-movement-to-group';
 import { SetDefaultSplit } from '../../application/set-default-split';
 import { SummarizeGroupExpenses } from '../../application/summarize-group-expenses';
@@ -108,6 +110,7 @@ import { DrizzleGroupExpenseSummaryReader } from '../db/drizzle-group-expense-su
 import { DrizzleGroupRepository } from '../db/drizzle-group-repository';
 import { DrizzleGroupSettlementRepository } from '../db/drizzle-group-settlement-repository';
 import type { RenderGroupNoticeText } from '../db/group-notices';
+import { DrizzleCardInstallments } from '../credit-cards/drizzle-card-installments';
 import { DrizzlePayerMovementRecorder } from '../movements/drizzle-payer-movement-recorder';
 import { DrizzleRateReader } from '../rates/drizzle-rate-reader';
 import { presentGroupExpenseSummary } from './group-expense-summary-presenter';
@@ -163,7 +166,13 @@ export function createGroupRoutes({
 }: GroupRoutesOptions): RouterFactory {
   const groups = new DrizzleGroupRepository(db);
   const payerMovements = new DrizzlePayerMovementRecorder(db, clock);
-  const expenses = new DrizzleGroupExpenseRepository(db, payerMovements, renderNoticeText);
+  const installments = new DrizzleCardInstallments(db, clock);
+  const expenses = new DrizzleGroupExpenseRepository(
+    db,
+    payerMovements,
+    renderNoticeText,
+    installments,
+  );
   const tokens = new RandomTokenSource();
   const createGroup = new CreateGroup({ groups });
   const listGroups = new ListGroups({ groups });
@@ -180,6 +189,7 @@ export function createGroupRoutes({
   const updateCategory = new UpdateGroupCategory({ groups, clock });
   const recordExpense = new RecordGroupExpense({ groups, expenses, payerMovements, clock });
   const sendMovement = new SendMovementToGroup({ groups, expenses, payerMovements, clock });
+  const sendInstallment = new SendInstallmentToGroup({ groups, expenses, installments, clock });
   const linkPayerMovement = new LinkPayerMovement({ groups, expenses, payerMovements });
   const listMovementCandidates = new ListMovementCandidates({ groups, expenses, payerMovements });
   const listExpenses = new ListGroupExpenses({ groups, expenses });
@@ -506,6 +516,25 @@ export function createGroupRoutes({
         async ({ params, body }, { res, auth, requestId }) => {
           const saved = await sendMovement.execute(userIdOf(auth), params.id, body);
           audit('group expense created from movement', requestId, auth, params.id, {
+            expenseId: saved.id,
+            autoCategory: saved.autoCategory,
+          });
+          res.status(201).json({ ...presentGroupExpense(saved), autoCategory: saved.autoCategory });
+        },
+      ),
+    );
+
+    router.post(
+      '/groups/:id/expenses/from-installment',
+      validate(
+        {
+          params: groupIdParamsSchema,
+          body: sendInstallmentToGroupRequestSchema,
+          response: sendMovementToGroupResponseSchema,
+        },
+        async ({ params, body }, { res, auth, requestId }) => {
+          const saved = await sendInstallment.execute(userIdOf(auth), params.id, body);
+          audit('group expense created from installment', requestId, auth, params.id, {
             expenseId: saved.id,
             autoCategory: saved.autoCategory,
           });

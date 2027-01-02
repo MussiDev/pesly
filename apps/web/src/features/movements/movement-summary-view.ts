@@ -2,8 +2,10 @@ import type {
   CategoryLanguage,
   CategoryResponse,
   CategorizedMovementType,
+  MovementSummaryResponse,
   MovementSummaryRow,
 } from '@pesly/shared';
+import { toGroupAmounts, type GroupAmounts } from '@/lib/group-amounts';
 import { categoryLabel } from '@/features/categories/category-display';
 
 /** Pesos first: the currency most movements are in leads every figure. */
@@ -29,7 +31,12 @@ export interface SummaryCategory {
 
 export interface MovementSummaryView {
   expense: SummaryMoney[];
+  /** With what came back from the groups. */
   income: SummaryMoney[];
+  /** The others' part of what the person paid; empty when there is none. */
+  paidForOthers: SummaryMoney[];
+  /** What the groups add, to explain the income; one entry per currency. */
+  groups: { currency: 'ARS' | 'USD'; amounts: GroupAmounts }[];
   /** Which type the category breakdown adds up. */
   breakdown: CategorizedMovementType;
   /** The currency the shares are measured in: pesos when there are any. */
@@ -68,6 +75,8 @@ export function movementSummaryView(
     language: CategoryLanguage;
     selectedCategoryId: string | undefined;
     breakdown: CategorizedMovementType;
+    /** What the groups add, when there is any. */
+    fromGroups?: MovementSummaryResponse['groups'];
   },
 ): MovementSummaryView {
   const byId = new Map(categories.map((category) => [category.id, category]));
@@ -90,6 +99,16 @@ export function movementSummaryView(
     addTo(group.amounts, row.currency, amount);
     group.count += row.count;
     groups.set(key, group);
+  }
+
+  const byGroups = (options.fromGroups ?? []).map(({ currency, ...amounts }) => ({
+    currency,
+    amounts: toGroupAmounts(amounts),
+  }));
+  const paidForOthers: SummaryMoney[] = [];
+  for (const { currency, amounts } of byGroups) {
+    if (amounts.received !== 0n) addTo(income, currency, amounts.received);
+    if (amounts.paidForOthers !== 0n) addTo(paidForOthers, currency, amounts.paidForOthers);
   }
 
   const entries = [...groups].map(([id, group]) => ({ id, ...group }));
@@ -119,6 +138,8 @@ export function movementSummaryView(
   return {
     expense: expense.sort(byCurrency),
     income: income.sort(byCurrency),
+    paidForOthers: paidForOthers.sort(byCurrency),
+    groups: byGroups,
     breakdown: options.breakdown,
     leadCurrency: lead,
     breakdownTotal,

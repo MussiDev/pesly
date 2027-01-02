@@ -303,4 +303,47 @@ describe('IncomeExpensesContainer', () => {
     expect(within(figure).getByText(en.reports.incomeExpenses.income)).toBeDefined();
     expect(within(figure).getByText(en.reports.incomeExpenses.expenses)).toBeDefined();
   });
+
+  it('adds the groups to the result and explains what is not income (es)', async () => {
+    const groups = {
+      paidForOthers: '38000000',
+      received: '1000000',
+      returned: '2000000',
+      compensated: '0',
+      withoutAccount: '3000000',
+    };
+    const reply = answer([
+      { month: '2026-10', income: '80000000', expenses: '19000000', groups } as MonthSeed,
+    ]);
+    show(
+      { [REPORT]: { ...reply, body: { ...reply.body, unconvertedGroupCount: 1 } } },
+      { locale: 'es' },
+    );
+    const card = await screen.findByRole('region', { name: es.reports.incomeExpenses.title });
+    const text = plain(card.textContent);
+    // 800,000 + 10,000 - 190,000 - 380,000.
+    expect(text).toContain('+$ 240.000');
+    expect(text).toContain('Ingresos$ 810.000');
+    expect(text).toContain('Deuda de otras personas$ 380.000');
+    expect(text).toContain('Los ingresos incluyen $ 10.000 que te devolvieron en grupos.');
+    expect(text).toContain('entraron $ 20.000 de grupos que no suman como ingreso');
+    expect(text).toContain('anteriores al 1 de enero de 2027');
+    expect(text).toContain('$ 30.000 de esos pagos no tienen cuenta');
+    expect(screen.getByText(/1 importe de grupos en otra moneda/)).toBeDefined();
+  });
+
+  it('keeps a month that only has money of the groups', async () => {
+    const groups = {
+      paidForOthers: '500',
+      received: '0',
+      returned: '0',
+      compensated: '0',
+      withoutAccount: '0',
+    };
+    show({
+      [REPORT]: answer([{ month: '2026-10', income: '0', expenses: '0', groups } as MonthSeed]),
+    });
+    const list = await screen.findByRole('list', { name: en.reports.incomeExpenses.listName });
+    expect(plain(list.textContent)).toContain('Owed by others');
+  });
 });

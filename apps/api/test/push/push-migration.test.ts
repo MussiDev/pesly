@@ -190,6 +190,7 @@ describe('0039_push_notifications migration', () => {
 
   it('marks the notices that exist before the migration as handled and leaves new ones unhandled', async () => {
     // 0041 and 0040 have the greater journal `when`, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -220,6 +221,7 @@ describe('0039_push_notifications migration', () => {
     const script = await fileOf(`rollback/${TAG}.down.sql`);
 
     // 0041 and 0040 have the greater journal `when`, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -240,7 +242,7 @@ describe('0039_push_notifications migration', () => {
       "select 1 from pg_indexes where indexname = 'notices_push_unhandled_idx'",
     );
     expect(index.rowCount).toBe(0);
-    expect(await appliedMigrations()).toBe(countBefore - 8);
+    expect(await appliedMigrations()).toBe(countBefore - 9);
     expect(await publicTableCount()).toBe(tablesBefore - 7);
 
     await runMigrations(throwawayUrl);

@@ -81,10 +81,10 @@ function composeUseCase({ db, clock }: Pick<DashboardRouterOptions, 'db' | 'cloc
         movements: createAccountMovements(db, () => reportsClock.now()),
       }),
     },
-    flows: { flows: new DrizzleFlowReader(db) },
+    flows: { flows: new DrizzleFlowReader(db, reportsClock) },
     budgets: {
       versions: new DrizzleBudgetVersionReader(db),
-      spending: new DrizzleSpendingReader(db),
+      spending: new DrizzleSpendingReader(db, budgetsClock),
       clock: budgetsClock,
     },
     agenda: {

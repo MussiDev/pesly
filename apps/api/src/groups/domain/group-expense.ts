@@ -32,6 +32,9 @@ export interface GroupExpense {
   payerMovementId: string | null;
   /** True when the expense adopted an existing movement instead of recording one (spec 05i D5). */
   adoptedMovement: boolean;
+  /** The card installment it was sent from; absent or null on any other expense. */
+  installmentPurchaseId?: string | null;
+  installmentNumber?: number | null;
   createdAt: Date;
   /** Starts at 1 and grows by 1 with every change (spec 04e D1). */
   version: number;
@@ -107,6 +110,27 @@ export class GroupExpenseAlreadyLinked extends AppError {
 export class GroupMovementMismatch extends AppError {
   constructor() {
     super('GROUP_MOVEMENT_MISMATCH');
+  }
+}
+
+/** The installment belongs to a statement after the current one (400). */
+export class GroupInstallmentNotDue extends AppError {
+  constructor() {
+    super('GROUP_INSTALLMENT_NOT_DUE');
+  }
+}
+
+/** The installment is already a group expense (409). */
+export class GroupInstallmentAlreadySent extends AppError {
+  constructor() {
+    super('GROUP_INSTALLMENT_ALREADY_SENT');
+  }
+}
+
+/** The amount of an expense sent from an installment is the installment's (400). */
+export class GroupExpenseAmountFixed extends AppError {
+  constructor() {
+    super('GROUP_EXPENSE_AMOUNT_FIXED');
   }
 }
 

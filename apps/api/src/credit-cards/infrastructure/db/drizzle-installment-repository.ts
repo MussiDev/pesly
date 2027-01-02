@@ -3,6 +3,7 @@ import { ResourceNotFound, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
 import { violatedConstraint } from '../../../shared/db/pg-errors';
+import { CardInstallmentShared } from '../../domain/errors';
 import type {
   InstallmentPurchaseChange,
   InstallmentRepository,
@@ -181,6 +182,15 @@ export class DrizzleInstallmentRepository implements InstallmentRepository {
         .limit(1);
       if (!purchase) return false;
       if (numbers.length > 0) {
+        // Read as SQL: the tables of other modules are not imported here.
+        const shared = await tx.execute(sql`
+          select 1 from group_expenses where installment_purchase_id = ${purchase.id}::uuid
+            and installment_number in (${sql.join(
+              [...numbers].map((number) => sql`${number}::int`),
+              sql`, `,
+            )})
+          limit 1`);
+        if (shared.rows.length > 0) throw new CardInstallmentShared();
         await tx
           .delete(installments)
           .where(

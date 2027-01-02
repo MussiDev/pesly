@@ -123,15 +123,26 @@ in Git history. The rules that are in force are the ones written in this file.
 - **Share:** the part of a group expense assigned to one member; only the member's share counts
   as their personal expense.
 - **Receivable:** what group members owe the user; not an expense.
-- **Settlement:** a recorded payment between group members; neither expense nor income.
+- **Settlement:** a recorded payment between group members. What the user receives is income, except
+  the part that covers an old group debt; what the user pays is not an expense.
+- **Group rule start:** the day these group figures begin (`GROUP_RULE_START` in `packages/shared`).
+  Earlier months never change because of it. A card purchase follows the rule by the day it was sent
+  to the group; any other group expense, by its own date.
+- **Old group debt:** what each group owed the user, per currency, when the rule started. Payments
+  received cover it first, and that part is not income: it never counted as money going out.
+- **Paid for others ("Deuda de otras personas"):** the others' part of a group expense the user
+  paid, when the money goes out: on the date of the expense, or when the statement is paid if it
+  was a card purchase. It is not Spent; it lowers the net result.
 - **Ghost member:** a group member without an account, claimable later through a claim link.
 - **Statement:** a credit card billing cycle with a closing date and a due date.
 - **Installment (cuota):** one part of a purchase paid over several statements; it is money to pay
-  in its statement's month, not a new expense.
+  in its statement's month, not a new expense. Only one installment at a time is sent to a group,
+  never the whole purchase.
 - **Spent:** the consumption of a period, the same number on every screen: expenses by their date
   (card purchases included), installment purchases whole on their purchase date, the user's share of
-  group expenses, minus card refunds. Transfers, exchanges, card payments and adjustments never
-  count.
+  group expenses, minus card refunds. The others' part of a card purchase in a group leaves Spent
+  only once its statement is paid, and comes back if the payment is undone. Transfers, exchanges,
+  card payments and adjustments never count.
 - **To pay:** what is owed by due date (card statements); never added to Spent.
 - **Pending debt:** installments assigned to statements not yet closed.
 - **Portfolio / holding:** a group of investments (usually one per broker) and one position in it.

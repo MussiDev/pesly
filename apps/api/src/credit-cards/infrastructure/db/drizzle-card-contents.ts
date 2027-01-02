@@ -7,6 +7,7 @@ import type {
   CardContentsSummary,
 } from '../../application/ports/card-contents';
 import type { CreditCard } from '../../domain/credit-card';
+import { CardInstallmentShared } from '../../domain/errors';
 
 const isCardAccount = (column: SQL, card: CreditCard): SQL =>
   sql`${column} in (${card.arsAccountId}::uuid, ${card.usdAccountId}::uuid)`;
@@ -104,6 +105,15 @@ export class DrizzleCardContents implements CardContents {
       await tx.execute(sql`
         select 1 from credit_cards
         where id = ${card.id}::uuid and owner_id = ${owner}::uuid for update`);
+      // An installment in a group is taken out of it first, or its expense would lose where it came
+      // from. Sending one locks its purchase too, so none slips in between.
+      await tx.execute(sql`
+        select 1 from installment_purchases
+        where id in (${purchasesInRange(owner, card, range)}) order by id for update`);
+      const shared = await tx.execute(sql`
+        select 1 from group_expenses
+        where installment_purchase_id in (${purchasesInRange(owner, card, range)}) limit 1`);
+      if (shared.rows.length > 0) throw new CardInstallmentShared();
       // The money of a payment did leave the other account: there it stays, as an adjustment.
       await tx.execute(sql`
         update movements m set

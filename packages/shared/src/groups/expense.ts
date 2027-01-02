@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { accountCurrencySchema, boundedNameSchema } from '../accounts/account';
 import { movementAmountSchema, occurredAtSchema } from '../movements/movement';
+import { installmentNumberSchema } from '../credit-cards/credit-card';
 import { BASIS_POINTS_TOTAL } from '../money/split-expense';
 import { rateTypeSchema } from '../rate-types';
 import { groupCategoryResponseSchema } from './group';
@@ -197,6 +198,8 @@ export const groupExpenseResponseSchema = z.object({
   description: z.string(),
   splitMode: groupSplitModeSchema,
   payerMovementId: z.string().nullable(),
+  /** The card installment it was sent from, whose amount is fixed. Absent on any other expense. */
+  installment: z.object({ purchaseId: z.string(), number: installmentNumberSchema }).optional(),
   createdAt: z.iso.datetime(),
   shares: z.array(groupExpenseShareResponseSchema),
   version: groupRecordVersionSchema,
@@ -229,6 +232,20 @@ export const sendMovementToGroupResponseSchema = groupExpenseResponseSchema.exte
 });
 
 export type SendMovementToGroupResponse = z.infer<typeof sendMovementToGroupResponseSchema>;
+
+/**
+ * Sends one installment of a card purchase to a group: the amount and the currency are the
+ * installment's, and the date is the day it is sent.
+ */
+export const sendInstallmentToGroupRequestSchema = z.strictObject({
+  purchaseId: z.uuid(),
+  number: installmentNumberSchema,
+  description: groupExpenseDescriptionSchema,
+  categoryId: z.uuid().optional(),
+  split: splitSchema,
+});
+
+export type SendInstallmentToGroupRequest = z.infer<typeof sendInstallmentToGroupRequestSchema>;
 
 /**
  * Links an expense that has no movement of its payer to one: `create` records the movement from an

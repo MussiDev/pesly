@@ -181,6 +181,17 @@ export const installmentCountSchema = z.number().int().min(INSTALLMENTS_MIN).max
 /** One installment as listed inside a statement (DISC-001-10c FR-06). */
 export const installmentNumberSchema = z.number().int().min(1).max(INSTALLMENTS_MAX);
 
+/** The group expense a card purchase or installment was sent to. */
+export const installmentGroupPartSchema = z.object({
+  groupId: z.string(),
+  groupName: z.string(),
+  expenseId: z.string(),
+  /** What the other members owe of it. */
+  othersAmount: exactIntegerStringSchema,
+});
+
+export type InstallmentGroupPart = z.infer<typeof installmentGroupPartSchema>;
+
 export const statementInstallmentSchema = z.object({
   purchaseId: z.string(),
   number: installmentNumberSchema,
@@ -191,6 +202,8 @@ export const statementInstallmentSchema = z.object({
   /** What was bought and when; an older API omits both. */
   note: z.string().nullable().optional(),
   purchasedOn: calendarDateSchema.optional(),
+  /** `null` while it is only the owner's. Absent when the API cannot send installments to a group. */
+  groupPart: installmentGroupPartSchema.nullable().optional(),
 });
 
 export type StatementInstallment = z.infer<typeof statementInstallmentSchema>;
@@ -254,6 +267,11 @@ export const statementExpenseSchema = z.object({
   categoryId: z.string().nullable(),
   /** The group expense it was sent to; `null` while it is only the owner's. */
   groupExpense: movementGroupLinkSchema.nullable(),
+  /**
+   * The same expense with what the others owe, when that part leaves the spending of the owner once
+   * the statement is paid. Absent in the previous release.
+   */
+  groupPart: installmentGroupPartSchema.nullable().optional(),
 });
 
 export type StatementExpense = z.infer<typeof statementExpenseSchema>;

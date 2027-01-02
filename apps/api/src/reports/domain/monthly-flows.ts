@@ -1,3 +1,5 @@
+import type { GroupAmounts } from './group-amounts';
+
 export interface MonthAmount {
   /** `YYYY-MM` */
   month: string;
@@ -8,6 +10,8 @@ export interface MonthlyFlow {
   month: string;
   income: bigint;
   expenses: bigint;
+  /** Absent when the groups add nothing to the month. */
+  groups?: GroupAmounts;
 }
 
 /**
@@ -18,6 +22,7 @@ export function foldMonthlyFlows(
   months: readonly string[],
   incomes: readonly MonthAmount[],
   expenses: readonly MonthAmount[],
+  groups: ReadonlyMap<string, GroupAmounts> = new Map(),
 ): MonthlyFlow[] {
   if (months.length === 0) throw new RangeError('A report needs at least one month');
   const byMonth = new Map<string, MonthlyFlow>();
@@ -29,6 +34,10 @@ export function foldMonthlyFlows(
   for (const { month, amount } of expenses) {
     const entry = byMonth.get(month);
     if (entry) entry.expenses += amount;
+  }
+  for (const [month, amounts] of groups) {
+    const entry = byMonth.get(month);
+    if (entry) entry.groups = amounts;
   }
   return months.map((month) => {
     const entry = byMonth.get(month);

@@ -8,6 +8,12 @@ import { createIdentityHarness } from '../helpers/identity-harness';
 import { cookieHeader, seedUser, sessionFrom, signIn } from '../helpers/session-client';
 import { testDatabaseUrl } from '../helpers/test-database';
 import { trustedHeaders } from '../helpers/test-env';
+import {
+  newGroup,
+  newGroupCategory,
+  newInstallmentPurchase,
+  newMember,
+} from '../reports/flow-fixtures';
 
 let connection: DatabaseConnection;
 
@@ -354,6 +360,45 @@ describe('GET /data-export', () => {
     ]);
     expect(JSON.stringify(file)).not.toContain('200000');
     expect(JSON.stringify(file)).not.toContain('30000"');
+  });
+
+  it('says which installment the caller sent, and never one of another member', async () => {
+    const s = setup();
+    const ana = await s.addUser('ana');
+    const bob = await s.addUser('bob');
+    const own = await seedOwnedData(ana.id, 'ana');
+    const purchaseId = await newInstallmentPurchase(connection.pool, {
+      ownerId: ana.id,
+      cardId: own.card,
+      categoryId: own.food,
+      installments: [
+        { period: '2026-11', amount: 40000n },
+        { period: '2026-12', amount: 40000n },
+      ],
+    });
+    const group = await newGroup(connection.pool);
+    const anaMember = await newMember(connection.pool, group, ana.id);
+    const bobMember = await newMember(connection.pool, group, bob.id);
+    const category = await newGroupCategory(connection.pool, group, { name: 'Casa' });
+    const sent = await insert(
+      `insert into group_expenses (group_id, payer_member_id, created_by_member_id, amount, currency, occurred_at,
+         category_id, description, split_mode, installment_purchase_id, installment_number)
+       values ($1, $2, $2, 40000, 'ARS', '2026-12-12T15:00:00Z', $3, 'Sofa', 'exact', $4, 2)`,
+      [group, anaMember, category, purchaseId],
+    );
+    await connection.pool.query(
+      `insert into group_expense_shares (expense_id, member_id, group_id, amount)
+       values ($1, $2, $4, 15000), ($1, $3, $4, 25000)`,
+      [sent, anaMember, bobMember, group],
+    );
+
+    const mine = await exportOf(s.app, ana.cookies);
+    expect(mine.groupExpenses).toEqual([
+      expect.objectContaining({ id: sent, installment: { purchaseId, number: 2 } }),
+    ]);
+    const theirs = await exportOf(s.app, bob.cookies);
+    expect(theirs.groupExpenses.map((item) => item.id)).toEqual([sent]);
+    expect(JSON.stringify(theirs)).not.toContain(purchaseId);
   });
 
   it('never holds the email, the password hash or a token (AC-08) and logs no note (NFR-04)', async () => {

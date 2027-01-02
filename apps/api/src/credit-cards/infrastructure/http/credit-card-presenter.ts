@@ -8,12 +8,28 @@ import type {
   StatementPaymentResponse,
   StatementResponse,
 } from '@pesly/shared';
+import type { CardGroupPart } from '../../application/ports/card-group-parts';
 import type { InstallmentPurchaseList } from '../../application/list-installment-purchases';
 import type { StatementExpenseView } from '../../application/list-statement-expenses';
 import type { RecordedCardExpense } from '../../application/record-card-expense';
 import type { RecordedStatementPayment } from '../../application/record-statement-payment';
 import type { CreditCard, StatementView } from '../../domain/credit-card';
 import type { InstallmentPurchaseView, MonthlyInstallmentExpense } from '../../domain/installment';
+
+const presentPart = ({ groupId, groupName, expenseId, othersAmount }: CardGroupPart) => ({
+  groupId,
+  groupName,
+  expenseId,
+  othersAmount: othersAmount.toString(),
+});
+
+/** The group part of one installment; null while it is only the owner's. */
+function partOfInstallment(parts: readonly CardGroupPart[], purchaseId: string, number: number) {
+  const part = parts.find(
+    ({ installment }) => installment?.purchaseId === purchaseId && installment.number === number,
+  );
+  return part === undefined ? null : presentPart(part);
+}
 
 export function presentCreditCard(card: CreditCard): CreditCardResponse {
   return {
@@ -33,7 +49,10 @@ export function presentCreditCard(card: CreditCard): CreditCardResponse {
   };
 }
 
-export function presentStatement(statement: StatementView): StatementResponse {
+export function presentStatement(
+  statement: StatementView,
+  parts?: readonly CardGroupPart[],
+): StatementResponse {
   return {
     id: statement.id,
     cardId: statement.cardId,
@@ -54,6 +73,9 @@ export function presentStatement(statement: StatementView): StatementResponse {
       categoryId: installment.categoryId,
       note: installment.note,
       purchasedOn: installment.purchasedOn,
+      ...(parts === undefined
+        ? {}
+        : { groupPart: partOfInstallment(parts, installment.purchaseId, installment.number) }),
     })),
     payments: statement.payments && {
       ARS: {
@@ -81,9 +103,11 @@ export function presentStatement(statement: StatementView): StatementResponse {
 
 export function presentStatementExpenses(
   items: readonly StatementExpenseView[],
+  parts: readonly CardGroupPart[],
 ): ListStatementExpensesResponse {
   return {
     items: items.map((item) => ({
+      groupPart: parts.filter((part) => part.movementId === item.id).map(presentPart)[0] ?? null,
       movementId: item.id,
       kind: item.kind,
       currency: item.currency,
@@ -126,6 +150,7 @@ export function presentCardExpense(expense: RecordedCardExpense): CardExpenseRes
 
 export function presentInstallmentPurchase(
   purchase: InstallmentPurchaseView,
+  parts?: readonly CardGroupPart[],
 ): InstallmentPurchaseResponse {
   return {
     id: purchase.id,
@@ -144,15 +169,19 @@ export function presentInstallmentPurchase(
       closingDate: installment.closingDate,
       dueDate: installment.dueDate,
       status: installment.status,
+      ...(parts === undefined
+        ? {}
+        : { groupPart: partOfInstallment(parts, purchase.id, installment.number) }),
     })),
   };
 }
 
 export function presentInstallmentPurchaseList(
   list: InstallmentPurchaseList,
+  parts: readonly CardGroupPart[],
 ): ListInstallmentPurchasesResponse {
   return {
-    items: list.items.map(presentInstallmentPurchase),
+    items: list.items.map((purchase) => presentInstallmentPurchase(purchase, parts)),
     pendingDebt: { ARS: list.pendingDebt.ARS.toString(), USD: list.pendingDebt.USD.toString() },
   };
 }

@@ -45,6 +45,7 @@ describe('presentIncomeExpenses', () => {
       unconvertedShareCount: 2,
       unconvertedInstallmentCount: 1,
       unconvertedRefundCount: 0,
+      unconvertedGroupCount: 0,
     });
 
     expect(response.months).toEqual([

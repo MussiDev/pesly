@@ -14,6 +14,13 @@ export class CardHasMovements extends AppError {
   }
 }
 
+/** A group expense was sent from one of the installments that would be deleted: it goes first. */
+export class CardInstallmentShared extends AppError {
+  constructor() {
+    super('CARD_INSTALLMENT_SHARED');
+  }
+}
+
 /** The statement's closing date has ended in the user's time zone; its dates are final (AC-07). */
 export class StatementClosed extends AppError {
   constructor() {

@@ -56,6 +56,7 @@ function setup(overrides: Partial<GetDashboardDependencies> = {}) {
         installmentRows: () => Promise.resolve([]),
         refundRows: () => Promise.resolve([]),
         topCategories: () => Promise.resolve([]),
+        groupLines: () => Promise.resolve([]),
       },
     },
     budgets: {

@@ -62,6 +62,29 @@ const view = (patch: Record<string, unknown> = {}, locale: 'es' | 'en' = 'en') =
   toDashboardView(raw(patch), { locale, otherLabel: OTHER, uncategorizedLabel: 'Sin categoría' });
 
 describe('toDashboardView', () => {
+  it('adds the groups of the month to its income and result, with their own changes', () => {
+    const month = {
+      ...body().month,
+      groups: {
+        paidForOthers: '500',
+        received: '170',
+        returned: '2000',
+        compensated: '80',
+        withoutAccount: '0',
+        change: { income: 7, net: null },
+        unconvertedCount: 1,
+      },
+    };
+    expect(view({ month }).month).toMatchObject({
+      expenses: { value: 24000000n },
+      income: { value: 80000170n, change: 7 },
+      net: { value: -5850n, change: null },
+      paidForOthers: 500n,
+      leftOutCount: 4,
+    });
+    expect(view().month.paidForOthers).toBe(0n);
+  });
+
   it('turns amount strings into bigint and keeps the currency, ARS and USD (AC-01, AC-50)', () => {
     const result = view();
     expect(result.currency).toBe('ARS');

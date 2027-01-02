@@ -279,7 +279,13 @@ describe('0045_holding_price_history migration', () => {
         select id, portfolio_id, owner_id, '2026-10-01', valuation_currency, quantity, now() from holdings`);
       const before = await kept();
 
-      // 0046 has the greater journal `when`, so it goes first.
+      // The greater journal `when` goes first.
+      await client.query(
+        await readFile(
+          `${migrationsFolder}/rollback/0047_group_expense_installment.down.sql`,
+          'utf8',
+        ),
+      );
       await client.query(
         await readFile(
           `${migrationsFolder}/rollback/0046_settlement_receiver_account.down.sql`,

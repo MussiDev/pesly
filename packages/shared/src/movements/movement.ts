@@ -273,6 +273,8 @@ export const listedGroupPaymentSchema = z.object({
   currency: z.enum(ACCOUNT_CURRENCIES),
   amount: movementAmountSchema,
   occurredAt: z.iso.datetime(),
+  /** The part that gives back an older debt, which is not income. Absent when there is none. */
+  returned: movementAmountSchema.optional(),
 });
 export type ListedGroupPayment = z.infer<typeof listedGroupPaymentSchema>;
 

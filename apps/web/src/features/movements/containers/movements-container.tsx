@@ -855,6 +855,7 @@ export function MovementsContainer() {
             language,
             selectedCategoryId: filters.categoryId,
             breakdown,
+            fromGroups: summary.data.groups,
           }),
         }
       : summary;

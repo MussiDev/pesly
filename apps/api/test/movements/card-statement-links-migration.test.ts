@@ -67,6 +67,12 @@ describe('0043_movement_card_statements migration', () => {
     // The newest has the greater journal `when`, so it goes first: the migrator replays only what is newer.
     await client.query(
       await readFile(
+        `${migrationsFolder}/rollback/0047_group_expense_installment.down.sql`,
+        'utf8',
+      ),
+    );
+    await client.query(
+      await readFile(
         `${migrationsFolder}/rollback/0046_settlement_receiver_account.down.sql`,
         'utf8',
       ),

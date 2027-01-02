@@ -3,6 +3,7 @@
 import { ArrowLeft, ChevronDown, RotateCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
+import { GroupMoneyNotes } from '@/components/group-money-notes';
 import { Button } from '@/components/ui/button';
 import { CategoryPie, type CategoryPieSegment } from '@/components/ui/category-pie';
 import { HeroCard } from '@/components/ui/hero-card';
@@ -65,6 +66,7 @@ export function MovementSummary({
   periodBar,
 }: MovementSummaryProps) {
   const t = useTranslations('movements.summary');
+  const tGroups = useTranslations('groupMoney');
   const formatMoney = useMoneyFormatter();
   const [expanded, setExpanded] = useState(false);
   const figures = state.kind === 'ready' ? heroFigures(state.view) : {};
@@ -75,7 +77,12 @@ export function MovementSummary({
       return {
         title: t('spent'),
         figures: amounts(view.expense),
-        rows: [{ label: t('earned'), values: amounts(view.income) }],
+        rows: [
+          { label: t('earned'), values: amounts(view.income) },
+          ...(view.paidForOthers.length === 0
+            ? []
+            : [{ label: tGroups('paidForOthers'), values: amounts(view.paidForOthers) }]),
+        ],
       };
     }
     const count = view.categories.reduce((sum, category) => sum + category.count, 0);
@@ -122,7 +129,16 @@ export function MovementSummary({
             </Button>
           </div>
         ) : (
-          <p className="text-caption text-hero-muted">{t('howCounted')}</p>
+          <div className="grid gap-1 text-caption text-hero-muted">
+            <p>{t('howCounted')}</p>
+            {selectedCategory === undefined ? (
+              <GroupMoneyNotes
+                amounts={state.view.groups}
+                money={(amount, currency) => formatMoney(amount, currency, locale)}
+                className="grid gap-1"
+              />
+            ) : null}
+          </div>
         )}
       </HeroCard>
       {state.kind === 'ready' ? (

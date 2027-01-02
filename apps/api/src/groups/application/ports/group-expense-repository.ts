@@ -26,6 +26,14 @@ export interface AdoptedMovement {
   expectedOccurredAt: Date;
 }
 
+/** The card installment an expense is sent from; the amount is the one the use case saw. */
+export interface SentInstallment {
+  userId: string;
+  purchaseId: string;
+  number: number;
+  expectedAmount: bigint;
+}
+
 /** The saved expense plus what the automatic category resolution did (spec 05i D18). */
 export type SavedExpense = GroupExpense & { autoCategory: AutomaticCategoryChange | null };
 
@@ -38,7 +46,7 @@ export interface NewGroupExpense {
   amount: bigint;
   currency: AccountCurrency;
   occurredAt: Date;
-  /** Null only with `adoptedMovement`: the repository resolves the automatic category (D18). */
+  /** Null only with `adoptedMovement` or `installment`: the repository resolves the automatic category (D18). */
   categoryId: string | null;
   description: string;
   splitMode: GroupSplitMode;
@@ -49,6 +57,8 @@ export interface NewGroupExpense {
   payerMovement: PayerMovementToRecord | null;
   /** Mutually exclusive with `payerMovement`: links an existing movement instead of recording one. */
   adoptedMovement: AdoptedMovement | null;
+  /** Set only for an installment, which never has a payer movement: its purchase already counts. */
+  installment?: SentInstallment;
 }
 
 /**

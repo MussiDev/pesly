@@ -1,6 +1,14 @@
 import { matchingCategoryIds } from '../db/search-categories';
 import { and, eq, inArray } from 'drizzle-orm';
-import { DrizzleFlowReader, matchShareCategory, type FlowWindow } from '../../../reports';
+import {
+  addGroupLine,
+  DrizzleFlowReader,
+  groupLinesIn,
+  matchShareCategory,
+  noGroupAmounts,
+  type FlowWindow,
+  type GroupLine,
+} from '../../../reports';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { AccessScope } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
@@ -9,9 +17,11 @@ import type { MovementFilterOptions } from '../../application/movement-filter-op
 import { movementCardStatements } from '../db/schema';
 import type { MovementSummaryRow } from '../../application/ports/movement-summary-reader';
 import type {
+  GroupSummaryRow,
   InstallmentPurchaseRow,
   SpendingOutsideList,
 } from '../../application/ports/spending-outside-list';
+import type { Clock } from '../../application/ports/clock';
 import type { UserPreferences } from '../../application/ports/user-preferences';
 
 /** The bounds of a filter that was not given. */
@@ -41,8 +51,40 @@ export class ReportsSpendingOutsideList implements SpendingOutsideList {
   constructor(
     private readonly db: Database,
     private readonly preferences: UserPreferences,
+    clock?: Clock,
   ) {
-    this.flows = new DrizzleFlowReader(db);
+    this.flows = new DrizzleFlowReader(db, clock);
+  }
+
+  async groupPaymentLines(scope: AccessScope<'read'>): Promise<GroupLine[]> {
+    const lines = await this.flows.groupLines(scope);
+    return lines.filter((line) => line.paymentId !== null);
+  }
+
+  async groupAmounts(
+    scope: AccessScope<'read'>,
+    { type, accountId, categoryId, tag, from, to }: MovementFilterOptions,
+    paymentIds?: ReadonlySet<string>,
+  ): Promise<GroupSummaryRow[]> {
+    // Nothing of a group has a category or a tag, and none of it is one type of movement alone.
+    if (categoryId !== undefined || tag !== undefined || type === 'expense') return [];
+    const { timeZone } = await this.preferences.find(scope.userId);
+    const range = localDayRange(from, to, timeZone);
+    const lines = groupLinesIn(await this.flows.groupLines(scope), {
+      from: range.occurredFrom ?? new Date(`${FIRST_DAY}T00:00:00Z`),
+      before: range.occurredBefore ?? new Date(`${LAST_DAY}T00:00:00Z`),
+      accountId,
+    }).filter(
+      ({ paymentId }) =>
+        paymentIds === undefined || (paymentId !== null && paymentIds.has(paymentId)),
+    );
+    const rows = new Map<string, GroupSummaryRow>();
+    for (const { kind, currency, amount, accountId: account } of lines) {
+      const row = rows.get(currency) ?? { currency, ...noGroupAmounts() };
+      rows.set(currency, row);
+      addGroupLine(row, { kind, hasAccount: account !== null }, amount);
+    }
+    return [...rows.values()];
   }
 
   async installmentPurchases(

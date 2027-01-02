@@ -31,8 +31,9 @@ const RUNS = 20;
 const WARM_UP_RUNS = 2;
 const MAX_P95_MS = 1000;
 // 40 from DISC-001-09b NFR-05, plus 4 for the available money and 2 for the budgets' card spending
-// (FEAT-011 NFR-07, AC-28).
-const MAX_STATEMENTS = 46;
+// (FEAT-011 NFR-07, AC-28), plus 6 for what the groups owe: 4 for the group lines and 1 per section
+// (month and budgets) for the card purchases sent to a group.
+const MAX_STATEMENTS = 52;
 const MAX_BODY_BYTES = 32 * 1024;
 const CATEGORIES = 40;
 const BUDGETS = 50;

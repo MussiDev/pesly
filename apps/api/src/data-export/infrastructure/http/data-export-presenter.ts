@@ -104,6 +104,7 @@ export function presentDataExport({ generatedAt, window, data }: ExportResult): 
       amount: money(expense.amount),
       myShare: money(expense.myShare),
       paidByMe: expense.paidByMe,
+      ...(expense.installment === null ? {} : { installment: expense.installment }),
     })),
     recurringPayments: data.recurringPayments.map((payment) => ({
       id: payment.id,

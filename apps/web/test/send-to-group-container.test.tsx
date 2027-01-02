@@ -525,3 +525,125 @@ describe('movements.sendToGroup catalogs', () => {
     }
   });
 });
+
+describe('one installment of a card purchase', () => {
+  const CARD = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const PURCHASE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  const PURCHASES = `GET /credit-cards/${CARD}/installment-purchases`;
+  const SEND = `POST /groups/${G1}/expenses/from-installment`;
+  const installment = (number: number, over: object = {}) => ({
+    number,
+    amount: '57000000',
+    period: `2027-0${String(number)}`,
+    closingDate: `2027-0${String(number)}-24`,
+    dueDate: `2027-0${String(number + 1)}-05`,
+    status: 'open',
+    groupPart: null,
+    ...over,
+  });
+  const purchase = (over: object = {}) => ({
+    id: PURCHASE,
+    cardId: CARD,
+    categoryId: CAT,
+    amount: '228000000',
+    currency: 'ARS',
+    installmentCount: 4,
+    purchasedOn: '2026-12-10',
+    note: 'MercadoLibre',
+    createdAt: '2026-12-10T12:00:00.000Z',
+    installments: [installment(1), installment(2)],
+    ...over,
+  });
+  const two = {
+    ...options(),
+    members: [member(ANA, 'Ana'), member(BRUNO, 'Bruno')],
+  };
+  const start = (over: Routes = {}, item: object = purchase()) => {
+    const api = stubApi(
+      routes({
+        [GROUPS]: { status: 200, body: [group(G1, 'Casa')] },
+        [OPTIONS1]: { status: 200, body: two },
+        [PURCHASES]: {
+          status: 200,
+          body: { items: [item], pendingDebt: { ARS: '0', USD: '0' } },
+        },
+        [SEND]: { status: 201, body: { ...sent(null), payerMovementId: null } },
+        ...over,
+      }),
+    );
+    const app = renderApp(<SendToGroupRouteContainer />, {
+      locale: 'es',
+      search: `card=${CARD}&purchase=${PURCHASE}&number=2`,
+    });
+    return { ...api, ...app };
+  };
+  const posted = (calls: ReturnType<typeof stubApi>['calls']) =>
+    calls.find((call) => call.path.endsWith('/from-installment'))?.body;
+
+  it('shows the merchant, the installment, its own amount and when it was bought', async () => {
+    start();
+    const summary = await screen.findByText(/MercadoLibre, cuota 2 de 4/);
+    expect(summary.textContent).toMatch(/\$\s570\.000\. Compra del 10 dic 2026/);
+    expect(screen.queryByText(/2\.280\.000/)).toBeNull();
+  });
+
+  it('sends the other person owing all of it with one tap, and says that spending waits', async () => {
+    const user = userEvent.setup();
+    const { calls } = start();
+    await user.click(await screen.findByRole('button', { name: 'Bruno paga todo' }));
+    expect(screen.getByRole('status').textContent).toMatch(/Bruno te debe \$\s570\.000\.$/);
+    expect(screen.getByText(tEs.cardNote)).toBeDefined();
+    await user.click(screen.getByRole('button', { name: tEs.confirm }));
+    await waitFor(() => {
+      expect(posted(calls)).toEqual({
+        purchaseId: PURCHASE,
+        number: 2,
+        description: 'MercadoLibre, cuota 2 de 4',
+        split: { mode: 'equal', memberIds: [BRUNO] },
+      });
+    });
+  });
+
+  it('takes exact amounts: 190,000 of 570,000 are hers and 380,000 of the other person', async () => {
+    const user = userEvent.setup();
+    const { calls } = start();
+    await user.click(await screen.findByRole('button', { name: tEs.changeSplit }));
+    await user.click(screen.getByRole('radio', { name: es.groups.split.modes.exact }));
+    await user.type(screen.getByLabelText(/Ana/), '190000');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: tEs.confirm }).disabled).toBe(
+      true,
+    );
+    await user.type(screen.getByLabelText(/Bruno/), '380000');
+    await user.click(screen.getByRole('button', { name: tEs.confirm }));
+    await waitFor(() => {
+      expect(posted(calls)).toMatchObject({
+        split: {
+          mode: 'exact',
+          shares: [
+            { memberId: ANA, amount: '19000000' },
+            { memberId: BRUNO, amount: '38000000' },
+          ],
+        },
+      });
+    });
+  });
+
+  it('says when it is already in a group, and when there is no such installment (sad path)', async () => {
+    const part = { groupId: G1, groupName: 'Casa', expenseId: MOV, othersAmount: '1' };
+    const { unmount } = start(
+      {},
+      purchase({ installments: [installment(2, { groupPart: part })] }),
+    );
+    expect(await screen.findByText(tEs.alreadySent)).toBeDefined();
+    unmount();
+    start({}, purchase({ installments: [installment(1)] }));
+    expect(await screen.findByText(tEs.notFound)).toBeDefined();
+  });
+
+  it('keeps the form and says why when the server refuses it (sad path)', async () => {
+    const user = userEvent.setup();
+    start({ [SEND]: { status: 400, body: { code: 'GROUP_INSTALLMENT_NOT_DUE' } } });
+    await user.click(await screen.findByRole('button', { name: tEs.confirm }));
+    expect(await screen.findByText(es.errors.groupInstallmentNotDue)).toBeDefined();
+  });
+});

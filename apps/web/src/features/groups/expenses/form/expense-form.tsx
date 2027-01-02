@@ -80,7 +80,7 @@ export interface ExpenseFormProps {
    * Edit mode: the currency and the payer cannot change, so they show as text and the payer
    * account fields are left out. Absent, the form is the creation form.
    */
-  locked?: { payerName: string };
+  locked?: { payerName: string; /** An installment keeps its own amount. */ amountFixed?: boolean };
 }
 
 /** A value the person can see but not change (edit mode). */
@@ -211,6 +211,7 @@ export function ExpenseForm({
               className={heroAmountClass}
               placeholder="0"
               value={values.amount}
+              readOnly={locked?.amountFixed === true}
               onChange={(event) => {
                 update({ amount: event.currentTarget.value });
               }}
@@ -218,6 +219,9 @@ export function ExpenseForm({
             />
           )}
         </MovementField>
+        {locked?.amountFixed === true ? (
+          <p className="text-caption text-hero-muted">{t('installmentAmount')}</p>
+        ) : null}
         {locked ? (
           <LockedValue label={t('fields.currency')} value={values.currency} />
         ) : (

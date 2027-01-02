@@ -300,7 +300,8 @@ function GroupExpensesScreen({
       share:
         own === undefined ? undefined : formatMoney(BigInt(own.amount), expense.currency, language),
       // Only the payer, and only for a stored expense: a queued one has no server id to link yet.
-      ...(record.payerMemberId !== options.selfMemberId
+      // An installment already counts through its purchase, so it takes no movement.
+      ...(record.payerMemberId !== options.selfMemberId || record.installment !== undefined
         ? {}
         : record.payerMovementId !== null
           ? { linkAction: { kind: 'linked' as const } }

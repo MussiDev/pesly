@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { assertIssuedScope, type AccessScope } from '../../../shared/access';
 import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-scope';
 import type { Database } from '../../../shared/db/client';
+import type { Clock } from '../../application/ports/clock';
 import type {
   DayRange,
   FlowPart,
@@ -14,6 +15,7 @@ import type {
   ShareFlowRow,
 } from '../../application/ports/flow-reader';
 import type { TopCategory } from '../../domain/flows';
+import type { GroupLine } from '../../domain/group-lines';
 import { instant, monthIn, ownedFlowConditions, personalConditions } from './flow-conditions';
 import {
   accounts,
@@ -28,6 +30,8 @@ import {
   movementCardStatements,
   movements,
 } from './foreign-relations';
+import { SharedExpenseReader } from './shared-expenses';
+import { countedShare, spentOfInstallment } from './spending-rule';
 
 /** Parses the sums of one grouped row; `part` is present only when something falls in it. */
 function withPart<Row extends { sum: string; partSum: string | null; partCount: number }>({
@@ -44,9 +48,21 @@ function withPart<Row extends { sum: string; partSum: string | null; partCount: 
 }
 
 export class DrizzleFlowReader implements FlowReader {
-  constructor(private readonly db: Database) {}
+  private readonly shared: SharedExpenseReader;
+
+  constructor(
+    private readonly db: Database,
+    clock?: Clock,
+  ) {
+    this.shared = new SharedExpenseReader(db, clock);
+  }
+
+  groupLines(scope: AccessScope): Promise<GroupLine[]> {
+    return this.shared.groupLines(scope);
+  }
 
   async personalRows(scope: AccessScope, window: FlowWindow): Promise<PersonalFlowRow[]> {
+    const shared = await this.shared.cardSpending(scope);
     const rows = await this.db
       .select({
         month: monthIn(movements.occurredAt, window.timeZone),
@@ -67,7 +83,7 @@ export class DrizzleFlowReader implements FlowReader {
         categories,
         and(eq(categories.id, movements.categoryId), eq(categories.ownerId, movements.ownerId)),
       )
-      .where(personalConditions(this.db, scope, window))
+      .where(personalConditions(this.db, scope, window, shared))
       // Ordinals: the month expression carries a bound zone, so it cannot be repeated here.
       .groupBy(sql.raw('1, 2, 3, 4, 5'))
       .orderBy(sql.raw('1, 2, 3, 4, 5'));
@@ -92,6 +108,7 @@ export class DrizzleFlowReader implements FlowReader {
 
   async shareRows(scope: AccessScope, window: FlowWindow): Promise<ShareFlowRow[]> {
     assertIssuedScope(scope);
+    const shared = await this.shared.cardSpending(scope);
     // The same rule as the budgets (06c): the group tables are reached only through the caller's
     // member rows, and the rate is the one of the caller's own payer movement.
     const rows = await this.db
@@ -122,6 +139,7 @@ export class DrizzleFlowReader implements FlowReader {
         and(
           eq(groupMembers.userId, scope.userId),
           sql`${groupExpenseShares.amount} > 0`,
+          ...countedShare(shared),
           gte(groupExpenses.occurredAt, instant(window.from)),
           lt(groupExpenses.occurredAt, instant(window.before)),
         ),
@@ -149,15 +167,16 @@ export class DrizzleFlowReader implements FlowReader {
       part === undefined
         ? sql`false`
         : sql`${installmentPurchases.purchasedOn} between ${part.from}::date and ${part.to}::date`;
+    const spent = spentOfInstallment(await this.shared.cardSpending(scope));
     const rows = await this.db
       .select({
         month: sql<string>`to_char(${installmentPurchases.purchasedOn}, 'YYYY-MM')`,
         topCategoryId: sql<string>`coalesce(${categories.parentId}, ${categories.id})`,
         categoryId: categories.id,
         currency: installmentPurchases.currency,
-        sum: sql<string>`sum(${installments.amount})::text`,
+        sum: sql<string>`sum(${spent})::text`,
         count: sql<number>`count(distinct ${installmentPurchases.id})::int`,
-        partSum: sql<string>`(sum(${installments.amount}) filter (where ${inPart}))::text`,
+        partSum: sql<string>`(sum(${spent}) filter (where ${inPart}))::text`,
         partCount: sql<number>`(count(distinct ${installmentPurchases.id}) filter (where ${inPart}))::int`,
       })
       .from(installments)
@@ -189,6 +208,7 @@ export class DrizzleFlowReader implements FlowReader {
 
   /** The purchases `installmentRows` adds up, one row each, for the movement list. */
   async installmentPurchaseRows(scope: AccessScope, days: DayRange) {
+    const spent = spentOfInstallment(await this.shared.cardSpending(scope));
     const rows = await this.db
       .select({
         id: installmentPurchases.id,
@@ -197,7 +217,7 @@ export class DrizzleFlowReader implements FlowReader {
         categoryId: categories.id,
         topCategoryId: sql<string>`coalesce(${categories.parentId}, ${categories.id})`,
         currency: installmentPurchases.currency,
-        sum: sql<string>`sum(${installments.amount})::text`,
+        sum: sql<string>`sum(${spent})::text`,
         installmentCount: installmentPurchases.installmentCount,
         purchasedOn: installmentPurchases.purchasedOn,
         note: installmentPurchases.note,
@@ -245,6 +265,7 @@ export class DrizzleFlowReader implements FlowReader {
       part === undefined
         ? sql`false`
         : sql`${movements.occurredAt} >= ${instant(part.from)} and ${movements.occurredAt} < ${instant(part.before)}`;
+    const shared = await this.shared.cardSpending(scope);
     const rows = await this.db
       .select({
         month: monthIn(movements.occurredAt, window.timeZone),
@@ -268,7 +289,7 @@ export class DrizzleFlowReader implements FlowReader {
       )
       .where(
         and(
-          ...ownedFlowConditions(this.db, scope, window),
+          ...ownedFlowConditions(this.db, scope, window, shared),
           gte(movements.occurredAt, instant(window.from)),
           lt(movements.occurredAt, instant(window.before)),
         ),

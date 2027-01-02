@@ -381,5 +381,7 @@ export function emptyOutsideList(): SpendingOutsideList {
     rows: () => Promise.resolve([]),
     installmentPurchases: () => Promise.resolve([]),
     cardRefundIds: () => Promise.resolve([]),
+    groupPaymentLines: () => Promise.resolve([]),
+    groupAmounts: () => Promise.resolve([]),
   };
 }

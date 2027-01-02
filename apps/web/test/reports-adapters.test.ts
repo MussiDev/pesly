@@ -80,6 +80,35 @@ describe('report adapters', () => {
     expect(view.months.map((month) => month.net)).toEqual([-2000n, 56_000_000n]);
   });
 
+  it('toIncomeExpensesView counts what the groups paid back and takes out what was paid for others', () => {
+    const view = toIncomeExpensesView({
+      currency: 'ARS',
+      from: '2027-01-01',
+      to: '2027-01-31',
+      months: [
+        {
+          month: '2027-01',
+          income: '1000',
+          expenses: '300',
+          groups: {
+            paidForOthers: '500',
+            received: '170',
+            returned: '2000',
+            compensated: '80',
+            withoutAccount: '0',
+          },
+        },
+      ],
+      unconvertedShareCount: 0,
+      unconvertedInstallmentCount: 0,
+      unconvertedRefundCount: 0,
+      unconvertedGroupCount: 2,
+    });
+    // 1000 + 170 + 80 - 300 - 500; the 2000 of older debts are in no figure.
+    expect(view.months[0]).toMatchObject({ income: 1170n, expenses: 300n, net: 450n });
+    expect(view.unconvertedGroupCount).toBe(2);
+  });
+
   it('toNetWorthView keeps a missing total as null with its reason (AC-21)', () => {
     const view = toNetWorthView({
       currency: 'ARS',

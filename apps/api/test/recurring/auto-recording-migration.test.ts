@@ -42,6 +42,7 @@ const fileOf = (relative: string) => readFile(`${migrationsFolder}/${relative}`,
 
 /** 0031, 0030, 0029, 0028, 0027, 0026 and 0025 have the greatest journal `when`s, so they are rolled back before 0024. */
 async function rollBackTo0023(): Promise<void> {
+  await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
   await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
   await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
   await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -142,7 +143,7 @@ describe('0024_recurring_auto_recording_from migration (FR-05)', () => {
     await runMigrations(throwawayUrl);
 
     expect(await paymentColumns()).toContain('auto_recording_from');
-    expect(await appliedMigrations()).toBe(46);
+    expect(await appliedMigrations()).toBe(47);
     expect(await autoFrom(tokyo)).toBe('2026-10-05');
     expect(await autoFrom(buenosAires)).toBe('2026-10-04');
     expect(await autoFrom(unknown)).toBe('2026-10-05');
@@ -181,7 +182,7 @@ describe('0024_recurring_auto_recording_from migration (FR-05)', () => {
     expect(await tableCount()).toBe(2);
     expect(await appliedMigrations()).toBe(23);
     await runMigrations(throwawayUrl);
-    expect(await appliedMigrations()).toBe(46);
+    expect(await appliedMigrations()).toBe(47);
     expect(await paymentColumns()).toEqual(before);
   });
 

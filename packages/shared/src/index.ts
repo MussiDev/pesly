@@ -59,6 +59,8 @@ export * from './groups/expense-summary';
 export * from './groups/settlement';
 export * from './groups/activity';
 export * from './groups/conflict';
+export * from './groups/group-amounts';
+export * from './groups/group-rule';
 export * from './budgets/budget';
 export * from './budgets/spending';
 export * from './goals/goal';

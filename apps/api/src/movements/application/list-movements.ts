@@ -99,11 +99,21 @@ export class ListMovements {
     if (offset > 0 && page.items.length === 0) return [];
     const payments = await this.deps.groupPayments.list(scope, options);
     const last = offset + page.items.length >= page.total ? undefined : page.items.at(-1);
-    return payments.filter(
+    const listed = payments.filter(
       ({ occurredAt }) =>
         (previous === undefined || occurredAt < previous.occurredAt) &&
         (last === undefined || occurredAt >= last.occurredAt),
     );
+    if (listed.length === 0) return listed;
+    const returned = new Map(
+      (await this.deps.outside.groupPaymentLines(scope))
+        .filter(({ kind }) => kind === 'returned')
+        .map(({ paymentId, amount }) => [paymentId, amount]),
+    );
+    return listed.map((payment) => {
+      const part = returned.get(payment.id);
+      return part === undefined ? payment : { ...payment, returned: part };
+    });
   }
 
   /**

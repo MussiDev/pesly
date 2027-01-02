@@ -104,6 +104,12 @@ describe('0044_fynix_details migration', () => {
     // The greater journal `when` goes first: the migrator replays only what is newer.
     await client.query(
       await readFile(
+        `${migrationsFolder}/rollback/0047_group_expense_installment.down.sql`,
+        'utf8',
+      ),
+    );
+    await client.query(
+      await readFile(
         `${migrationsFolder}/rollback/0046_settlement_receiver_account.down.sql`,
         'utf8',
       ),

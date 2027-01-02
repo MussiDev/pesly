@@ -4,21 +4,30 @@ import type {
   MovementSummaryReader,
   MovementSummaryRow,
 } from '../../application/ports/movement-summary-reader';
+import type { Clock } from '../../application/ports/clock';
 import type { MovementFilters } from '../../domain/movement';
 import type { AccessScope } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
 import { movementConditions } from './drizzle-movement-filters';
 import { accounts } from './foreign-relations';
-import { notAGroupPayment } from '../../../reports';
+import { notAGroupPayment, SharedExpenseReader } from '../../../reports';
 import { movements } from './schema';
 
 export class DrizzleMovementSummaryReader implements MovementSummaryReader {
-  constructor(private readonly db: Database) {}
+  private readonly shared: SharedExpenseReader;
+
+  constructor(
+    private readonly db: Database,
+    clock?: Clock,
+  ) {
+    this.shared = new SharedExpenseReader(db, clock);
+  }
 
   async summarize(
     scope: AccessScope<'read'>,
     filters: MovementFilters,
   ): Promise<MovementSummaryRow[]> {
+    const shared = await this.shared.cardSpending(scope);
     const rows = await this.db
       .select({
         categoryId: movements.categoryId,
@@ -38,7 +47,7 @@ export class DrizzleMovementSummaryReader implements MovementSummaryReader {
           movementConditions(scope, filters),
           inArray(movements.type, [...CATEGORIZED_MOVEMENT_TYPES]),
           // The payer movement of a group expense is counted through the payer's share instead.
-          notAGroupPayment(this.db),
+          notAGroupPayment(this.db, shared),
         ),
       )
       .groupBy(movements.categoryId, accounts.currency, movements.type);

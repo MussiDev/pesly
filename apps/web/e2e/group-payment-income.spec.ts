@@ -124,13 +124,13 @@ test('a payment the other person recorded enters the account the receiver choose
     await fitsEveryWidth(ana, dollarsRow);
     expect(await accountBalance(ana, usdAccountId)).toBe(String(DOLLARS));
 
-    // Movements: an income line that says it is not in the totals yet, and opens the group.
+    // Movements: an income line that opens the group. Nothing was owed when the rule started, so it
+    // is income whole and needs no explanation.
     await ana.goto('/es/movements?period=all');
     const line = ana.getByRole('link', { name: new RegExp(`${BRUNO} te pagó`) });
     await expect(line).toHaveCount(2);
     const inPesos = line.filter({ hasText: money(PESOS, 'ARS') });
     await expect(inPesos).toContainText(GROUP);
-    await expect(inPesos).toContainText(list.groupPaymentNotInTotal);
     await fitsEveryWidth(ana, inPesos);
 
     // The same line in the account it entered, and only there.

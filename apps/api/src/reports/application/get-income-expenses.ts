@@ -6,6 +6,7 @@ import {
 } from '@pesly/shared';
 import type { AccessScope } from '../../shared/access';
 import { convertRefunds, convertRows } from '../domain/flows';
+import { groupAmountsByMonth } from '../domain/group-amounts';
 import { foldMonthlyFlows, type MonthAmount, type MonthlyFlow } from '../domain/monthly-flows';
 import type { FlowReader, FlowWindow } from './ports/flow-reader';
 import type { ReportUseCase } from './ports/report-use-cases';
@@ -21,6 +22,7 @@ export interface IncomeExpensesResult {
   unconvertedShareCount: number;
   unconvertedInstallmentCount: number;
   unconvertedRefundCount: number;
+  unconvertedGroupCount: number;
 }
 
 export interface GetIncomeExpensesDependencies extends PrepareReportDependencies {
@@ -79,14 +81,27 @@ export class GetIncomeExpenses implements ReportUseCase<ReportFlowQuery, IncomeE
       unconvertedInstallmentCount = installments.unconvertedCount;
     }
 
+    // A tag marks movements, and nothing of a group is one. An account keeps what entered it.
+    const groups = groupAmountsByMonth(
+      context.tag === undefined ? await this.deps.flows.groupLines(scope) : [],
+      window,
+      display,
+    );
+
     return this.deps.present({
       currency: display,
       from: range.from,
       to: range.to,
-      months: foldMonthlyFlows(monthsInRange(range.from, range.to), incomes, expenses),
+      months: foldMonthlyFlows(
+        monthsInRange(range.from, range.to),
+        incomes,
+        expenses,
+        groups.byMonth,
+      ),
       unconvertedShareCount,
       unconvertedInstallmentCount,
       unconvertedRefundCount: refunds.unconvertedCount,
+      unconvertedGroupCount: groups.unconvertedCount,
     });
   }
 }

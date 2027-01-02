@@ -1,0 +1,5 @@
+ALTER TABLE "group_expenses" ADD COLUMN "installment_purchase_id" uuid;--> statement-breakpoint
+ALTER TABLE "group_expenses" ADD COLUMN "installment_number" smallint;--> statement-breakpoint
+ALTER TABLE "group_expenses" ADD CONSTRAINT "group_expenses_installment_fk" FOREIGN KEY ("installment_purchase_id","installment_number") REFERENCES "public"."installments"("purchase_id","number") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "group_expenses_installment_unique" ON "group_expenses" USING btree ("installment_purchase_id","installment_number") WHERE "group_expenses"."installment_purchase_id" is not null;--> statement-breakpoint
+ALTER TABLE "group_expenses" ADD CONSTRAINT "group_expenses_installment_check" CHECK (("group_expenses"."installment_purchase_id" is null) = ("group_expenses"."installment_number" is null) and ("group_expenses"."installment_purchase_id" is null or "group_expenses"."payer_movement_id" is null));

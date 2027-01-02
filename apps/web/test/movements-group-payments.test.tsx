@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { GroupPaymentItem } from '../src/features/movements/components/group-payment-row';
@@ -78,7 +78,21 @@ describe('a received group payment among the movements', () => {
     expect(link.textContent).toContain('En el grupo Departamento de Palermo');
     expect(link.textContent).toContain('Banco Nación');
     expect(link.textContent).toMatch(/\+Ingreso\$\s3\.456\.789,50/);
-    expect(link.textContent).toContain('Todavía no suma en los totales');
+    expect(link.textContent).not.toContain('No suma');
+  });
+
+  it('says why the money of an older debt is not income, all of it or a part', () => {
+    show([payment({ returned: '345678950' })]);
+    expect(
+      screen.getByText('No suma como ingreso: es de gastos anteriores al 1 de enero de 2027'),
+    ).toBeTruthy();
+    cleanup();
+    show([payment({ returned: '200000000' })]);
+    expect(
+      screen.getByText(
+        /2\.000\.000 no suman como ingreso: son de gastos anteriores al 1 de enero de 2027/,
+      ),
+    ).toBeTruthy();
   });
 
   it('has no link once the person left the group, and a name for an unnamed payer', () => {

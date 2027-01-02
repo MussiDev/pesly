@@ -50,14 +50,14 @@ function composeUseCases({ db, clock }: Pick<ReportRouterOptions, 'db' | 'clock'
     investmentValues: (scope, points) => investments.investmentValues(scope, points),
     installmentDebtRows: (scope, window) => debt.installmentDebtRows(scope, window),
   };
-  const flows = new DrizzleFlowReader(db);
+  const flows = new DrizzleFlowReader(db, common.clock);
   return {
     expensesByCategory: new GetExpensesByCategory({ ...common, flows }),
     categoryDetail: new GetCategoryDetail({
       clock: common.clock,
       preferences: common.preferences,
       flows,
-      items: new DrizzleCategoryItemReader(db),
+      items: new DrizzleCategoryItemReader(db, common.clock),
     }),
     incomeExpenses: new GetIncomeExpenses({ ...common, flows, present: presentIncomeExpenses }),
     netWorth: new GetNetWorth({
@@ -87,7 +87,21 @@ export { DrizzleReportPreferences } from './infrastructure/db/drizzle-report-pre
 export { addToCategory, orderCategoryTotals } from './domain/category-totals';
 export { convertRefunds, convertRows, matchShareCategory } from './domain/flows';
 export type { TopCategory } from './domain/flows';
-export { notAGroupPayment } from './infrastructure/db/spending-rule';
+export {
+  countedShare,
+  notAGroupPayment,
+  spentOfInstallment,
+} from './infrastructure/db/spending-rule';
+export { SharedExpenseReader } from './infrastructure/db/shared-expenses';
+export {
+  addGroupLine,
+  groupAmountsByMonth,
+  groupLinesIn,
+  noGroupAmounts,
+  type GroupAmounts,
+} from './domain/group-amounts';
+export { presentGroupAmounts } from './infrastructure/http/present-group-amounts';
+export type { GroupLine } from './domain/group-lines';
 export { installmentDebt } from './domain/installment-debt';
 export type { CurrencyAmounts } from './domain/installment-debt';
 export { accumulate, assemblePoints } from './domain/net-worth';

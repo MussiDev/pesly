@@ -1,3 +1,5 @@
+import type { GroupAmounts } from '@/lib/group-amounts';
+
 export type ReportKind = 'categories' | 'incomeExpenses' | 'netWorth';
 
 export type ReportCurrency = 'ARS' | 'USD';
@@ -31,10 +33,12 @@ export interface CategoriesView {
 export interface MonthView {
   /** `YYYY-MM`. */
   month: string;
+  /** With what came back from the groups (`groups.received`). */
   income: bigint;
   expenses: bigint;
-  /** Income minus expenses. */
+  /** Income plus what was compensated, minus expenses and what was paid for others. */
   net: bigint;
+  groups: GroupAmounts;
 }
 
 export interface IncomeExpensesView {
@@ -45,6 +49,7 @@ export interface IncomeExpensesView {
   unconvertedShareCount: number;
   unconvertedInstallmentCount: number;
   unconvertedRefundCount: number;
+  unconvertedGroupCount: number;
 }
 
 /** `ars` and `usd` are in their own currencies; `total` is in the display currency, null with a reason. */

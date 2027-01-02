@@ -9,6 +9,7 @@ import {
 import {
   ExpenseAmountNotPositive,
   ExpenseDateTooFarAhead,
+  GroupExpenseAmountFixed,
   GroupExpenseCategoryInvalid,
   GroupSplitMemberInvalid,
   isTooFarAhead,
@@ -68,6 +69,9 @@ export class UpdateGroupExpense {
 
     const amount = BigInt(data.amount);
     if (amount <= 0n) throw new ExpenseAmountNotPositive();
+    if ((expense.installmentPurchaseId ?? null) !== null && amount !== expense.amount) {
+      throw new GroupExpenseAmountFixed();
+    }
     const occurredAt = new Date(data.occurredAt);
     const now = this.deps.clock.now();
     if (isTooFarAhead(occurredAt, now)) throw new ExpenseDateTooFarAhead();

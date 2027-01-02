@@ -105,6 +105,8 @@ export interface ExportGroupExpense {
   amount: bigint;
   myShare: bigint;
   paidByMe: boolean;
+  /** The caller's card installment it was sent from. */
+  installment: { purchaseId: string; number: number } | null;
 }
 
 export interface ExportRecurringPayment {

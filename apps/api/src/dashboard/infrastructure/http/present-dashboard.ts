@@ -1,7 +1,7 @@
 import type { DashboardConvertedAmounts, DashboardResponse } from '@pesly/shared';
 import type { DashboardSections } from '../../application/get-dashboard';
 import type { PerCurrency } from '../../domain/group-totals';
-import { convertAmount } from '../../../reports';
+import { convertAmount, presentGroupAmounts } from '../../../reports';
 
 function amounts(value: PerCurrency): { ars: string; usd: string } {
   return { ars: value.ARS.toString(), usd: value.USD.toString() };
@@ -58,6 +58,15 @@ export function presentDashboard(sections: DashboardSections): DashboardResponse
       unconvertedShareCount: month.month.unconvertedShareCount,
       unconvertedInstallmentCount: month.month.unconvertedInstallmentCount,
       unconvertedRefundCount: month.month.unconvertedRefundCount,
+      ...(month.month.groups === null
+        ? {}
+        : {
+            groups: {
+              ...presentGroupAmounts(month.month.groups),
+              change: month.month.groups.change,
+              unconvertedCount: month.month.groups.unconvertedCount,
+            },
+          }),
       pendingCard: {
         amounts: {
           ars: month.month.pendingCard.amounts.ars.toString(),

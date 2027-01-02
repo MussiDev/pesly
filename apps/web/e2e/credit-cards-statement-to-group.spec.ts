@@ -1,3 +1,4 @@
+import { formatMoney } from '@pesly/shared';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { catalogs } from './support/catalogs';
 import { resetAttemptLimits } from './support/database';
@@ -30,6 +31,7 @@ interface Statement {
   payments: { ARS: { status: string } } | null;
 }
 
+const WIDTHS = [320, 360, 390, 1440];
 const SHOES = 'Zapatillas de Bruno edición limitada con envío a domicilio incluido';
 const SHOES_AMOUNT = '234567890';
 const TICKET = 'Pasaje de Bruno';
@@ -126,10 +128,8 @@ test('from a paid statement, purchases of somebody else go to the group as their
   await page.goto(`/es/cards/${cardId}`);
   let closed = await openExpenses(page, es.creditCards.detail.closed);
 
-  // What each thing is, and why an installment has no button.
+  // What each thing is.
   await expect(row(closed, 'Heladera')).toContainText('Cuota 5 de 12');
-  await expect(row(closed, 'Heladera')).toContainText(t.installmentsNotYet);
-  await expect(row(closed, 'Heladera').getByRole('link', { name: SEND })).toHaveCount(0);
   await expect(row(closed, 'Devolución').getByRole('link')).toHaveCount(0);
   await expect(row(closed, SHOES)).toContainText(t.onlyYours);
 
@@ -169,6 +169,129 @@ test('from a paid statement, purchases of somebody else go to the group as their
   await expect(page).toHaveURL(new RegExp(`/es/groups/${groupId}/expenses$`));
 });
 
+const SOFA = 'Sillón de tres cuerpos con chaise longue';
+const INSTALLMENTS = [
+  { description: SOFA, amount: 57_000_000n, number: 2, count: 6 },
+  { description: 'Lavarropas', amount: 123_456_789n, number: 11, count: 12 },
+  { description: 'Notebook', amount: 250_000_000n, number: 1, count: 3 },
+];
+
+const pesos = (minor: bigint) => formatMoney(minor, 'ARS', 'es');
+
+test('one installment goes to the group with exact amounts, and the figures move only while its statement is paid', async ({
+  page,
+}) => {
+  await signedInUser(page, 'installment-to-group');
+  const groupId = await createGroup(page, 'Casa');
+  await addGhostMember(page, 'Bruno');
+  const categories = await api<{ items: { id: string; kind: string }[] }>(
+    page,
+    'GET',
+    '/categories',
+  );
+  const closing = daysAgo(8);
+  const card = await api<{ id: string }>(page, 'POST', '/credit-cards', {
+    name: 'Visa',
+    closingDay: Number(closing.slice(8)),
+    dueDay: Number(daysAgo(2).slice(8)),
+  });
+  await api(page, 'POST', `/credit-cards/${card.id}/statement-imports`, {
+    closingDate: closing,
+    dueDate: daysAgo(2),
+    categoryId: categories.items.find((item) => item.kind === 'expense')?.id,
+    lines: INSTALLMENTS.map((item) => ({
+      voucher: null,
+      date: daysAgo(12 + 30 * (item.number - 1)),
+      description: item.description,
+      currency: 'ARS',
+      kind: 'purchase',
+      amount: String(item.amount),
+      installmentNumber: item.number,
+      installmentCount: item.count,
+    })),
+  });
+  const figures = async () => {
+    await page.goto('/es/reports/income-expenses');
+    const main = page.getByRole('main');
+    await expect(
+      main.getByRole('list', { name: es.reports.incomeExpenses.listName }),
+    ).toBeVisible();
+    return main.innerText();
+  };
+  const before = await figures();
+  expect(before).not.toContain(es.groupMoney.paidForOthers);
+
+  // Every installment has its own button, and the form says which one it is.
+  await page.goto(`/es/cards/${card.id}`);
+  let list = await openExpenses(page, es.creditCards.detail.closed);
+  for (const item of INSTALLMENTS) {
+    await expect(row(list, item.description).getByRole('link', { name: SEND })).toHaveCount(1);
+  }
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectNoHorizontalScroll(page);
+  }
+  await row(list, SOFA).getByRole('link', { name: SEND }).click();
+  const summary = page.getByText(`${SOFA}, cuota 2 de 6: ${pesos(57_000_000n)}`);
+  await expect(summary).toBeVisible();
+  await page.getByRole('button', { name: send.changeSplit }).click();
+  await page.getByText(es.groups.split.modes.exact, { exact: true }).click();
+  const amounts = page.getByLabel(/^Monto de /);
+  await expect(amounts).toHaveCount(2);
+  const ofBruno = page.getByLabel(es.groups.split.exact.field.replace('{name}', 'Bruno'));
+  for (const field of await amounts.all()) await field.fill('190000');
+  // Amounts that do not add up cannot be sent.
+  await expect(page.getByRole('button', { name: send.confirm })).toBeDisabled();
+  await ofBruno.fill('380000');
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(summary).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  }
+  await page.getByRole('button', { name: send.confirm }).click();
+
+  // Back on the same statement, open, ready for the next installment.
+  await expect(page).toHaveURL(new RegExp(`/es/cards/${card.id}\\?statement=`));
+  list = page.getByRole('list', { name: /^Gastos de / });
+  const waiting = t.sharedWaiting.replace('{others}', pesos(38_000_000n));
+  await expect(row(list, SOFA)).toContainText(waiting);
+  await expect(row(list, SOFA).getByRole('link', { name: SEND })).toHaveCount(0);
+  await expect(row(list, 'Notebook').getByRole('link', { name: SEND })).toHaveCount(1);
+  const sent = await groupExpenses(page, groupId);
+  expect(sent.map((item) => item.amount)).toEqual(['57000000']);
+  expect(sent[0]?.shares.map((share) => share.amount).sort()).toEqual(['19000000', '38000000']);
+  expect(await figures()).toBe(before);
+
+  // Paying the statement moves Bruno's part; undoing the payment puts it back.
+  await page.goto(`/es/cards/${card.id}`);
+  await page
+    .getByRole('button', { name: /^Marcar .* como ya pagado$/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: es.creditCards.detail.settleSubmit, exact: true }).click();
+  await expect(page.getByText(es.creditCards.detail.paymentStatus.paid).first()).toBeVisible();
+  list = await openExpenses(page, es.creditCards.detail.closed);
+  await expect(row(list, SOFA)).toContainText(
+    t.sharedPaid.replace('{own}', pesos(19_000_000n)).replace('{others}', pesos(38_000_000n)),
+  );
+  const paid = await figures();
+  expect(paid).toContain(es.groupMoney.paidForOthers);
+  expect(paid).toContain(pesos(38_000_000n));
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    await expectNoHorizontalScroll(page);
+  }
+
+  await page.goto(`/es/cards/${card.id}`);
+  await page
+    .getByRole('button', { name: new RegExp(`^${es.creditCards.detail.undo.ars}`) })
+    .click();
+  await page.getByRole('button', { name: es.creditCards.detail.undo.submit, exact: true }).click();
+  list = await openExpenses(page, es.creditCards.detail.closed);
+  await expect(row(list, SOFA)).toContainText(waiting);
+  expect(await figures()).toBe(before);
+});
+
 test('an expense with nothing written says so and can be completed, by keyboard, at every width', async ({
   page,
 }) => {
@@ -186,7 +309,7 @@ test('an expense with nothing written says so and can be completed, by keyboard,
 
   const closed = await openExpenses(page, es.creditCards.detail.closed);
   await expect(row(closed, SHOES)).toBeVisible();
-  for (const width of [320, 360, 390, 1440]) {
+  for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
     await expectNoHorizontalScroll(page);
   }

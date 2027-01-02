@@ -107,6 +107,8 @@ export async function payerOfUnlinked(
   const expense = await deps.expenses.getExpense(groupId, expenseId);
   if (expense === null) throw new ResourceNotFound();
   if (expense.payerMemberId !== caller.id) throw new GroupPayerOnly();
-  if (expense.payerMovementId !== null) throw new GroupExpenseAlreadyLinked();
+  // The purchase of an installment already counts for its payer: a movement would count it twice.
+  if (expense.payerMovementId !== null || (expense.installmentPurchaseId ?? null) !== null)
+    throw new GroupExpenseAlreadyLinked();
   return expense;
 }

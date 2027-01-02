@@ -7,6 +7,8 @@ export * from './infrastructure/http/credit-card-routes';
 export { createInstallmentCategoryUsage } from './infrastructure/db/drizzle-installment-category-usage';
 export { eraseUserCreditCards } from './infrastructure/db/erase-user-credit-cards';
 export { buildStatementViews } from './application/statement-views';
+export { paidStatements, type PaidStatement } from './application/paid-statements';
+export { statementOfPurchase } from './domain/statement-assignment';
 export { unpaidRemainder } from './domain/automatic-debit';
 export { owesStatement } from './domain/statement-reminder';
 export type { StatementView } from './domain/credit-card';

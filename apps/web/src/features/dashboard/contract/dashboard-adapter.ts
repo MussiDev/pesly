@@ -6,6 +6,7 @@ import {
   type DashboardUpcoming,
 } from '@pesly/shared';
 import { computeShares, type ShareView } from '@/features/reports/shares';
+import { toGroupAmounts } from '@/lib/group-amounts';
 import type { Locale } from '@/i18n/routing';
 import type { CategoryView, ConvertedView, DashboardView, DueItemView } from '../dashboard-view';
 
@@ -169,6 +170,7 @@ function toCategoryViews(
 
 export function toDashboardView(raw: DashboardResponse, options: AdapterOptions): DashboardView {
   const { netWorth, available, month, groups, insight } = raw;
+  const fromGroups = toGroupAmounts(month.groups);
   const shares = categoryShares(raw);
   const insightIndex = raw.categories.findIndex((row) => row.categoryId === insight?.categoryId);
   return {
@@ -183,12 +185,24 @@ export function toDashboardView(raw: DashboardResponse, options: AdapterOptions)
     rate: raw.rate === null ? null : { type: raw.rate.type, value: BigInt(raw.rate.value) },
     month: {
       expenses: { value: BigInt(month.expenses), change: month.change.expenses },
-      income: { value: BigInt(month.income), change: month.change.income },
-      net: { value: BigInt(month.net), change: month.change.net },
+      income: {
+        value: BigInt(month.income) + fromGroups.received,
+        change: month.groups === undefined ? month.change.income : month.groups.change.income,
+      },
+      net: {
+        value:
+          BigInt(month.net) +
+          fromGroups.received +
+          fromGroups.compensated -
+          fromGroups.paidForOthers,
+        change: month.groups === undefined ? month.change.net : month.groups.change.net,
+      },
+      paidForOthers: fromGroups.paidForOthers,
       leftOutCount:
         month.unconvertedShareCount +
         month.unconvertedInstallmentCount +
-        month.unconvertedRefundCount,
+        month.unconvertedRefundCount +
+        (month.groups?.unconvertedCount ?? 0),
       pendingCard: {
         // Unknown in an answer of the previous release, so nothing is shown as due.
         amounts: month.pendingCard.amounts === null ? [] : owedAmounts(month.pendingCard.amounts),

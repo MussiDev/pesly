@@ -28,6 +28,14 @@ export function presentGroupExpense(expense: GroupExpense): GroupExpenseResponse
     description: expense.description,
     splitMode: expense.splitMode,
     payerMovementId: expense.payerMovementId,
+    ...(expense.installmentPurchaseId && expense.installmentNumber
+      ? {
+          installment: {
+            purchaseId: expense.installmentPurchaseId,
+            number: expense.installmentNumber,
+          },
+        }
+      : {}),
     createdAt: expense.createdAt.toISOString(),
     version: expense.version,
     shares: expense.shares.map((share) => ({

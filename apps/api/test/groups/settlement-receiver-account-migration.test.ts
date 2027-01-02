@@ -78,7 +78,10 @@ async function seedPayment(userId: string, accountId: string): Promise<void> {
 
 async function rollBack(): Promise<void> {
   await client.query('begin');
-  await client.query(await readFile(`${migrationsFolder}/rollback/${TAG}.down.sql`, 'utf8'));
+  // The newest first: the migrator replays only what is newer.
+  for (const tag of ['0047_group_expense_installment', TAG]) {
+    await client.query(await readFile(`${migrationsFolder}/rollback/${tag}.down.sql`, 'utf8'));
+  }
   await client.query('commit');
 }
 

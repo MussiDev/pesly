@@ -144,6 +144,8 @@ export const exportedGroupExpenseSchema = z.object({
   /** The user's own share; "0" when they paid but have no share. */
   myShare: minorUnitsStringSchema,
   paidByMe: z.boolean(),
+  /** The caller's card installment it was sent from. Absent on any other expense. */
+  installment: z.object({ purchaseId: z.string(), number: z.number().int().min(1) }).optional(),
 });
 
 export const exportedRecurringPaymentSchema = z.object({

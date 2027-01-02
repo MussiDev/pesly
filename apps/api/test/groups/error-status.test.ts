@@ -20,6 +20,8 @@ describe('group error codes over HTTP', () => {
     ['GROUP_ALREADY_MEMBER', 409],
     ['GROUP_MEMBER_LIMIT_REACHED', 409],
     ['GROUP_MEMBER_NOT_REGISTERED', 409],
+    ['GROUP_INSTALLMENT_ALREADY_SENT', 409],
+    ['CARD_INSTALLMENT_SHARED', 409],
   ])('%s answers %i with its code in the body (AC-08, AC-16)', async (code, status) => {
     const response = await request(appThrowing(code)).get('/boom');
     expect(response.status).toBe(status);
@@ -34,6 +36,8 @@ describe('group expense error codes over HTTP', () => {
     'GROUP_SPLIT_MEMBER_INVALID',
     'GROUP_EXPENSE_CATEGORY_INVALID',
     'GROUP_PAYER_ACCOUNT_INVALID',
+    'GROUP_INSTALLMENT_NOT_DUE',
+    'GROUP_EXPENSE_AMOUNT_FIXED',
   ])('%s answers 400 with its code in the body (AC-09, AC-11)', async (code) => {
     const response = await request(appThrowing(code)).get('/boom');
     expect(response.status).toBe(400);

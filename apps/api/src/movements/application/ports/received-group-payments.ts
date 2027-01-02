@@ -3,8 +3,10 @@ import type { AccessScope } from '../../../shared/access';
 import type { MovementFilterOptions } from '../movement-filter-options';
 
 /** A group payment that entered an account of the person; still in minor units and as an instant. */
-export type GroupPaymentRow = Omit<ListedGroupPayment, 'amount' | 'occurredAt'> & {
+export type GroupPaymentRow = Omit<ListedGroupPayment, 'amount' | 'occurredAt' | 'returned'> & {
   amount: bigint;
+  /** The part that gives back an older debt, which is not income. */
+  returned?: bigint;
   occurredAt: Date;
 };
 

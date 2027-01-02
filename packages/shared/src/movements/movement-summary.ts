@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { accountCurrencySchema } from '../accounts/account';
+import { groupAmountsSchema } from '../groups/group-amounts';
 import { exactIntegerStringSchema } from '../money';
 import { categorizedMovementTypeSchema } from './movement';
 import { movementFilterShape } from './movement-filters';
@@ -28,5 +29,7 @@ export type MovementSummaryRow = z.infer<typeof movementSummaryRowSchema>;
 
 export const movementSummaryResponseSchema = z.object({
   rows: z.array(movementSummaryRowSchema),
+  /** What the groups add for these filters, per currency. Absent when there is none. */
+  groups: z.array(groupAmountsSchema.extend({ currency: accountCurrencySchema })).optional(),
 });
 export type MovementSummaryResponse = z.infer<typeof movementSummaryResponseSchema>;

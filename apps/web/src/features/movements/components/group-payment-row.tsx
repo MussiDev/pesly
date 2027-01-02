@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Amount } from '@/components/ui/amount';
 import { Avatar } from '@/components/ui/avatar';
 import { LedgerRow } from '@/components/ui/ledger-row';
+import { useGroupRuleStart } from '@/components/group-money-notes';
+import { useMoneyFormatter } from '@/lib/hidden-amounts';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { dayKey, formatTime } from './movement-row';
@@ -28,6 +30,10 @@ export function GroupPaymentRow({ payment, accountName, timeZone }: GroupPayment
   const t = useTranslations('movements.list');
   const tTypes = useTranslations('movements.types');
   const locale: Locale = useLocale() === 'en' ? 'en' : 'es';
+  const formatMoney = useMoneyFormatter();
+  const ruleStart = useGroupRuleStart();
+  // The part of an older debt: it never counted as spending, so it is not income either.
+  const returned = BigInt(payment.returned ?? '0');
   const row = (
     <>
       <LedgerRow
@@ -61,9 +67,16 @@ export function GroupPaymentRow({ payment, accountName, timeZone }: GroupPayment
           </span>
         }
       />
-      <p className="-mt-1 pb-2.5 pl-14 text-caption text-muted-foreground">
-        {t('groupPaymentNotInTotal')}
-      </p>
+      {returned === 0n ? null : (
+        <p className="-mt-1 pb-2.5 pl-14 text-caption text-muted-foreground">
+          {returned === BigInt(payment.amount)
+            ? t('groupPaymentReturned', { date: ruleStart })
+            : t('groupPaymentPartReturned', {
+                amount: formatMoney(returned, payment.currency, locale),
+                date: ruleStart,
+              })}
+        </p>
+      )}
     </>
   );
 

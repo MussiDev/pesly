@@ -46,6 +46,13 @@ export function SpendingCard({
             <DeltaChip change={month.expenses.change} kind="expense" locale={locale} />
           </div>
         )}
+        {month.paidForOthers === 0n ? null : (
+          <p className="text-small text-muted-foreground">
+            {t('spending.paidForOthers', {
+              amount: formatMoney(month.paidForOthers, currency, locale),
+            })}
+          </p>
+        )}
       </CardHeader>
       <CardContent className="grid min-w-0 gap-4">
         {categories.length === 0 ? (

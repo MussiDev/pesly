@@ -6,6 +6,7 @@ import { scopedTo } from '../../../shared/access/infrastructure/drizzle-access-s
 import type { Database } from '../../../shared/db/client';
 import type { FlowWindow } from '../../application/ports/flow-reader';
 import { movements, movementTags, tags } from './foreign-relations';
+import type { SharedCardSpending } from './shared-expenses';
 import { notAGroupPayment } from './spending-rule';
 
 /** The instants are bound as ISO text, so the driver never formats a `Date` in the server zone. */
@@ -24,10 +25,11 @@ export function ownedFlowConditions(
   db: Database,
   scope: AccessScope,
   filters: { accountId?: string | undefined; tag?: string | undefined },
+  shared: SharedCardSpending,
 ): (SQL | undefined)[] {
   return [
     scopedTo(scope, { owner: movements.ownerId }),
-    notAGroupPayment(db),
+    notAGroupPayment(db, shared),
     filters.accountId === undefined ? undefined : eq(movements.accountId, filters.accountId),
     filters.tag === undefined
       ? undefined
@@ -49,9 +51,10 @@ export function personalConditions(
   db: Database,
   scope: AccessScope,
   window: FlowWindow,
+  shared: SharedCardSpending,
 ): SQL | undefined {
   return and(
-    ...ownedFlowConditions(db, scope, window),
+    ...ownedFlowConditions(db, scope, window, shared),
     inArray(movements.type, ['expense', 'income']),
     gte(movements.occurredAt, instant(window.from)),
     lt(movements.occurredAt, instant(window.before)),

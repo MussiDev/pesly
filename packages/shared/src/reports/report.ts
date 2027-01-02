@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ACCOUNT_CURRENCIES } from '../accounts/account';
+import { groupAmountsSchema } from '../groups/group-amounts';
 import { exactIntegerStringSchema } from '../money';
 import { localDateSchema } from '../movements/movement-filters';
 import { movementTagSchema } from '../movements/tag';
@@ -50,6 +51,8 @@ export const incomeExpensesMonthSchema = z.object({
   month: reportMonthSchema,
   income: exactIntegerStringSchema,
   expenses: exactIntegerStringSchema,
+  /** Absent in a month without any, and in the previous release. */
+  groups: groupAmountsSchema.optional(),
 });
 
 export const incomeExpensesResponseSchema = z.object({
@@ -61,6 +64,8 @@ export const incomeExpensesResponseSchema = z.object({
   unconvertedInstallmentCount: z.number().int().min(0),
   /** Absent in the previous release. */
   unconvertedRefundCount: z.number().int().min(0).default(0),
+  /** Group amounts left out for lack of a rate. Absent when there are none. */
+  unconvertedGroupCount: z.number().int().min(1).optional(),
 });
 export type IncomeExpensesResponse = z.infer<typeof incomeExpensesResponseSchema>;
 
