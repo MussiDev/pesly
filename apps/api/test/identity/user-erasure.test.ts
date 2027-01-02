@@ -108,11 +108,12 @@ const GOALS_STEP_CONSTRAINTS = ['goals_account_owner_fk'] as const;
 /** The restricting key from `group_members` to users (migration 0026); the step turns the member into a ghost. */
 const GROUP_MEMBERS_STEP_CONSTRAINTS = ['group_members_user_id_users_id_fk'] as const;
 
-/** The restricting member keys and the set-null movement key of `group_expenses` (migration 0027). */
+/** The restricting member keys and the set-null movement and installment keys of `group_expenses` (migrations 0027 and 0047). */
 const GROUP_EXPENSES_STEP_CONSTRAINTS = [
   'group_expenses_payer_group_fk',
   'group_expenses_creator_group_fk',
   'group_expenses_payer_movement_id_movements_id_fk',
+  'group_expenses_installment_fk',
 ] as const;
 
 /** The restricting member key of `group_expense_shares` (migration 0027). */
@@ -857,7 +858,7 @@ const REGISTRY: readonly RegisteredTable[] = [
     policy: 'erase-step',
     survivesErasure: true,
     // The member keys restrict because the step turns the member into a ghost instead of deleting
-    // it; the movement key sets null, so the expense outlives the erased account (migration 0027).
+    // it; the other keys set null, so the expense outlives the erased account and installments.
     stepConstraints: GROUP_EXPENSES_STEP_CONSTRAINTS,
     // Registered after group_members: the expense is paid by the member that seeder created.
     seed: async (context) => {
@@ -1439,5 +1440,58 @@ describe('deleting an account leaves no row of the user behind (NFR-01, AC-01)',
         { id: payerMember, user_id: payer, display_name: null },
       ]),
     );
+  });
+
+  it('erases the payer of an expense sent from a card installment: the expense stays, without the installment', async () => {
+    const harness = createIdentityHarness(connection, {
+      realSessions: true,
+      beforeUserLocked: [lockUserGroups],
+      beforeUserErased: [
+        eraseUserRecurring,
+        eraseUserGoals,
+        eraseUserMovements,
+        eraseUserCreditCards,
+        eraseUserGroups,
+      ],
+    });
+    const email = 'ana@example.com';
+    const userId = await seedUser(connection, { email, password: PASSWORD });
+    const cookies = sessionFrom(await signIn(harness.app, email, PASSWORD));
+    const state: SeedContext['state'] = {};
+    for (const entry of REGISTRY) {
+      await entry.seed({ connection, userId, email, harness, state });
+    }
+    const sent = await connection.pool.query<{ id: string }>(
+      `update group_expenses e set payer_movement_id = null,
+         installment_purchase_id = i.purchase_id, installment_number = i.number
+       from installments i, group_members m
+       where i.owner_id = $1 and m.user_id = $1 and e.payer_member_id = m.id
+       returning e.id`,
+      [userId],
+    );
+    expect(sent.rows).toHaveLength(1);
+    const figures = async () =>
+      (
+        await connection.pool.query(
+          `select e.amount::text, s.member_id, s.amount::text as share
+           from group_expenses e join group_expense_shares s on s.expense_id = e.id
+           where e.id = $1 order by s.member_id`,
+          [sent.rows[0]?.id],
+        )
+      ).rows;
+    const before = await figures();
+    expect(before.length).toBeGreaterThan(0);
+
+    const response = await deleteAccount(harness.app, cookies, {
+      body: { password: PASSWORD, secondFactorCode: totpNow(state.secret ?? '', harness.clock) },
+    });
+
+    expect(response.status).toBe(204);
+    expect(await figures()).toEqual(before);
+    const link = await connection.pool.query(
+      'select installment_purchase_id, installment_number from group_expenses where id = $1',
+      [sent.rows[0]?.id],
+    );
+    expect(link.rows).toEqual([{ installment_purchase_id: null, installment_number: null }]);
   });
 });

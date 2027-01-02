@@ -17,6 +17,8 @@ const CARD_RULES_WHEN = 1793539459811;
 const CARD_LINKS_WHEN = 1798175128836;
 const DETAILS_WHEN = 1798730410845;
 const PRICE_HISTORY_WHEN = 1798747839358;
+/** 0047_group_expense_installment. */
+const GROUP_INSTALLMENT_WHEN = 1798858089729;
 /** 0046_settlement_receiver_account. */
 const SETTLEMENT_ACCOUNT_WHEN = 1798853891804;
 const UNIQUE_INDEX = 'group_expenses_payer_movement_unique';
@@ -96,6 +98,7 @@ describe('0035_group_expense_payer_movement_idx migration', () => {
 
   it('is reverted by its idempotent rollback, which removes only the index and its journal row, and re-applies', async () => {
     // 0038, 0037 and 0036 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -136,10 +139,12 @@ describe('0035_group_expense_payer_movement_idx migration', () => {
       DETAILS_WHEN,
       PRICE_HISTORY_WHEN,
       SETTLEMENT_ACCOUNT_WHEN,
+      GROUP_INSTALLMENT_WHEN,
     ]);
   });
 
   it('applies on top of the previous schema when it already holds group data', async () => {
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));

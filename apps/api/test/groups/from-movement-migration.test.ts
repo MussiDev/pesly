@@ -266,6 +266,7 @@ describe('0037_group_expense_from_movement migration', () => {
 
   it('aborts the migration with the pre-check when two expenses share a movement, changing nothing', async () => {
     // 0038 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -307,6 +308,7 @@ describe('0037_group_expense_from_movement migration', () => {
     const whensBefore = await appliedWhens();
 
     // 0038 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -327,7 +329,7 @@ describe('0037_group_expense_from_movement migration', () => {
     expect(await indexDefinition(UNIQUE_INDEX)).toBeUndefined();
     expect(await indexDefinition(PLAIN_INDEX)).toMatch(/\(payer_movement_id\)/);
     expect(await publicTableCount()).toBe(tablesBefore - 8);
-    expect(await appliedWhens()).toEqual(whensBefore.slice(0, -10));
+    expect(await appliedWhens()).toEqual(whensBefore.slice(0, -11));
     const links = await client.query<{ payer_movement_id: string | null }>(
       'select payer_movement_id from group_expenses where group_id = $1 order by payer_movement_id nulls first',
       [w.group],

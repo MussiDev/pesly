@@ -273,7 +273,7 @@ export async function groupWorld(connection: DatabaseConnection) {
       });
       const response = await useCase.execute(scope, {
         from: '2026-09-01',
-        to: '2027-06-30',
+        to: on,
         ...(options.accountId === undefined ? {} : { accountId: options.accountId }),
         ...(options.tag === undefined ? {} : { tag: options.tag }),
       });

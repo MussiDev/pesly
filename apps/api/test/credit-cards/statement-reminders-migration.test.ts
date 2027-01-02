@@ -126,6 +126,7 @@ const noticeKinds = async (owner: string): Promise<string[]> =>
 
 describe('0032_card_statement_reminders migration', () => {
   it('gives existing cards 3 after a rollback re-apply, and a new card without the field 3 (AC-01)', async () => {
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -190,6 +191,7 @@ describe('0032_card_statement_reminders migration', () => {
     const before = await cardColumns();
     const countBefore = await appliedMigrations();
 
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -214,7 +216,7 @@ describe('0032_card_statement_reminders migration', () => {
     );
     expect(await noticeKinds(owner)).toEqual(['not_recorded', 'recorded', 'reminder']);
     expect(await insertNotice(owner, KIND, randomUUID(), '2026-10-21')).toBe('23514');
-    expect(await appliedMigrations()).toBe(countBefore - 15);
+    expect(await appliedMigrations()).toBe(countBefore - 16);
 
     await runMigrations(throwawayUrl);
 
@@ -251,6 +253,7 @@ describe('0032_card_statement_reminders migration', () => {
                 '0043_movement_card_statements',
                 '0044_fynix_details',
                 '0046_settlement_receiver_account',
+                '0047_group_expense_installment',
                 '0045_holding_price_history',
               ].includes(entry.tag),
           )

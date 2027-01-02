@@ -114,6 +114,7 @@ describe('group expenses schema introspection', () => {
         'group_expenses_currency_check',
         'group_expenses_description_length_check',
         'group_expenses_split_mode_check',
+        'group_expenses_installment_check',
         'group_expense_shares_amount_check',
         'group_expense_shares_basis_points_check',
         'group_default_split_shares_basis_points_check',
@@ -159,7 +160,7 @@ describe('group expenses schema introspection', () => {
     expect(found.group_expense_shares_member_idx).toMatch(/\(member_id, expense_id\)/);
   });
 
-  it('ties expenses to members of the same group, and the movement is set null', async () => {
+  it('ties expenses to members of the same group, and the movement and the installment are set null', async () => {
     const keys = await fkSummary('group_expenses');
     expect(keys).toEqual(
       expect.arrayContaining([
@@ -188,9 +189,15 @@ describe('group expenses schema introspection', () => {
           foreign_columns: ['id'],
           on_delete: 'n',
         },
+        {
+          target: 'installments',
+          columns: ['installment_purchase_id', 'installment_number'],
+          foreign_columns: ['purchase_id', 'number'],
+          on_delete: 'n',
+        },
       ]),
     );
-    expect(keys).toHaveLength(5);
+    expect(keys).toHaveLength(6);
   });
 
   it('ties shares, default split and log to members of the same group', async () => {

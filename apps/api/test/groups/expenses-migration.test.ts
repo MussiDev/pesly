@@ -150,6 +150,7 @@ describe('0027_group_expenses migration', () => {
     const countBefore = await appliedMigrations();
 
     // 0031, 0030, 0029 and 0028 have the greater journal `when`s and hang from the same members: they go first.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -175,7 +176,7 @@ describe('0027_group_expenses migration', () => {
     expect(await addedTables()).toEqual([]);
     expect(await hasDefaultSplitModeColumn()).toBe(false);
     expect(await publicTableCount()).toBe(tablesBefore - ADDED_TABLES.length - 18);
-    expect(await appliedMigrations()).toBe(countBefore - 20);
+    expect(await appliedMigrations()).toBe(countBefore - 21);
     await runMigrations(throwawayUrl);
     expect(await appliedMigrations()).toBe(countBefore);
     expect(await addedTables()).toEqual(ADDED_TABLES);

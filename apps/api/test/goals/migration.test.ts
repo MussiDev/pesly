@@ -202,6 +202,7 @@ describe('0033_savings_goals migration', () => {
     const countBefore = await appliedMigrations();
 
     // 0035 and 0034 have the greater journal `when`s, so they go first: the migrator replays only what is newer.
+    await client.query(await fileOf('rollback/0047_group_expense_installment.down.sql'));
     await client.query(await fileOf('rollback/0046_settlement_receiver_account.down.sql'));
     await client.query(await fileOf('rollback/0045_holding_price_history.down.sql'));
     await client.query(await fileOf('rollback/0044_fynix_details.down.sql'));
@@ -220,7 +221,7 @@ describe('0033_savings_goals migration', () => {
 
     expect(await goalTables()).toEqual([]);
     expect(await publicTableCount()).toBe(tablesBefore - GOAL_TABLES.length - 13);
-    expect(await appliedMigrations()).toBe(countBefore - 14);
+    expect(await appliedMigrations()).toBe(countBefore - 15);
     expect(await countOf('select count(*) as n from users where id = $1', [owner])).toBe(1);
 
     await runMigrations(throwawayUrl);
