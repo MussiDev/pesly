@@ -55,7 +55,7 @@ export function StatementExpensesContainer({
   }, [api, cardId, statement, purchases]);
 
   return (
-    <Remote load={load}>
+    <Remote load={load} eager>
       {({ missing, categories, groupNames, expenses }) => (
         <div className="grid gap-2">
           {missing ? (

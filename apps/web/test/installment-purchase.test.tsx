@@ -522,7 +522,6 @@ describe('the installments on the card page', () => {
         name: en.creditCards.expenses.toggleLabel.replace('{period}', 'October 2026'),
       }),
     );
-    await user.click(within(october).getByRole('button', { name: en.fynix.load }));
     const list = await within(october).findByRole('list', {
       name: en.creditCards.expenses.label.replace('{period}', 'October 2026'),
     });

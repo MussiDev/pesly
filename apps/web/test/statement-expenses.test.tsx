@@ -110,17 +110,15 @@ const routes = (items: StatementExpense[]) => ({
   'GET /groups': { status: 200, body: [casa] },
 });
 
-async function open(
+function open(
   shown: StatementResponse = statement,
   purchases: InstallmentPurchaseResponse[] = [purchase],
   locale: 'es' | 'en' = 'es',
 ) {
-  const view = renderApp(
+  return renderApp(
     <StatementExpensesContainer cardId={CARD} statement={shown} purchases={purchases} />,
     { locale },
   );
-  await userEvent.click(screen.getByRole('button', { name: CATALOGS[locale].fynix.load }));
-  return view;
 }
 
 const rowOf = async (text: string) => {
@@ -134,7 +132,7 @@ const sendLink = (row: HTMLElement) =>
 describe('the expenses of a statement', () => {
   it('says what each expense is and offers to send the ones that are only the owner´s', async () => {
     stubApi(routes([expense(1, { currency: 'USD', amount: '123456789' })]));
-    await open();
+    open();
 
     const row = await rowOf('Gasto 1');
     expect(row.textContent).toContain('Comida');
@@ -152,7 +150,7 @@ describe('the expenses of a statement', () => {
         expense(2, { groupExpense: link(LEFT_GROUP) }),
       ]),
     );
-    await open();
+    open();
 
     const shared = await rowOf('Gasto 1');
     expect(
@@ -169,7 +167,7 @@ describe('the expenses of a statement', () => {
 
   it('says that the description is missing and links to add it', async () => {
     stubApi(routes([expense(1, { note: null })]));
-    await open();
+    open();
 
     const row = await rowOf(t.untitled);
     const edit = within(row).getByRole('link', { name: new RegExp(t.describe) });
@@ -179,7 +177,7 @@ describe('the expenses of a statement', () => {
 
   it('explains an installment that cannot be sent, and links to its purchase', async () => {
     stubApi(routes([]));
-    await open();
+    open();
 
     const row = await rowOf('Heladera');
     expect(row.textContent).toContain('Cuota 5 de 12');
@@ -195,7 +193,7 @@ describe('the expenses of a statement', () => {
 
   it('marks a refund as such and offers no group for it', async () => {
     stubApi(routes([expense(1, { kind: 'refund', note: null, categoryId: null })]));
-    await open();
+    open();
 
     const row = await rowOf(es.movements.list.cardRefund);
     expect(within(row).getByText(t.refund)).toBeDefined();
@@ -204,7 +202,7 @@ describe('the expenses of a statement', () => {
 
   it('asks once for the whole statement, however many expenses it has, and shows them in steps', async () => {
     const { calls } = stubApi(routes(Array.from({ length: 60 }, (_, n) => expense(n))));
-    await open();
+    open();
 
     const list = await screen.findByRole('list', { name: 'Gastos de octubre de 2026' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(25);
@@ -216,7 +214,7 @@ describe('the expenses of a statement', () => {
 
   it('with an API that does not have the route yet, still shows the installments and says what is missing', async () => {
     stubApi({ ...routes([]), [EXPENSES]: { status: 404, body: { code: 'NOT_FOUND' } } });
-    await open({ ...statement, installments: [OLD_INSTALLMENT] });
+    open({ ...statement, installments: [OLD_INSTALLMENT] });
 
     expect(await screen.findByText(new RegExp(t.unavailable))).toBeDefined();
     // The name and the date of an older installment come from its purchase.
@@ -225,21 +223,21 @@ describe('the expenses of a statement', () => {
 
   it('error: offers a retry when the statement cannot be read', async () => {
     stubApi({ ...routes([]), [EXPENSES]: { status: 500 } });
-    await open();
+    open();
     expect(await screen.findByRole('button', { name: es.app.retry })).toBeDefined();
   });
 
   it('offline, offers no send', async () => {
     stubApi(routes([expense(1)]));
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    await open();
+    open();
     expect(sendLink(await rowOf('Gasto 1'))).toBeNull();
     vi.restoreAllMocks();
   });
 
   it('says when a statement has nothing, in English', async () => {
     stubApi(routes([]));
-    await open({ ...statement, installments: [] }, [], 'en');
+    open({ ...statement, installments: [] }, [], 'en');
     expect(await screen.findByText(en.creditCards.expenses.empty)).toBeDefined();
   });
 
@@ -287,9 +285,12 @@ describe('the recent purchases of a card', () => {
       `GET /movements?limit=5&accountId=${accountId}&type=expense`;
     stubApi({
       ...routes([]),
-      [list(card.arsAccountId)]: page([movement(1), movement(2)], {
-        groupLinks: { [uuid(102)]: { groupId: CASA, expenseId: uuid(9), adopted: true } },
-      }),
+      [list(card.arsAccountId)]: page(
+        [movement(1), movement(2), { ...movement(3), type: 'adjustment', categoryId: null }],
+        {
+          groupLinks: { [uuid(102)]: { groupId: CASA, expenseId: uuid(9), adopted: true } },
+        },
+      ),
       [list(card.usdAccountId)]: page([], { groupLinks: {} }),
     });
     renderApp(<CardActivityContainer card={card} purchases={[purchase]} />, { locale: 'es' });
@@ -305,5 +306,7 @@ describe('the recent purchases of a card', () => {
       within(shared).getByText(es.movements.list.inGroup.replace('{name}', 'Casa')),
     ).toBeDefined();
     expect((await rowOf('Heladera')).textContent).toContain('En 12 cuotas');
+    // The API lists a card refund among the expenses; it is not something to share.
+    expect(sendLink(await rowOf('Gasto 3'))).toBeNull();
   });
 });

@@ -133,11 +133,10 @@ test('from a paid statement, purchases of somebody else go to the group as their
   await expect(row(closed, 'Devolución').getByRole('link')).toHaveCount(0);
   await expect(row(closed, SHOES)).toContainText(t.onlyYours);
 
-  // The same flow as a recent purchase; only Bruno stays in the split, so he owes all of it.
+  // The same flow as a recent purchase, and one tap says that Bruno owes all of it.
   for (const description of [SHOES, TICKET]) {
     await row(closed, description).getByRole('link', { name: SEND }).click();
-    await page.getByRole('button', { name: send.changeSplit }).click();
-    await page.getByRole('checkbox', { name: 'Ana Pérez' }).uncheck();
+    await page.getByRole('button', { name: send.splitWhole.replace('{name}', 'Bruno') }).click();
     await page.getByRole('button', { name: send.confirm }).click();
     await expect(page).toHaveURL(new RegExp(`/es/groups/${groupId}/expenses$`));
 
@@ -174,7 +173,7 @@ test('an expense with nothing written says so and can be completed, by keyboard,
   page,
 }) => {
   await signedInUser(page, 'statement-rows');
-  await createGroup(page, 'Un grupo con un nombre bastante largo para la pantalla');
+  await createGroup(page, 'Vacaciones de la familia en la costa atlántica 27');
   const cardId = await cardWithStatements(page);
 
   await page.goto(`/es/cards/${cardId}`);

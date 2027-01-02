@@ -230,4 +230,68 @@ describe('send a movement to a group, over HTTP, against the budget spending rea
       remaining: '15000000',
     });
   });
+
+  it('counts nothing for the sender when another member owes the whole amount', async () => {
+    const api = buildApi();
+    const ana = await api.makeUser('ana');
+    const bob = await api.makeUser('bob');
+    const group = await createGroup(api.app, ana);
+    await call(api.app, 'post', '/groups/join', bob.cookies, {
+      token: await invitationTokenOf(api.app, ana, group.id),
+    });
+    const pool = connection.pool;
+    const accountId = await newAccount(pool, ana.id, false, 'ARS');
+    const categoryId = await newCategory(pool, ana.id, 'expense');
+    const named = await pool.query<{ name: string }>('select name from categories where id = $1', [
+      categoryId,
+    ]);
+    const groupCategoryId = await newGroupCategory(pool, group.id, {
+      name: named.rows[0]?.name ?? null,
+    });
+    const budget = await call(api.app, 'post', '/budgets', ana.cookies, {
+      name: 'Mine',
+      amount: '20000000',
+      currency: 'ARS',
+      categoryIds: [categoryId],
+    });
+    const inserted = await pool.query<{ id: string }>(
+      `insert into movements (owner_id, type, account_id, category_id, amount, occurred_at, rate, rate_source)
+       values ($1, 'expense', $2, $3, 10000001, '2026-10-09T10:00:00.000Z', 14000000, 'manual') returning id`,
+      [ana.id, accountId, categoryId],
+    );
+    const options = await call(api.app, 'get', `/groups/${group.id}/expense-options`, ana.cookies);
+    const { selfMemberId, members } = options.body as {
+      selfMemberId: string;
+      members: { id: string }[];
+    };
+    const other = members.find((member) => member.id !== selfMemberId)?.id ?? '';
+
+    const sent = await call(
+      api.app,
+      'post',
+      `/groups/${group.id}/expenses/from-movement`,
+      ana.cookies,
+      {
+        movementId: inserted.rows[0]?.id,
+        categoryId: groupCategoryId,
+        description: 'Compra de Bob',
+        split: { mode: 'equal', memberIds: [other] },
+      },
+    );
+
+    expect(sent.status).toBe(201);
+    expect(sendMovementToGroupResponseSchema.parse(sent.body).shares).toMatchObject([
+      { memberId: other, amount: '10000001' },
+    ]);
+    const spending = await call(
+      api.app,
+      'get',
+      `/budgets/${(budget.body as { id: string }).id}/spending`,
+      ana.cookies,
+    );
+    expect(budgetSpendingResponseSchema.parse(spending.body)).toMatchObject({
+      spent: '0',
+      remaining: '20000000',
+    });
+  });
 });

@@ -93,6 +93,8 @@ export function CardActivityContainer({ card, purchases }: CardActivityProps) {
         day: dayIn(timeZone, movement.occurredAt),
         currency,
         amount: BigInt(movement.amount),
+        // The API lists the card refunds among the expenses, as what they lower.
+        refund: movement.type !== 'expense',
         groupExpense: page?.groupLinks[movement.id] ?? null,
         queued: queued.has(movement.id),
       }));

@@ -321,6 +321,54 @@ describe('SendToGroupContainer', () => {
     });
   });
 
+  it('one tap makes another member owe the whole amount, and another goes back to equal parts', async () => {
+    const { calls } = stubApi(routes());
+    const user = userEvent.setup();
+    open();
+    await user.click(await radio('Casa'));
+    const whole = (name: string) =>
+      screen.getByRole('button', { name: t.splitWhole.replace('{name}', name) });
+    const equal = await screen.findByRole('button', { name: t.splitEqual });
+    expect(equal.getAttribute('aria-pressed')).toBe('true');
+    // The person who paid is not offered as the one who owes it.
+    expect(
+      screen.queryByRole('button', { name: t.splitWhole.replace('{name}', 'Ana') }),
+    ).toBeNull();
+
+    await user.click(whole('Bruno'));
+    expect(whole('Bruno').getAttribute('aria-pressed')).toBe('true');
+    expect(equal.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('status').textContent).toContain('Bruno owes you');
+
+    await user.click(equal);
+    expect(screen.queryByRole('status')).toBeNull();
+    await user.click(whole('Carla'));
+    await user.click(await confirm());
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === 'POST')).toBe(true);
+    });
+    expect((calls.find((c) => c.method === 'POST')?.body as { split: unknown }).split).toEqual({
+      mode: 'equal',
+      memberIds: [CARLA],
+    });
+  });
+
+  it('between two people the equal choice is called half and half, and a split made by hand marks none', async () => {
+    const two = { ...options(), members: [member(ANA, 'Ana'), member(BRUNO, 'Bruno')] };
+    stubApi(routes({ [OPTIONS1]: { status: 200, body: two } }));
+    const user = userEvent.setup();
+    open();
+    await user.click(await radio('Casa'));
+    const half = await screen.findByRole('button', { name: t.splitHalf });
+    await user.click(screen.getByRole('button', { name: t.changeSplit }));
+    await user.click(screen.getByRole('radio', { name: en.groups.split.modes.percentage }));
+    expect(half.getAttribute('aria-pressed')).toBe('false');
+    // The direct choice replaces what was typed.
+    await user.click(half);
+    expect(half.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByLabelText('Percentage of Ana')).toBeNull();
+  });
+
   it('an empty description shows the field error and sends nothing (AC-09)', async () => {
     const { calls } = stubApi(routes());
     const user = userEvent.setup();
