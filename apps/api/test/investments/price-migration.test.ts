@@ -36,6 +36,7 @@ const NEWER_TAGS = [
   '0042_card_category_rules',
   '0043_movement_card_statements',
   '0044_fynix_details',
+  '0046_settlement_receiver_account',
   '0045_holding_price_history',
 ];
 const PRICE_TABLES = [

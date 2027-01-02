@@ -1132,7 +1132,11 @@
         "destinationAmount": "Destination amount",
         "destinationCurrency": "Destination currency",
         "tags": "Tags"
-      }
+      },
+      "groupPaymentTitle": "{payer} paid you",
+      "groupPaymentUnknown": "You were paid",
+      "groupPayment": "Group payment",
+      "groupPaymentNotInTotal": "Not in the totals yet"
     },
     "filters": {
       "title": "Filters",
@@ -2167,6 +2171,31 @@
       },
       "partiesByYou": "You paid {payee}",
       "partiesToYou": "{payer} paid you"
+    },
+    "receivedPayment": {
+      "title": "Money you were paid",
+      "question": "Which account did it go into? If you already recorded it yourself, tap “Not now” so it does not count twice.",
+      "choose": "Choose account",
+      "change": "Change account",
+      "notNow": "Not now",
+      "field": "Account it went into",
+      "placeholder": "Choose an account",
+      "hint": "The balance of that account will go up by this amount. Only you see the account.",
+      "required": "Choose an account.",
+      "accountsLoading": "Loading your accounts…",
+      "accountsFailed": "Could not load your accounts.",
+      "noAccounts": "You do not have an account in {currency, select, USD {dollars} other {pesos}} yet.",
+      "newAccount": "Create account",
+      "save": "Save",
+      "saving": "Saving…",
+      "remove": "Remove from my accounts",
+      "cancel": "Cancel",
+      "entered": "Went into {account}",
+      "enteredUnnamed": "Went into one of your accounts",
+      "saved": "Done: {amount} went into {account}.",
+      "savedUnnamed": "Done: {amount} went into your account.",
+      "dismissed": "It was not added to any account. You can choose one any time in the payments of the group.",
+      "history": "See the payments of the group"
     },
     "shares": {
       "title": "My shares",

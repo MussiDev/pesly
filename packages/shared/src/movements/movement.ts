@@ -261,6 +261,21 @@ export const listedInstallmentPurchaseSchema = z.object({
 });
 export type ListedInstallmentPurchase = z.infer<typeof listedInstallmentPurchaseSchema>;
 
+/** A payment of a group that entered one of the person's accounts: read only, and not a movement. */
+export const listedGroupPaymentSchema = z.object({
+  id: z.uuid(),
+  /** Null when the person is no longer in the group, so there is nothing to open. */
+  groupId: z.uuid().nullable(),
+  groupName: z.string(),
+  /** Null for a member with no name left (an erased account). */
+  payerName: z.string().nullable(),
+  accountId: z.uuid(),
+  currency: z.enum(ACCOUNT_CURRENCIES),
+  amount: movementAmountSchema,
+  occurredAt: z.iso.datetime(),
+});
+export type ListedGroupPayment = z.infer<typeof listedGroupPaymentSchema>;
+
 export const listMovementsResponseSchema = z.object({
   items: z.array(movementResponseSchema),
   total: z.number().int().min(0),
@@ -270,6 +285,8 @@ export const listMovementsResponseSchema = z.object({
   groupLinks: z.record(z.uuid(), movementGroupLinkSchema),
   /** Absent in the previous release. Newest first; `total` and `offset` do not count them. */
   installmentPurchases: z.array(listedInstallmentPurchaseSchema).default([]),
+  /** Absent in the previous release. Newest first; `total` and `offset` do not count them. */
+  groupPayments: z.array(listedGroupPaymentSchema).default([]),
   /** Absent in the previous release: the movements of this page that are card refunds. */
   cardRefundIds: z.array(z.string()).default([]),
 });

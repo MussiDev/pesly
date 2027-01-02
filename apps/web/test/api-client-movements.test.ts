@@ -125,7 +125,7 @@ describe('api client: movements (DISC-001-03b Block 8)', () => {
 
     expect(await client.listMovements({ limit: 100, offset: 200 })).toEqual({
       ok: true,
-      data: { ...page, installmentPurchases: [], cardRefundIds: [] },
+      data: { ...page, installmentPurchases: [], groupPayments: [], cardRefundIds: [] },
     });
     await client.listMovements({});
 

@@ -3,7 +3,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { GroupDetailContainer } from '../src/features/groups/containers/group-detail-container';
-import { emptyGroupMonthRoutes, groupMonthKeys } from './support/group-month-routes';
+import {
+  emptyGroupMonthRoutes,
+  groupMonthKeys,
+  missingAccountKey,
+} from './support/group-month-routes';
 import { CATALOGS, renderApp, stubApi as stubRoutes } from './support/render-app';
 
 const { en, es } = CATALOGS;
@@ -24,6 +28,7 @@ const LOAD_CALLS = [
   GET_RECENT,
   MONTH.summary,
   MONTH.settlements,
+  missingAccountKey(GROUP_ID),
 ].sort();
 
 const EMPTY_OPTIONS = {
@@ -403,7 +408,7 @@ describe('GroupDetailContainer balances', () => {
     expect(screen.getByRole('link', { name: en.groups.detail.balancesLink })).toBeTruthy();
   });
 
-  it('loads with at most 6 requests', async () => {
+  it('loads with at most 7 requests', async () => {
     const { calls } = stubApi({
       [GET_GROUP]: { status: 200, body: detail() },
       [GET_BALANCES]: { status: 200, body: balances('0', '0') },

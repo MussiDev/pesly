@@ -9,6 +9,7 @@ import {
   deleteGroupExpenseQuerySchema,
   deleteSettlementQuerySchema,
   updateGroupExpenseRequestSchema,
+  setSettlementAccountRequestSchema,
   updateSettlementRequestSchema,
   consolidationPreviewSchema,
   consolidationQuerySchema,
@@ -91,6 +92,8 @@ import type { Clock } from '../../application/ports/clock';
 import { PreviewConsolidation } from '../../application/preview-consolidation';
 import { RecordGroupExpense } from '../../application/record-group-expense';
 import { RecordSettlement } from '../../application/record-settlement';
+import { SetSettlementAccount } from '../../application/set-settlement-account';
+import { settlementSeenBy } from '../../domain/settlement';
 import { RemoveMember } from '../../application/remove-member';
 import { SendMovementToGroup } from '../../application/send-movement-to-group';
 import { SetDefaultSplit } from '../../application/set-default-split';
@@ -203,6 +206,11 @@ export function createGroupRoutes({
   const updateExpense = new UpdateGroupExpense({ groups, expenses, clock });
   const deleteExpense = new DeleteGroupExpense({ groups, expenses, clock });
   const getSettlement = new GetSettlement({ groups, settlements });
+  const setSettlementAccount = new SetSettlementAccount({
+    groups,
+    settlements,
+    accounts: new DrizzleSettlementAccountChecker(db),
+  });
   const updateSettlement = new UpdateSettlement({ groups, settlements, clock });
   const deleteSettlement = new DeleteSettlement({ groups, settlements, clock });
   const listActivity = new ListActivity({ groups, activity: new DrizzleActivityLogReader(db) });
@@ -258,7 +266,12 @@ export function createGroupRoutes({
       const current =
         record.kind === 'expense'
           ? presentGroupExpense(record.current)
-          : presentSettlement(record.current);
+          : presentSettlement(
+              settlementSeenBy(
+                record.current,
+                (await groups.findMember(groupId, userIdOf(auth)))?.id ?? '',
+              ),
+            );
       throw new StructuredDetailsError(error.code, { current });
     }
   };
@@ -772,6 +785,29 @@ export function createGroupRoutes({
             updateSettlement.execute(userIdOf(auth), params.id, params.settlementId, body),
           );
           audit('group settlement updated', requestId, auth, params.id, {
+            settlementId: settlement.id,
+          });
+          res.json(presentSettlement(settlement));
+        },
+      ),
+    );
+
+    router.put(
+      '/groups/:id/settlements/:settlementId/receiver-account',
+      validate(
+        {
+          params: groupSettlementParamsSchema,
+          body: setSettlementAccountRequestSchema,
+          response: settlementResponseSchema,
+        },
+        async ({ params, body }, { res, auth, requestId }) => {
+          const settlement = await setSettlementAccount.execute(
+            userIdOf(auth),
+            params.id,
+            params.settlementId,
+            body.accountId,
+          );
+          audit('group settlement account set', requestId, auth, params.id, {
             settlementId: settlement.id,
           });
           res.json(presentSettlement(settlement));

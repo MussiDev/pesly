@@ -316,6 +316,13 @@
       "when": 1798747839358,
       "tag": "0045_holding_price_history",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798853891804,
+      "tag": "0046_settlement_receiver_account",
+      "breakpoints": true
     }
   ]
 }

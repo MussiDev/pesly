@@ -36,6 +36,8 @@ import {
   SettlementFormContainer,
   type SettlementPrefill,
 } from '../settlement-form/settlement-form-container';
+import { ReceivedPaymentsPromptContainer } from '../received-payment/received-payments-prompt-container';
+import { useUnplacedPayments } from '../received-payment/use-unplaced-payments';
 import { buildBalanceView } from '../settlements/balance-view';
 import { GroupGhostContainer } from './group-ghost-container';
 import { GroupInviteContainer } from './group-invite-container';
@@ -101,6 +103,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
   };
   const balances = useGroupBalances(groupId, onFatal);
   const recent = useRecentExpenses(groupId, onFatal);
+  const unplaced = useUnplacedPayments(groupId);
   const thisMonth = currentMonth(new Date(), timeZone);
   const [month, setMonth] = useState(thisMonth);
   const monthData = useGroupMonth(groupId, month, timeZone, onFatal);
@@ -305,6 +308,7 @@ export function GroupDetailContainer({ groupId, panels }: GroupDetailContainerPr
         )}
       >
         <div className="grid min-w-0 grid-cols-1 gap-6">
+          <ReceivedPaymentsPromptContainer group={group} unplaced={unplaced} />
           <GroupSuggestedPaymentsSection
             status={balances.state.kind}
             views={balanceViews}

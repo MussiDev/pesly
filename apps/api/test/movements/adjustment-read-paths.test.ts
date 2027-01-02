@@ -16,6 +16,7 @@ import {
   InMemoryMovementRepository,
   readScopeFor,
   emptyOutsideList,
+  noGroupPayments,
 } from './fakes';
 import {
   newAccount,
@@ -183,6 +184,7 @@ describe('movements list', () => {
       movements,
       preferences: new FakeUserPreferences(),
       outside: emptyOutsideList(),
+      groupPayments: noGroupPayments(),
     });
     const scope = await readScopeFor('11111111-1111-4111-8111-111111111111');
 

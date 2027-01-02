@@ -1132,7 +1132,11 @@
         "destinationAmount": "Importe de destino",
         "destinationCurrency": "Moneda de destino",
         "tags": "Etiquetas"
-      }
+      },
+      "groupPaymentTitle": "{payer} te pagó",
+      "groupPaymentUnknown": "Te pagaron",
+      "groupPayment": "Pago de grupo",
+      "groupPaymentNotInTotal": "Todavía no suma en los totales"
     },
     "filters": {
       "title": "Filtros",
@@ -2167,6 +2171,31 @@
       },
       "partiesByYou": "Le pagaste a {payee}",
       "partiesToYou": "{payer} te pagó"
+    },
+    "receivedPayment": {
+      "title": "Plata que te pagaron",
+      "question": "¿En qué cuenta entró? Si ya la anotaste a mano, tocá «Ahora no» para no sumarla dos veces.",
+      "choose": "Elegir cuenta",
+      "change": "Cambiar cuenta",
+      "notNow": "Ahora no",
+      "field": "Cuenta en la que entró",
+      "placeholder": "Elegí una cuenta",
+      "hint": "El saldo de esa cuenta va a subir por este monto. Solo vos ves la cuenta.",
+      "required": "Elegí una cuenta.",
+      "accountsLoading": "Cargando tus cuentas…",
+      "accountsFailed": "No pudimos cargar tus cuentas.",
+      "noAccounts": "Todavía no tenés una cuenta en {currency, select, USD {dólares} other {pesos}}.",
+      "newAccount": "Crear cuenta",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "remove": "Sacar de mis cuentas",
+      "cancel": "Cancelar",
+      "entered": "Entró en {account}",
+      "enteredUnnamed": "Entró en una de tus cuentas",
+      "saved": "Listo: {amount} entró en {account}.",
+      "savedUnnamed": "Listo: {amount} entró en tu cuenta.",
+      "dismissed": "No se sumó a ninguna cuenta. Podés elegirla cuando quieras en los pagos del grupo.",
+      "history": "Ver los pagos del grupo"
     },
     "shares": {
       "title": "Mis partes",

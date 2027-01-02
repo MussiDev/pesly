@@ -13,6 +13,7 @@ import { FormAlert } from '@/features/auth/components/form-alert';
 import type { ErrorMessageKey } from '@/features/auth/form-errors';
 import { Link } from '@/i18n/navigation';
 import type { SyncFailure, SyncState } from '../sync-overlay';
+import { GroupPaymentRow, type GroupPaymentItem } from './group-payment-row';
 import { InstallmentPurchaseRow, type InstallmentPurchaseItem } from './installment-purchase-row';
 import { dayKey, formatDay, MovementRow, type MovementGroupAction } from './movement-row';
 import { MovementsLoadStateView, type MovementsLoadState } from './movements-load-state';
@@ -46,6 +47,8 @@ export interface MovementListProps {
   items: readonly MovementListItem[];
   /** The installment purchases among these days, newest first; absent, none. */
   purchases?: readonly InstallmentPurchaseItem[];
+  /** The payments of groups that entered an account these days, newest first; absent, none. */
+  groupPayments?: readonly GroupPaymentItem[];
   timeZone: string;
   hasMore: boolean;
   loadingMore: boolean;
@@ -99,42 +102,71 @@ interface DayGroup {
   zone: string;
   items: MovementListItem[];
   purchases: InstallmentPurchaseItem[];
+  payments: GroupPaymentItem[];
 }
 
 /**
  * Consecutive items of the same day (in the user's zone) share a group; the order is kept. The
  * purchases, which have a day and no time, close the group of their day or make one of their own.
+ * A group payment has a time: `entriesOf` puts it between the movements of its day.
  */
 function groupByDay(
   items: readonly MovementListItem[],
   purchases: readonly InstallmentPurchaseItem[],
+  payments: readonly GroupPaymentItem[],
   timeZone: string,
 ): DayGroup[] {
   const groups: DayGroup[] = [];
+  const groupOf = (key: string): DayGroup => {
+    const found = groups.find((candidate) => candidate.key === key);
+    if (found !== undefined) return found;
+    const created: DayGroup = {
+      key,
+      occurredAt: `${key}T12:00:00Z`,
+      zone: 'UTC',
+      items: [],
+      purchases: [],
+      payments: [],
+    };
+    const older = groups.findIndex((candidate) => candidate.key < key);
+    groups.splice(older < 0 ? groups.length : older, 0, created);
+    return created;
+  };
   for (const item of items) {
     const key = dayKey(item.movement.occurredAt, timeZone);
     const last = groups.at(-1);
     if (last?.key === key) last.items.push(item);
     else {
       const occurredAt = item.movement.occurredAt;
-      groups.push({ key, occurredAt, zone: timeZone, items: [item], purchases: [] });
+      groups.push({ key, occurredAt, zone: timeZone, items: [item], purchases: [], payments: [] });
     }
   }
   for (const entry of purchases) {
-    const key = entry.purchase.purchasedOn;
-    let group = groups.find((candidate) => candidate.key === key);
-    if (group === undefined) {
-      group = { key, occurredAt: `${key}T12:00:00Z`, zone: 'UTC', items: [], purchases: [] };
-      const older = groups.findIndex((candidate) => candidate.key < key);
-      groups.splice(older < 0 ? groups.length : older, 0, group);
-    }
-    group.purchases.push(entry);
+    groupOf(entry.purchase.purchasedOn).purchases.push(entry);
+  }
+  for (const entry of payments) {
+    groupOf(dayKey(entry.payment.occurredAt, timeZone)).payments.push(entry);
   }
   return groups;
 }
 
+/** The movements and group payments of a day, newest first; the movements keep their order. */
+function entriesOf({ items, payments }: DayGroup): (MovementListItem | GroupPaymentItem)[] {
+  const entries: (MovementListItem | GroupPaymentItem)[] = [...items];
+  for (const payment of payments) {
+    const time = Date.parse(payment.payment.occurredAt);
+    const after = entries.findIndex(
+      (entry) =>
+        Date.parse('payment' in entry ? entry.payment.occurredAt : entry.movement.occurredAt) <
+        time,
+    );
+    entries.splice(after < 0 ? entries.length : after, 0, payment);
+  }
+  return entries;
+}
+
 /**
- * The day's net figure (income and card refunds minus expenses) in the currency every one of those
+ * The day's net figure (income, group payments and card refunds minus expenses) in the currency every one of those
  * shares; transfers and exchanges are not spending, and mixed currencies are never added up.
  */
 export function dayTotal(
@@ -142,20 +174,24 @@ export function dayTotal(
   locale: string,
   format: (value: bigint, currency: string, locale: string) => string = formatPlainMoney,
   purchases: readonly InstallmentPurchaseItem[] = [],
+  payments: readonly GroupPaymentItem[] = [],
 ): string | undefined {
   const counted = items.filter(
     (item) =>
       item.movement.type === 'income' || item.movement.type === 'expense' || item.cardRefund,
   );
-  const currency = counted[0]?.currency ?? purchases[0]?.purchase.currency;
+  const currency =
+    counted[0]?.currency ?? purchases[0]?.purchase.currency ?? payments[0]?.payment.currency;
   if (
     currency === undefined ||
     counted.some((item) => item.currency !== currency) ||
-    purchases.some(({ purchase }) => purchase.currency !== currency)
+    purchases.some(({ purchase }) => purchase.currency !== currency) ||
+    payments.some(({ payment }) => payment.currency !== currency)
   ) {
     return undefined;
   }
   let total = purchases.reduce((sum, { purchase }) => sum - BigInt(purchase.amount), 0n);
+  for (const { payment } of payments) total += BigInt(payment.amount);
   for (const item of counted) {
     // A malformed amount is shown as a dash on its row; it makes the day's figure unknowable.
     const parsed = exactIntegerStringSchema.safeParse(item.movement.amount);
@@ -186,6 +222,7 @@ export function MovementList({
   focusId,
   items,
   purchases = [],
+  groupPayments = [],
   timeZone,
   hasMore,
   loadingMore,
@@ -226,15 +263,24 @@ export function MovementList({
             .toLowerCase()
             .includes(needle),
         );
-  const empty = items.length === 0 && purchases.length === 0;
-  const days = groupByDay(shown, shownPurchases, timeZone);
-  // The purchases come with the page of their day, so their number is only known at the end.
+  const shownPayments =
+    needle === ''
+      ? groupPayments
+      : groupPayments.filter(({ payment, accountName }) =>
+          [payment.payerName, payment.groupName, accountName, t('groupPayment')]
+            .join(' ')
+            .toLowerCase()
+            .includes(needle),
+        );
+  const empty = items.length === 0 && purchases.length === 0 && groupPayments.length === 0;
+  const days = groupByDay(shown, shownPurchases, shownPayments, timeZone);
+  // The purchases and group payments come with the page of their day, so their number is only known at the end.
   const count =
     needle !== '' || total === undefined
-      ? String(shown.length + shownPurchases.length)
+      ? String(shown.length + shownPurchases.length + shownPayments.length)
       : hasMore
         ? `${String(total)}+`
-        : String(Math.max(total, items.length) + purchases.length);
+        : String(Math.max(total, items.length) + purchases.length + groupPayments.length);
 
   return (
     <section className="grid gap-4">
@@ -331,55 +377,59 @@ export function MovementList({
                   </time>
                 </h3>
                 {/* A day with one movement already shows its amount on the row: no repeated figure. */}
-                {group.items.length + group.purchases.length > 1 ? (
+                {group.items.length + group.purchases.length + group.payments.length > 1 ? (
                   <span className="ml-auto tabular-nums">
-                    {dayTotal(group.items, locale, formatMoney, group.purchases)}
+                    {dayTotal(group.items, locale, formatMoney, group.purchases, group.payments)}
                   </span>
                 ) : null}
               </div>
               {/* An explicit role: list-style reset classes can drop the implicit one in Safari. */}
               <ul role="list" className="divide-y divide-border/70 border-t border-border/70">
-                {group.items.map((item) => (
-                  <MovementRow
-                    key={item.movement.id}
-                    movement={item.movement}
-                    accountName={item.accountName}
-                    currency={item.currency}
-                    categoryName={item.categoryName}
-                    categoryIcon={item.categoryIcon}
-                    categoryColor={item.categoryColor}
-                    destinationAccountName={item.destinationAccountName}
-                    destinationCurrency={item.destinationCurrency}
-                    timeZone={timeZone}
-                    syncState={item.syncState}
-                    failure={item.failure}
-                    groupAction={item.groupAction}
-                    cardRefund={item.cardRefund}
-                    totalNote={item.totalNote}
-                    highlighted={focusId !== undefined && item.movement.id === focusId}
-                    actions={
-                      rowActions === undefined
-                        ? undefined
-                        : {
-                            pending: rowActions.pending,
-                            confirmingDelete: rowActions.confirmingDeleteId === item.movement.id,
-                            onAskDelete: () => {
-                              rowActions.onAskDelete(item.movement.id);
-                            },
-                            onConfirmDelete: () => {
-                              rowActions.onConfirmDelete(item.movement.id);
-                            },
-                            onCancelDelete: rowActions.onCancelDelete,
-                            onRetry: () => {
-                              rowActions.onRetry(item.movement.id);
-                            },
-                            onDiscard: () => {
-                              rowActions.onDiscard(item.movement.id);
-                            },
-                          }
-                    }
-                  />
-                ))}
+                {entriesOf(group).map((item) =>
+                  'payment' in item ? (
+                    <GroupPaymentRow key={item.payment.id} {...item} timeZone={timeZone} />
+                  ) : (
+                    <MovementRow
+                      key={item.movement.id}
+                      movement={item.movement}
+                      accountName={item.accountName}
+                      currency={item.currency}
+                      categoryName={item.categoryName}
+                      categoryIcon={item.categoryIcon}
+                      categoryColor={item.categoryColor}
+                      destinationAccountName={item.destinationAccountName}
+                      destinationCurrency={item.destinationCurrency}
+                      timeZone={timeZone}
+                      syncState={item.syncState}
+                      failure={item.failure}
+                      groupAction={item.groupAction}
+                      cardRefund={item.cardRefund}
+                      totalNote={item.totalNote}
+                      highlighted={focusId !== undefined && item.movement.id === focusId}
+                      actions={
+                        rowActions === undefined
+                          ? undefined
+                          : {
+                              pending: rowActions.pending,
+                              confirmingDelete: rowActions.confirmingDeleteId === item.movement.id,
+                              onAskDelete: () => {
+                                rowActions.onAskDelete(item.movement.id);
+                              },
+                              onConfirmDelete: () => {
+                                rowActions.onConfirmDelete(item.movement.id);
+                              },
+                              onCancelDelete: rowActions.onCancelDelete,
+                              onRetry: () => {
+                                rowActions.onRetry(item.movement.id);
+                              },
+                              onDiscard: () => {
+                                rowActions.onDiscard(item.movement.id);
+                              },
+                            }
+                      }
+                    />
+                  ),
+                )}
                 {group.purchases.map((entry) => (
                   <InstallmentPurchaseRow key={entry.purchase.id} {...entry} />
                 ))}

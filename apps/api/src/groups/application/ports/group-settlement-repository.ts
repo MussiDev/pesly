@@ -77,6 +77,15 @@ export interface NewGroupSettlement {
   activity: NewSettlementActivity;
 }
 
+export interface SetReceiverAccountData {
+  groupId: string;
+  settlementId: string;
+  /** The acting member, who must be the one that received the money. */
+  memberId: string;
+  /** Null takes the payment out of every account of theirs. */
+  accountId: string | null;
+}
+
 export interface ListSettlementsPageQuery {
   limit: number;
   /** Opaque; produced by a previous page. */
@@ -84,6 +93,8 @@ export interface ListSettlementsPageQuery {
   /** Inclusive bounds on `occurredAt`; they narrow the items and the totals alike. */
   from?: Date;
   to?: Date;
+  /** Only the cash this member received, recorded by somebody else, with no account said yet. */
+  missingAccountOf?: string;
 }
 
 export interface SettlementPairTotal {
@@ -133,6 +144,13 @@ export interface GroupSettlementRepository {
    * consolidated settlement may be deleted.
    */
   deleteSettlement(data: DeleteGroupSettlementData): Promise<void>;
+  /**
+   * One transaction under the group lock: stores where the money entered, in the only column that
+   * may hold it. `ResourceNotFound` when the settlement is gone or the member did not receive it,
+   * `GroupSettlementAccountInvalid` when it moved no cash. The record keeps its version and writes
+   * no log row: where the receiver keeps their money is not the group's business.
+   */
+  setReceiverAccount(data: SetReceiverAccountData): Promise<GroupSettlement>;
   /** Paid, shares and legs per member and currency, former members included. */
   readBalanceSources(groupId: string): Promise<BalanceSourcesByCurrency>;
   /** Newest first (`occurred_at desc, id desc`), keyset pages. */

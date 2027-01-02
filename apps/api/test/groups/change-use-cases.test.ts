@@ -28,7 +28,7 @@ import {
   UpdateSettlement,
   type GroupBalances,
   type GroupExpense,
-  type GroupSettlement,
+  type SettlementView,
   type Member,
 } from '../../src/groups';
 import { ResourceNotFound } from '../../src/shared/access';
@@ -204,7 +204,7 @@ async function newSettlement(
   amount: string,
   userId = CAROL,
   currency: AccountCurrency = 'ARS',
-): Promise<GroupSettlement> {
+): Promise<SettlementView> {
   return recordSettlement.execute(userId, s.groupId, {
     kind: 'single',
     fromMemberId: from.id,
@@ -737,9 +737,7 @@ describe('settlement changes', () => {
 });
 
 describe('consolidated settlements', () => {
-  async function consolidated(
-    s: Setup,
-  ): Promise<{ saved: GroupSettlement; before: GroupBalances }> {
+  async function consolidated(s: Setup): Promise<{ saved: SettlementView; before: GroupBalances }> {
     await newExpense(s, '20000', { currency: 'USD', splitWith: [s.alice, s.bob] });
     await newExpense(s, '10000000', {
       userId: ALICE,
@@ -766,6 +764,7 @@ describe('consolidated settlements', () => {
   it('answers 409 to an edit of a consolidated settlement; deleting it restores both currencies', async () => {
     const s = await setup();
     const { saved, before } = await consolidated(s);
+    const stored = settlements.settlements[0];
     expect(saved.legs).toHaveLength(2);
     expect(await getBalances.execute(ALICE, s.groupId)).not.toEqual(before);
 
@@ -774,7 +773,8 @@ describe('consolidated settlements', () => {
         updateSettlement.execute(ALICE, s.groupId, saved.id, { baseVersion: 1, amount: '5' }),
       ),
     ).toBe('GROUP_SETTLEMENT_CONSOLIDATED');
-    expect(settlements.settlements[0]).toEqual(saved);
+    expect(stored?.id).toBe(saved.id);
+    expect(settlements.settlements[0]).toEqual(stored);
 
     await deleteSettlement.execute(ALICE, s.groupId, saved.id, 1);
     expect(await getBalances.execute(ALICE, s.groupId)).toEqual(before);

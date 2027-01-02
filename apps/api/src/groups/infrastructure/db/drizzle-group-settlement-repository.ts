@@ -1,5 +1,5 @@
 import { AppError, type AccountCurrency, type RateType } from '@pesly/shared';
-import { and, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 import { ResourceNotFound } from '../../../shared/access';
 import type { Database } from '../../../shared/db/client';
 import { violatedConstraint } from '../../../shared/db/pg-errors';
@@ -9,6 +9,7 @@ import type {
   GroupSettlementRepository,
   ListSettlementsPageQuery,
   NewGroupSettlement,
+  SetReceiverAccountData,
   UpdateGroupSettlementData,
 } from '../../application/ports/group-settlement-repository';
 import {
@@ -57,6 +58,7 @@ const MEMBER_KEYS: readonly (string | undefined)[] = [
 ];
 const ACCOUNT_KEYS: readonly (string | undefined)[] = [
   'group_settlements_account_id_accounts_id_fk',
+  'group_settlements_receiver_account_id_accounts_id_fk',
   'group_settlements_account_member_party_check',
 ];
 const AMOUNT_KEYS: readonly (string | undefined)[] = [
@@ -81,6 +83,7 @@ const settlementColumns = {
   createdByMemberId: groupSettlements.createdByMemberId,
   accountId: groupSettlements.accountId,
   accountMemberId: groupSettlements.accountMemberId,
+  receiverAccountId: groupSettlements.receiverAccountId,
   rate: groupSettlements.rate,
   rateSource: groupSettlements.rateSource,
   rateType: groupSettlements.rateType,
@@ -466,6 +469,28 @@ export class DrizzleGroupSettlementRepository implements GroupSettlementReposito
     }
   }
 
+  async setReceiverAccount(data: SetReceiverAccountData): Promise<GroupSettlement> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        await lockGroup(tx, data.groupId, 'update');
+        if (!(await allActiveMembers(tx, data.groupId, [data.memberId]))) {
+          throw new ResourceNotFound();
+        }
+        const stored = await readSettlement(tx, data.groupId, data.settlementId);
+        if (stored === null || stored.toMemberId !== data.memberId) throw new ResourceNotFound();
+        if (stored.amount === 0n) throw new GroupSettlementAccountInvalid();
+        const change =
+          stored.accountMemberId === data.memberId
+            ? { accountId: data.accountId }
+            : { receiverAccountId: data.accountId };
+        await tx.update(groupSettlements).set(change).where(eq(groupSettlements.id, stored.id));
+        return { ...stored, ...change };
+      });
+    } catch (error) {
+      throw mapWriteError(error);
+    }
+  }
+
   async listSettlements(
     groupId: string,
     query: ListSettlementsPageQuery,
@@ -475,6 +500,14 @@ export class DrizzleGroupSettlementRepository implements GroupSettlementReposito
       eq(groupSettlements.groupId, groupId),
       query.from === undefined ? undefined : gte(groupSettlements.occurredAt, query.from),
       query.to === undefined ? undefined : lte(groupSettlements.occurredAt, query.to),
+      ...(query.missingAccountOf === undefined
+        ? []
+        : [
+            eq(groupSettlements.toMemberId, query.missingAccountOf),
+            ne(groupSettlements.createdByMemberId, query.missingAccountOf),
+            sql`${groupSettlements.amount} > 0`,
+            isNull(groupSettlements.receiverAccountId),
+          ]),
     );
     const rows = await this.db
       .select(settlementColumns)

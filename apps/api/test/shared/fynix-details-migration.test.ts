@@ -101,7 +101,13 @@ describe('0044_fynix_details migration', () => {
       (await client.query(`select 1 from ${table}`)).rowCount ?? 0;
     const [users, goals] = [await count('users'), await count('goals')];
     expect(goals).toBeGreaterThan(0);
-    // 0045 has the greater journal `when`, so it goes first: the migrator replays only what is newer.
+    // The greater journal `when` goes first: the migrator replays only what is newer.
+    await client.query(
+      await readFile(
+        `${migrationsFolder}/rollback/0046_settlement_receiver_account.down.sql`,
+        'utf8',
+      ),
+    );
     await client.query(
       await readFile(`${migrationsFolder}/rollback/0045_holding_price_history.down.sql`, 'utf8'),
     );

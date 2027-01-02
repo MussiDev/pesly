@@ -22,7 +22,9 @@ import {
   SettlementAmountNotPositive,
   SettlementDateTooFarAhead,
   SettlementRateNotPositive,
+  settlementSeenBy,
   type GroupSettlement,
+  type SettlementView,
   type SettlementLeg,
   type SettlementRate,
 } from '../domain/settlement';
@@ -79,18 +81,19 @@ export class RecordSettlement {
     groupId: string,
     data: CreateSettlementRequest,
     id?: string,
-  ): Promise<GroupSettlement & { replayed?: true }> {
+  ): Promise<SettlementView & { replayed?: true }> {
     const caller = await this.access.member(userId, groupId);
-    if (id === undefined) return this.record(userId, caller, groupId, data);
+    const seen = (settlement: GroupSettlement) => settlementSeenBy(settlement, caller.id);
+    if (id === undefined) return seen(await this.record(userId, caller, groupId, data));
 
     const before = await this.deps.settlements.getSettlement(groupId, id);
-    if (before !== null) return this.replay(caller, before, data);
+    if (before !== null) return { ...seen(this.replay(caller, before, data)), replayed: true };
     try {
-      return await this.record(userId, caller, groupId, data, id);
+      return seen(await this.record(userId, caller, groupId, data, id));
     } catch (error) {
       const stored = await this.deps.settlements.getSettlement(groupId, id);
       if (stored === null) throw error;
-      return this.replay(caller, stored, data);
+      return { ...seen(this.replay(caller, stored, data)), replayed: true };
     }
   }
 
@@ -99,12 +102,12 @@ export class RecordSettlement {
     caller: Member,
     stored: GroupSettlement,
     data: CreateSettlementRequest,
-  ): GroupSettlement & { replayed: true } {
+  ): GroupSettlement {
     if (stored.createdByMemberId !== caller.id) throw new ResourceNotFound();
     if (!isSameSettlement(stored, data)) {
       throw new AppError('REQUEST_ID_REUSED', 'This id already recorded another settlement');
     }
-    return { ...stored, replayed: true };
+    return stored;
   }
 
   private async record(

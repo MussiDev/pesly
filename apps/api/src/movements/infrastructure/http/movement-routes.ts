@@ -44,6 +44,7 @@ import type { ExpenseSavedHook } from '../../application/ports/expense-saved-lis
 import { RecordDeviceMovement } from '../../application/record-device-movement';
 import { RecordManualMovement } from '../../application/record-manual-movement';
 import { SummarizeMovements } from '../../application/summarize-movements';
+import { DrizzleReceivedGroupPayments } from '../groups/drizzle-received-group-payments';
 import { ReportsSpendingOutsideList } from '../reports/reports-spending-outside-list';
 import { UpdateMovement } from '../../application/update-movement';
 import { DrizzleAccountLookup } from '../db/drizzle-account-lookup';
@@ -214,6 +215,7 @@ export function createMovementRoutes({
     movements,
     preferences: new DrizzleUserPreferences(db),
     outside,
+    groupPayments: new DrizzleReceivedGroupPayments(db, new DrizzleUserPreferences(db)),
   });
   const summarizeMovements = new SummarizeMovements({
     summaries: new DrizzleMovementSummaryReader(db),

@@ -35,9 +35,11 @@ interface LedgerRowProps {
   /** Three cells: columns on a wide screen, one line under the title on a phone. `null` is empty. */
   cells: readonly [ReactNode, ReactNode, ReactNode];
   trailing: ReactNode;
+  /** Shows the whole title instead of cutting it at two lines: for names the person must read. */
+  wrapTitle?: boolean;
 }
 
-export function LedgerRow({ leading, title, cells, trailing }: LedgerRowProps) {
+export function LedgerRow({ leading, title, cells, trailing, wrapTitle = false }: LedgerRowProps) {
   const last = cells.findLastIndex((cell) => cell !== null);
   return (
     <div
@@ -46,7 +48,9 @@ export function LedgerRow({ leading, title, cells, trailing }: LedgerRowProps) {
     >
       <div className="shrink-0">{leading}</div>
       <div className="grid min-w-0 flex-1 basis-26 gap-0.5 xl:contents">
-        <div className="line-clamp-2 text-small font-medium break-words">{title}</div>
+        <div className={cn('text-small font-medium break-words', !wrapTitle && 'line-clamp-2')}>
+          {title}
+        </div>
         <div className="text-caption break-words text-muted-foreground xl:contents">
           {cells.map((cell, index) =>
             cell === null ? (

@@ -1,5 +1,6 @@
 import type { MovementType } from '@pesly/shared';
 import { plainDecimal } from '@/lib/plain-decimal';
+import type { GroupPaymentItem } from './components/group-payment-row';
 import type { InstallmentPurchaseItem } from './components/installment-purchase-row';
 import type { MovementListItem } from './components/movement-list';
 import { dayKey } from './components/movement-row';
@@ -23,6 +24,7 @@ export interface MovementExportTexts {
   header: (column: ExportColumn) => string;
   type: (type: MovementType) => string;
   installments: (count: number) => string;
+  groupPayment: string;
 }
 
 /** What leaves the account is negative, as the list shows it; an adjustment keeps its own sign. */
@@ -37,6 +39,7 @@ function signedAmount({ movement }: MovementListItem): string {
 export function movementExportRows(
   items: readonly MovementListItem[],
   purchases: readonly InstallmentPurchaseItem[],
+  payments: readonly GroupPaymentItem[],
   timeZone: string,
   texts: MovementExportTexts,
 ): string[][] {
@@ -64,6 +67,19 @@ export function movementExportRows(
       purchase.cardName,
       plainDecimal(-BigInt(purchase.amount)),
       purchase.currency,
+      '',
+      '',
+      '',
+      '',
+    ]),
+    ...payments.map(({ payment, accountName }) => [
+      dayKey(payment.occurredAt, timeZone),
+      texts.groupPayment,
+      [payment.payerName, payment.groupName].filter((name) => name !== null).join(' · '),
+      '',
+      accountName ?? '',
+      plainDecimal(BigInt(payment.amount)),
+      payment.currency,
       '',
       '',
       '',

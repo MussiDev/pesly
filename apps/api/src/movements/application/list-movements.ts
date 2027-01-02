@@ -8,6 +8,7 @@ import type { AccessScope } from '../../shared/access';
 import type { Movement } from '../domain/movement';
 import { toMovementFilters, type MovementFilterOptions } from './movement-filter-options';
 import type { MovementRepository } from './ports/movement-repository';
+import type { GroupPaymentRow, ReceivedGroupPayments } from './ports/received-group-payments';
 import type { InstallmentPurchaseRow, SpendingOutsideList } from './ports/spending-outside-list';
 import type { UserPreferences } from './ports/user-preferences';
 
@@ -15,6 +16,7 @@ export interface ListMovementsDependencies {
   movements: MovementRepository;
   preferences: UserPreferences;
   outside: SpendingOutsideList;
+  groupPayments: ReceivedGroupPayments;
 }
 
 /** `from` and `to` are local `YYYY-MM-DD` days, both inclusive. */
@@ -35,6 +37,7 @@ export class ListMovements {
     total: number;
     groupLinks: Record<string, MovementGroupLink>;
     installmentPurchases: InstallmentPurchaseRow[];
+    groupPayments: GroupPaymentRow[];
     cardRefundIds: string[];
   }> {
     const { limit, offset, withCardPurchases, ...filterOptions } = options;
@@ -62,15 +65,45 @@ export class ListMovements {
       scope,
       page.items.map((item) => item.id),
     );
-    if (!complete) return { ...page, groupLinks, installmentPurchases: [], cardRefundIds: [] };
-    const [installmentPurchases, cardRefundIds] = await Promise.all([
+    if (!complete) {
+      return {
+        ...page,
+        groupLinks,
+        installmentPurchases: [],
+        groupPayments: [],
+        cardRefundIds: [],
+      };
+    }
+    const [installmentPurchases, groupPayments, cardRefundIds] = await Promise.all([
       this.purchasesOfPage(scope, options, page, previous),
+      this.paymentsOfPage(scope, options, page, previous),
       this.deps.outside.cardRefundIds(
         scope,
         page.items.map((item) => item.id),
       ),
     ]);
-    return { ...page, groupLinks, installmentPurchases, cardRefundIds };
+    return { ...page, groupLinks, installmentPurchases, groupPayments, cardRefundIds };
+  }
+
+  /**
+   * The group payments between the movements of this page: from its oldest movement up to, not
+   * including, the oldest of the page before. As with the purchases, every one is answered once.
+   */
+  private async paymentsOfPage(
+    scope: AccessScope<'read'>,
+    options: ListMovementsOptions,
+    page: { items: Movement[]; total: number },
+    previous: Movement | undefined,
+  ): Promise<GroupPaymentRow[]> {
+    const { offset } = options;
+    if (offset > 0 && page.items.length === 0) return [];
+    const payments = await this.deps.groupPayments.list(scope, options);
+    const last = offset + page.items.length >= page.total ? undefined : page.items.at(-1);
+    return payments.filter(
+      ({ occurredAt }) =>
+        (previous === undefined || occurredAt < previous.occurredAt) &&
+        (last === undefined || occurredAt >= last.occurredAt),
+    );
   }
 
   /**

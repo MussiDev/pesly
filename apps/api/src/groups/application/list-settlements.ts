@@ -5,6 +5,11 @@ import type {
   GroupSettlementPageResult,
   GroupSettlementRepository,
 } from './ports/group-settlement-repository';
+import { settlementSeenBy, type SettlementView } from '../domain/settlement';
+
+export type SettlementPageView = Omit<GroupSettlementPageResult, 'items'> & {
+  items: SettlementView[];
+};
 
 export interface ListSettlementsDependencies {
   groups: GroupRepository;
@@ -23,13 +28,15 @@ export class ListSettlements {
     userId: string,
     groupId: string,
     query: ListSettlementsQuery,
-  ): Promise<GroupSettlementPageResult> {
-    await this.access.member(userId, groupId);
-    return this.deps.settlements.listSettlements(groupId, {
+  ): Promise<SettlementPageView> {
+    const caller = await this.access.member(userId, groupId);
+    const page = await this.deps.settlements.listSettlements(groupId, {
       limit: query.limit ?? GROUP_SETTLEMENTS_PAGE_SIZE_DEFAULT,
       ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
       ...(query.from !== undefined ? { from: new Date(query.from) } : {}),
       ...(query.to !== undefined ? { to: new Date(query.to) } : {}),
+      ...(query.missingAccount === 'true' ? { missingAccountOf: caller.id } : {}),
     });
+    return { ...page, items: page.items.map((item) => settlementSeenBy(item, caller.id)) };
   }
 }

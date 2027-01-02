@@ -132,6 +132,7 @@ import {
   type UpdateHoldingRequest,
   type GroupExpenseResponse,
   type GroupRecordConflict,
+  type SetSettlementAccountRequest,
   type SettlementResponse,
   type UpdateGroupExpenseRequest,
   type UpdateSettlementRequest,
@@ -946,7 +947,14 @@ export interface ApiClient {
   getGroupBalances(groupId: string): Promise<ApiResult<BalancesResponse>>;
   listSettlements(
     groupId: string,
-    query: { limit?: number; cursor?: string; from?: string; to?: string },
+    query: {
+      limit?: number;
+      cursor?: string;
+      from?: string;
+      to?: string;
+      /** Only what the caller received, somebody else recorded and has no account yet. */
+      missingAccount?: boolean;
+    },
   ): Promise<ApiResult<SettlementPage>>;
   /** Newest-first activity log; a query that fails the shared schema is refused before any request. */
   listGroupActivity(
@@ -969,6 +977,12 @@ export interface ApiClient {
     groupId: string,
     settlementId: string,
     body: UpdateSettlementRequest,
+  ): Promise<ApiResult<SettlementResponse>>;
+  /** In which of the caller's accounts a payment they received entered; null, in none. */
+  setSettlementAccount(
+    groupId: string,
+    settlementId: string,
+    body: SetSettlementAccountRequest,
   ): Promise<ApiResult<SettlementResponse>>;
   deleteSettlement(
     groupId: string,
@@ -2278,13 +2292,14 @@ export function createApiClient({
           refreshOnUnauthenticated: true,
         }),
       ),
-    listSettlements: (groupId, { limit, cursor, from, to }) =>
+    listSettlements: (groupId, { limit, cursor, from, to, missingAccount }) =>
       onGroup(groupId, (path) => {
         const query = new URLSearchParams();
         if (limit !== undefined) query.set('limit', String(limit));
         if (from !== undefined) query.set('from', from);
         if (to !== undefined) query.set('to', to);
         if (cursor !== undefined) query.set('cursor', cursor);
+        if (missingAccount === true) query.set('missingAccount', 'true');
         const queryString = query.toString();
         return request({
           method: 'GET',
@@ -2343,6 +2358,16 @@ export function createApiClient({
         request({
           method: 'PATCH',
           path,
+          body,
+          response: settlementResponseSchema,
+          refreshOnUnauthenticated: true,
+        }),
+      ),
+    setSettlementAccount: (groupId, settlementId, body) =>
+      onGroupRecord(groupId, 'settlements', settlementId, (path) =>
+        request({
+          method: 'PUT',
+          path: `${path}/receiver-account`,
           body,
           response: settlementResponseSchema,
           refreshOnUnauthenticated: true,

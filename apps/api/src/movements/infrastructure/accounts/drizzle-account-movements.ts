@@ -68,6 +68,12 @@ class DrizzleAccountMovements implements AccountMovements {
         where account_id in (${ids})
         group by account_id
         union all
+        -- Only when somebody else recorded it: the table refuses both columns for one receiver.
+        select receiver_account_id, sum(amount)::text, null, null
+        from group_settlements
+        where receiver_account_id in (${ids})
+        group by receiver_account_id
+        union all
         select account_id, (-sum(amount))::text, closing_date::text, time_zone
         from (
           select case p.currency when 'ARS' then c.ars_account_id else c.usd_account_id end
@@ -109,7 +115,7 @@ class DrizzleAccountMovements implements AccountMovements {
     if (row !== undefined) return true;
     // Read as SQL: `request-path.test.ts` keeps this module off other modules' persistence files.
     const settlements = await this.db.execute(
-      sql`select 1 from group_settlements where account_id = ${accountId}::uuid limit 1`,
+      sql`select 1 from group_settlements where account_id = ${accountId}::uuid or receiver_account_id = ${accountId}::uuid limit 1`,
     );
     return settlements.rows.length > 0;
   }

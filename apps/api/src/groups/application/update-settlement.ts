@@ -12,7 +12,8 @@ import { isTooFarAhead } from '../domain/group-expense';
 import {
   SettlementAmountNotPositive,
   SettlementDateTooFarAhead,
-  type GroupSettlement,
+  settlementSeenBy,
+  type SettlementView,
 } from '../domain/settlement';
 import { GroupAccess } from './group-access';
 import type { Clock } from './ports/clock';
@@ -42,7 +43,7 @@ export class UpdateSettlement {
     groupId: string,
     settlementId: string,
     data: UpdateSettlementRequest,
-  ): Promise<GroupSettlement> {
+  ): Promise<SettlementView> {
     const caller = await this.access.member(userId, groupId);
     const settlement = await this.deps.settlements.getSettlement(groupId, settlementId);
     if (settlement === null) throw new ResourceNotFound();
@@ -72,7 +73,7 @@ export class UpdateSettlement {
     }
 
     // Only what the request names goes down: the repository fills the rest under lock.
-    return this.deps.settlements.updateSettlement({
+    const stored = await this.deps.settlements.updateSettlement({
       groupId,
       settlementId,
       baseVersion: data.baseVersion,
@@ -86,5 +87,6 @@ export class UpdateSettlement {
         after: settlementSnapshot({ ...settlement, amount, occurredAt, legs }),
       },
     });
+    return settlementSeenBy(stored, caller.id);
   }
 }

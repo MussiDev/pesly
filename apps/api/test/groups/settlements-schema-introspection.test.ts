@@ -141,6 +141,7 @@ describe('group settlements schema introspection', () => {
       /\(group_id, occurred_at DESC( NULLS LAST)?, id DESC/,
     );
     expect(found.group_settlements_account_idx).toMatch(/\(account_id\)/);
+    expect(found.group_settlements_receiver_account_idx).toMatch(/\(receiver_account_id\)/);
     expect(found.group_settlement_legs_group_currency_idx).toMatch(/\(group_id, currency\)/);
     expect(found.group_members_group_user_unique).toMatch(/UNIQUE/);
     expect(found.group_members_group_user_unique).toMatch(/\(group_id, user_id\)/);
@@ -167,9 +168,15 @@ describe('group settlements schema introspection', () => {
         member('account_member_id'),
         { target: 'groups', columns: ['group_id'], foreign_columns: ['id'], on_delete: 'c' },
         { target: 'accounts', columns: ['account_id'], foreign_columns: ['id'], on_delete: 'n' },
+        {
+          target: 'accounts',
+          columns: ['receiver_account_id'],
+          foreign_columns: ['id'],
+          on_delete: 'n',
+        },
       ]),
     );
-    expect(keys).toHaveLength(6);
+    expect(keys).toHaveLength(7);
   });
 
   it('ties legs to their settlement of the same group and cascades', async () => {

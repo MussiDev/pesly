@@ -6,11 +6,11 @@ import type {
   SettlementResponse,
 } from '@pesly/shared';
 import type { ConsolidationPreviewResult } from '../../application/preview-consolidation';
-import type { GroupSettlementPageResult } from '../../application/ports/group-settlement-repository';
-import type { CurrencyBalances, GroupBalances, GroupSettlement } from '../../domain/settlement';
+import type { SettlementPageView } from '../../application/list-settlements';
+import type { CurrencyBalances, GroupBalances, SettlementView } from '../../domain/settlement';
 
 /** The only place where settlement bigints become strings and dates become ISO strings. */
-export function presentSettlement(settlement: GroupSettlement): SettlementResponse {
+export function presentSettlement(settlement: SettlementView): SettlementResponse {
   return {
     id: settlement.id,
     groupId: settlement.groupId,
@@ -25,6 +25,9 @@ export function presentSettlement(settlement: GroupSettlement): SettlementRespon
     occurredAt: settlement.occurredAt.toISOString(),
     createdByMemberId: settlement.createdByMemberId,
     accountId: settlement.accountId,
+    ...(settlement.receiverAccountId === undefined
+      ? {}
+      : { receiverAccountId: settlement.receiverAccountId }),
     rate: settlement.rate === null ? null : settlement.rate.toString(),
     rateSource: settlement.rateSource,
     rateType: settlement.rateType,
@@ -33,7 +36,7 @@ export function presentSettlement(settlement: GroupSettlement): SettlementRespon
   };
 }
 
-export function presentSettlementPage(page: GroupSettlementPageResult): SettlementPage {
+export function presentSettlementPage(page: SettlementPageView): SettlementPage {
   return {
     items: page.items.map(presentSettlement),
     nextCursor: page.nextCursor,
