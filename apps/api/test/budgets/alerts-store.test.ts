@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AlertCrossing } from '../../src/budgets/application/ports/budget-alert-store';
 import { DrizzleBudgetAlertStore } from '../../src/budgets/infrastructure/db/drizzle-budget-alert-store';
 import { createBudgetAlertListener } from '../../src/budgets/infrastructure/budget-alert-listener';
@@ -107,6 +107,21 @@ describe('DrizzleBudgetAlertStore.publish', () => {
 
     expect(created).toBe(1);
     expect((await marksOf(w.budgetId)).map((m) => m.threshold)).toEqual([80, 100]);
+    expect(await noticesOf(w.ownerId)).toHaveLength(2);
+  });
+
+  it('writes nothing when every crossing is marked already, as on almost every expense', async () => {
+    const w = await world();
+    const crossings = [crossing(w.budgetId, 80), crossing(w.budgetId, 100)];
+    await store.publish(w.scope, crossings);
+
+    const transaction = vi.spyOn(connection.db, 'transaction');
+    try {
+      expect(await store.publish(w.scope, crossings)).toBe(0);
+      expect(transaction).not.toHaveBeenCalled();
+    } finally {
+      transaction.mockRestore();
+    }
     expect(await noticesOf(w.ownerId)).toHaveLength(2);
   });
 
