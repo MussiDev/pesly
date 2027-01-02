@@ -3,7 +3,8 @@ import { defineRailway, github, postgres, preserve, service } from 'railway/iac'
 /** The partial owns only these services; the rest of the Railway project is left untouched. */
 export const partial = 'pesly';
 
-const source = github('MussiDev/pesly', { branch: 'main' });
+// Deploys wait for the GitHub checks (CI) to pass.
+const source = github('MussiDev/pesly', { branch: 'main', checkSuites: true });
 
 // Railway stores its defaults (ON_FAILURE, 10 retries) as null, and the plan reports a declared
 // default as a change forever. The type is left at Railway's ON_FAILURE default; the retries go
@@ -30,8 +31,7 @@ export default defineRailway((_ctx, project) => {
   const db = postgres('argent-postgres');
 
   const api = service('argent-api', {
-    // Deploys wait for the GitHub checks (CI) to pass.
-    source: github('MussiDev/pesly', { branch: 'main', checkSuites: true }),
+    source,
     build: {
       builder: 'RAILPACK',
       buildCommand: 'pnpm --filter ./apps/api --fail-if-no-match build',

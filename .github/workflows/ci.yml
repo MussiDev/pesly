@@ -253,3 +253,25 @@ jobs:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  ci-ok:
+    # The one check the main branch requires: a skipped matrix never reports its shards by name, so
+    # requiring them would block documentation changes forever. Every other job must be in `needs`.
+    needs: [changes, lint, typecheck, test, coverage, perf, e2e]
+    # Without it this job would be skipped after a failure, and GitHub accepts a skipped check.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed, or was skipped because only documentation changed
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS (code changed: ${CODE:-unknown})"
+          for result in $RESULTS; do
+            if [ "$result" = success ]; then continue; fi
+            if [ "$result" = skipped ] && [ "$CODE" = false ]; then continue; fi
+            echo "::error::A job ended as '$result'"
+            exit 1
+          done
